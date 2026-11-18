@@ -17,4 +17,12 @@ class StagingConfig implements AppConfig {
 
   @override
   bool get enableLogging => true;
+
+  @override
+  String get geminiApiKey =>
+      dotenv.maybeGet('GEMINI_API_KEY') ?? '';
+
+  @override
+  String get geminiModel =>
+      dotenv.maybeGet('GEMINI_MODEL') ?? 'gemini-1.5-flash';
 }

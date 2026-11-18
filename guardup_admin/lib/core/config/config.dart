@@ -9,6 +9,8 @@ abstract class AppConfig {
   String get apiKey;
   String get firebaseVapidKey;
   bool get enableLogging;
+  String get geminiApiKey;
+  String get geminiModel;
 }
 
 final class AppEnvironment {
