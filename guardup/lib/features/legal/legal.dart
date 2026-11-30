@@ -23,5 +23,5 @@ export 'bloc/legal_content/legal_content_event.dart';
 export 'bloc/legal_content/legal_content_state.dart';
 
 // Screens
-export 'presentation/screens/contact_us_screen.dart';
-export 'presentation/screens/legal_content_screen.dart';
+export 'presentation/screens/contact_us.screen.dart';
+export 'presentation/screens/legal_content.screen.dart';

@@ -23,7 +23,7 @@ import '/features/body_guard/presentation/screens/body_guard_complete_profile.sc
 import '/features/body_guard/presentation/screens/body_guard_upload_documents.screen.dart';
 import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart';
 import '/features/company/presentation/screens/company_complete_profile.screen.dart';
-import '/features/legal/presentation/screens/contact_us_screen.dart';
+import '/features/legal/presentation/screens/contact_us.screen.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/company/presentation/screens/company_upload_documents.screen.dart';
 

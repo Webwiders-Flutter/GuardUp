@@ -14,7 +14,7 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/legal/presentation/screens/contact_us_screen.dart';
+import '/features/legal/presentation/screens/contact_us.screen.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
