@@ -26,7 +26,7 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/payments/presentation/screens/payment_success_screen.dart';
 import '/core/extensions/localization.extension.dart';
 

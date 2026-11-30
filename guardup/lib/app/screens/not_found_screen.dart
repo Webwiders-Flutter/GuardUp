@@ -11,7 +11,7 @@ import '/app/theme/colors/color_accessor.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/shared/widgets/buttons/app_button.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// 404 Not Found screen displayed when a requested route doesn't exist.

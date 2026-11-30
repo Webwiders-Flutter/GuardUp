@@ -16,7 +16,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/legal/presentation/screens/contact_us_screen.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
 import '/features/company/presentation/screens/company_complete_profile.screen.dart';
 import '/core/extensions/localization.extension.dart';

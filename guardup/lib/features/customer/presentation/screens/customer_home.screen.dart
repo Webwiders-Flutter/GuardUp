@@ -23,9 +23,9 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '../widgets/customer_header.widget.dart';
 import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/customer_services_row.widget.dart';
-import 'all_services_screen.dart';
-import 'bodyguards_list_screen.dart';
-import '/features/customer/presentation/screens/booking_screen.dart';
+import 'all_services.screen.dart';
+import 'bodyguards_list.screen.dart';
+import '/features/customer/presentation/screens/booking.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen 1: Primary Customer Home Screen displaying greeting, search bar,

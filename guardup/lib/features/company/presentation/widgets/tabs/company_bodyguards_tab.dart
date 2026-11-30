@@ -17,7 +17,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
-import '/features/customer/presentation/screens/search_bodyguards_screen.dart';
+import '/features/customer/presentation/screens/search_bodyguards.screen.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';

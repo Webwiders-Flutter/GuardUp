@@ -16,7 +16,7 @@ import '../widgets/company_card.dart';
 import '../widgets/tabs/company_about_tab.dart';
 import '../widgets/tabs/company_bodyguards_tab.dart';
 import '../widgets/tabs/company_reviews_tab.dart';
-import '/features/customer/presentation/screens/booking_screen.dart';
+import '/features/customer/presentation/screens/booking.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Company operational profile and details screen.

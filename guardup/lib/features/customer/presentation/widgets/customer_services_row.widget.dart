@@ -11,7 +11,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
-import '../screens/all_services_screen.dart';
+import '../screens/all_services.screen.dart';
 import '/features/services/services.dart';
 import '/core/state/api_state.dart';
 import '/core/extensions/localization.extension.dart';

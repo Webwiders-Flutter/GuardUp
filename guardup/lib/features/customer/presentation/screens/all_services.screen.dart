@@ -12,7 +12,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_appbar.dart';
-import '../screens/bodyguards_list_screen.dart';
+import '../screens/bodyguards_list.screen.dart';
 import '../widgets/customer_services_row.widget.dart';
 import '/features/services/services.dart';
 import '/core/state/api_state.dart';

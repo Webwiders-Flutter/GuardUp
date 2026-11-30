@@ -13,7 +13,7 @@ import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
-import '/features/customer/presentation/screens/bodyguards_list_screen.dart';
+import '/features/customer/presentation/screens/bodyguards_list.screen.dart';
 import '/features/services/services.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/inputs/app_text_field.dart';

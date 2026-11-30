@@ -33,7 +33,7 @@ import '../../data/models/body_guard.model.dart';
 import '../widgets/body_guard_card.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
 import '/core/extensions/localization.extension.dart';

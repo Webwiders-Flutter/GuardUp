@@ -24,7 +24,7 @@ import '/features/body_guard/presentation/screens/body_guard_upload_documents.sc
 import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart';
 import '/features/company/presentation/screens/company_complete_profile.screen.dart';
 import '/features/legal/presentation/screens/contact_us_screen.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/company/presentation/screens/company_upload_documents.screen.dart';
 
 /// Route arguments for [AdminApprovalScreen] in the company-managed bodyguard flow.
