@@ -207,11 +207,7 @@ class _BookingViewState extends State<_BookingView> {
   void _handleNext() {
     context.push(
       PaymentSuccessScreen.route,
-      extra: {
-        'onTap': () {
-          context.go(CustomerHomeScreen.route);
-        },
-      },
+      extra: PaymentSuccessArgs(nextRoute: CustomerHomeScreen.route),
     );
   }
 
@@ -260,10 +256,13 @@ class _BookingViewState extends State<_BookingView> {
                 // 1. Company Profile Header Card
                 // ---------------------------------------------------------------
                 if (widget.company != null) ...[
-                  CompanyCard(company: widget.company!, onBookNow: () {
-                    AppSnackbar.show(message: "Coming soon");
-    return;
-                  }),
+                  CompanyCard(
+                    company: widget.company!,
+                    onBookNow: () {
+                      AppSnackbar.show(message: "Coming soon");
+                      return;
+                    },
+                  ),
                   AppSpacing.xl.h,
                 ],
 

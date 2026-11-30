@@ -116,10 +116,7 @@ class _LoginViewState extends State<_LoginView> {
         foregroundColor: context.colors.primary,
         child: Icon(icon, size: 20),
       ),
-      title: Text(
-        role,
-        style: context.textTheme.titleSmall?.bold(),
-      ),
+      title: Text(role, style: context.textTheme.titleSmall?.bold()),
       subtitle: Text(
         email,
         style: context.textTheme.bodySmall?.colour(
@@ -153,10 +150,7 @@ class _LoginViewState extends State<_LoginView> {
             );
             context.push(
               '${EmailVerificationScreen.route}?email=${Uri.encodeComponent(email)}&type=EMAIL',
-              extra: <String, dynamic>{
-                'email': email,
-                'otpType': OtpType.email,
-              },
+              extra: EmailVerificationArgs(email: email),
             );
             return;
           }
@@ -292,8 +286,9 @@ class _LoginViewState extends State<_LoginView> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: context.colors.primary,
                                     side: BorderSide(
-                                      color: context.colors.primary
-                                          .withValues(alpha: 0.4),
+                                      color: context.colors.primary.withValues(
+                                        alpha: 0.4,
+                                      ),
                                     ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),

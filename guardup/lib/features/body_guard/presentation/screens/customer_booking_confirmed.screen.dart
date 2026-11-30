@@ -19,6 +19,31 @@ import '/shared/widgets/sections/app_image.dart';
 import '/features/booking/presentation/screens/bookings_screen.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 
+/// Route arguments for [CustomerBookingConfirmedScreen] (prototype booking flow).
+final class CustomerBookingConfirmedArgs {
+  const CustomerBookingConfirmedArgs({
+    this.bodyguard,
+    this.guardName,
+    this.guardPhoto,
+    this.startDate,
+    this.startTime,
+    this.endDate,
+    this.endTime,
+    this.hourlyRate,
+    this.bookingId,
+  });
+
+  final BodyGuardModel? bodyguard;
+  final String? guardName;
+  final String? guardPhoto;
+  final DateTime? startDate;
+  final TimeOfDay? startTime;
+  final DateTime? endDate;
+  final TimeOfDay? endTime;
+  final double? hourlyRate;
+  final String? bookingId;
+}
+
 /// Screen 6: Booking Confirmed Screen displaying verified badge, bodyguard summary,
 /// booking ID reference, and quick navigation to chat or live operative tracking.
 class CustomerBookingConfirmedScreen extends StatelessWidget {

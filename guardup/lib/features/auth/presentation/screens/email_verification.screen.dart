@@ -25,6 +25,19 @@ import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 
+/// Route arguments for [EmailVerificationScreen].
+final class EmailVerificationArgs {
+  const EmailVerificationArgs({
+    required this.email,
+    this.role,
+    this.otpType = OtpType.email,
+  });
+
+  final String email;
+  final UserRole? role;
+  final OtpType otpType;
+}
+
 class EmailVerificationScreen extends StatelessWidget {
   static const route = '/emailVerification';
 
@@ -43,11 +56,7 @@ class EmailVerificationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<AuthFormBloc>(),
-      child: _EmailVerificationView(
-        email: email,
-        role: role,
-        otpType: otpType,
-      ),
+      child: _EmailVerificationView(email: email, role: role, otpType: otpType),
     );
   }
 }
@@ -57,11 +66,7 @@ class _EmailVerificationView extends StatefulWidget {
   final UserRole? role;
   final OtpType otpType;
 
-  const _EmailVerificationView({
-    this.email,
-    this.role,
-    required this.otpType,
-  });
+  const _EmailVerificationView({this.email, this.role, required this.otpType});
 
   @override
   State<_EmailVerificationView> createState() => _EmailVerificationViewState();
@@ -146,7 +151,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
       case UserRole.customer:
         context.go(
           '${MembershipPlansScreen.route}?mode=onboarding',
-          extra: {'mode': MembershipPlanMode.onboarding},
+          extra: const MembershipPlanArgs(mode: MembershipPlanMode.onboarding),
         );
       case UserRole.guard:
         context.go(BodyGuardCompleteProfileScreen.route);
@@ -346,9 +351,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
                               type: ButtonType.text,
                               size: ButtonSize.normal,
                               text: secondsRemaining > 0
-                                  ? context.l10n.resendEmailIn(
-                                      secondsRemaining,
-                                    )
+                                  ? context.l10n.resendEmailIn(secondsRemaining)
                                   : context.l10n.resendEmail,
                               enabled: secondsRemaining == 0,
                               onPressed: secondsRemaining == 0

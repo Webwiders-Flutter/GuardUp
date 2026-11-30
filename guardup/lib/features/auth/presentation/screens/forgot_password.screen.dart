@@ -70,8 +70,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback:
-                  'Failed to send password reset code. Please try again.',
+              fallback: 'Failed to send password reset code. Please try again.',
             ),
           );
         } else if (state.status.isSuccess &&
@@ -81,10 +80,10 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           AppSnackbar.info('A verification code has been sent to $email');
           context.push(
             '${EmailVerificationScreen.route}?email=${Uri.encodeComponent(email)}&type=RECOVERY',
-            extra: <String, dynamic>{
-              'email': email,
-              'otpType': OtpType.recovery,
-            },
+            extra: EmailVerificationArgs(
+              email: email,
+              otpType: OtpType.recovery,
+            ),
           );
         }
       },

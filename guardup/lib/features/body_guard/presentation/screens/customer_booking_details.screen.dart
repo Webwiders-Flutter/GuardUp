@@ -482,25 +482,22 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                 onPressed: () {
                   context.push(
                     PaymentSuccessScreen.route,
-                    extra: {
-                      'buttonText': 'Next',
-                      'onTap': () {
-                        context.push(
-                          CustomerBookingConfirmedScreen.route,
-                          extra: {
-                            'bodyguard': bodyguard,
-                            'guardName': guardName,
-                            'guardPhoto': photoPath,
-                            'startDate': startDate,
-                            'startTime': startTime,
-                            'endDate': endDate,
-                            'endTime': endTime,
-                            'hourlyRate': hourlyRate,
-                            'bookingId': '#GUPT25456',
-                          },
-                        );
-                      },
-                    },
+                    extra: PaymentSuccessArgs(
+                      buttonText: 'Next',
+                      nextRoute: CustomerBookingConfirmedScreen.route,
+                      pushNext: true,
+                      nextExtra: CustomerBookingConfirmedArgs(
+                        bodyguard: bodyguard,
+                        guardName: guardName,
+                        guardPhoto: photoPath,
+                        startDate: startDate,
+                        startTime: startTime,
+                        endDate: endDate,
+                        endTime: endTime,
+                        hourlyRate: hourlyRate,
+                        bookingId: '#GUPT25456',
+                      ),
+                    ),
                   );
                 },
               ),

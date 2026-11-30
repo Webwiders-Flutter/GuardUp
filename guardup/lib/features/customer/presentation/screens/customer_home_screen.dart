@@ -119,7 +119,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
   void _navigateToSearch() {
     context.push(
       BodyguardsListScreen.route,
-      extra: const {'focusSearch': true},
+      extra: const BodyguardsListArgs(focusSearch: true),
     );
   }
 
@@ -132,7 +132,10 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
   }
 
   void _navigateToAllCompanies() {
-    context.push(BodyguardsListScreen.route, extra: {'initialTab': 1});
+    context.push(
+      BodyguardsListScreen.route,
+      extra: const BodyguardsListArgs(initialTabIndex: 1),
+    );
   }
 
   @override
@@ -245,7 +248,10 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                             ownership: BodyguardOwnership.solo,
                             serviceIds: [catId],
                           );
-                    context.push(BodyguardsListScreen.route, extra: filters);
+                    context.push(
+                      BodyguardsListScreen.route,
+                      extra: BodyguardsListArgs(initialFilters: filters),
+                    );
                   },
                 ),
                 AppSpacing.xxl.h,

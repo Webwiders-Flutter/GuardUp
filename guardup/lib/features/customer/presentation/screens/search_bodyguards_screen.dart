@@ -22,6 +22,20 @@ import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/sheets/company_picker_sheet.dart';
 import '../widgets/sheets/services_picker_sheet.dart';
 
+/// Route arguments for [SearchBodyguardsScreen]. With [returnResult] the
+/// screen pops the chosen [BodyguardFilters] instead of opening the list.
+final class SearchBodyguardsArgs {
+  const SearchBodyguardsArgs({
+    this.initialFilters,
+    this.returnResult = false,
+    this.lockCompany = false,
+  });
+
+  final BodyguardFilters? initialFilters;
+  final bool returnResult;
+  final bool lockCompany;
+}
+
 /// Screen 2: Search & Filter Bodyguards screen allowing customers to filter
 /// by location/address, gender, hourly rate, rating, service type, availability, and company.
 class SearchBodyguardsScreen extends StatelessWidget {
@@ -194,7 +208,10 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
       context.pop(filters);
       return;
     }
-    context.push(BodyguardsListScreen.route, extra: filters);
+    context.push(
+      BodyguardsListScreen.route,
+      extra: BodyguardsListArgs(initialFilters: filters),
+    );
   }
 
   Future<void> _pickCompany() async {

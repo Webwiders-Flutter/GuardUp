@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -23,10 +24,7 @@ class AllServicesScreen extends StatefulWidget {
 
   final ValueChanged<ServiceModel?>? onServiceSelected;
 
-  const AllServicesScreen({
-    super.key,
-    this.onServiceSelected,
-  });
+  const AllServicesScreen({super.key, this.onServiceSelected});
 
   @override
   State<AllServicesScreen> createState() => _AllServicesScreenState();
@@ -66,7 +64,10 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
             ownership: BodyguardOwnership.solo,
             serviceIds: [service.id],
           );
-    context.push(BodyguardsListScreen.route, extra: filters);
+    context.push(
+      BodyguardsListScreen.route,
+      extra: BodyguardsListArgs(initialFilters: filters),
+    );
   }
 
   @override
@@ -98,130 +99,134 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
 
             // 2. Grid of Services
             Expanded(
-              child: BlocBuilder<ServicesCatalogCubit, ApiState<List<ServiceModel>>>(
-                builder: (context, servicesState) {
-                  final services =
-                      servicesState.dataOrNull ?? const <ServiceModel>[];
-                  // Trigger load if empty
-                  if (services.isEmpty) {
-                    unawaited(context.read<ServicesCatalogCubit>().load());
-                    return Center(
-                      child: CircularProgressIndicator.adaptive(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          context.colors.primary,
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ValueListenableBuilder<String>(
-                    valueListenable: _searchQueryNotifier,
-                    builder: (context, query, _) {
-                      final filteredServices = query.isEmpty
-                          ? services
-                          : services.where((s) {
-                              final nameMatch = s.name.toLowerCase().contains(
-                                    query.toLowerCase(),
-                                  );
-                              final descMatch = s.description != null &&
-                                  s.description!.toLowerCase().contains(
-                                        query.toLowerCase(),
-                                      );
-                              return nameMatch || descMatch;
-                            }).toList();
-
-                      if (filteredServices.isEmpty) {
+              child:
+                  BlocBuilder<
+                    ServicesCatalogCubit,
+                    ApiState<List<ServiceModel>>
+                  >(
+                    builder: (context, servicesState) {
+                      final services =
+                          servicesState.dataOrNull ?? const <ServiceModel>[];
+                      // Trigger load if empty
+                      if (services.isEmpty) {
+                        unawaited(context.read<ServicesCatalogCubit>().load());
                         return Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.search_off_rounded,
-                                size: 56,
-                                color: context.colors.onSurfaceVariant
-                                    .withValues(alpha: 0.5),
-                              ),
-                              AppSpacing.md.h,
-                              Text(
-                                'No services found',
-                                style: context.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              AppSpacing.xs.h,
-                              Text(
-                                'Try a different search term',
-                                style: context.textTheme.bodySmall?.colour(
-                                  context.colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                          child: CircularProgressIndicator.adaptive(
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              context.colors.primary,
+                            ),
                           ),
                         );
                       }
 
-                      // Total items = 1 ('All' tile when no query) + filtered services
-                      final showAllTile = query.isEmpty;
-                      final itemCount =
-                          filteredServices.length + (showAllTile ? 1 : 0);
+                      return ValueListenableBuilder<String>(
+                        valueListenable: _searchQueryNotifier,
+                        builder: (context, query, _) {
+                          final filteredServices = query.isEmpty
+                              ? services
+                              : services.where((s) {
+                                  final nameMatch = s.name
+                                      .toLowerCase()
+                                      .contains(query.toLowerCase());
+                                  final descMatch =
+                                      s.description != null &&
+                                      s.description!.toLowerCase().contains(
+                                        query.toLowerCase(),
+                                      );
+                                  return nameMatch || descMatch;
+                                }).toList();
 
-                      return RefreshIndicator(
-                        onRefresh: () =>
-                            context.read<ServicesCatalogCubit>().load(
-                                  force: true,
-                                ),
-                        color: context.colors.primary,
-                        child: GridView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm,
-                          ),
-                          physics: const AlwaysScrollableScrollPhysics(
-                            parent: BouncingScrollPhysics(),
-                          ),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            childAspectRatio: 0.82,
-                            crossAxisSpacing: AppSpacing.sm,
-                            mainAxisSpacing: AppSpacing.sm,
-                          ),
-                          itemCount: itemCount,
-                          itemBuilder: (context, index) {
-                            if (showAllTile && index == 0) {
-                              return _buildServiceGridTile(
-                                context,
-                                title: 'All Services',
-                                iconWidget: const ServiceIconWidget(
-                                  isSelected: false,
-                                  size: 24,
-                                ),
-                                onTap: () => _onCategoryTapped(null),
-                              );
-                            }
-
-                            final serviceIndex =
-                                showAllTile ? index - 1 : index;
-                            final service = filteredServices[serviceIndex];
-
-                            return _buildServiceGridTile(
-                              context,
-                              title: service.name,
-                              iconWidget: ServiceIconWidget(
-                                iconUrl: service.iconUrl,
-                                service: service,
-                                isSelected: false,
-                                size: 24,
+                          if (filteredServices.isEmpty) {
+                            return Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.search_off_rounded,
+                                    size: 56,
+                                    color: context.colors.onSurfaceVariant
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                  AppSpacing.md.h,
+                                  Text(
+                                    'No services found',
+                                    style: context.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  AppSpacing.xs.h,
+                                  Text(
+                                    'Try a different search term',
+                                    style: context.textTheme.bodySmall?.colour(
+                                      context.colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              onTap: () => _onCategoryTapped(service),
                             );
-                          },
-                        ),
+                          }
+
+                          // Total items = 1 ('All' tile when no query) + filtered services
+                          final showAllTile = query.isEmpty;
+                          final itemCount =
+                              filteredServices.length + (showAllTile ? 1 : 0);
+
+                          return RefreshIndicator(
+                            onRefresh: () => context
+                                .read<ServicesCatalogCubit>()
+                                .load(force: true),
+                            color: context.colors.primary,
+                            child: GridView.builder(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: BouncingScrollPhysics(),
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    childAspectRatio: 0.82,
+                                    crossAxisSpacing: AppSpacing.sm,
+                                    mainAxisSpacing: AppSpacing.sm,
+                                  ),
+                              itemCount: itemCount,
+                              itemBuilder: (context, index) {
+                                if (showAllTile && index == 0) {
+                                  return _buildServiceGridTile(
+                                    context,
+                                    title: 'All Services',
+                                    iconWidget: const ServiceIconWidget(
+                                      isSelected: false,
+                                      size: 24,
+                                    ),
+                                    onTap: () => _onCategoryTapped(null),
+                                  );
+                                }
+
+                                final serviceIndex = showAllTile
+                                    ? index - 1
+                                    : index;
+                                final service = filteredServices[serviceIndex];
+
+                                return _buildServiceGridTile(
+                                  context,
+                                  title: service.name,
+                                  iconWidget: ServiceIconWidget(
+                                    iconUrl: service.iconUrl,
+                                    service: service,
+                                    isSelected: false,
+                                    size: 24,
+                                  ),
+                                  onTap: () => _onCategoryTapped(service),
+                                );
+                              },
+                            ),
+                          );
+                        },
                       );
                     },
-                  );
-                },
-              ),
+                  ),
             ),
           ],
         ),
@@ -267,10 +272,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: context.textTheme.labelSmall
-                  ?.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  )
+                  ?.copyWith(fontSize: 11, fontWeight: FontWeight.w600)
                   .colour(context.colors.onSurface),
             ),
           ],

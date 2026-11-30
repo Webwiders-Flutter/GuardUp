@@ -33,6 +33,24 @@ import 'body_guard_complete_profile_screen.dart';
 import 'body_guard_profile_screen.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
 
+/// Route arguments for [GuardDetailScreen]: the bodyguard id, plus an
+/// optional [preview] shown while the details load.
+final class GuardDetailsArgs {
+  const GuardDetailsArgs({
+    required this.bodyguardId,
+    this.preview,
+    this.isCompanyView,
+  });
+
+  GuardDetailsArgs.fromModel(BodyGuardModel bodyguard, {this.isCompanyView})
+    : bodyguardId = bodyguard.id,
+      preview = bodyguard;
+
+  final String bodyguardId;
+  final BodyGuardModel? preview;
+  final bool? isCompanyView;
+}
+
 /// Consolidated, role-adaptive bodyguard detail screen.
 ///
 /// Accepts a mandatory [id] and an optional [bodyguard] model.
@@ -513,7 +531,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         yearsExperience: currentGuard.experienceYears > 0
             ? '${currentGuard.experienceYears}+ Years'
             : '0 Years',
-       
+
         services: (currentGuard.services?.isNotEmpty == true)
             ? currentGuard.services!.map((s) => s.name).toList()
             : currentGuard.serviceTypes

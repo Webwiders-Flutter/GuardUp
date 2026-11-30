@@ -23,6 +23,27 @@ import '../../data/model/transaction.model.dart';
 import '/features/auth/presentation/screens/admin_approval_screen.dart';
 import '/core/extensions/company.extension.dart';
 
+/// Route arguments for [PaymentSuccessScreen]. The action button opens
+/// [nextRoute] with [nextExtra]: replacing the stack (`go`) by default, or on
+/// top of it when [pushNext] is true.
+final class PaymentSuccessArgs {
+  const PaymentSuccessArgs({
+    this.transaction,
+    this.user,
+    this.buttonText,
+    this.nextRoute,
+    this.nextExtra,
+    this.pushNext = false,
+  });
+
+  final TransactionModel? transaction;
+  final UserModel? user;
+  final String? buttonText;
+  final String? nextRoute;
+  final Object? nextExtra;
+  final bool pushNext;
+}
+
 /// Screen displaying a luxury payment confirmation receipt matching GuardUp design standards.
 class PaymentSuccessScreen extends StatelessWidget {
   static const route = '/payment-success';
@@ -30,15 +51,29 @@ class PaymentSuccessScreen extends StatelessWidget {
   final TransactionModel? transaction;
   final UserModel? user;
   final String? buttonText;
-  final VoidCallback? onTap;
+
+  /// Route opened by the action button; defaults to [AdminApprovalScreen.route].
+  final String? nextRoute;
+  final Object? nextExtra;
+  final bool pushNext;
 
   const PaymentSuccessScreen({
     super.key,
     this.transaction,
     this.user,
     this.buttonText,
-    this.onTap,
+    this.nextRoute,
+    this.nextExtra,
+    this.pushNext = false,
   });
+
+  PaymentSuccessScreen.fromArgs(PaymentSuccessArgs? args, {super.key})
+    : transaction = args?.transaction,
+      user = args?.user,
+      buttonText = args?.buttonText,
+      nextRoute = args?.nextRoute,
+      nextExtra = args?.nextExtra,
+      pushNext = args?.pushNext ?? false;
 
   @override
   Widget build(BuildContext context) {
@@ -393,10 +428,11 @@ class PaymentSuccessScreen extends StatelessWidget {
                         text: effectiveButtonText,
 
                         onPressed: () {
-                          if (onTap != null) {
-                            onTap!();
+                          final target = nextRoute ?? AdminApprovalScreen.route;
+                          if (pushNext) {
+                            context.push(target, extra: nextExtra);
                           } else {
-                            context.go(AdminApprovalScreen.route);
+                            context.go(target, extra: nextExtra);
                           }
                         },
                       ),

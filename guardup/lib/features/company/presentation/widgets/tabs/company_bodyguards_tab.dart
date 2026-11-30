@@ -130,11 +130,11 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
                               final updatedFilters = await context
                                   .push<BodyguardFilters>(
                                     SearchBodyguardsScreen.route,
-                                    extra: <String, dynamic>{
-                                      'initialFilters': currentFilters,
-                                      'returnResult': true,
-                                      'lockCompany': true,
-                                    },
+                                    extra: SearchBodyguardsArgs(
+                                      initialFilters: currentFilters,
+                                      returnResult: true,
+                                      lockCompany: true,
+                                    ),
                                   );
                               if (updatedFilters != null && context.mounted) {
                                 context.read<BodyguardsBloc>().add(

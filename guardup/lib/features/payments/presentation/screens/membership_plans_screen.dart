@@ -42,13 +42,20 @@ enum MembershipPlanMode {
   const MembershipPlanMode(this.apiValue);
 }
 
-/// Named record typedef for navigation arguments to [MembershipPlansScreen].
-typedef MembershipPlanArgs = ({
-  MembershipPlanMode? mode,
-  double? bookingAmount,
-  String? operativeName,
-  String? activePlanId,
-});
+/// Route arguments for [MembershipPlansScreen].
+final class MembershipPlanArgs {
+  const MembershipPlanArgs({
+    this.mode,
+    this.bookingAmount,
+    this.operativeName,
+    this.activePlanId,
+  });
+
+  final MembershipPlanMode? mode;
+  final double? bookingAmount;
+  final String? operativeName;
+  final String? activePlanId;
+}
 
 class MembershipPlansScreen extends StatelessWidget {
   static const route = '/membership-plans';
@@ -71,14 +78,13 @@ class MembershipPlansScreen extends StatelessWidget {
     final authPlanId = context.read<AuthBloc>().state.membershipPlanId;
     final resolvedActivePlanId =
         (activePlanId != null && activePlanId!.isNotEmpty)
-            ? activePlanId
-            : (authPlanId != null && authPlanId.isNotEmpty
-                ? authPlanId
-                : null);
+        ? activePlanId
+        : (authPlanId != null && authPlanId.isNotEmpty ? authPlanId : null);
 
     return BlocProvider(
-      create: (_) => sl<MembershipPlansBloc>()
-        ..add(MembershipPlansStarted(activePlanId: resolvedActivePlanId)),
+      create: (_) =>
+          sl<MembershipPlansBloc>()
+            ..add(MembershipPlansStarted(activePlanId: resolvedActivePlanId)),
       child: _MembershipPlansView(
         mode: mode,
         bookingAmount: bookingAmount,
@@ -262,9 +268,8 @@ class _MembershipPlansView extends StatelessWidget {
                             AppSpacing.md.h,
                             AppButton(
                               text: 'Retry',
-                              onPressed: () => context
-                                  .read<MembershipPlansBloc>()
-                                  .add(
+                              onPressed: () =>
+                                  context.read<MembershipPlansBloc>().add(
                                     MembershipPlansStarted(
                                       activePlanId: state.activePlanId,
                                     ),
@@ -302,9 +307,9 @@ class _MembershipPlansView extends StatelessWidget {
                           bookingAmount: isBooking
                               ? (bookingAmount ?? 240.0)
                               : null,
-                          onTap: () => context
-                              .read<MembershipPlansBloc>()
-                              .add(MembershipPlanSelected(plan)),
+                          onTap: () => context.read<MembershipPlansBloc>().add(
+                            MembershipPlanSelected(plan),
+                          ),
                         );
                       },
                     ),
@@ -370,8 +375,9 @@ class _MembershipPlansView extends StatelessWidget {
                               end: Alignment.centerRight,
                               colors: [Color(0xFFE2B755), Color(0xFFC48E28)],
                             ),
-                      foregroundColor:
-                          isCurrent ? null : const Color(0xFF191B23),
+                      foregroundColor: isCurrent
+                          ? null
+                          : const Color(0xFF191B23),
                       backgroundColor: isCurrent
                           ? context.colors.surfaceContainerHigh
                           : null,

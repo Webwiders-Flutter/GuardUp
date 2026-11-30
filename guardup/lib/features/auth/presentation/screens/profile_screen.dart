@@ -178,10 +178,8 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () {
                           context.push(
                             MembershipPlansScreen.route,
-                            extra: (
+                            extra: MembershipPlanArgs(
                               mode: MembershipPlanMode.profile,
-                              bookingAmount: null,
-                              operativeName: null,
                               activePlanId: state.membershipPlanId,
                             ),
                           );

@@ -103,7 +103,7 @@ class _SignUpViewState extends State<_SignUpView> {
           final role = context.read<AuthBloc>().state.sessionRole;
           context.push(
             EmailVerificationScreen.route,
-            extra: {'email': email, 'role': role},
+            extra: EmailVerificationArgs(email: email, role: role),
           );
         }
       },

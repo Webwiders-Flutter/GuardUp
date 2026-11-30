@@ -156,7 +156,10 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
             if (bodyguard?.verificationStatus != UserStatus.active) {
               context.go(
                 AdminApprovalScreen.route,
-                extra: {'bodyguard': bodyguard, 'isCompanyBodyguardFlow': true},
+                extra: AdminApprovalArgs(
+                  bodyguard: bodyguard,
+                  isCompanyBodyguardFlow: true,
+                ),
               );
             } else {
               context.pop(true);

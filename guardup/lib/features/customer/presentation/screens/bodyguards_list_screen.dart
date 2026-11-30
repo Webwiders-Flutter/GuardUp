@@ -26,6 +26,19 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 
+/// Route arguments for [BodyguardsListScreen].
+final class BodyguardsListArgs {
+  const BodyguardsListArgs({
+    this.initialTabIndex = 0,
+    this.initialFilters,
+    this.focusSearch = false,
+  });
+
+  final int initialTabIndex;
+  final BodyguardFilters? initialFilters;
+  final bool focusSearch;
+}
+
 /// All Bodyguards & Security Roster listing screen featuring live search,
 /// Solo vs Company mode toggling with [AppTabBar.pill], and paginated feeds using [AppPagination].
 class BodyguardsListScreen extends StatelessWidget {
@@ -210,15 +223,17 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
                                                   .read<BodyguardsBloc>()
                                                   .state
                                                   .filters;
-                                              final updatedFilters = await context
-                                                  .push<BodyguardFilters>(
+                                              final updatedFilters =
+                                                  await context.push<
+                                                    BodyguardFilters
+                                                  >(
                                                     SearchBodyguardsScreen
                                                         .route,
-                                                    extra: <String, dynamic>{
-                                                      'initialFilters':
+                                                    extra: SearchBodyguardsArgs(
+                                                      initialFilters:
                                                           currentFilters,
-                                                      'returnResult': true,
-                                                    },
+                                                      returnResult: true,
+                                                    ),
                                                   );
                                               if (updatedFilters != null &&
                                                   context.mounted) {

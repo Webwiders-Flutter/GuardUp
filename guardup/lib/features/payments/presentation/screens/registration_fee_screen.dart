@@ -61,12 +61,12 @@ class _RegistrationFeeView extends StatelessWidget {
           final user = context.read<AuthBloc>().state.user;
           context.go(
             PaymentSuccessScreen.route,
-            extra: {
-              'transaction': transaction,
-              'user': user,
-              'buttonText': context.l10n.next,
-              'onTap': () => context.go(AdminApprovalScreen.route),
-            },
+            extra: PaymentSuccessArgs(
+              transaction: transaction,
+              user: user,
+              buttonText: context.l10n.next,
+              nextRoute: AdminApprovalScreen.route,
+            ),
           );
         } else if (state.paymentStatus.isFailure) {
           AppSnackbar.error(

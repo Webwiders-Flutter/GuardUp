@@ -27,6 +27,17 @@ import '/features/legal/presentation/screens/contact_us_screen.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 import '/features/company/presentation/screens/company_upload_documents_screen.dart';
 
+/// Route arguments for [AdminApprovalScreen] in the company-managed bodyguard flow.
+final class AdminApprovalArgs {
+  const AdminApprovalArgs({
+    this.bodyguard,
+    this.isCompanyBodyguardFlow = false,
+  });
+
+  final BodyGuardModel? bodyguard;
+  final bool isCompanyBodyguardFlow;
+}
+
 /// Screen displaying the application status / review stage for onboarding operatives & companies,
 /// or for company-managed bodyguards submitted for admin verification.
 class AdminApprovalScreen extends StatelessWidget {
@@ -153,318 +164,343 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
         }
       },
       child: PopScope(
-      canPop: !widget.isCompanyBodyguardFlow,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (widget.isCompanyBodyguardFlow) {
-          _navigateToListing(context);
-        }
-      },
-      child: Scaffold(
-        appBar: AppAppBar.transparent(
-          titleWidget: Assets.svg.appBanner.svg(height: AppSizes.iconLg),
-          alignTitle: .center,
-          showBackIcon: widget.isCompanyBodyguardFlow,
-          onBackTap: widget.isCompanyBodyguardFlow
-              ? () => _navigateToListing(context)
-              : null,
-        ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: context.horizontalEdgeInsets,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    children: [
-                      AppSpacing.md.h,
+        canPop: !widget.isCompanyBodyguardFlow,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (widget.isCompanyBodyguardFlow) {
+            _navigateToListing(context);
+          }
+        },
+        child: Scaffold(
+          appBar: AppAppBar.transparent(
+            titleWidget: Assets.svg.appBanner.svg(height: AppSizes.iconLg),
+            alignTitle: .center,
+            showBackIcon: widget.isCompanyBodyguardFlow,
+            onBackTap: widget.isCompanyBodyguardFlow
+                ? () => _navigateToListing(context)
+                : null,
+          ),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: context.horizontalEdgeInsets,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        children: [
+                          AppSpacing.md.h,
 
-                      // Main Application Status Card (NO GLOW, clean border)
-                      WrapperCard(
-                        borderColor: isRejected
-                            ? context.colors.error.withValues(alpha: 0.4)
-                            : null,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AppSpacing.sm.h,
-                            // 1. Top Bar: APPLICATION STATUS + Step 2 of 3 Pill
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          // Main Application Status Card (NO GLOW, clean border)
+                          WrapperCard(
+                            borderColor: isRejected
+                                ? context.colors.error.withValues(alpha: 0.4)
+                                : null,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                AppSpacing.sm.h,
+                                // 1. Top Bar: APPLICATION STATUS + Step 2 of 3 Pill
                                 Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    QuickContainer(
-                                      w: 10,
-                                      h: 10,
-                                      radius: AppRadius.full,
-                                      color: statusColor,
-                                    ),
-                                    AppSpacing.sm.w,
-                                    Text(
-                                      isRejected
-                                          ? 'APPLICATION REJECTED'
-                                          : (widget.isCompanyBodyguardFlow
-                                              ? 'APPLICATION SUBMITTED'
-                                              : context.l10n.applicationStatus),
-                                      style: context.textTheme.labelMedium
-                                          ?.bold()
-                                          .colour(statusColor)
-                                          .textSpacing(1.2),
+                                    Row(
+                                      children: [
+                                        QuickContainer(
+                                          w: 10,
+                                          h: 10,
+                                          radius: AppRadius.full,
+                                          color: statusColor,
+                                        ),
+                                        AppSpacing.sm.w,
+                                        Text(
+                                          isRejected
+                                              ? 'APPLICATION REJECTED'
+                                              : (widget.isCompanyBodyguardFlow
+                                                    ? 'APPLICATION SUBMITTED'
+                                                    : context
+                                                          .l10n
+                                                          .applicationStatus),
+                                          style: context.textTheme.labelMedium
+                                              ?.bold()
+                                              .colour(statusColor)
+                                              .textSpacing(1.2),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
+                                AppSpacing.xl.h,
+
+                                // Thin Divider below header row
+                                Container(
+                                  height: 1,
+                                  color: context.colors.outline.withValues(
+                                    alpha: 0.15,
+                                  ),
+                                ),
+                                AppSpacing.xxl.h,
+
+                                // 2. Application Submitted Title
+                                Text(
+                                  isRejected
+                                      ? 'Application Needs Revision'
+                                      : (widget.isCompanyBodyguardFlow
+                                            ? 'Bodyguard Application Submitted'
+                                            : context
+                                                  .l10n
+                                                  .applicationSubmitted),
+                                  textAlign: TextAlign.center,
+                                  style: context.textTheme.titleMedium?.bold(),
+                                ),
+                                AppSpacing.xxl.h,
+
+                                // 3. Horizontal 3-Step Stepper
+                                _buildStepper(context, isRejected: isRejected),
+                                AppSpacing.xxxl.h,
+
+                                // 4. Under Review or Rejection Info Box
+                                WrapperCard(
+                                  backgroundColor: isRejected
+                                      ? context.colors.error.withValues(
+                                          alpha: 0.08,
+                                        )
+                                      : context.colors.surfaceDim,
+                                  borderColor: isRejected
+                                      ? context.colors.error.withValues(
+                                          alpha: 0.3,
+                                        )
+                                      : null,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      QuickContainer(
+                                        w: 32,
+                                        h: 32,
+                                        radius: AppRadius.md,
+                                        color: statusColor.withValues(
+                                          alpha: 0.2,
+                                        ),
+                                        border: Border.all(
+                                          color: statusColor.withValues(
+                                            alpha: 0.4,
+                                          ),
+                                          width: 1,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: isRejected
+                                            ? Icon(
+                                                Icons.error_outline_rounded,
+                                                size: AppSizes.iconSm,
+                                                color: context.colors.error,
+                                              )
+                                            : Assets.svg.clock.svg(
+                                                width: AppSizes.iconXs,
+                                                height: AppSizes.iconXs,
+                                              ),
+                                      ),
+                                      AppSpacing.md.w,
+                                      Expanded(
+                                        child: Text(
+                                          widget.isCompanyBodyguardFlow
+                                              ? 'Your bodyguard\'s profile and documents have been submitted to admin for verification. Once approved, the bodyguard will be active and available in your company roster.'
+                                              : (isRejected
+                                                    ? _buildRejectionMessage(
+                                                        authState,
+                                                      )
+                                                    : context
+                                                          .l10n
+                                                          .applicationUnderReviewNotice),
+                                          style: context.textTheme.bodySmall
+                                              ?.colour(
+                                                isRejected
+                                                    ? context.colors.error
+                                                    : context
+                                                          .colors
+                                                          .onSurfaceVariant,
+                                              )
+                                              .lineHeight(1.45),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
-                            AppSpacing.xl.h,
-
-                            // Thin Divider below header row
-                            Container(
-                              height: 1,
-                              color: context.colors.outline.withValues(
-                                alpha: 0.15,
-                              ),
-                            ),
-                            AppSpacing.xxl.h,
-
-                            // 2. Application Submitted Title
-                            Text(
-                              isRejected
-                                  ? 'Application Needs Revision'
-                                  : (widget.isCompanyBodyguardFlow
-                                      ? 'Bodyguard Application Submitted'
-                                      : context.l10n.applicationSubmitted),
-                              textAlign: TextAlign.center,
-                              style: context.textTheme.titleMedium?.bold(),
-                            ),
-                            AppSpacing.xxl.h,
-
-                            // 3. Horizontal 3-Step Stepper
-                            _buildStepper(context, isRejected: isRejected),
-                            AppSpacing.xxxl.h,
-
-                            // 4. Under Review or Rejection Info Box
-                            WrapperCard(
-                              backgroundColor: isRejected
-                                  ? context.colors.error.withValues(alpha: 0.08)
-                                  : context.colors.surfaceDim,
-                              borderColor: isRejected
-                                  ? context.colors.error.withValues(alpha: 0.3)
-                                  : null,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  QuickContainer(
-                                    w: 32,
-                                    h: 32,
-                                    radius: AppRadius.md,
-                                    color: statusColor.withValues(alpha: 0.2),
-                                    border: Border.all(
-                                      color: statusColor.withValues(alpha: 0.4),
-                                      width: 1,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: isRejected
-                                        ? Icon(
-                                            Icons.error_outline_rounded,
-                                            size: AppSizes.iconSm,
-                                            color: context.colors.error,
-                                          )
-                                        : Assets.svg.clock.svg(
-                                            width: AppSizes.iconXs,
-                                            height: AppSizes.iconXs,
-                                          ),
-                                  ),
-                                  AppSpacing.md.w,
-                                  Expanded(
-                                    child: Text(
-                                      widget.isCompanyBodyguardFlow
-                                          ? 'Your bodyguard\'s profile and documents have been submitted to admin for verification. Once approved, the bodyguard will be active and available in your company roster.'
-                                          : (isRejected
-                                              ? _buildRejectionMessage(authState)
-                                              : context
-                                                    .l10n
-                                                    .applicationUnderReviewNotice),
-                                      style: context.textTheme.bodySmall
-                                          ?.colour(
-                                            isRejected
-                                                ? context.colors.error
-                                                : context
-                                                      .colors
-                                                      .onSurfaceVariant,
-                                          )
-                                          .lineHeight(1.45),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      AppSpacing.colossal.h,
-
-                      // 5. Actions (Check Status, Back to Home, & Logout)
-                      if (widget.isCompanyBodyguardFlow) ...[
-                        AppButton(
-                          text: 'Okay, Back to Guard List',
-                          leading: const Icon(
-                            Icons.people_outline_rounded,
-                            size: AppSizes.iconSmd,
                           ),
-                          onPressed: () => _navigateToListing(context),
-                        ),
-                      ] else if (authState.isApproved) ...[
-                        AppButton(
-                          text: 'Go to Home',
-                          trailing: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: AppSizes.iconSmd,
-                          ),
-                          onPressed: () {
-                            context.go(CustomerHomeScreen.route);
-                          },
-                        ),
-                      ] else if (isRejected) ...[
-                        if (authState.hasRejectedDocuments) ...[
-                          AppButton(
-                            text: 'Review & Re-upload Documents',
-                            trailing: const Icon(
-                              Icons.upload_file_rounded,
-                              size: AppSizes.iconSmd,
+
+                          AppSpacing.colossal.h,
+
+                          // 5. Actions (Check Status, Back to Home, & Logout)
+                          if (widget.isCompanyBodyguardFlow) ...[
+                            AppButton(
+                              text: 'Okay, Back to Guard List',
+                              leading: const Icon(
+                                Icons.people_outline_rounded,
+                                size: AppSizes.iconSmd,
+                              ),
+                              onPressed: () => _navigateToListing(context),
                             ),
-                            onPressed: () {
-                              if (authState.isGuard) {
-                                context.push(
-                                  BodyGuardUploadDocumentsScreen.route,
+                          ] else if (authState.isApproved) ...[
+                            AppButton(
+                              text: 'Go to Home',
+                              trailing: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: AppSizes.iconSmd,
+                              ),
+                              onPressed: () {
+                                context.go(CustomerHomeScreen.route);
+                              },
+                            ),
+                          ] else if (isRejected) ...[
+                            if (authState.hasRejectedDocuments) ...[
+                              AppButton(
+                                text: 'Review & Re-upload Documents',
+                                trailing: const Icon(
+                                  Icons.upload_file_rounded,
+                                  size: AppSizes.iconSmd,
+                                ),
+                                onPressed: () {
+                                  if (authState.isGuard) {
+                                    context.push(
+                                      BodyGuardUploadDocumentsScreen.route,
+                                    );
+                                  } else {
+                                    context.push(UploadDocumentsScreen.route);
+                                  }
+                                },
+                              ),
+                              AppSpacing.md.h,
+                            ],
+                            AppButton(
+                              type: authState.hasRejectedDocuments
+                                  ? ButtonType.secondaryOff
+                                  : ButtonType.primary,
+                              text: 'Edit Profile Details',
+                              trailing: const Icon(
+                                Icons.edit_outlined,
+                                size: AppSizes.iconSmd,
+                              ),
+                              onPressed: () {
+                                if (authState.isGuard) {
+                                  context.push(
+                                    BodyGuardCompleteProfileScreen.route,
+                                  );
+                                } else {
+                                  context.push(
+                                    CompanyCompleteProfileScreen.route,
+                                  );
+                                }
+                              },
+                            ),
+                            AppSpacing.md.h,
+                            AppButton(
+                              type: ButtonType.secondaryOff,
+                              text: 'Check Status',
+                              leading: isChecking
+                                  ? const SizedBox(
+                                      width: AppSizes.iconSmd,
+                                      height: AppSizes.iconSmd,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.black,
+                                            ),
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.refresh_rounded,
+                                      size: AppSizes.iconSmd,
+                                    ),
+                              onPressed: isChecking ? null : _checkStatus,
+                            ),
+                            AppSpacing.md.h,
+                            AppButton(
+                              type: ButtonType.text,
+                              text: context.l10n.contactUs,
+                              leading: Icon(
+                                Icons.support_agent_rounded,
+                                size: AppSizes.iconSmd,
+                                color: context.colors.primary,
+                              ),
+                              onPressed: () =>
+                                  context.push(ContactUsScreen.route),
+                            ),
+                            AppSpacing.md.h,
+                            AppButton(
+                              type: ButtonType.text,
+                              text: context.l10n.logoutButton,
+                              leading: Icon(
+                                Icons.logout_rounded,
+                                size: AppSizes.iconSmd,
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                              onPressed: () {
+                                context.read<AuthBloc>().add(
+                                  const AuthSignOutRequested(),
                                 );
-                              } else {
-                                context.push(UploadDocumentsScreen.route);
-                              }
-                            },
-                          ),
-                          AppSpacing.md.h,
-                        ],
-                        AppButton(
-                          type: authState.hasRejectedDocuments
-                              ? ButtonType.secondaryOff
-                              : ButtonType.primary,
-                          text: 'Edit Profile Details',
-                          trailing: const Icon(
-                            Icons.edit_outlined,
-                            size: AppSizes.iconSmd,
-                          ),
-                          onPressed: () {
-                            if (authState.isGuard) {
-                              context.push(BodyGuardCompleteProfileScreen.route);
-                            } else {
-                              context.push(CompanyCompleteProfileScreen.route);
-                            }
-                          },
-                        ),
-                        AppSpacing.md.h,
-                        AppButton(
-                          type: ButtonType.secondaryOff,
-                          text: 'Check Status',
-                          leading: isChecking
-                              ? const SizedBox(
-                                  width: AppSizes.iconSmd,
-                                  height: AppSizes.iconSmd,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.black,
+                                context.go(LoginScreen.route);
+                              },
+                            ),
+                            AppSpacing.sm.h,
+                          ] else ...[
+                            AppButton(
+                              text: 'Check Status',
+                              leading: isChecking
+                                  ? const SizedBox(
+                                      width: AppSizes.iconSmd,
+                                      height: AppSizes.iconSmd,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.black,
+                                            ),
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.refresh_rounded,
+                                      size: AppSizes.iconSmd,
                                     ),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.refresh_rounded,
-                                  size: AppSizes.iconSmd,
-                                ),
-                          onPressed: isChecking ? null : _checkStatus,
-                        ),
-                        AppSpacing.md.h,
-                        AppButton(
-                          type: ButtonType.text,
-                          text: context.l10n.contactUs,
-                          leading: Icon(
-                            Icons.support_agent_rounded,
-                            size: AppSizes.iconSmd,
-                            color: context.colors.primary,
-                          ),
-                          onPressed: () => context.push(ContactUsScreen.route),
-                        ),
-                        AppSpacing.md.h,
-                        AppButton(
-                          type: ButtonType.text,
-                          text: context.l10n.logoutButton,
-                          leading: Icon(
-                            Icons.logout_rounded,
-                            size: AppSizes.iconSmd,
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                          onPressed: () {
-                            context.read<AuthBloc>().add(
-                              const AuthSignOutRequested(),
-                            );
-                            context.go(LoginScreen.route);
-                          },
-                        ),
-                        AppSpacing.sm.h,
-                      ] else ...[
-                        AppButton(
-                          text: 'Check Status',
-                          leading: isChecking
-                              ? const SizedBox(
-                                  width: AppSizes.iconSmd,
-                                  height: AppSizes.iconSmd,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.black,
-                                    ),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.refresh_rounded,
-                                  size: AppSizes.iconSmd,
-                                ),
-                          onPressed: isChecking ? null : _checkStatus,
-                        ),
-                        AppSpacing.md.h,
+                              onPressed: isChecking ? null : _checkStatus,
+                            ),
+                            AppSpacing.md.h,
 
-                        AppButton(
-                          type: ButtonType.text,
-                          text: context.l10n.logoutButton,
-                          leading: Icon(
-                            Icons.logout_rounded,
-                            size: AppSizes.iconSmd,
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                          onPressed: () {
-                            context.read<AuthBloc>().add(
-                              const AuthSignOutRequested(),
-                            );
-                            context.go(LoginScreen.route);
-                          },
-                        ),
-                        AppSpacing.sm.h,
-                      ],
-                      AppSpacing.huge.h,
-                    ],
+                            AppButton(
+                              type: ButtonType.text,
+                              text: context.l10n.logoutButton,
+                              leading: Icon(
+                                Icons.logout_rounded,
+                                size: AppSizes.iconSmd,
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                              onPressed: () {
+                                context.read<AuthBloc>().add(
+                                  const AuthSignOutRequested(),
+                                );
+                                context.go(LoginScreen.route);
+                              },
+                            ),
+                            AppSpacing.sm.h,
+                          ],
+                          AppSpacing.huge.h,
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            );
-          },
+                );
+              },
+            ),
+          ),
         ),
       ),
-    ),
-    ),
     );
   }
 

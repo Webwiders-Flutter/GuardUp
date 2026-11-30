@@ -82,7 +82,7 @@ abstract final class NotificationNavigator {
             )
           : (
               location: GuardDetailScreen.route,
-              extra: bodyguardId,
+              extra: GuardDetailsArgs(bodyguardId: bodyguardId),
               replace: false,
             );
     }
