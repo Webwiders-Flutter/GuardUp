@@ -27,7 +27,7 @@ import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
-import '/features/payments/presentation/screens/payment_success_screen.dart';
+import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Customer booking customization and confirmation screen.

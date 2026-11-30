@@ -14,7 +14,7 @@ import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/features/body_guard/presentation/screens/customer_booking_confirmed.screen.dart';
-import '/features/payments/presentation/screens/payment_success_screen.dart';
+import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen 4: Final Booking Details & Payment Summary review screen before payment authorization.

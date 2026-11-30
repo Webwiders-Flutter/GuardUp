@@ -19,7 +19,7 @@ import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../../bloc/bank_accounts/bank_accounts_bloc.dart';
 import '../../../data/models/user_bank_account.model.dart';
-import '../../screens/my_bank_details_screen.dart';
+import '../../screens/my_bank_details.screen.dart';
 
 /// Modal bottom sheet allowing users to withdraw funds from their wallet
 /// into a selected bank account.

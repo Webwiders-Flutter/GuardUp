@@ -14,7 +14,7 @@ import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
-import '/features/payments/presentation/screens/payment_success_screen.dart';
+import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';

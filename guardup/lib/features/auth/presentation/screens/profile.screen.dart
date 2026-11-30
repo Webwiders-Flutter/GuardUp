@@ -25,7 +25,7 @@ import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/payments/presentation/screens/membership_plans_screen.dart';
+import '/features/payments/presentation/screens/membership_plans.screen.dart';
 import '../../data/enums/user_role.enum.dart';
 import '/features/auth/presentation/screens/account_status.screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
@@ -34,8 +34,8 @@ import '/features/legal/presentation/screens/contact_us.screen.dart';
 import '/features/auth/presentation/screens/edit_profile.screen.dart';
 import '/features/legal/presentation/screens/legal_content.screen.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
-import '/features/payments/presentation/screens/my_bank_details_screen.dart';
-import '/features/payments/presentation/screens/my_wallet_screen.dart';
+import '/features/payments/presentation/screens/my_bank_details.screen.dart';
+import '/features/payments/presentation/screens/my_wallet.screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   static const route = '/profile';

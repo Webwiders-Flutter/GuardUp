@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
-import 'my_bank_details_screen.dart';
+import 'my_bank_details.screen.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';

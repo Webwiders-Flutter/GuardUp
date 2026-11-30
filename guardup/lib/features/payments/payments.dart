@@ -32,8 +32,8 @@ export 'presentation/widgets/wallet_balance_card.dart';
 export 'presentation/widgets/sheets/withdraw_money_sheet.dart';
 
 // Screens
-export 'presentation/screens/membership_plans_screen.dart';
-export 'presentation/screens/my_bank_details_screen.dart';
-export 'presentation/screens/my_wallet_screen.dart';
-export 'presentation/screens/payment_success_screen.dart';
-export 'presentation/screens/registration_fee_screen.dart';
+export 'presentation/screens/membership_plans.screen.dart';
+export 'presentation/screens/my_bank_details.screen.dart';
+export 'presentation/screens/my_wallet.screen.dart';
+export 'presentation/screens/payment_success.screen.dart';
+export 'presentation/screens/registration_fee.screen.dart';
