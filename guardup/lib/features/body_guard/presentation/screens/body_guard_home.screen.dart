@@ -354,7 +354,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
           // Bookings Card (12)
           Expanded(
             child: WrapperCard(
-              onTap: () => context.go(BookingsScreen.route),
+              onTap: () => context.go(BookingListingScreen.route),
               padding: AppSpacing.lg.allPadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,

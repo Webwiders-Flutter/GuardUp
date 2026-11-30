@@ -1616,5 +1616,12 @@
   "custom": "Custom",
   "pickDate": "Pick Date",
   "bookingLocation": "Booking Location",
-  "searchBookingLocation": "Search booking address or location"
+  "searchBookingLocation": "Search booking address or location",
+  "pleaseSelectAtLeastOneSlot": "Please select at least one time slot",
+  "pleaseSelectAtLeastOneBodyguard": "Please select at least one bodyguard",
+  "pleaseSelectBookingLocation": "Please select a booking location",
+  "customer": "Customer",
+  "company": "Company",
+  "discount": "Discount",
+  "rejectionReason": "Rejection Reason"
 }

@@ -143,7 +143,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
 
     final targetGuard =
         widget.bodyguard ??
-        widget.booking?.bodyguard ??
+        widget.booking?.bodyguards?.firstOrNull ??
         bodyguardPlaceholders.first;
 
     final review = ReviewModel(
@@ -165,9 +165,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
           : 'Professional, punctual, and reliable bodyguard service.',
       createdAt: DateTime.now(),
       bookingId: widget.booking?.bookingNumber ?? '#9878213',
-      serviceTag:
-          widget.booking?.bodyguardSpecialization ??
-          context.l10n.closeProtection,
+      serviceTag: context.l10n.closeProtection,
     );
 
     widget.onSubmit?.call(review.rating, review.reviewDescription);
@@ -178,16 +176,14 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
   Widget build(BuildContext context) {
     final guard =
         widget.bodyguard ??
-        widget.booking?.bodyguard ??
+        widget.booking?.bodyguards?.firstOrNull ??
         bodyguardPlaceholders.first;
     final avatarUrl = guard.profileImageUrl;
     final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
     final guardName = guard.name;
-    final guardSpecialization =
-        widget.booking?.bodyguardSpecialization ??
-        (guard.bio.isNotEmpty
-            ? guard.bio
-            : 'VIP Protection Specialist, Level IV Tier');
+    final guardSpecialization = guard.bio.isNotEmpty
+        ? guard.bio
+        : 'VIP Protection Specialist, Level IV Tier';
 
     return QuickContainer(
       radius: widget.isDialog ? AppRadius.round : AppRadius.xl,

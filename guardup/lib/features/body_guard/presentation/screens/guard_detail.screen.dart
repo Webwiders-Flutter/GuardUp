@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/features/auth/auth.dart';
+import 'package:guardup/features/booking/booking.dart';
 import 'package:guardup/features/company/company.dart';
-import 'package:guardup/features/customer/presentation/screens/booking.screen.dart';
-import 'package:guardup/features/body_guard/presentation/screens/customer_booking_details.screen.dart';
 import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 
@@ -147,7 +146,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
           );
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => CustomerBookingDetailsScreen(
+        builder: (context) => GuardBookingScreen(
           bodyguard: guard,
           startDate: firstSlot.date,
           startTime: firstSlot.startTime,
@@ -336,7 +335,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                                 ? null
                                 : () {
                                     context.push(
-                                      BookingScreen.route,
+                                      CompanyBookingScreen.route,
                                       extra: company,
                                     );
                                   },

@@ -48,7 +48,7 @@ class BookingLocationField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.l10n.bookingLocation,
+            '${context.l10n.bookingLocation} *',
             style: context.textTheme.labelMedium
                 ?.bold()
                 .copyWith(letterSpacing: 0.8)

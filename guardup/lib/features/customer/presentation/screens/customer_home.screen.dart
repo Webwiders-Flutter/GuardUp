@@ -13,6 +13,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/booking/booking.dart';
 import '/features/company/company.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
@@ -24,7 +25,6 @@ import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/customer_services_row.widget.dart';
 import 'all_services.screen.dart';
 import 'bodyguards_list.screen.dart';
-import '/features/customer/presentation/screens/booking.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen 1: Primary Customer Home Screen displaying greeting, search bar,
@@ -297,7 +297,10 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                         );
                       },
                       onBookNow: () {
-                        context.push(BookingScreen.route, extra: company);
+                        context.push(
+                          CompanyBookingScreen.route,
+                          extra: company,
+                        );
                       },
                     );
                   },

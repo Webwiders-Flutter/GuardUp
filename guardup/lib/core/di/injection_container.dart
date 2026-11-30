@@ -11,6 +11,7 @@ import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
 import '/features/auth/di/auth.di.dart';
 import '/features/body_guard/di/body_guard.di.dart';
+import '/features/booking/di/booking.di.dart';
 import '/features/company/di/company.di.dart';
 import '/features/documents/di/documents.di.dart';
 import '/features/legal/di/legal.di.dart';
@@ -62,6 +63,7 @@ Future<void> initDependencies() async {
   registerServicesDependencies(sl);
   registerDocumentsDependencies(sl);
   registerBodyguardDependencies(sl);
+  registerBookingDependencies(sl);
   registerCompanyDependencies(sl);
   registerPaymentsDependencies(sl);
   registerLegalDependencies(sl);

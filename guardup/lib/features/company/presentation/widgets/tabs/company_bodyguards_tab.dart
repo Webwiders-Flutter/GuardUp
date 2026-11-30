@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
+
 import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
@@ -15,6 +16,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/booking/booking.dart';
 import '/features/customer/presentation/screens/search_bodyguards.screen.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
@@ -210,7 +212,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
             role: widget.role,
             onTap: () => context.push(GuardDetailScreen.route, extra: guard),
             onBookNow: () {
-              context.push(CustomerBookingDetailsScreen.route, extra: guard);
+              context.push(GuardBookingScreen.route, extra: guard);
             },
           );
         },

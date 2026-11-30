@@ -1,0 +1,217 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '/core/constants/api/database_functions.dart';
+import '/core/constants/api/database_tables.dart';
+import '/core/constants/api/json_keys.dart';
+import '/core/error/api_exception.dart';
+import '/core/extensions/datetime.extension.dart';
+import '/core/repositories/base.repository.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
+import '../enums/booking_status.enum.dart';
+import '../models/booking.model.dart';
+import '../models/booking_filters.model.dart';
+import '../models/booking_slot.model.dart';
+import '../models/create_booking_request.model.dart';
+
+/// Repository for `public.bookings` and `public.booking_slots`.
+class BookingRepository extends BaseSupabaseRepository<BookingModel> {
+  BookingRepository(SupabaseClient client)
+    : super(
+        client: client,
+        tableName: DatabaseTables.bookings,
+        fromJson: BookingModel.fromJson,
+        entityName: 'booking',
+        searchFields: const [JsonKeys.bookingNumber, JsonKeys.address],
+        selectColumns: _selectColumns,
+        primarySortColumn: JsonKeys.createdAt,
+        primarySortAscending: false,
+      );
+
+  static const String _selectColumns =
+      '''
+    *,
+    ${JsonKeys.isCompleted},
+    slots:${DatabaseTables.bookingSlots}(*),
+    company:${DatabaseTables.companies}(*),
+    customer:${DatabaseFunctions.customerInfo}
+  ''';
+
+  /// Fetches one page of bookings matching [filters].
+  @override
+  Future<({List<BookingModel> data, int total})> getPaginated({
+    required int page,
+    required int pageSize,
+    bool? isActive,
+    String? search,
+    String? selectColumnsOverride,
+    BookingFilters filters = const BookingFilters(),
+    CustomQueryBuilder? customQuery,
+  }) async {
+    final result = await super.getPaginated(
+      page: page,
+      pageSize: pageSize,
+      isActive: isActive,
+      search: search,
+      selectColumnsOverride: selectColumnsOverride,
+      customQuery: (query) {
+        final statuses = filters.statuses;
+        if (statuses != null && statuses.isNotEmpty) {
+          query = query.inFilter(
+            JsonKeys.status,
+            statuses.map((s) => s.apiValue).toList(),
+          );
+        }
+        if (filters.isCompleted != null) {
+          query = query.eq(JsonKeys.isCompleted, filters.isCompleted!);
+        }
+        final customerId = filters.customerId?.trim();
+        if (customerId != null && customerId.isNotEmpty) {
+          query = query.eq(JsonKeys.customerId, customerId);
+        }
+        final companyId = filters.companyId?.trim();
+        if (companyId != null && companyId.isNotEmpty) {
+          query = query.eq(JsonKeys.companyId, companyId);
+        }
+        final bodyguardId = filters.bodyguardId?.trim();
+        if (bodyguardId != null && bodyguardId.isNotEmpty) {
+          query = query.contains(JsonKeys.bodyguardIds, [bodyguardId]);
+        }
+        return customQuery?.call(query) ?? query;
+      },
+    );
+
+    final enriched = await _attachBodyguards(result.data);
+    return (data: enriched, total: result.total);
+  }
+
+  /// Fetches a single booking by [id] including its slots and customer summary.
+  @override
+  Future<BookingModel> getDetails(String id) async {
+    final row = await client
+        .from(tableName)
+        .select(_selectColumns)
+        .eq(JsonKeys.id, id)
+        .maybeSingle();
+
+    if (row == null) {
+      throw ApiException('Booking not found. It may have been removed.');
+    }
+
+    final enriched = await _attachBodyguards([fromJson(row)]);
+    return enriched.first;
+  }
+
+  Future<List<BookingModel>> _attachBodyguards(
+    List<BookingModel> bookings,
+  ) async {
+    final guardIds = bookings.expand((b) => b.bodyguardIds).toSet().toList();
+    if (guardIds.isEmpty) return bookings;
+
+    final rows = await client
+        .from(DatabaseTables.bodyguards)
+        .select()
+        .inFilter(JsonKeys.id, guardIds);
+
+    final guardMap = <String, BodyGuardModel>{
+      for (final row in (rows as List<dynamic>))
+        (row as Map<String, dynamic>)[JsonKeys.id] as String:
+            BodyGuardModel.fromJson(row),
+    };
+
+    return bookings
+        .map(
+          (b) => b.copyWith(
+            bodyguards: b.bodyguardIds
+                .map((id) => guardMap[id])
+                .whereType<BodyGuardModel>()
+                .toList(),
+          ),
+        )
+        .toList();
+  }
+
+  /// Creates a booking row and its child `booking_slots` rows, returning the
+  /// full persisted [BookingModel].
+  Future<BookingModel> createBooking(CreateBookingRequest request) async {
+    final inserted = await client
+        .from(tableName)
+        .insert(request.toJson())
+        .select(JsonKeys.id)
+        .single();
+
+    final bookingId = inserted[JsonKeys.id] as String;
+
+    if (request.slots.isNotEmpty) {
+      final slotRows = request.slots
+          .map((slot) => slot.toJson(bookingId))
+          .toList();
+      await client.from(DatabaseTables.bookingSlots).insert(slotRows);
+    }
+
+    return getDetails(bookingId);
+  }
+
+  /// Updates the operational [status] of a booking (and optional rejection/cancellation info).
+  Future<BookingModel> updateStatus({
+    required String bookingId,
+    required BookingStatus status,
+    String? rejectionReason,
+    String? cancellationReason,
+    String? cancelledBy,
+  }) async {
+    final updates = <String, dynamic>{
+      JsonKeys.status: status.apiValue,
+      if (rejectionReason != null && rejectionReason.trim().isNotEmpty)
+        JsonKeys.rejectionReason: rejectionReason.trim(),
+      if (cancellationReason != null && cancellationReason.trim().isNotEmpty)
+        JsonKeys.cancellationReason: cancellationReason.trim(),
+      if (cancelledBy != null && cancelledBy.trim().isNotEmpty)
+        JsonKeys.cancelledBy: cancelledBy.trim(),
+      if (status == BookingStatus.cancelled)
+        JsonKeys.cancelledAt: DateTime.now().toUtc().toIso8601String(),
+    };
+
+    await client.from(tableName).update(updates).eq(JsonKeys.id, bookingId);
+    return getDetails(bookingId);
+  }
+
+  /// Fetches scheduled slots for [bodyguardIds] on or after [fromDate].
+  Future<List<BookingSlotModel>> getBookedSlotsForBodyguards({
+    required List<String> bodyguardIds,
+    required DateTime fromDate,
+  }) async {
+    if (bodyguardIds.isEmpty) return const [];
+
+    final rows = await client
+        .from(DatabaseTables.bookingSlots)
+        .select()
+        .inFilter(JsonKeys.bodyguardId, bodyguardIds)
+        .gte(JsonKeys.startDate, fromDate.yyyyMMdd)
+        .order(JsonKeys.startDate, ascending: true);
+
+    return (rows as List<dynamic>)
+        .map((e) => BookingSlotModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Fetches CONFIRMED booked slots for [bodyguardIds] on a specific [date].
+  /// Pending, rejected, and cancelled bookings do not block availability.
+  Future<List<BookingSlotModel>> getBookedSlotsForDate({
+    required List<String> bodyguardIds,
+    required DateTime date,
+  }) async {
+    if (bodyguardIds.isEmpty) return const [];
+
+    final rows = await client.rpc(
+      DatabaseFunctions.getConfirmedBookedSlots,
+      params: {
+        JsonKeys.pBodyguardIds: bodyguardIds,
+        JsonKeys.pDate: date.yyyyMMdd,
+      },
+    );
+
+    return (rows as List<dynamic>)
+        .map((e) => BookingSlotModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+}

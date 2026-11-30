@@ -21,6 +21,16 @@ class BookingSlotDraft {
     );
   }
 
+  String get startTimeSql => _formatSqlTime(startTime);
+
+  String get endTimeSql => _formatSqlTime(endTime);
+
+  static String _formatSqlTime(TimeOfDay time) {
+    final hh = time.hour.toString().padLeft(2, '0');
+    final mm = time.minute.toString().padLeft(2, '0');
+    return '$hh:$mm:00';
+  }
+
   double cost(double hourlyRate) => hourlyRate * durationHours;
 
   bool isSameDay(DateTime other) =>

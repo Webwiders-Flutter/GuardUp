@@ -190,8 +190,8 @@ final class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: BookingsScreen.route,
-                builder: (context, state) => const BookingsScreen(),
+                path: BookingListingScreen.route,
+                builder: (context, state) => const BookingListingScreen(),
               ),
             ],
           ),
@@ -395,19 +395,19 @@ final class AppRouter {
         },
       ),
       GoRoute(
-        path: BookingScreen.route,
+        path: CompanyBookingScreen.route,
         builder: (context, state) {
           final extra = state.extra;
-          return BookingScreen(
+          return CompanyBookingScreen(
             company: extra is CompanyModel ? extra : null,
             initialBodyguard: extra is BodyGuardModel ? extra : null,
           );
         },
       ),
       GoRoute(
-        path: CustomerBookingDetailsScreen.route,
+        path: GuardBookingScreen.route,
         builder: (context, state) {
-          return CustomerBookingDetailsScreen(
+          return GuardBookingScreen(
             bodyguard: state.extra as BodyGuardModel?,
             startDate: DateTime.now(),
             startTime: const TimeOfDay(hour: 10, minute: 0),
@@ -417,10 +417,10 @@ final class AppRouter {
         },
       ),
       GoRoute(
-        path: CustomerBookingConfirmedScreen.route,
+        path: BookingConfirmedScreen.route,
         builder: (context, state) {
-          final args = state.extra as CustomerBookingConfirmedArgs?;
-          return CustomerBookingConfirmedScreen(
+          final args = state.extra as BookingConfirmedArgs?;
+          return BookingConfirmedScreen(
             bodyguard: args?.bodyguard,
             guardName: args?.guardName,
             guardPhoto: args?.guardPhoto,
@@ -431,6 +431,14 @@ final class AppRouter {
             hourlyRate: args?.hourlyRate,
             bookingId: args?.bookingId,
           );
+        },
+      ),
+      GoRoute(
+        path: BookingDetailScreen.route,
+        builder: (context, state) {
+          final id =
+              state.pathParameters['id'] ?? (state.extra as String? ?? '');
+          return BookingDetailScreen(bookingId: id);
         },
       ),
       GoRoute(

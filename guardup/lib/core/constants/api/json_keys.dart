@@ -143,4 +143,32 @@ final class JsonKeys {
 
   /// Raw payload of a local notification that could not be decoded as JSON.
   static const String payload = 'payload';
+
+  // Booking & Booking Slots Keys
+  static const String bookingNumber = 'booking_number';
+  static const String customerId = 'customer_id';
+  static const String bodyguardIds = 'bodyguard_ids';
+  static const String appliedOfferId = 'applied_offer_id';
+  static const String calculatedDuration = 'calculated_duration';
+  static const String hourlyRates = 'hourly_rates';
+  static const String subtotalAmount = 'subtotal_amount';
+  static const String discountAmount = 'discount_amount';
+  static const String taxPercent = 'tax_percent';
+  static const String taxAmount = 'tax_amount';
+  static const String platformCommission = 'platform_commission';
+  static const String platformCommissionAmount = 'platform_commission_amount';
+  static const String totalAmount = 'total_amount';
+  static const String specialInstructions = 'special_instructions';
+  static const String cancellationReason = 'cancellation_reason';
+  static const String cancelledBy = 'cancelled_by';
+  static const String cancelledAt = 'cancelled_at';
+  static const String bookingId = 'booking_id';
+  static const String startDate = 'start_date';
+  static const String endDate = 'end_date';
+  static const String startTime = 'start_time';
+  static const String endTime = 'end_time';
+  static const String hours = 'hours';
+  static const String isCompleted = 'is_completed';
+  static const String pBodyguardIds = 'p_bodyguard_ids';
+  static const String pDate = 'p_date';
 }

@@ -7,17 +7,22 @@ import '../../../../core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/state/api_state.dart';
+import '/features/booking/booking.dart';
 import '/features/settings/settings.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/models/user.model.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/transaction.model.dart';
 import '/features/auth/presentation/screens/admin_approval.screen.dart';
@@ -34,6 +39,7 @@ final class PaymentSuccessArgs {
     this.nextRoute,
     this.nextExtra,
     this.pushNext = false,
+    this.bookingRequest,
   });
 
   final TransactionModel? transaction;
@@ -42,6 +48,7 @@ final class PaymentSuccessArgs {
   final String? nextRoute;
   final Object? nextExtra;
   final bool pushNext;
+  final CreateBookingRequest? bookingRequest;
 }
 
 /// Screen displaying a luxury payment confirmation receipt matching GuardUp design standards.
@@ -56,6 +63,7 @@ class PaymentSuccessScreen extends StatelessWidget {
   final String? nextRoute;
   final Object? nextExtra;
   final bool pushNext;
+  final CreateBookingRequest? bookingRequest;
 
   const PaymentSuccessScreen({
     super.key,
@@ -65,6 +73,7 @@ class PaymentSuccessScreen extends StatelessWidget {
     this.nextRoute,
     this.nextExtra,
     this.pushNext = false,
+    this.bookingRequest,
   });
 
   PaymentSuccessScreen.fromArgs(PaymentSuccessArgs? args, {super.key})
@@ -73,7 +82,8 @@ class PaymentSuccessScreen extends StatelessWidget {
       buttonText = args?.buttonText,
       nextRoute = args?.nextRoute,
       nextExtra = args?.nextExtra,
-      pushNext = args?.pushNext ?? false;
+      pushNext = args?.pushNext ?? false,
+      bookingRequest = args?.bookingRequest;
 
   @override
   Widget build(BuildContext context) {
@@ -424,18 +434,67 @@ class PaymentSuccessScreen extends StatelessWidget {
                       AppSpacing.huge.h,
 
                       // 5. Action Button (default "Next ->")
-                      AppButton(
-                        text: effectiveButtonText,
-
-                        onPressed: () {
-                          final target = nextRoute ?? AdminApprovalScreen.route;
-                          if (pushNext) {
-                            context.push(target, extra: nextExtra);
-                          } else {
-                            context.go(target, extra: nextExtra);
-                          }
-                        },
-                      ),
+                      if (bookingRequest != null)
+                        BlocProvider(
+                          create: (_) => sl<BookingActionCubit>(),
+                          child:
+                              BlocConsumer<
+                                BookingActionCubit,
+                                ApiState<BookingModel>
+                              >(
+                                listener: (context, state) {
+                                  if (state.isSuccess &&
+                                      state.dataOrNull != null) {
+                                    final booking = state.dataOrNull!;
+                                    final target =
+                                        nextRoute ??
+                                        BookingConfirmedScreen.route;
+                                    final extra =
+                                        nextExtra is BookingConfirmedArgs
+                                        ? (nextExtra as BookingConfirmedArgs)
+                                              .copyWith(
+                                                bookingId:
+                                                    booking.bookingNumber,
+                                              )
+                                        : nextExtra;
+                                    if (pushNext) {
+                                      context.push(target, extra: extra);
+                                    } else {
+                                      context.go(target, extra: extra);
+                                    }
+                                  } else if (state.isFailure) {
+                                    AppSnackbar.error(
+                                      context.apiErrorText(
+                                        state.errorOrNull,
+                                        fallback: state.errorMessageOrNull,
+                                      ),
+                                    );
+                                  }
+                                },
+                                builder: (context, state) {
+                                  return AppButton(
+                                    text: effectiveButtonText,
+                                    isLoading: state.isLoading,
+                                    onPressed: () => context
+                                        .read<BookingActionCubit>()
+                                        .createBooking(bookingRequest!),
+                                  );
+                                },
+                              ),
+                        )
+                      else
+                        AppButton(
+                          text: effectiveButtonText,
+                          onPressed: () {
+                            final target =
+                                nextRoute ?? AdminApprovalScreen.route;
+                            if (pushNext) {
+                              context.push(target, extra: nextExtra);
+                            } else {
+                              context.go(target, extra: nextExtra);
+                            }
+                          },
+                        ),
                       AppSpacing.huge.h,
                     ],
                   ),

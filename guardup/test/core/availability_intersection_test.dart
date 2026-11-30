@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/core/utils/availability_intersection.dart';
 import 'package:guardup/features/body_guard/data/enums/week_day.enum.dart';
 import 'package:guardup/features/body_guard/data/models/user_availability.model.dart';
+import 'package:guardup/features/booking/data/models/booking_slot.model.dart';
+import 'package:guardup/shared/widgets/booking/booking_slot_draft.dart';
 
 void main() {
   UserAvailabilityModel slot({
@@ -84,6 +87,47 @@ void main() {
       ], dayOfWeek: WeekDay.monday);
 
       expect(result, const AvailabilityHourRange(startHour: 9, endHour: 17));
+    });
+  });
+
+  group('AvailabilityIntersectionUtil.openHourWindows', () {
+    final monday = DateTime(2026, 11, 30); // Monday
+
+    test('subtracts bookedSlots and draftSlots from availability', () {
+      final result = AvailabilityIntersectionUtil.openHourWindows(
+        availabilities: [
+          slot(
+            id: '1',
+            day: WeekDay.monday,
+            fromTime: '10:00 AM',
+            toTime: '08:00 PM',
+          ),
+        ],
+        date: monday,
+        bookedSlots: [
+          BookingSlotModel(
+            id: 'bs_1',
+            bookingId: 'bk_1',
+            startDate: monday,
+            endDate: monday,
+            startTime: const TimeOfDay(hour: 12, minute: 0),
+            endTime: const TimeOfDay(hour: 14, minute: 0),
+            hours: 2,
+          ),
+        ],
+        draftSlots: [
+          BookingSlotDraft(
+            date: monday,
+            startTime: const TimeOfDay(hour: 18, minute: 0),
+            durationHours: 2,
+          ),
+        ],
+      );
+
+      expect(result, const [
+        AvailabilityHourRange(startHour: 10, endHour: 12),
+        AvailabilityHourRange(startHour: 14, endHour: 18),
+      ]);
     });
   });
 }

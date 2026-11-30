@@ -1,36 +1,61 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '/core/utils/json_converters/double.jsonconverter.dart';
+import '/core/utils/json_converters/enum.jsonconverter.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/company/company.dart';
 import '../enums/booking_status.enum.dart';
+import 'booking_slot.model.dart';
 
 part 'booking.model.freezed.dart';
 part 'booking.model.g.dart';
 
-/// Comprehensive model representing a client security booking or bodyguard dispatch mission.
+BookingStatus _bookingStatusFromJson(dynamic value) =>
+    const SafeEnumConverter<BookingStatus>(
+      BookingStatus.values,
+      defaultValue: BookingStatus.pending,
+    ).fromJson(value);
+
+String _bookingStatusToJson(BookingStatus status) => status.apiValue;
+
+/// Model mirroring `public.bookings` along with optional embedded relations.
 @freezed
 abstract class BookingModel with _$BookingModel {
   const factory BookingModel({
     required String id,
     required String bookingNumber,
-    required DateTime startDateTime,
-    required DateTime endDateTime,
-    @JsonKey(includeToJson: false) required BodyGuardModel bodyguard,
-    @JsonKey(includeToJson: false) required UserModel customer,
-    required BookingStatus status,
-    GuardService? serviceType,
-    String? pickupAddress,
-    String? destinationAddress,
-    double? hourlyRate,
-    double? totalAmount,
-    @Default('USD') String currency,
-    String? scheduleLabel,
+    required String customerId,
+    @Default(<String>[]) List<String> bodyguardIds,
+    String? companyId,
+    String? appliedOfferId,
+    @JsonKey(fromJson: _bookingStatusFromJson, toJson: _bookingStatusToJson)
+    @Default(BookingStatus.pending)
+    BookingStatus status,
+    @DoubleConverter() @Default(0.0) double calculatedDuration,
+    @Default(<double>[]) List<double> hourlyRates,
+    @DoubleConverter() @Default(0.0) double subtotalAmount,
+    @DoubleConverter() @Default(0.0) double discountAmount,
+    @DoubleConverter() @Default(0.0) double taxPercent,
+    @DoubleConverter() @Default(0.0) double taxAmount,
+    @DoubleConverter() @Default(0.0) double platformCommission,
+    @DoubleConverter() @Default(0.0) double platformCommissionAmount,
+    @DoubleConverter() @Default(0.0) double totalAmount,
+    @Default(false) bool isCompleted,
+    String? address,
+    double? latitude,
+    double? longitude,
     String? specialInstructions,
-    String? bodyguardSpecialization,
-    String? trackingStatusText,
-    double? customerRating,
-    String? customerReviewText,
+    String? rejectionReason,
+    String? cancellationReason,
+    String? cancelledBy,
+    DateTime? cancelledAt,
     required DateTime createdAt,
+    DateTime? updatedAt,
+    @JsonKey(includeToJson: false) List<BookingSlotModel>? slots,
+    @JsonKey(includeToJson: false) List<BodyGuardModel>? bodyguards,
+    @JsonKey(includeToJson: false) CompanyModel? company,
+    @JsonKey(includeToJson: false) UserModel? customer,
   }) = _BookingModel;
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>
