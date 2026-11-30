@@ -13,7 +13,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
-import '/features/company/presentation/screens/company_upload_documents_screen.dart';
+import '/features/company/presentation/screens/company_upload_documents.screen.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';

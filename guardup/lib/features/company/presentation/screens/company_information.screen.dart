@@ -11,7 +11,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/company/data/enums/business_type.enum.dart';
-import '/features/company/presentation/screens/company_edit_profile_screen.dart';
+import '/features/company/presentation/screens/company_edit_profile.screen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
 import '/shared/widgets/sections/app_appbar.dart';
