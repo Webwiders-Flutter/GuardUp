@@ -28,7 +28,7 @@ import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/payments/presentation/screens/membership_plans_screen.dart';
 import '../../data/enums/user_role.enum.dart';
 import '/features/auth/presentation/screens/account_status.screen.dart';
-import '/features/body_guard/presentation/screens/body_guard_profile_screen.dart';
+import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
 import '/features/auth/presentation/screens/change_password.screen.dart';
 import '/features/legal/presentation/screens/contact_us_screen.dart';
 import '/features/auth/presentation/screens/edit_profile.screen.dart';

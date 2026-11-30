@@ -29,8 +29,8 @@ import '../widgets/tabs/company_guard_overview_tab.widget.dart';
 import '../widgets/tabs/customer_guard_about_tab.widget.dart';
 import '../widgets/tabs/customer_guard_experience_tab.widget.dart';
 import '../widgets/tabs/customer_guard_reviews_tab.widget.dart';
-import 'body_guard_complete_profile_screen.dart';
-import 'body_guard_profile_screen.dart';
+import 'body_guard_complete_profile.screen.dart';
+import 'body_guard_profile.screen.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
 import '/core/extensions/localization.extension.dart';
 

@@ -18,7 +18,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/presentation/screens/body_guard_upload_documents_screen.dart';
+import '/features/body_guard/presentation/screens/body_guard_upload_documents.screen.dart';
 import '/features/services/services.dart';
 import '/shared/models/record_owner.model.dart';
 import '/shared/widgets/buttons/app_button.dart';

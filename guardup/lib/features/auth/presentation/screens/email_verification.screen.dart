@@ -16,7 +16,7 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
+import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
 import '/features/company/presentation/screens/company_complete_profile_screen.dart';
 import '/features/payments/presentation/screens/membership_plans_screen.dart';
 import '/gen/assets.gen.dart';
