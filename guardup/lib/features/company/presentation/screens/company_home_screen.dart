@@ -376,7 +376,6 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
 
   Widget _buildAppBarTitle(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      bloc: sl<AuthBloc>(),
       builder: (context, state) {
         final user = state.user;
         final company = user?.company;

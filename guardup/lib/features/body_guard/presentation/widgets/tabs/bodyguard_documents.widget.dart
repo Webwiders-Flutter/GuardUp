@@ -28,9 +28,7 @@ class BodyguardDocumentsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId = sl.isRegistered<AuthRepository>()
-        ? (sl<AuthRepository>().currentUserId ?? '')
-        : (context.read<AuthBloc>().state.user?.id ?? '');
+    final currentUserId = context.read<AuthBloc>().state.user?.id ?? '';
 
     final RecordOwner owner = (bodyguard != null && bodyguard!.id.isNotEmpty)
         ? ManagedBodyguardOwner(bodyguard!.id)

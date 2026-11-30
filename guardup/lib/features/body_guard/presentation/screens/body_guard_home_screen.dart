@@ -6,7 +6,6 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -238,7 +237,6 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
 
   Widget _buildAppBarTitle(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
-      bloc: sl<AuthBloc>(),
       builder: (context, state) {
         final guardName = state.user?.name.isNotEmpty == true
             ? state.user!.name

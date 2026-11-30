@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '/app/routes/app_router.dart';
-import '/core/di/injection_container.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '/features/auth/auth.dart';
+import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/presentation/notification_navigator.dart';
 
 /// Opens tapped push notifications (app in background, or launched from a
@@ -42,7 +43,7 @@ class _NotificationTapHandlerState extends State<NotificationTapHandler> {
   }
 
   Future<void> _onTap(Map<String, dynamic> data) async {
-    final authBloc = sl<AuthBloc>();
+    final authBloc = context.read<AuthBloc>();
     final authState = authBloc.state.isUnknown
         ? await authBloc.stream.firstWhere((state) => !state.isUnknown)
         : authBloc.state;
@@ -50,7 +51,10 @@ class _NotificationTapHandlerState extends State<NotificationTapHandler> {
 
     await _leftSplash();
     if (!mounted) return;
-    NotificationNavigator.openPush(data);
+    NotificationNavigator.openPush(
+      data,
+      unreadCount: context.read<UnreadNotificationCountCubit>(),
+    );
   }
 
   /// Completes once the router is past the splash route (or after a timeout).

@@ -45,11 +45,7 @@ class ServicesPickerSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (_) => BlocProvider(
-        create: (_) =>
-            (sl.isRegistered<ServicesBloc>()
-                    ? sl<ServicesBloc>()
-                    : ServicesBloc(sl<ServicesRepository>()))
-                ..add(const PaginationLoadRequested()),
+        create: (_) => sl<ServicesBloc>()..add(const PaginationLoadRequested()),
         child: _ServicesPickerView(
           selectedServices: selectedServices,
           selectedServiceIds: selectedServiceIds,
@@ -61,11 +57,7 @@ class ServicesPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          (sl.isRegistered<ServicesBloc>()
-                  ? sl<ServicesBloc>()
-                  : ServicesBloc(sl<ServicesRepository>()))
-              ..add(const PaginationLoadRequested()),
+      create: (_) => sl<ServicesBloc>()..add(const PaginationLoadRequested()),
       child: _ServicesPickerView(
         selectedServices: selectedServices,
         selectedServiceIds: selectedServiceIds,

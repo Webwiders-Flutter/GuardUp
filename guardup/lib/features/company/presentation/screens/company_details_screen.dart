@@ -39,10 +39,9 @@ class CompanyDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveId = companyId ?? company?.id ?? '';
     return BlocProvider(
-      create: (_) => sl<CompanyDetailsBloc>(
-        param1: effectiveId,
-        param2: company,
-      )..add(const CompanyDetailsStarted()),
+      create: (_) =>
+          sl<CompanyDetailsBloc>(param1: effectiveId, param2: company)
+            ..add(const CompanyDetailsStarted()),
       child: _CompanyDetailsView(preview: company),
     );
   }
@@ -137,7 +136,7 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
                       // Tab 2: Company bodyguard operatives
                       CompanyBodyguardsTab(
                         companyId: effectiveCompany.id,
-                        role: sl<AuthBloc>().state.sessionRole,
+                        role: context.read<AuthBloc>().state.sessionRole,
                       ),
 
                       // Tab 3: Customer reviews and ratings

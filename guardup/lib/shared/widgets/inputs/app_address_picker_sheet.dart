@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -35,9 +35,8 @@ class AppAddressPickerSheet extends StatefulWidget {
 
 class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
   final _searchController = TextEditingController();
-  final _service = sl.isRegistered<AddressSearchService>()
-      ? sl<AddressSearchService>()
-      : AddressSearchService();
+  late final AddressSearchService _service = context
+      .read<AddressSearchService>();
 
   Timer? _debounce;
   bool _isLoading = false;

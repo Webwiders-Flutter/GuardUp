@@ -156,7 +156,6 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
         backgroundColor: context.colors.transparent,
         appBar: AppAppBar(
           titleWidget: BlocBuilder<AuthBloc, AuthState>(
-            bloc: sl<AuthBloc>(),
             builder: (context, state) {
               final name = state.user?.name ?? '';
               return CustomerHeaderWidget(

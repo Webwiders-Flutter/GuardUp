@@ -29,7 +29,8 @@ BodyGuardModel? _parseBodyGuard(dynamic extra) {
       if (map['bodyguard'] is Map) {
         try {
           return BodyGuardModel.fromJson(
-              Map<String, dynamic>.from(map['bodyguard'] as Map));
+            Map<String, dynamic>.from(map['bodyguard'] as Map),
+          );
         } catch (_) {}
       }
       return BodyGuardModel.fromJson(map);
@@ -49,7 +50,8 @@ CompanyModel? _parseCompany(dynamic extra) {
       if (map['company'] is Map) {
         try {
           return CompanyModel.fromJson(
-              Map<String, dynamic>.from(map['company'] as Map));
+            Map<String, dynamic>.from(map['company'] as Map),
+          );
         } catch (_) {}
       }
       return CompanyModel.fromJson(map);
@@ -258,7 +260,6 @@ final class AppRouter {
               GoRoute(
                 path: CustomerHomeScreen.route,
                 builder: (context, state) => BlocBuilder<AuthBloc, AuthState>(
-                  bloc: sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null,
                   builder: (context, authState) {
                     switch (authState.sessionRole) {
                       case UserRole.company:
@@ -296,7 +297,6 @@ final class AppRouter {
               GoRoute(
                 path: ConversationsScreen.route,
                 builder: (context, state) => BlocBuilder<AuthBloc, AuthState>(
-                  bloc: sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null,
                   builder: (context, authState) {
                     if (authState.sessionRole == UserRole.guard) {
                       return const GuardChatListScreen(
@@ -403,10 +403,7 @@ final class AppRouter {
               isCompanyView: false,
             );
           } else if (extra is String) {
-            return GuardDetailScreen(
-              id: extra,
-              isCompanyView: false,
-            );
+            return GuardDetailScreen(id: extra, isCompanyView: false);
           }
           final pathId = state.pathParameters['id'] ?? '';
           return GuardDetailScreen(id: pathId, isCompanyView: false);
@@ -539,19 +536,18 @@ final class AppRouter {
             } catch (_) {}
           }
 
-          final authState = sl.isRegistered<AuthBloc>()
-              ? sl<AuthBloc>().state
-              : null;
+          final authState = context.read<AuthBloc>().state;
 
           // If not specified, default to onboarding if no plan is active, else profile
-          final hasActivePlan = authState?.membershipPlanId != null &&
-              authState!.membershipPlanId!.trim().isNotEmpty;
+          final hasActivePlan =
+              authState.membershipPlanId != null &&
+              authState.membershipPlanId!.trim().isNotEmpty;
 
           mode ??= hasActivePlan
               ? MembershipPlanMode.profile
               : MembershipPlanMode.onboarding;
 
-          activePlanId ??= authState?.membershipPlanId;
+          activePlanId ??= authState.membershipPlanId;
 
           return MembershipPlansScreen(
             mode: mode,
@@ -575,10 +571,7 @@ final class AppRouter {
         path: LegalContentScreen.termsRoute,
         builder: (context, state) {
           final role = state.extra is UserRole ? state.extra as UserRole : null;
-          return LegalContentScreen(
-            type: ContentType.terms,
-            role: role,
-          );
+          return LegalContentScreen(type: ContentType.terms, role: role);
         },
       ),
       GoRoute(

@@ -35,16 +35,28 @@ import '../widgets/notification_card.dart';
 
 /// Notifications screen featuring category tabs, unread count badge,
 /// "Mark all as read" action, and paginated notifications grouped by date.
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends StatelessWidget {
   static const route = '/notifications';
 
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) =>
+        sl<NotificationsBloc>()
+          ..add(const NotificationsFetchRequested(refresh: true)),
+    child: const _NotificationsView(),
+  );
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen>
+class _NotificationsView extends StatefulWidget {
+  const _NotificationsView();
+
+  @override
+  State<_NotificationsView> createState() => _NotificationsViewState();
+}
+
+class _NotificationsViewState extends State<_NotificationsView>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   late final PaginationController<NotificationModel> _paginationController;
@@ -58,7 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _notificationsBloc = sl<NotificationsBloc>();
+    _notificationsBloc = context.read<NotificationsBloc>();
 
     _paginationController = PaginationController<NotificationModel>(
       initialState: _notificationsBloc.state.paginationState,
@@ -71,9 +83,6 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         _notificationsBloc.add(const NotificationsLoadMoreRequested());
       },
     );
-
-    // Initial fetch
-    _notificationsBloc.add(const NotificationsFetchRequested(refresh: true));
 
     _tabController.addListener(_onTabControllerChanged);
   }
@@ -211,236 +220,234 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _notificationsBloc,
-      child: MultiBlocListener(
-        listeners: [
-          BlocListener<NotificationsBloc, NotificationsState>(
-            listenWhen: (previous, current) =>
-                previous.paginationState != current.paginationState ||
-                previous.activeCategory != current.activeCategory,
-            listener: (context, state) {
-              _paginationController.updateState(state.paginationState);
-              final expectedIndex = _categoryIndex(state.activeCategory);
-              if (_tabController.index != expectedIndex) {
-                _tabController.animateTo(expectedIndex);
-              }
-            },
-          ),
-          BlocListener<NotificationsBloc, NotificationsState>(
-            listenWhen: (previous, current) =>
-                previous.actionStatus != current.actionStatus &&
-                current.actionStatus.isFailure,
-            listener: (context, state) {
-              AppSnackbar.error(
-                context.apiErrorText(
-                  state.actionStatus.errorOrNull,
-                  fallback: state.actionStatus.errorMessageOrNull,
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<NotificationsBloc, NotificationsState>(
+          listenWhen: (previous, current) =>
+              previous.paginationState != current.paginationState ||
+              previous.activeCategory != current.activeCategory,
+          listener: (context, state) {
+            _paginationController.updateState(state.paginationState);
+            final expectedIndex = _categoryIndex(state.activeCategory);
+            if (_tabController.index != expectedIndex) {
+              _tabController.animateTo(expectedIndex);
+            }
+          },
+        ),
+        BlocListener<NotificationsBloc, NotificationsState>(
+          listenWhen: (previous, current) =>
+              previous.actionStatus != current.actionStatus &&
+              current.actionStatus.isFailure,
+          listener: (context, state) {
+            AppSnackbar.error(
+              context.apiErrorText(
+                state.actionStatus.errorOrNull,
+                fallback: state.actionStatus.errorMessageOrNull,
+              ),
+            );
+          },
+        ),
+      ],
+      child: Scaffold(
+        appBar: _isSelectionMode
+            ? AppAppBar.transparent(
+                alignTitle: .left,
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: _exitSelectionMode,
                 ),
-              );
-            },
-          ),
-        ],
-        child: Scaffold(
-          appBar: _isSelectionMode
-              ? AppAppBar.transparent(
-                  alignTitle: .left,
-                  leading: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: _exitSelectionMode,
-                  ),
-                  title: '${_selectedIds.length} selected',
-                  actions: [
-                    TextButton(
-                      onPressed: () =>
-                          _selectAll(_paginationController.value.items),
-                      child: Text(
-                        _selectedIds.length ==
-                                _paginationController.value.items.length
-                            ? 'Deselect All'
-                            : 'Select All',
-                        style: TextStyle(
-                          color: context.colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                title: '${_selectedIds.length} selected',
+                actions: [
+                  TextButton(
+                    onPressed: () =>
+                        _selectAll(_paginationController.value.items),
+                    child: Text(
+                      _selectedIds.length ==
+                              _paginationController.value.items.length
+                          ? 'Deselect All'
+                          : 'Select All',
+                      style: TextStyle(
+                        color: context.colors.primary,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        color: context.colors.error,
-                      ),
-                      onPressed: _handleDeleteSelected,
-                    ),
-                  ],
-                )
-              : AppAppBar.transparent(
-                  alignTitle: .left,
-                  titleWidget: _buildAppBarTitle(context),
-                  actions: [
-                    if (_paginationController.value.items.isNotEmpty)
-                      IconButton(
-                        icon: const Icon(Icons.checklist_rounded, size: 22),
-                        tooltip: 'Select',
-                        onPressed: () {
-                          setState(() {
-                            _isSelectionMode = true;
-                          });
-                        },
-                      ),
-                    AppButton(
-                      type: .text,
-                      text: context.l10n.markAllAsRead,
-                      foregroundColor: context.colors.onSurfaceTertiary,
-                      textStyle: context.textTheme.labelMedium,
-                      padding: AppSpacing.md.rPadding,
-                      onPressed: _handleMarkAllAsRead,
-                    ),
-                  ],
-                ),
-          body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppSpacing.sm.h,
-
-                // Filter Tabs via AppTabBar (hidden during multi-select mode)
-                if (!_isSelectionMode) ...[
-                  Padding(
-                    padding: context.horizontalEdgeInsets,
-                    child: AppTabBar.pill(
-                      controller: _tabController,
-                      tabNames: _tabs(context),
-                      onTap: _onTabSelected,
                     ),
                   ),
-                  AppSpacing.md.h,
+                  IconButton(
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: context.colors.error,
+                    ),
+                    onPressed: _handleDeleteSelected,
+                  ),
                 ],
+              )
+            : AppAppBar.transparent(
+                alignTitle: .left,
+                titleWidget: _buildAppBarTitle(context),
+                actions: [
+                  if (_paginationController.value.items.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.checklist_rounded, size: 22),
+                      tooltip: 'Select',
+                      onPressed: () {
+                        setState(() {
+                          _isSelectionMode = true;
+                        });
+                      },
+                    ),
+                  AppButton(
+                    type: .text,
+                    text: context.l10n.markAllAsRead,
+                    foregroundColor: context.colors.onSurfaceTertiary,
+                    textStyle: context.textTheme.labelMedium,
+                    padding: AppSpacing.md.rPadding,
+                    onPressed: _handleMarkAllAsRead,
+                  ),
+                ],
+              ),
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSpacing.sm.h,
 
-                // Paginated Notifications List with Skeletonizer shimmer loader
-                Expanded(
-                  child: AppPagination<NotificationModel>.list(
-                    controller: _paginationController,
-                    padding:
-                        context.horizontalEdgeInsets + AppSpacing.md.bPadding,
-                    separatorBuilder: (context, index) => AppSpacing.md.h,
-                    initialLoaderBuilder: (context) {
-                      final sampleList = notificationPlaceholders;
-                      return Skeletonizer(
-                        effect: SkeletonEffect.adaptiveShimmer(context),
-                        enabled: true,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: List.generate(
-                            4,
-                            (index) => Padding(
-                              padding: AppSpacing.md.bPadding,
-                              child: NotificationCard(
-                                notification:
-                                    sampleList[index % sampleList.length],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+              // Filter Tabs via AppTabBar (hidden during multi-select mode)
+              if (!_isSelectionMode) ...[
+                Padding(
+                  padding: context.horizontalEdgeInsets,
+                  child: AppTabBar.pill(
+                    controller: _tabController,
+                    tabNames: _tabs(context),
+                    onTap: _onTabSelected,
+                  ),
+                ),
+                AppSpacing.md.h,
+              ],
 
-                    itemBuilder: (context, notification, index) {
-                      final items = _paginationController.value.items;
-                      final notificationDate = notification.createdAt.toLocal();
-                      final isFirstOfDay = index == 0 ||
-                          !notificationDate.isSameDay(items[index - 1].createdAt);
-
-                      String? sectionHeader;
-                      if (isFirstOfDay) {
-                        if (notificationDate.isToday) {
-                          sectionHeader = context.l10n.todaySection;
-                        } else if (notificationDate.isYesterday) {
-                          sectionHeader = context.l10n.yesterdaySection;
-                        } else {
-                          sectionHeader = notificationDate.ddMMMMyyyy.toUpperCase();
-                        }
-                      }
-
-                      final isSelected = _selectedIds.contains(notification.id);
-
-                      final cardWidget = Row(
-                        children: [
-                          if (_isSelectionMode) ...[
-                            Checkbox(
-                              value: isSelected,
-                              activeColor: context.colors.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              onChanged: (_) =>
-                                  _toggleSelection(notification.id),
-                            ),
-                            AppSpacing.xs.w,
-                          ],
-                          Expanded(
-                            child: NotificationCard(
-                              notification: notification,
-                              onTap: () {
-                                if (_isSelectionMode) {
-                                  _toggleSelection(notification.id);
-                                } else {
-                                  _handleNotificationTap(notification);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      );
-
-                      final content = GestureDetector(
-                        onLongPress: () {
-                          if (!_isSelectionMode) {
-                            setState(() {
-                              _isSelectionMode = true;
-                              _selectedIds.add(notification.id);
-                            });
-                          }
-                        },
-                        child: cardWidget,
-                      );
-
-                      // Swipe left to reveal Delete button, click to delete
-                      final swipeableItem = AppSwipeableDelete(
-                        key: ValueKey(notification.id),
-                        isEnabled: !_isSelectionMode,
-                        onDelete: () {
-                          _notificationsBloc.add(
-                            NotificationDeleteRequested(notification.id),
-                          );
-                          AppSnackbar.success('Notification deleted');
-                        },
-                        child: content,
-                      );
-
-                      return Column(
+              // Paginated Notifications List with Skeletonizer shimmer loader
+              Expanded(
+                child: AppPagination<NotificationModel>.list(
+                  controller: _paginationController,
+                  padding:
+                      context.horizontalEdgeInsets + AppSpacing.md.bPadding,
+                  separatorBuilder: (context, index) => AppSpacing.md.h,
+                  initialLoaderBuilder: (context) {
+                    final sampleList = notificationPlaceholders;
+                    return Skeletonizer(
+                      effect: SkeletonEffect.adaptiveShimmer(context),
+                      enabled: true,
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (sectionHeader != null) ...[
-                            if (index > 0) AppSpacing.lg.h,
-                            Text(
-                              sectionHeader,
-                              style: context.textTheme.labelMedium?.colour(
-                                context.colors.primary,
-                              ),
+                        children: List.generate(
+                          4,
+                          (index) => Padding(
+                            padding: AppSpacing.md.bPadding,
+                            child: NotificationCard(
+                              notification:
+                                  sampleList[index % sampleList.length],
                             ),
-                            AppSpacing.sm.h,
-                          ],
-                          swipeableItem,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+
+                  itemBuilder: (context, notification, index) {
+                    final items = _paginationController.value.items;
+                    final notificationDate = notification.createdAt.toLocal();
+                    final isFirstOfDay =
+                        index == 0 ||
+                        !notificationDate.isSameDay(items[index - 1].createdAt);
+
+                    String? sectionHeader;
+                    if (isFirstOfDay) {
+                      if (notificationDate.isToday) {
+                        sectionHeader = context.l10n.todaySection;
+                      } else if (notificationDate.isYesterday) {
+                        sectionHeader = context.l10n.yesterdaySection;
+                      } else {
+                        sectionHeader = notificationDate.ddMMMMyyyy
+                            .toUpperCase();
+                      }
+                    }
+
+                    final isSelected = _selectedIds.contains(notification.id);
+
+                    final cardWidget = Row(
+                      children: [
+                        if (_isSelectionMode) ...[
+                          Checkbox(
+                            value: isSelected,
+                            activeColor: context.colors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            onChanged: (_) => _toggleSelection(notification.id),
+                          ),
+                          AppSpacing.xs.w,
                         ],
-                      );
-                    },
-                  ),
+                        Expanded(
+                          child: NotificationCard(
+                            notification: notification,
+                            onTap: () {
+                              if (_isSelectionMode) {
+                                _toggleSelection(notification.id);
+                              } else {
+                                _handleNotificationTap(notification);
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+
+                    final content = GestureDetector(
+                      onLongPress: () {
+                        if (!_isSelectionMode) {
+                          setState(() {
+                            _isSelectionMode = true;
+                            _selectedIds.add(notification.id);
+                          });
+                        }
+                      },
+                      child: cardWidget,
+                    );
+
+                    // Swipe left to reveal Delete button, click to delete
+                    final swipeableItem = AppSwipeableDelete(
+                      key: ValueKey(notification.id),
+                      isEnabled: !_isSelectionMode,
+                      onDelete: () {
+                        _notificationsBloc.add(
+                          NotificationDeleteRequested(notification.id),
+                        );
+                        AppSnackbar.success('Notification deleted');
+                      },
+                      child: content,
+                    );
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (sectionHeader != null) ...[
+                          if (index > 0) AppSpacing.lg.h,
+                          Text(
+                            sectionHeader,
+                            style: context.textTheme.labelMedium?.colour(
+                              context.colors.primary,
+                            ),
+                          ),
+                          AppSpacing.sm.h,
+                        ],
+                        swipeableItem,
+                      ],
+                    );
+                  },
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

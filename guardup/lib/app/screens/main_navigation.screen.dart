@@ -1,9 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/features/auth/bloc/auth_bloc.dart';
 import 'package:guardup/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import 'package:quick_container/quick_container.dart';
@@ -43,13 +43,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   void initState() {
     super.initState();
-    final userId = sl.isRegistered<AuthBloc>()
-        ? sl<AuthBloc>().state.user?.id
-        : null;
-    if (userId != null &&
-        userId.isNotEmpty &&
-        sl.isRegistered<UnreadNotificationCountCubit>()) {
-      sl<UnreadNotificationCountCubit>().loadCount(userId);
+    final userId = context.read<AuthBloc>().state.user?.id;
+    if (userId != null && userId.isNotEmpty) {
+      context.read<UnreadNotificationCountCubit>().loadCount(userId);
     }
   }
 
@@ -137,9 +133,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           BlocBuilder<UnreadNotificationCountCubit, int>(
-                            bloc: sl.isRegistered<UnreadNotificationCountCubit>()
-                                ? sl<UnreadNotificationCountCubit>()
-                                : null,
                             builder: (context, unreadCount) {
                               final iconSvg = item.svg.svg(
                                 width: item.size ?? 23,

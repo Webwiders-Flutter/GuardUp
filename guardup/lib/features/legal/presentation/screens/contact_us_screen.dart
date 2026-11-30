@@ -52,8 +52,8 @@ class _ContactUsViewState extends State<_ContactUsView> {
   @override
   void initState() {
     super.initState();
-    if (sl.isRegistered<AuthBloc>()) {
-      final authState = sl<AuthBloc>().state;
+    {
+      final authState = context.read<AuthBloc>().state;
       final name = authState.user?.name ?? '';
       if (name.isNotEmpty && name != 'User') {
         _nameController.text = name;

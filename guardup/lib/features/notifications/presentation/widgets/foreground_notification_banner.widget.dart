@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:guardup/core/extensions/number.extension.dart';
 
 import '/core/constants/app_radius.dart';
@@ -10,6 +11,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '/features/notifications/presentation/notification_navigator.dart';
 
@@ -155,7 +157,10 @@ class _ForegroundNotificationBannerState
     }
 
     // Same as tapping the push: open what it is about, else the list.
-    NotificationNavigator.openPush(data.data);
+    NotificationNavigator.openPush(
+      data.data,
+      unreadCount: context.read<UnreadNotificationCountCubit>(),
+    );
   }
 
   @override
@@ -317,7 +322,7 @@ class _NotificationPill extends StatelessWidget {
                     child: Icon(
                       Icons.close_rounded,
                       size: AppSpacing.md + 2,
-                      color: colors.onSurfaceVariant
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),

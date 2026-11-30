@@ -7,7 +7,6 @@ import '../../../../core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -43,31 +42,32 @@ class PaymentSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authState = sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state : null;
-    final effectiveUser = user ?? authState?.user;
+    final authState = context.read<AuthBloc>().state;
+    final effectiveUser = user ?? authState.user;
     final isGuard =
-        (effectiveUser?.role == UserRole.guard) ||
-        (authState?.isGuard ?? false);
+        (effectiveUser?.role == UserRole.guard) || authState.isGuard;
     final companyName = (effectiveUser?.name.isNotEmpty == true
         ? effectiveUser!.name
-        : (authState?.user?.company?.displayName ?? 'SecurePro Security Ltd.'));
+        : (authState.user?.company?.displayName ?? 'SecurePro Security Ltd.'));
     final officerName = (effectiveUser?.name.isNotEmpty == true
         ? effectiveUser!.name
-        : (authState?.user?.name.isNotEmpty == true
-            ? authState!.user!.name
-            : 'Michael Carter'));
+        : (authState.user?.name.isNotEmpty == true
+              ? authState.user!.name
+              : 'Michael Carter'));
     final initials = companyName.isNotEmpty ? companyName.getInitials() : 'SP';
-    final referenceId = transaction?.referenceId ??
+    final referenceId =
+        transaction?.referenceId ??
         transaction?.bookingId ??
-        (authState?.user?.metadata?['payment_reference'] as String?) ??
+        (authState.user?.metadata?['payment_reference'] as String?) ??
         '#GD-884920';
     final scheduleText =
         transaction?.scheduleText ??
         transaction?.formattedDate ??
         'Today, 2:00 PM – 4:00 PM';
-    final dynamicFee = transaction?.amount ??
+    final dynamicFee =
+        transaction?.amount ??
         double.tryParse(
-          authState?.user?.metadata?['payment_amount']?.toString() ?? '',
+          authState.user?.metadata?['payment_amount']?.toString() ?? '',
         ) ??
         context.read<AdminSettingsCubit>().getRegistrationFee(
           isGuard ? UserRole.guard : UserRole.company,

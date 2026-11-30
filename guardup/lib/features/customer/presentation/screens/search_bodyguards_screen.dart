@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
@@ -23,7 +24,7 @@ import '../widgets/sheets/services_picker_sheet.dart';
 
 /// Screen 2: Search & Filter Bodyguards screen allowing customers to filter
 /// by location/address, gender, hourly rate, rating, service type, availability, and company.
-class SearchBodyguardsScreen extends StatefulWidget {
+class SearchBodyguardsScreen extends StatelessWidget {
   static const route = '/search-bodyguards';
 
   final BodyguardFilters? initialFilters;
@@ -38,10 +39,40 @@ class SearchBodyguardsScreen extends StatefulWidget {
   });
 
   @override
-  State<SearchBodyguardsScreen> createState() => _SearchBodyguardsScreenState();
+  Widget build(BuildContext context) {
+    final companyId = initialFilters?.companyId ?? '';
+    return BlocProvider(
+      // Hydrates the pre-selected company chip when filters arrive with a companyId.
+      create: (_) {
+        final bloc = sl<CompanyDetailsBloc>(param1: companyId, param2: null);
+        if (companyId.isNotEmpty) bloc.add(const CompanyDetailsStarted());
+        return bloc;
+      },
+      child: _SearchBodyguardsView(
+        initialFilters: initialFilters,
+        returnResult: returnResult,
+        lockCompany: lockCompany,
+      ),
+    );
+  }
 }
 
-class _SearchBodyguardsScreenState extends State<SearchBodyguardsScreen> {
+class _SearchBodyguardsView extends StatefulWidget {
+  final BodyguardFilters? initialFilters;
+  final bool? returnResult;
+  final bool? lockCompany;
+
+  const _SearchBodyguardsView({
+    this.initialFilters,
+    this.returnResult,
+    this.lockCompany,
+  });
+
+  @override
+  State<_SearchBodyguardsView> createState() => _SearchBodyguardsViewState();
+}
+
+class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   static const double _minRate = 0;
   static const double _maxRate = 300;
 
@@ -98,33 +129,25 @@ class _SearchBodyguardsScreenState extends State<SearchBodyguardsScreen> {
     if (initial == null) return;
 
     if (initial.serviceIds != null && initial.serviceIds!.isNotEmpty) {
-      if (sl.isRegistered<ServicesCatalogCubit>()) {
-        final cubit = sl<ServicesCatalogCubit>();
-        if (cubit.state.dataOrNull == null) {
-          await cubit.load();
-        }
-        final catalog = cubit.state.dataOrNull;
-        if (catalog != null && mounted) {
-          final idSet = initial.serviceIds!.toSet();
-          _selectedServicesNotifier.value = catalog
-              .where((s) => idSet.contains(s.id))
-              .toList();
-        }
+      final cubit = context.read<ServicesCatalogCubit>();
+      if (cubit.state.dataOrNull == null) {
+        await cubit.load();
+      }
+      final catalog = cubit.state.dataOrNull;
+      if (catalog != null && mounted) {
+        final idSet = initial.serviceIds!.toSet();
+        _selectedServicesNotifier.value = catalog
+            .where((s) => idSet.contains(s.id))
+            .toList();
       }
     }
+  }
 
-    final companyId = initial.companyId;
-    if (companyId != null &&
-        companyId.isNotEmpty &&
-        sl.isRegistered<CompanyRepository>()) {
-      try {
-        final company = await sl<CompanyRepository>().getDetails(companyId);
-        if (mounted && _selectedCompanyId == companyId) {
-          _selectedCompanyNotifier.value = company;
-        }
-      } catch (_) {
-        // Ignore hydration errors; _selectedCompanyId still preserves selection.
-      }
+  /// Hydration errors are ignored: [_selectedCompanyId] still preserves the selection.
+  void _onCompanyHydrated(BuildContext context, CompanyDetailsState state) {
+    final company = state.status.dataOrNull;
+    if (company != null && _selectedCompanyId == company.id) {
+      _selectedCompanyNotifier.value = company;
     }
   }
 
@@ -201,6 +224,14 @@ class _SearchBodyguardsScreenState extends State<SearchBodyguardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<CompanyDetailsBloc, CompanyDetailsState>(
+      listenWhen: (p, c) => !p.status.isSuccess && c.status.isSuccess,
+      listener: _onCompanyHydrated,
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.transparent,
       appBar: AppAppBar.transparent(

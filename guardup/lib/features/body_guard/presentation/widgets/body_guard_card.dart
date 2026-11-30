@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -90,10 +90,8 @@ class BodyGuardCard extends StatelessWidget {
     this.onBookNow,
   });
 
-  bool get _isCustomer {
-    final effectiveRole =
-        role ??
-        (sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state.sessionRole : null);
+  bool _isCustomer(BuildContext context) {
+    final effectiveRole = role ?? context.read<AuthBloc>().state.sessionRole;
     return effectiveRole == UserRole.customer;
   }
 
@@ -160,7 +158,7 @@ class BodyGuardCard extends StatelessWidget {
 
           // Admin verification of a company's bodyguard (hidden once approved
           // and never shown to customers, who only see approved bodyguards).
-          if (!_isCustomer &&
+          if (!_isCustomer(context) &&
               bodyguard.verificationStatus != UserStatus.active) ...[
             AppSpacing.md.h,
             _buildVerificationNote(context),
@@ -716,7 +714,7 @@ class BodyGuardCard extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    if (_isCustomer) {
+    if (_isCustomer(context)) {
       return Row(
         children: [
           AppButton(

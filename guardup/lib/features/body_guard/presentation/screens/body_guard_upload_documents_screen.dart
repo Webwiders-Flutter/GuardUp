@@ -42,9 +42,7 @@ class BodyGuardUploadDocumentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final authState = context.read<AuthBloc>().state;
     final isGuard = authState.isGuard;
-    final currentUserId = sl.isRegistered<AuthRepository>()
-        ? (sl<AuthRepository>().currentUserId ?? '')
-        : (authState.user?.id ?? '');
+    final currentUserId = authState.user?.id ?? '';
 
     final RecordOwner owner = isGuard
         ? AccountOwner(currentUserId)

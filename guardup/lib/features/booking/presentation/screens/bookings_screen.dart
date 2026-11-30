@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/core/extensions/number.extension.dart';
 import 'package:guardup/shared/widgets/sections/app_appbar.dart';
@@ -8,7 +9,6 @@ import '../../data/fixtures/booking.fixtures.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -205,11 +205,7 @@ class _BookingsScreenState extends State<BookingsScreen>
                 itemBuilder: (context, booking, index) {
                   return BookingCard(
                     booking: booking,
-                    role:
-                        (sl.isRegistered<AuthBloc>()
-                            ? sl<AuthBloc>().state.sessionRole
-                            : null) ??
-                        UserRole.customer,
+                    role: context.read<AuthBloc>().state.sessionRole,
                     // Guard Callbacks
                     onAccept: () => _handleAcceptBooking(booking),
                     onReject: () => _handleRejectBooking(booking),

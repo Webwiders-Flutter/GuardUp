@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/core/extensions/number.extension.dart';
 
@@ -14,7 +15,6 @@ import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
-import '/core/di/injection_container.dart';
 import '/features/auth/auth.dart';
 import 'guard_chat_list_screen.dart';
 import '../../data/models/conversation.model.dart';
@@ -54,10 +54,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = (sl.isRegistered<AuthBloc>()
-            ? sl<AuthBloc>().state.sessionRole
-            : null) ??
-        UserRole.customer;
+    final role = context.select((AuthBloc b) => b.state.sessionRole);
 
     if (role == UserRole.guard) {
       return const GuardChatListScreen();
@@ -85,8 +82,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                     ),
                   ),
                   fillColor: context.colors.onPrimary,
-                    ),
-                    style: TextStyle(color: context.colors.onSurface),
+                ),
+                style: TextStyle(color: context.colors.onSurface),
               ),
             ),
             AppSpacing.xxl.h,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/core/extensions/spacing.extension.dart';
 import 'package:guardup/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import 'package:guardup/gen/assets.gen.dart';
@@ -211,9 +210,6 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   ),
                   BlocBuilder<UnreadNotificationCountCubit, int>(
-                    bloc: sl.isRegistered<UnreadNotificationCountCubit>()
-                        ? sl<UnreadNotificationCountCubit>()
-                        : null,
                     builder: (context, unreadCount) {
                       if (unreadCount <= 0) return const SizedBox.shrink();
                       return Positioned(

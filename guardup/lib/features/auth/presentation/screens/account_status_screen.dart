@@ -7,7 +7,6 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -232,7 +231,9 @@ class AccountStatusScreen extends StatelessWidget {
                             size: AppSizes.iconSmd,
                           ),
                           onPressed: () {
-                            sl<AuthBloc>().add(const AuthSignOutRequested());
+                            context.read<AuthBloc>().add(
+                              const AuthSignOutRequested(),
+                            );
                             context.go(LoginScreen.route);
                           },
                         ),
