@@ -28,11 +28,15 @@ class UserDocumentsRepository
         primarySortAscending: false,
       );
 
+  /// Document row with its embedded document type.
+  static const String _select =
+      '*, ${JsonKeys.documentType}:${DatabaseTables.documentTypes}(*)';
+
   /// Fetches all documents submitted by [owner] with embedded document types.
   Future<List<UserDocumentModel>> getFor(RecordOwner owner) async {
     final rows = await client
         .from(tableName)
-        .select('*, document_type:document_types(*)')
+        .select(_select)
         .eq(owner.column, owner.id);
     return (rows as List<dynamic>)
         .map((r) => UserDocumentModel.fromJson(r as Map<String, dynamic>))
@@ -88,7 +92,7 @@ class UserDocumentsRepository
           JsonKeys.status: DocumentStatus.pending.apiValue,
           JsonKeys.updatedAt: DateTime.now().toIso8601String(),
         }, onConflict: '${owner.column},${JsonKeys.documentTypeId}')
-        .select('*, document_type:document_types(*)')
+        .select(_select)
         .single();
 
     return UserDocumentModel.fromJson(row);

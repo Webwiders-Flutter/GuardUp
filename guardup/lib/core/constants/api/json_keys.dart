@@ -102,6 +102,9 @@ final class JsonKeys {
   // Profile child tables
   static const String serviceId = 'service_id';
   static const String documentTypeId = 'document_type_id';
+
+  /// Alias of the embedded `document_types` row on a `user_documents` select.
+  static const String documentType = 'document_type';
   static const String fileUrl = 'file_url';
   static const String fileName = 'file_name';
 
@@ -137,4 +140,7 @@ final class JsonKeys {
   static const String imageUrl = 'image_url';
   static const String isRead = 'is_read';
   static const String readAt = 'read_at';
+
+  /// Raw payload of a local notification that could not be decoded as JSON.
+  static const String payload = 'payload';
 }

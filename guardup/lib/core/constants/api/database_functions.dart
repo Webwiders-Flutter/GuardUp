@@ -30,6 +30,9 @@ final class DatabaseFunctions {
   /// Replaces the services of a login account (guard / company) atomically.
   static const String setUserServices = 'set_user_services';
 
+  /// Soft-deletes the caller's own account (`p_user_id`).
+  static const String deleteUser = 'delete_user';
+
   /// Replaces the services of a company-managed bodyguard atomically.
   static const String setBodyguardServices = 'set_bodyguard_services';
 

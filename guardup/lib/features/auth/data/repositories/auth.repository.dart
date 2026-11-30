@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
+import '/core/constants/api/database_functions.dart';
+import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
 import '../enums/oauth_provider.enum.dart';
 import '../enums/otp_type.enum.dart';
@@ -314,7 +316,10 @@ class AuthRepository {
     AppLogger.w('deleteAccount requested for userId=$uid', tag: _tag);
     try {
       if (uid != null) {
-        await _supabase.rpc('delete_user', params: {'p_user_id': uid});
+        await _supabase.rpc(
+          DatabaseFunctions.deleteUser,
+          params: {JsonKeys.pUserId: uid},
+        );
       }
       try {
         await signOut();
