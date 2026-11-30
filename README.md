@@ -49,3 +49,5 @@ For the protection services catalogue (table, RLS, service icons and the `admin`
 
 For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).
 
+Coding rules for both apps are in [rules.md](rules.md); the reusable tokens, extensions and shared widgets are listed in [ui_toolkit.md](documentation/ui_toolkit.md). Agents start with [AGENTS.md](AGENTS.md).
+

@@ -2,7 +2,7 @@
 
 How `guardup/` (the Flutter mobile app) is put together, and the rules for adding to it. The patterns mirror the admin panel (`guardup_admin/`), translated from Riverpod to `flutter_bloc` + `get_it`.
 
-How we got here: [app_bloc_migration_plan.md](app_bloc_migration_plan.md). Day-to-day UI rules (components, theme, spacing): [`rules.md`](../rules.md).
+How we got here: [app_bloc_migration_plan.md](app_bloc_migration_plan.md). General coding rules: [`rules.md`](../rules.md). Tokens, extensions and shared widgets: [ui_toolkit.md](ui_toolkit.md). Agent workflow: [`AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -103,7 +103,7 @@ Any other Cubit is a review failure.
 ## 5. Widgets
 
 - A screen is a `StatelessWidget` that provides its bloc, plus a private `_XView` that is a `StatefulWidget` **only** when it owns controllers (`TextEditingController`, `FormKey`, `ScrollController`, `PaginationController`, `TabController`).
-- Data loaded from the server lives in bloc state, never in a `ValueNotifier` or `setState`. `ValueNotifier` is fine for pure UI state (pressed, expanded, local selection), per `rules.md` §1.
+- Data loaded from the server lives in bloc state, never in a `ValueNotifier` or `setState`. `ValueNotifier` is fine for pure UI state (pressed, expanded, local selection), per `rules.md` §5.2.
 - Read state with `context.select` / `BlocSelector` for small parts and `BlocBuilder(buildWhen:)` for sections. Side effects go only in `BlocListener`.
 - Pre-fill text controllers from loaded data once, in a `BlocListener` with `listenWhen: (p, c) => p.loadStatus.isLoading && c.loadStatus.isSuccess`.
 - Session data comes from `context.read<AuthBloc>()` / `context.select((AuthBloc b) => b.state.user?.name)`.
