@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '../../../../shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -20,6 +19,9 @@ import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/widgets/booking/booking_location_field.widget.dart';
+import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/shared/widgets/booking/booking_slot_selector.widget.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
@@ -75,18 +77,10 @@ class _BookingView extends StatefulWidget {
 
 class _BookingViewState extends State<_BookingView> {
   final _searchController = TextEditingController();
+  final _addressController = TextEditingController();
 
-  final ValueNotifier<DateTime> _startDateNotifier = ValueNotifier(
-    DateTime(2025, 4, 26),
-  );
-  final ValueNotifier<TimeOfDay> _startTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 10, minute: 0),
-  );
-  final ValueNotifier<DateTime> _endDateNotifier = ValueNotifier(
-    DateTime(2025, 4, 26),
-  );
-  final ValueNotifier<TimeOfDay> _endTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 14, minute: 0),
+  final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier = ValueNotifier(
+    [],
   );
   late final ValueNotifier<Set<String>> _selectedGuardIdsNotifier;
   final ValueNotifier<String> _searchQueryNotifier = ValueNotifier('');
@@ -126,84 +120,17 @@ class _BookingViewState extends State<_BookingView> {
     _searchDebounce?.cancel();
     _paginationController.dispose();
     _searchController.dispose();
-    _startDateNotifier.dispose();
-    _startTimeNotifier.dispose();
-    _endDateNotifier.dispose();
-    _endTimeNotifier.dispose();
+    _addressController.dispose();
+    _slotsNotifier.dispose();
     _selectedGuardIdsNotifier.dispose();
     _searchQueryNotifier.dispose();
     super.dispose();
   }
 
-  // ── Date & Time Pickers ────────────────────────────────────────────────────
-
-  Future<void> _pickStartDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _startDateNotifier.value,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-    );
-    if (picked != null) {
-      _startDateNotifier.value = picked;
-      if (_endDateNotifier.value.isBefore(picked)) {
-        _endDateNotifier.value = picked;
-      }
-    }
-  }
-
-  Future<void> _pickStartTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _startTimeNotifier.value,
-    );
-    if (picked != null) {
-      _startTimeNotifier.value = picked;
-    }
-  }
-
-  Future<void> _pickEndDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _endDateNotifier.value,
-      firstDate: _startDateNotifier.value,
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-    );
-    if (picked != null) {
-      _endDateNotifier.value = picked;
-    }
-  }
-
-  Future<void> _pickEndTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _endTimeNotifier.value,
-    );
-    if (picked != null) {
-      _endTimeNotifier.value = picked;
-    }
-  }
-
   // ── Calculation Helpers ────────────────────────────────────────────────────
 
-  int get _calculatedHours {
-    final start = DateTime(
-      _startDateNotifier.value.year,
-      _startDateNotifier.value.month,
-      _startDateNotifier.value.day,
-      _startTimeNotifier.value.hour,
-      _startTimeNotifier.value.minute,
-    );
-    final end = DateTime(
-      _endDateNotifier.value.year,
-      _endDateNotifier.value.month,
-      _endDateNotifier.value.day,
-      _endTimeNotifier.value.hour,
-      _endTimeNotifier.value.minute,
-    );
-    final diff = end.difference(start).inHours;
-    return diff > 0 ? diff : 4;
-  }
+  int get _calculatedHours =>
+      _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   void _handleNext() {
     context.push(
@@ -268,53 +195,36 @@ class _BookingViewState extends State<_BookingView> {
                 ],
 
                 // ---------------------------------------------------------------
-                // 2. Date & Time Selection Section
+                // 2. Date & Time Slot Selection Section
                 // ---------------------------------------------------------------
-                Text(
-                  context.l10n.dateTime,
-                  style: context.textTheme.labelMedium
-                      ?.copyWith(letterSpacing: 1.2)
-                      .colour(context.colors.onSurfaceVariant),
-                ),
-                AppSpacing.sm.h,
                 ListenableBuilder(
                   listenable: Listenable.merge([
-                    _startDateNotifier,
-                    _startTimeNotifier,
-                    _endDateNotifier,
-                    _endTimeNotifier,
+                    _selectedGuardIdsNotifier,
+                    _paginationController,
                   ]),
                   builder: (context, _) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildDateTimeRow(
-                          firstLabel: 'START DATE',
-                          firstValue: DateFormat('MMM dd, yyyy')
-                              .format(_startDateNotifier.value),
-                          firstIcon: Icons.calendar_today_outlined,
-                          onFirstTap: _pickStartDate,
-                          secondLabel: 'START TIME',
-                          secondValue: _startTimeNotifier.value.format(context),
-                          secondIcon: Icons.access_time_rounded,
-                          onSecondTap: _pickStartTime,
-                        ),
-                        AppSpacing.sm.h,
-                        _buildDateTimeRow(
-                          firstLabel: 'END DATE',
-                          firstValue: DateFormat('MMM dd, yyyy')
-                              .format(_endDateNotifier.value),
-                          firstIcon: Icons.calendar_today_outlined,
-                          onFirstTap: _pickEndDate,
-                          secondLabel: 'END TIME',
-                          secondValue: _endTimeNotifier.value.format(context),
-                          secondIcon: Icons.access_time_rounded,
-                          onSecondTap: _pickEndTime,
-                        ),
-                      ],
+                    final selectedIds = _selectedGuardIdsNotifier.value;
+                    final loadedGuards = _paginationController.value.items;
+                    final allKnownGuards = [
+                      if (widget.initialBodyguard != null)
+                        widget.initialBodyguard!,
+                      ...loadedGuards,
+                    ];
+                    final selectedGuardsList = allKnownGuards
+                        .where((g) => selectedIds.contains(g.id))
+                        .toList();
+                    return BookingSlotSelector(
+                      bodyguards: selectedGuardsList,
+                      slotsNotifier: _slotsNotifier,
                     );
                   },
                 ),
+                AppSpacing.lg.h,
+
+                // ---------------------------------------------------------------
+                // 3. Booking Location Field
+                // ---------------------------------------------------------------
+                BookingLocationField(controller: _addressController),
                 AppSpacing.lg.h,
 
                 // ---------------------------------------------------------------
@@ -427,10 +337,7 @@ class _BookingViewState extends State<_BookingView> {
                   listenable: Listenable.merge([
                     _selectedGuardIdsNotifier,
                     _paginationController,
-                    _startDateNotifier,
-                    _startTimeNotifier,
-                    _endDateNotifier,
-                    _endTimeNotifier,
+                    _slotsNotifier,
                   ]),
                   builder: (context, _) {
                     final selectedIds = _selectedGuardIdsNotifier.value;
@@ -476,82 +383,6 @@ class _BookingViewState extends State<_BookingView> {
   // ===========================================================================
   // SUBCOMPONENTS
   // ===========================================================================
-
-  Widget _buildDateTimeRow({
-    required String firstLabel,
-    required String firstValue,
-    required IconData firstIcon,
-    required VoidCallback onFirstTap,
-    required String secondLabel,
-    required String secondValue,
-    required IconData secondIcon,
-    required VoidCallback onSecondTap,
-  }) {
-    return Row(
-      children: [
-        _buildDateTimeCard(
-          label: firstLabel,
-          value: firstValue,
-          icon: firstIcon,
-          onTap: onFirstTap,
-        ),
-        AppSpacing.md.w,
-        _buildDateTimeCard(
-          label: secondLabel,
-          value: secondValue,
-          icon: secondIcon,
-          onTap: onSecondTap,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDateTimeCard({
-    required String label,
-    required String value,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: WrapperCard(
-        onTap: onTap,
-        borderColor: Colors.white,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm + 4,
-        ),
-
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: context.textTheme.labelSmall?.regular().colour(
-                    context.colors.onSurfaceVariant,
-                  ),
-                ),
-                AppSpacing.sm.h,
-                Text(
-                  value,
-                  style: context.textTheme.bodySmall?.semiBold().increaseSize(
-                    1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-            Icon(icon, size: AppSizes.iconSm, color: context.colors.primary),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildPaymentSummaryCard({
     required BuildContext context,
