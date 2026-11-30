@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '/app/routes/app_router.dart';
 import '/core/constants/api/json_keys.dart';
-import '/features/auth/presentation/screens/splash_screen.dart';
+import '/features/auth/presentation/screens/splash.screen.dart';
 import '/features/body_guard/presentation/screens/company_bodyguards_screen.dart';
 import '/features/body_guard/presentation/screens/guard_detail.screen.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';

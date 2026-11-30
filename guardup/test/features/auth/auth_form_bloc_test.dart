@@ -8,8 +8,8 @@ import 'package:guardup/features/auth/bloc/auth_form/auth_form_bloc.dart';
 import 'package:guardup/features/auth/data/enums/user_role.enum.dart';
 import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
 import 'package:guardup/features/auth/data/models/user.model.dart';
-import 'package:guardup/features/auth/data/repositories/auth_repository.dart';
-import 'package:guardup/features/auth/data/repositories/user_repository.dart';
+import 'package:guardup/features/auth/data/repositories/auth.repository.dart';
+import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 

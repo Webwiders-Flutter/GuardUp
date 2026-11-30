@@ -7,7 +7,7 @@ import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
-import '/features/auth/data/repositories/user_repository.dart';
+import '/features/auth/data/repositories/user.repository.dart';
 import '/features/settings/bloc/admin_settings_cubit.dart';
 import '../../data/enums/transaction_type.enum.dart';
 import '../../data/models/transaction.model.dart';

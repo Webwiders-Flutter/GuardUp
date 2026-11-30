@@ -7,7 +7,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
-import '/features/auth/presentation/screens/profile_screen.dart';
+import '/features/auth/presentation/screens/profile.screen.dart';
 
 /// Top header widget displaying customer greeting, avatar, verified badge, and notification bell.
 class CustomerHeaderWidget extends StatelessWidget {

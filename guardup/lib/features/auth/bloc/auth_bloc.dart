@@ -10,8 +10,8 @@ import '/gen/app_localizations_en.dart';
 import '../data/enums/user_role.enum.dart';
 import '../data/enums/user_status.enum.dart';
 import '../data/models/user.model.dart';
-import '../data/repositories/auth_repository.dart';
-import '../data/repositories/user_repository.dart';
+import '../data/repositories/auth.repository.dart';
+import '../data/repositories/user.repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 

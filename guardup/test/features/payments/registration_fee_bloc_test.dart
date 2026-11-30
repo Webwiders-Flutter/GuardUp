@@ -5,7 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/auth/data/enums/user_role.enum.dart';
-import 'package:guardup/features/auth/data/repositories/user_repository.dart';
+import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 import 'package:guardup/features/payments/bloc/registration_fee/registration_fee_bloc.dart';
 import 'package:guardup/features/payments/data/enums/transaction_type.enum.dart';
 import 'package:guardup/features/settings/bloc/admin_settings_cubit.dart';

@@ -9,7 +9,7 @@ import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/models/user_account_request.model.dart';
-import '/features/auth/data/repositories/user_repository.dart';
+import '/features/auth/data/repositories/user.repository.dart';
 import '/features/services/data/repositories/services.repository.dart';
 import '/shared/models/record_owner.model.dart';
 import '../../data/models/body_guard.model.dart';

@@ -20,7 +20,7 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/transaction.model.dart';
-import '/features/auth/presentation/screens/admin_approval_screen.dart';
+import '/features/auth/presentation/screens/admin_approval.screen.dart';
 import '/core/extensions/company.extension.dart';
 
 /// Route arguments for [PaymentSuccessScreen]. The action button opens
