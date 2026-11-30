@@ -12,7 +12,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';

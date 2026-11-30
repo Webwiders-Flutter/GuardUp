@@ -12,7 +12,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/features/settings/settings.dart';

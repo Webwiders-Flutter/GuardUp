@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '/app/screens/app_maintenance_screen.dart';
-import '/app/screens/force_update_screen.dart';
+import '/app/screens/app_maintenance.screen.dart';
+import '/app/screens/force_update.screen.dart';
 import '/app/screens/optional_update_dialog.dart';
 import '/features/settings/settings.dart';
 import '/core/logger/app_logger.dart';

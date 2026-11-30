@@ -8,7 +8,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '../sections/app_image.dart';

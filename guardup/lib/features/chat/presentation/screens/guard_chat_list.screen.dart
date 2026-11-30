@@ -6,7 +6,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../data/enums/message_status.enum.dart';

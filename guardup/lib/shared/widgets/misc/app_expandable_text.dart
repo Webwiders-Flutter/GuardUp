@@ -4,7 +4,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 
 /// Displays text truncated to [maxLines] with an inline "Read More" /
 /// "Show Less" toggle when the text overflows.

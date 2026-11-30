@@ -12,7 +12,7 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/gen/assets.gen.dart';

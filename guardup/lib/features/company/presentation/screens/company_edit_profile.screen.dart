@@ -13,7 +13,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/shared/widgets/buttons/app_button.dart';

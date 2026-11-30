@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/core/extensions/context.extension.dart';
 import 'package:guardup/core/extensions/spacing.extension.dart';
-import 'package:guardup/core/extensions/textstyle_extension.dart';
+import 'package:guardup/core/extensions/textstyle.extension.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/app/theme/colors/color_accessor.dart';

@@ -12,7 +12,7 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/services/services.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/buttons/app_button.dart';

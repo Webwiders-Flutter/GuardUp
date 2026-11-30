@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/extensions/context.extension.dart';
-import '../../../core/extensions/textstyle_extension.dart';
+import '../../../core/extensions/textstyle.extension.dart';
 import '/core/extensions/localization.extension.dart';
 
 class AppFieldLabel extends StatelessWidget {

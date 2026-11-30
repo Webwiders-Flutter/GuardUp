@@ -10,7 +10,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/functionalities/location-and-phone-code/presentation/phone_code_picker.widget.dart';
 import '/shared/functionalities/location-and-phone-code/services/phone_code_picker.services.dart';
 import '/core/extensions/localization.extension.dart';

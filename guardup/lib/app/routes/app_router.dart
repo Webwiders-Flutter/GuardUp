@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '/app/routes/auth_refresh_listenable.dart';
 import '/app/routes/redirect.dart';
 import '/app/screens/main_navigation.screen.dart';
-import '/app/screens/not_found_screen.dart';
+import '/app/screens/not_found.screen.dart';
 import '/core/di/injection_container.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';

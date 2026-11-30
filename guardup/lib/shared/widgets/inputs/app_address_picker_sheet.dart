@@ -10,7 +10,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/services/location/address_search_service.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/core/extensions/localization.extension.dart';

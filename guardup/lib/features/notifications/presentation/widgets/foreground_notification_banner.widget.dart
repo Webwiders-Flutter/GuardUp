@@ -10,7 +10,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '/features/notifications/presentation/notification_navigator.dart';

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:guardup/core/constants/app_radius.dart';
 import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/core/extensions/api_error.extension.dart';
-import 'package:guardup/core/extensions/textstyle_extension.dart';
+import 'package:guardup/core/extensions/textstyle.extension.dart';
 import 'package:guardup/features/auth/auth.dart';
 import 'package:guardup/features/documents/documents.dart';
 import 'package:quick_container/quick_container.dart';

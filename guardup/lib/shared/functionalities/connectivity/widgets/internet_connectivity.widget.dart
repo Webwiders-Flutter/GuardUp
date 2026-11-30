@@ -10,7 +10,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '../cubit/connectivity_cubit.dart';
 import '../cubit/connectivity_state.dart';
 import '/core/extensions/localization.extension.dart';

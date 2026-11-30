@@ -5,7 +5,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/documents/data/models/user_document.model.dart';
 import '/shared/widgets/inputs/document_upload_card.dart';

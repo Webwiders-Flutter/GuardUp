@@ -11,7 +11,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/settings/settings.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/data/enums/user_role.enum.dart';

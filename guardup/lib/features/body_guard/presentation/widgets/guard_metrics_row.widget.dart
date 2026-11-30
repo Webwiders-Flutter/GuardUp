@@ -5,7 +5,7 @@ import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/core/extensions/localization.extension.dart';
 

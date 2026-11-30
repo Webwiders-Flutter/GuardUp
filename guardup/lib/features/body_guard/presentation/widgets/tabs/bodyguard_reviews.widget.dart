@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
