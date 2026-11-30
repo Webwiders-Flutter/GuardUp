@@ -1,6 +1,5 @@
 // Enums
 export 'data/enum/business_type.enum.dart';
-export 'data/enum/company_doc_type.enum.dart';
 
 // Models
 export 'data/model/company.model.dart';

@@ -4,8 +4,6 @@ import '../enums/conversation_type.enum.dart';
 import 'message.model.dart';
 import 'participant.model.dart';
 
-import '../fixtures/chat.fixtures.dart';
-
 part 'conversation.model.freezed.dart';
 part 'conversation.model.g.dart';
 
@@ -27,7 +25,4 @@ abstract class ConversationModel with _$ConversationModel {
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) =>
       _$ConversationModelFromJson(json);
-
-  @Deprecated('Use conversationFixtures from data/fixtures/chat.fixtures.dart')
-  static List<ConversationModel> get fakeData => conversationFixtures;
 }

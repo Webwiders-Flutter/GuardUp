@@ -6,7 +6,7 @@ import '/features/services/data/models/service.model.dart';
 import '/features/body_guard/data/model/user_availability.model.dart';
 import '/features/body_guard/data/model/user_document.model.dart';
 import '/features/company/data/model/company.model.dart';
-import '/features/payments/data/model/bank_account.model.dart';
+import '/features/payments/data/model/user_bank_account.model.dart';
 import '../enum/gender_type.enum.dart';
 import '../enum/user_role.enum.dart';
 import '../enum/user_status.enum.dart';
@@ -23,8 +23,8 @@ CompanyModel? _companyFromJson(dynamic json) =>
 List<UserDocumentModel>? _documentsFromJson(dynamic json) =>
     EmbeddedParser.parseList(json, UserDocumentModel.fromJson);
 
-List<BankAccount>? _bankAccountsFromJson(dynamic json) =>
-    EmbeddedParser.parseList(json, BankAccount.fromJson);
+List<UserBankAccountModel>? _bankAccountsFromJson(dynamic json) =>
+    EmbeddedParser.parseList(json, UserBankAccountModel.fromJson);
 
 List<UserAvailabilityModel>? _availabilitiesFromJson(dynamic json) =>
     EmbeddedParser.parseList(json, UserAvailabilityModel.fromJson);
@@ -69,7 +69,7 @@ abstract class UserModel with _$UserModel {
     @JsonKey(fromJson: _documentsFromJson, includeToJson: false)
     List<UserDocumentModel>? documents,
     @JsonKey(fromJson: _bankAccountsFromJson, includeToJson: false)
-    List<BankAccount>? bankAccounts,
+    List<UserBankAccountModel>? bankAccounts,
     @JsonKey(fromJson: _availabilitiesFromJson, includeToJson: false)
     List<UserAvailabilityModel>? availabilities,
   }) = _UserModel;

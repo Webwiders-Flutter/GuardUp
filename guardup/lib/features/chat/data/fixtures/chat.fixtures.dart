@@ -2,6 +2,7 @@ import '/gen/assets.gen.dart';
 import '../enums/conversation_type.enum.dart';
 import '../enums/message_status.enum.dart';
 import '../models/conversation.model.dart';
+import '../models/guard_chat_list_item.model.dart';
 import '../models/message.model.dart';
 import '../models/participant.model.dart';
 
@@ -11,8 +12,7 @@ final List<MessageModel> messageFixtures = [
     id: 'chat_msg_1',
     conversationId: 'conv_1',
     senderId: 'usr_vikram',
-    content:
-        'Hello Rahul, I have arrived at your pickup location outside the main lobby.',
+    content: 'Hello Rahul, I have arrived at your pickup location outside the main lobby.',
     status: MessageStatus.read,
     createdAt: DateTime(2026, 4, 28, 9, 42),
     customFormattedTime: '9:42 AM',
@@ -32,8 +32,7 @@ final List<MessageModel> messageFixtures = [
     id: 'chat_msg_3',
     conversationId: 'conv_1',
     senderId: 'usr_vikram',
-    content:
-        'Understood, perimeter secured. Standing by at the north entrance with vehicle running.',
+    content: 'Understood, perimeter secured. Standing by at the north entrance with vehicle running.',
     status: MessageStatus.read,
     createdAt: DateTime(2026, 4, 28, 9, 43),
     customFormattedTime: '9:43 AM',
@@ -43,8 +42,7 @@ final List<MessageModel> messageFixtures = [
     id: 'chat_msg_4',
     conversationId: 'conv_1',
     senderId: 'usr_vikram',
-    content:
-        'Vehicle hazard lights are on for identification. Armored Escalade license ',
+    content: 'Vehicle hazard lights are on for identification. Armored Escalade license ',
     highlightedText: 'MH 01 EQ 2404.',
     vehicleBadge: 'Black Cadillac Escalade B6 Armor',
     status: MessageStatus.read,
@@ -66,8 +64,7 @@ final List<MessageModel> messageFixtures = [
     id: 'chat_msg_6',
     conversationId: 'conv_1',
     senderId: 'usr_vikram',
-    content:
-        'Understood, perimeter secured. Standing by at the north entrance with vehicle running.',
+    content: 'Understood, perimeter secured. Standing by at the north entrance with vehicle running.',
     status: MessageStatus.read,
     createdAt: DateTime(2026, 4, 28, 9, 45),
     customFormattedTime: '9:45 AM',
@@ -169,5 +166,87 @@ final List<ConversationModel> conversationFixtures = [
       createdAt: DateTime(2026, 4, 26, 9, 0),
       isMe: true,
     ),
+  ),
+];
+
+/// Prototype bodyguard operative conversations for the guard chat list.
+List<GuardChatListItem> get guardChatListFixtures => [
+  GuardChatListItem(
+    id: 'guard_conv_1',
+    name: 'David Sterling',
+    avatarUrl: Assets.images.onboardingImage01.path,
+    isVerified: true,
+    time: '9:40 AM',
+    hasActiveDot: true,
+    isActiveEscort: true,
+    missionTag: 'ACTIVE ESCORT • ESCALADE B6',
+    isDoubleCheck: true,
+    isGreenCheck: true,
+    lastMessage: 'Just got into the elevator, 30 seconds a...',
+  ),
+  GuardChatListItem(
+    id: 'guard_conv_2',
+    name: 'Vinay Pandey',
+    avatarUrl: Assets.images.profilePicture.path,
+    isVerified: false,
+    time: 'Yesterday',
+    hasActiveDot: false,
+    isActiveEscort: false,
+    missionTag: '24/7 OPERATIONS HUB',
+    isDoubleCheck: false,
+    isGreenCheck: false,
+    lastMessage: 'Escort corridor cleared. LAX Terminal 4 st',
+  ),
+  GuardChatListItem(
+    id: 'guard_conv_3',
+    name: 'Junaid Khan',
+    avatarUrl: Assets.images.onboardingImage02.path,
+    isVerified: false,
+    time: 'Apr 26',
+    hasActiveDot: false,
+    isActiveEscort: false,
+    missionTag: 'UPCOMING MISSION • APR 28',
+    isDoubleCheck: true,
+    isGreenCheck: false,
+    lastMessage: 'Booking confirmed for tomorrow, 9:00',
+  ),
+  GuardChatListItem(
+    id: 'guard_conv_4',
+    name: 'Jonny Vance',
+    avatarUrl: Assets.images.profilePicture2.path,
+    isVerified: false,
+    time: 'Apr 22',
+    hasActiveDot: false,
+    isActiveEscort: false,
+    missionTag: 'COMPLETED • SWISS EMBASSY ESCORT',
+    isDoubleCheck: false,
+    isGreenCheck: false,
+    lastMessage: 'Thank you for rating 5 stars! Stay safe and secure.',
+  ),
+  GuardChatListItem(
+    id: 'guard_conv_5',
+    name: 'Jordan Massy',
+    avatarUrl: Assets.images.profilePicture.path,
+    isVerified: false,
+    time: 'Apr 22',
+    hasActiveDot: false,
+    isActiveEscort: false,
+    missionTag: 'COMPLETED • SWISS EMBASSY ESCORT',
+    isDoubleCheck: false,
+    isGreenCheck: false,
+    lastMessage: 'Thank you for rating 5 stars! Stay safe and secure.',
+  ),
+  GuardChatListItem(
+    id: 'guard_conv_6',
+    name: 'Harry Johnson',
+    avatarUrl: Assets.images.onboardingImage01.path,
+    isVerified: false,
+    time: 'Apr 26',
+    hasActiveDot: false,
+    isActiveEscort: false,
+    missionTag: 'UPCOMING MISSION • APR 28',
+    isDoubleCheck: true,
+    isGreenCheck: false,
+    lastMessage: 'Booking confirmed for tomorrow, 9:00 AM. Route pre-scanned.',
   ),
 ];

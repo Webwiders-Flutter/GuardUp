@@ -5,7 +5,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '/core/utils/json_converters/json_converters.dart';
 import '/gen/assets.gen.dart';
 import '../enum/discount_type.enum.dart';
-import '../fixtures/payments.fixtures.dart';
 
 part 'membership_plan.model.freezed.dart';
 part 'membership_plan.model.g.dart';
@@ -113,9 +112,4 @@ sealed class MembershipPlanModel with _$MembershipPlanModel {
   double calculatePayable(double bookingAmount) {
     return math.max(0.0, bookingAmount - calculateSavings(bookingAmount));
   }
-
-  @Deprecated(
-    'Use membershipPlanPlaceholders from data/fixtures/payments.fixtures.dart',
-  )
-  static List<MembershipPlanModel> get fakeData => membershipPlanPlaceholders;
 }

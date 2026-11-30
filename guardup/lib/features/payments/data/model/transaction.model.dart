@@ -2,7 +2,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../enum/transaction_status.enum.dart';
 import '../enum/transaction_type.enum.dart';
-import '../fixtures/payments.fixtures.dart';
 
 part 'transaction.model.freezed.dart';
 part 'transaction.model.g.dart';
@@ -28,8 +27,4 @@ abstract class TransactionModel with _$TransactionModel {
 
   factory TransactionModel.fromJson(Map<String, dynamic> json) =>
       _$TransactionModelFromJson(json);
-
-  /// Curated fake transactions matching the exact wallet history design.
-  @Deprecated('Use transactionFixtures from data/fixtures/payments.fixtures.dart')
-  static List<TransactionModel> get fakeData => transactionFixtures;
 }

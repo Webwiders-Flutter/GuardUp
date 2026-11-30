@@ -4,8 +4,6 @@ import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '../enum/booking_status.enum.dart';
 
-import '../fixtures/booking.fixtures.dart';
-
 part 'booking.model.freezed.dart';
 part 'booking.model.g.dart';
 
@@ -37,8 +35,4 @@ abstract class BookingModel with _$BookingModel {
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>
       _$BookingModelFromJson(json);
-
-  /// Curated list of mock bookings across lifecycle states (Pending, Ongoing, Completed).
-  @Deprecated('Use bookingFixtures from data/fixtures/booking.fixtures.dart')
-  static List<BookingModel> get fakeData => bookingFixtures;
 }

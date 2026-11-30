@@ -8,9 +8,7 @@ export 'data/fixtures/payments.fixtures.dart';
 
 // Models
 export 'data/model/bank_account_request.model.dart';
-export 'data/model/bank_account.model.dart';
 export 'data/model/membership_plan.model.dart';
-export 'data/model/plan.model.dart';
 export 'data/model/transaction.model.dart';
 export 'data/model/user_bank_account.model.dart';
 

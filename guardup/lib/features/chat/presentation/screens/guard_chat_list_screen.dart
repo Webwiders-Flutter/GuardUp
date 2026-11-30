@@ -10,121 +10,12 @@ import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../data/enums/message_status.enum.dart';
+import '../../data/fixtures/chat.fixtures.dart';
 import '../../data/models/conversation.model.dart';
+import '../../data/models/guard_chat_list_item.model.dart';
 import '../../data/models/message.model.dart';
 import '/features/chat/presentation/screens/chat_screen.dart';
 import '/core/extensions/localization.extension.dart';
-
-/// Data representation for a bodyguard operative conversation item.
-class GuardChatListItem {
-  final String id;
-  final String name;
-  final String avatarUrl;
-  final bool isVerified;
-  final String time;
-  final String missionTag;
-  final bool hasActiveDot;
-  final bool isActiveEscort;
-  final bool isDoubleCheck;
-  final bool isGreenCheck;
-  final String lastMessage;
-
-  const GuardChatListItem({
-    required this.id,
-    required this.name,
-    required this.avatarUrl,
-    required this.isVerified,
-    required this.time,
-    required this.missionTag,
-    this.hasActiveDot = false,
-    this.isActiveEscort = false,
-    this.isDoubleCheck = false,
-    this.isGreenCheck = false,
-    required this.lastMessage,
-  });
-
-  static List<GuardChatListItem> get mockGuardList => [
-    GuardChatListItem(
-      id: 'guard_conv_1',
-      name: 'David Sterling',
-      avatarUrl: Assets.images.onboardingImage01.path,
-      isVerified: true,
-      time: '9:40 AM',
-      hasActiveDot: true,
-      isActiveEscort: true,
-      missionTag: 'ACTIVE ESCORT • ESCALADE B6',
-      isDoubleCheck: true,
-      isGreenCheck: true,
-      lastMessage: 'Just got into the elevator, 30 seconds a...',
-    ),
-    GuardChatListItem(
-      id: 'guard_conv_2',
-      name: 'Vinay Pandey',
-      avatarUrl: Assets.images.profilePicture.path,
-      isVerified: false,
-      time: 'Yesterday',
-      hasActiveDot: false,
-      isActiveEscort: false,
-      missionTag: '24/7 OPERATIONS HUB',
-      isDoubleCheck: false,
-      isGreenCheck: false,
-      lastMessage: 'Escort corridor cleared. LAX Terminal 4 st',
-    ),
-    GuardChatListItem(
-      id: 'guard_conv_3',
-      name: 'Junaid Khan',
-      avatarUrl: Assets.images.onboardingImage02.path,
-      isVerified: false,
-      time: 'Apr 26',
-      hasActiveDot: false,
-      isActiveEscort: false,
-      missionTag: 'UPCOMING MISSION • APR 28',
-      isDoubleCheck: true,
-      isGreenCheck: false,
-      lastMessage: 'Booking confirmed for tomorrow, 9:00',
-    ),
-    GuardChatListItem(
-      id: 'guard_conv_4',
-      name: 'Jonny Vance',
-      avatarUrl: Assets.images.profilePicture2.path,
-      isVerified: false,
-      time: 'Apr 22',
-      hasActiveDot: false,
-      isActiveEscort: false,
-      missionTag: 'COMPLETED • SWISS EMBASSY ESCORT',
-      isDoubleCheck: false,
-      isGreenCheck: false,
-      lastMessage: 'Thank you for rating 5 stars! Stay safe and secure.',
-    ),
-    GuardChatListItem(
-      id: 'guard_conv_5',
-      name: 'Jordan Massy',
-      avatarUrl: Assets.images.profilePicture.path,
-      isVerified: false,
-      time: 'Apr 22',
-      hasActiveDot: false,
-      isActiveEscort: false,
-      missionTag: 'COMPLETED • SWISS EMBASSY ESCORT',
-      isDoubleCheck: false,
-      isGreenCheck: false,
-      lastMessage: 'Thank you for rating 5 stars! Stay safe and secure.',
-    ),
-    GuardChatListItem(
-      id: 'guard_conv_6',
-      name: 'Harry Johnson',
-      avatarUrl: Assets.images.onboardingImage01.path,
-      isVerified: false,
-      time: 'Apr 26',
-      hasActiveDot: false,
-      isActiveEscort: false,
-      missionTag: 'UPCOMING MISSION • APR 28',
-      isDoubleCheck: true,
-      isGreenCheck: false,
-      lastMessage:
-          'Booking confirmed for tomorrow, 9:00 AM. Route pre-scanned.',
-    ),
-  ];
-}
 
 /// Screen presenting the specialized bodyguard operative chat list:
 /// "GuardUp Bodyguard - Chatlist" with live mission indicators, vehicle tagging,
@@ -272,7 +163,7 @@ class _GuardChatListScreenState extends State<GuardChatListScreen> {
                   final query = _filterQueryNotifier.value;
                   final selectedCategory = _selectedFilterNotifier.value;
 
-                  final items = GuardChatListItem.mockGuardList.where((item) {
+                  final items = guardChatListFixtures.where((item) {
                     // Category filter
                     if (selectedCategory == 'ACTIVE ESCORTS' &&
                         !item.isActiveEscort) {

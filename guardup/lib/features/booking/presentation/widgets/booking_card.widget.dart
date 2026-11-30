@@ -175,7 +175,7 @@ class BookingCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bodyguard Avatar with Verified Badge (Squircle matching mockup)
+        // Bodyguard Avatar with Verified Badge (Squircle matching the design)
         Stack(
           clipBehavior: Clip.none,
           children: [

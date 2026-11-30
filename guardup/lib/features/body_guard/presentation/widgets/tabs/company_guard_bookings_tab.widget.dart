@@ -21,7 +21,7 @@ class CompanyGuardBookingsTabWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Generate bookings using standard mock data mapped to the current operative
+    // Generate bookings from the prototype fixtures mapped to the current operative
     final bookings = const <BookingModel>[];
 
     return AppPagination<BookingModel>.list(

@@ -20,8 +20,6 @@ class ReviewItemData {
     required this.timeAndContext,
     required this.comment,
   });
-
-  static const List<ReviewItemData> fakeData = [];
 }
 
 /// Customer View "Reviews" Tab: Displays operative client feedback and verified ratings.
@@ -34,7 +32,7 @@ class CustomerGuardReviewsTabWidget extends StatelessWidget {
     super.key,
     this.averageRating = 0.0,
     this.totalReviews = 0,
-    this.reviews = ReviewItemData.fakeData,
+    this.reviews = const [],
   });
 
   @override

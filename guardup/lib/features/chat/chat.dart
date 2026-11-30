@@ -4,6 +4,7 @@ export 'data/enums/message_status.enum.dart';
 export 'data/enums/message_type.enum.dart';
 export 'data/fixtures/chat.fixtures.dart';
 export 'data/models/conversation.model.dart';
+export 'data/models/guard_chat_list_item.model.dart';
 export 'data/models/message.model.dart';
 export 'data/models/participant.model.dart';
 export 'presentation/screens/conversations_screen.dart';

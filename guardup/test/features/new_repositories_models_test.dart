@@ -71,7 +71,7 @@ void main() {
   });
 
   group('UserBankAccountModel', () {
-    test('parses from database JSON and supports BankAccount alias', () {
+    test('parses from database JSON', () {
       final json = <String, dynamic>{
         'id': 'ba-1',
         'user_id': 'u-1',
@@ -92,10 +92,6 @@ void main() {
       expect(model.bankName, 'State Bank of India');
       expect(model.ifscCode, 'SBIN0001234');
       expect(model.isPrimary, isTrue);
-
-      // Verify BankAccount alias
-      final BankAccount aliasAccount = model;
-      expect(aliasAccount.id, 'ba-1');
     });
   });
 
