@@ -3,6 +3,7 @@ import 'package:guardup/shared/widgets/state/app_state_view.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -191,7 +192,7 @@ class AppPagination<T> extends StatefulWidget {
       emptyBuilder: emptyBuilder,
       loadMoreBuilder: loadMoreBuilder,
       noMoreDataBuilder: noMoreDataBuilder,
-      errorBuilder: errorBuilder,  
+      errorBuilder: errorBuilder,
       loadMoreErrorBuilder: loadMoreErrorBuilder,
       enablePullToRefresh: enablePullToRefresh,
       shrinkWrap: shrinkWrap,
@@ -349,7 +350,9 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
                 Padding(
                   padding: AppSpacing.xl.allPadding,
                   child: Center(
-                    child: CircularProgressIndicator(color: context.colors.primary),
+                    child: CircularProgressIndicator(
+                      color: context.colors.primary,
+                    ),
                   ),
                 );
           }
@@ -380,8 +383,12 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
 
         /// 2. Initial Error (Empty List + Has Error)
         if (state.items.isEmpty && state.hasError) {
+          final errorText = context.apiErrorText(
+            state.status.errorOrNull,
+            fallback: state.errorMessage,
+          );
           final errorWidget =
-              widget.errorBuilder?.call(context, state.errorMessage) ??
+              widget.errorBuilder?.call(context, errorText) ??
               Center(
                 child: Padding(
                   padding: AppSpacing.xl.allPadding,
@@ -396,7 +403,7 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
                       ),
                       AppSpacing.sm.h,
                       Text(
-                        state.errorMessage ?? context.l10n.somethingWentWrong,
+                        errorText,
                         textAlign: TextAlign.center,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.error,

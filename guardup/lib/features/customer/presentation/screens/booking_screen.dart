@@ -28,6 +28,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 import '/features/payments/presentation/screens/payment_success_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Customer booking customization and confirmation screen.
 ///
@@ -219,8 +220,8 @@ class _BookingViewState extends State<_BookingView> {
       listener: (context, state) =>
           _paginationController.updateState(state.pagination),
       child: Scaffold(
-        appBar: const AppAppBar.transparent(
-          title: 'Company Profile',
+        appBar: AppAppBar.transparent(
+          title: context.l10n.companyProfile,
           showBackIcon: true,
           alignTitle: AlignTitle.right,
         ),
@@ -233,7 +234,7 @@ class _BookingViewState extends State<_BookingView> {
                   bottom: AppSpacing.md,
                 ),
             child: AppButton(
-              text: 'Next',
+              text: context.l10n.next,
 
               type: ButtonType.primary,
               trailing: Icon(
@@ -270,7 +271,7 @@ class _BookingViewState extends State<_BookingView> {
                 // 2. Date & Time Selection Section
                 // ---------------------------------------------------------------
                 Text(
-                  'DATE & TIME',
+                  context.l10n.dateTime,
                   style: context.textTheme.labelMedium
                       ?.copyWith(letterSpacing: 1.2)
                       .colour(context.colors.onSurfaceVariant),
@@ -323,7 +324,7 @@ class _BookingViewState extends State<_BookingView> {
                   controller: _searchController,
                   size: AppInputSize.small,
                   decoration: InputDecoration(
-                    hintText: 'Search bodyguards near you...',
+                    hintText: context.l10n.searchBodyguardsNearYou,
                     prefixIcon: Icon(
                       Icons.search_rounded,
                       color: context.colors.onSurfaceVariant,
@@ -412,7 +413,7 @@ class _BookingViewState extends State<_BookingView> {
                     padding: AppSpacing.lg.yPadding,
                     child: Center(
                       child: Text(
-                        'No active bodyguards found.',
+                        context.l10n.noActiveBodyguardsFound,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -570,7 +571,7 @@ class _BookingViewState extends State<_BookingView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'PAYMENT SUMMARY',
+                context.l10n.paymentSummary,
                 style: context.textTheme.labelMedium
                     ?.copyWith(letterSpacing: 1.2)
                     .colour(context.colors.onSurfaceVariant),
@@ -586,7 +587,7 @@ class _BookingViewState extends State<_BookingView> {
                   width: 1.0,
                 ),
                 child: Text(
-                  'EXECUTIVE TIER',
+                  context.l10n.executiveTier,
                   style: context.textTheme.labelSmall?.colour(
                     context.colors.primary,
                   ),
@@ -629,7 +630,7 @@ class _BookingViewState extends State<_BookingView> {
                     radius: AppRadius.xs,
                     color: context.colors.success.withValues(alpha: 0.15),
                     child: Text(
-                      '20% Discount',
+                      context.l10n.twentyPercentDiscount,
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.success,
                       ),
@@ -646,7 +647,7 @@ class _BookingViewState extends State<_BookingView> {
                       width: 1.0,
                     ),
                     child: Text(
-                      'Gold Sentinel',
+                      context.l10n.goldSentinel,
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.success,
                       ),
@@ -675,10 +676,13 @@ class _BookingViewState extends State<_BookingView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('TOTAL AMOUNT', style: context.textTheme.labelLarge),
+                  Text(
+                    context.l10n.totalAmount,
+                    style: context.textTheme.labelLarge,
+                  ),
                   AppSpacing.xxs.h,
                   Text(
-                    'Includes all taxes & insurance',
+                    context.l10n.includesAllTaxesInsurance,
                     style: context.textTheme.labelSmall?.regular().colour(
                       context.colors.onSurfaceVariant,
                     ),

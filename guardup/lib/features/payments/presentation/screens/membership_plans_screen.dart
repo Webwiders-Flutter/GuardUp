@@ -22,6 +22,7 @@ import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/membership_plans/membership_plans_bloc.dart';
 import '../widgets/plan_selection_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// The invocation mode defining header text, badges, and bottom action buttons.
 enum MembershipPlanMode {
@@ -105,9 +106,9 @@ class _MembershipPlansView extends StatelessWidget {
     this.operativeName,
   });
 
-  void _handleAction() {
+  void _handleAction(BuildContext context) {
     // TODO(migration): membership purchase not implemented (no column)
-    AppSnackbar.info('Coming Soon! This feature will be available soon.');
+    AppSnackbar.info(context.l10n.featureComingSoon);
   }
 
   Widget _buildHeader(BuildContext context, bool isBooking) {
@@ -137,7 +138,7 @@ class _MembershipPlansView extends StatelessWidget {
                   Assets.svg.badge.svg(height: AppSizes.iconXs),
                   AppSpacing.xs.w,
                   Text(
-                    'VIP MEMBERSHIP',
+                    context.l10n.vipMembership,
                     style: context.textTheme.labelSmall
                         ?.colour(context.colors.primary)
                         .textSpacing(1.0),
@@ -150,7 +151,9 @@ class _MembershipPlansView extends StatelessWidget {
 
           // 2. Headline
           Text(
-            isOnboarding ? 'Select Membership Plan' : 'Unlock Instant Savings',
+            isOnboarding
+                ? context.l10n.selectMembershipPlan
+                : context.l10n.unlockInstantSavings,
             textAlign: TextAlign.center,
             style: context.textTheme.headlineMedium?.bold(),
           ),
@@ -159,7 +162,7 @@ class _MembershipPlansView extends StatelessWidget {
           // 3. Subtitle Description
           if (isOnboarding)
             Text(
-              'Select an elite membership tier to unlock priority dispatch, verified operative pools, and exclusive member discounts.',
+              context.l10n.selectAnEliteMembershipTierTo,
               textAlign: TextAlign.center,
               style: context.textTheme.bodyMedium
                   ?.colour(context.colors.onSurfaceVariant)
@@ -170,7 +173,7 @@ class _MembershipPlansView extends StatelessWidget {
               textAlign: TextAlign.center,
               spans: [
                 AppTextSpan(
-                  text: 'Apply instant tier discounts to your ',
+                  text: context.l10n.applyInstantTierDiscountsToYour,
                   style: context.textTheme.bodyMedium?.colour(
                     context.colors.onSurfaceVariant,
                   ),
@@ -180,7 +183,7 @@ class _MembershipPlansView extends StatelessWidget {
                   style: context.textTheme.bodyMedium?.semiBold(),
                 ),
                 AppTextSpan(
-                  text: ' booking with ',
+                  text: context.l10n.bookingWith,
                   style: context.textTheme.bodyMedium?.colour(
                     context.colors.onSurfaceVariant,
                   ),
@@ -199,7 +202,7 @@ class _MembershipPlansView extends StatelessWidget {
             )
           else
             Text(
-              'Apply instant tier discounts and unlock priority rapid-escort dispatches and vetted operative pools.',
+              context.l10n.applyInstantTierDiscountsAndUnlock,
               textAlign: TextAlign.center,
               style: context.textTheme.bodyMedium
                   ?.colour(context.colors.onSurfaceVariant)
@@ -267,7 +270,7 @@ class _MembershipPlansView extends StatelessWidget {
                             ),
                             AppSpacing.md.h,
                             AppButton(
-                              text: 'Retry',
+                              text: context.l10n.retry,
                               onPressed: () =>
                                   context.read<MembershipPlansBloc>().add(
                                     MembershipPlansStarted(
@@ -347,7 +350,7 @@ class _MembershipPlansView extends StatelessWidget {
                               color: Color(0xFF191B23),
                             ),
                             onPressed: selectedPlan != null
-                                ? _handleAction
+                                ? () => _handleAction(context)
                                 : null,
                           ),
                         ),
@@ -355,7 +358,7 @@ class _MembershipPlansView extends StatelessWidget {
                         Expanded(
                           flex: 4,
                           child: AppButton(
-                            text: 'Skip',
+                            text: context.l10n.skip,
                             backgroundColor: const Color(0xFF262A34),
                             foregroundColor: Colors.white,
                             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -367,7 +370,9 @@ class _MembershipPlansView extends StatelessWidget {
                       ],
                     )
                   : AppButton(
-                      text: isCurrent ? 'Current Plan' : 'Upgrade your plan',
+                      text: isCurrent
+                          ? context.l10n.currentPlan
+                          : context.l10n.upgradeYourPlan,
                       gradient: isCurrent
                           ? null
                           : const LinearGradient(
@@ -404,7 +409,7 @@ class _MembershipPlansView extends StatelessWidget {
                               color: Color(0xFF191B23),
                             ),
                       onPressed: (selectedPlan != null && !isCurrent)
-                          ? _handleAction
+                          ? () => _handleAction(context)
                           : null,
                     ),
             ),

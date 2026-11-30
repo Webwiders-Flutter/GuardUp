@@ -18,6 +18,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/features/booking/presentation/screens/bookings_screen.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Route arguments for [CustomerBookingConfirmedScreen] (prototype booking flow).
 final class CustomerBookingConfirmedArgs {
@@ -105,7 +106,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.colors.transparent,
       appBar: AppAppBar.transparent(
-        title: 'Booking confirmed',
+        title: context.l10n.bookingConfirmed,
         showBackIcon: true,
         fontSize: 14,
         alignTitle: AlignTitle.right,
@@ -176,7 +177,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
 
               // 2. Heading "Booking Confirmed!"
               Text(
-                'Booking Confirmed!',
+                context.l10n.bookingConfirmedTitle,
                 textAlign: TextAlign.center,
                 style: context.textTheme.headlineSmall?.bold().colour(
                   context.colors.onSurface,
@@ -272,7 +273,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
                                     .colour(context.colors.primary),
                               ),
                               TextSpan(
-                                text: '/hr',
+                                text: context.l10n.perHourSlash,
                                 style: context.textTheme.labelSmall
                                     ?.copyWith(fontSize: 10)
                                     .colour(context.colors.onSurfaceVariant),
@@ -295,7 +296,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'BOOKING ID',
+                          context.l10n.bookingId,
                           style: context.textTheme.labelSmall
                               ?.copyWith(
                                 fontSize: 10.5,
@@ -320,7 +321,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
                                   ClipboardData(text: effectiveBookingId),
                                 );
                                 AppSnackbar.success(
-                                  'Booking ID copied to clipboard',
+                                  context.l10n.bookingIdCopiedToClipboard,
                                 );
                               },
                               borderRadius: BorderRadius.circular(4),
@@ -372,7 +373,7 @@ class CustomerBookingConfirmedScreen extends StatelessWidget {
 
               // 6. Button 2: "Track Live ->"
               AppButton(
-                text: 'Track Live',
+                text: context.l10n.trackLive,
                 height: 48,
                 size: ButtonSize.large,
                 trailing: Icon(

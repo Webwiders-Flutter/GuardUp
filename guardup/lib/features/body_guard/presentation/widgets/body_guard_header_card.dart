@@ -12,6 +12,7 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Top profile header card for bodyguard profiles, matching the luxury GuardUp design.
 class BodyGuardHeaderCard extends StatelessWidget {
@@ -164,7 +165,7 @@ class BodyGuardHeaderCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '/ hr',
+                context.l10n.perHourSpacedSlash,
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),

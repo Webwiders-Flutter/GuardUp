@@ -154,7 +154,7 @@ class _CompanyCompleteProfileViewState
         if (state.submitStatus.isSuccess) {
           if (state.resubmittedForReview) {
             AppSnackbar.success(
-              'Company details updated successfully! Your application has been resubmitted for review.',
+              context.l10n.companyDetailsUpdatedSuccessfullyYourApplication,
             );
             context.go(AdminApprovalScreen.route);
           } else {
@@ -164,7 +164,7 @@ class _CompanyCompleteProfileViewState
           AppSnackbar.error(
             context.apiErrorText(
               state.submitStatus.errorOrNull,
-              fallback: 'Failed to save company details. Please try again.',
+              fallback: context.l10n.failedToSaveCompanyDetailsPlease,
             ),
           );
         }
@@ -282,7 +282,9 @@ class _CompanyCompleteProfileViewState
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
-                                              'Company Profile Revision Requested',
+                                              context
+                                                  .l10n
+                                                  .companyProfileRevisionRequested,
                                               style: context
                                                   .textTheme
                                                   .labelMedium
@@ -375,7 +377,7 @@ class _CompanyCompleteProfileViewState
                             // 7. Next Button pinned to bottom
                             AppButton(
                               text: isResubmit
-                                  ? 'Resubmit Company Profile for Review'
+                                  ? context.l10n.resubmitCompanyProfileForReview
                                   : context.l10n.next,
                               isLoading: isLoading,
                               trailing: Icon(

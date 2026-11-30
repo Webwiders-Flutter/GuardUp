@@ -23,6 +23,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/chat/presentation/screens/chat_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Operative dashboard / home screen presenting:
 /// - Header profile in [AppAppBar] with online status badge and notifications
@@ -121,14 +122,14 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'LATEST BOOKINGS',
+                      context.l10n.latestBookings,
                       style: context.textTheme.labelMedium
                           ?.bold()
                           .copyWith(letterSpacing: 1.2)
                           .colour(context.colors.onSurfaceVariant),
                     ),
                     AppButton(
-                      text: 'View All >',
+                      text: context.l10n.viewAll,
                       type: ButtonType.text,
                       size: ButtonSize.small,
                       onPressed: () => context.jumpToNavTab(1),
@@ -151,7 +152,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                   child: Padding(
                     padding: AppSpacing.lg.allPadding,
                     child: Text(
-                      'No bookings available.',
+                      context.l10n.noBookingsAvailable,
                       style: context.textTheme.bodySmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -180,14 +181,14 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'TRANSACTION HISTORY',
+                      context.l10n.transactionHistoryCaps,
                       style: context.textTheme.labelMedium
                           ?.bold()
                           .copyWith(letterSpacing: 1.2)
                           .colour(context.colors.onSurfaceVariant),
                     ),
                     AppButton(
-                      text: 'View All >',
+                      text: context.l10n.viewAll,
                       type: ButtonType.text,
                       size: ButtonSize.small,
                       onPressed: () => context.push(MyWalletScreen.route),
@@ -210,7 +211,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                   child: Padding(
                     padding: AppSpacing.lg.allPadding,
                     child: Text(
-                      'No recent transactions.',
+                      context.l10n.noRecentTransactions,
                       style: context.textTheme.bodySmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -306,7 +307,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
           ),
           AppSpacing.xs.w,
           Text(
-            'ONLINE',
+            context.l10n.online,
             style: context.textTheme.labelSmall
                 ?.bold()
                 .copyWith(fontSize: 10, letterSpacing: 0.8)
@@ -332,7 +333,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Earnings',
+                    context.l10n.earnings,
                     style: context.textTheme.labelSmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -360,7 +361,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Bookings',
+                    context.l10n.navBookings,
                     style: context.textTheme.labelSmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -382,7 +383,7 @@ class _BodyGuardHomeScreenState extends State<BodyGuardHomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Rating',
+                    context.l10n.rating,
                     style: context.textTheme.labelSmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),

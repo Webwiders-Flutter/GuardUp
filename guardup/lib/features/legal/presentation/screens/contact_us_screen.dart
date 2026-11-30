@@ -7,6 +7,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -96,13 +97,17 @@ class _ContactUsViewState extends State<_ContactUsView> {
         final submissionState = state.submissionState;
         if (submissionState.isSuccess) {
           AppSnackbar.success(
-            submissionState.dataOrNull ??
-                'Your message has been sent successfully',
+            submissionState.dataOrNull ?? context.l10n.messageSentSuccessfully,
           );
           context.pop();
         } else if (submissionState.isFailure) {
           AppSnackbar.error(
-            submissionState.errorMessageOrNull ?? 'Failed to send message',
+            context.apiErrorText(
+              submissionState.errorOrNull,
+              fallback:
+                  submissionState.errorMessageOrNull ??
+                  context.l10n.failedToSendMessage,
+            ),
           );
         }
       },
@@ -201,7 +206,7 @@ class _ContactUsViewState extends State<_ContactUsView> {
                             ),
                             AppSpacing.xs.w,
                             Text(
-                              '10:00 AM – 7:00 PM',
+                              context.l10n.supportHours,
                               style: context.textTheme.bodySmall?.colour(
                                 context.colors.onSurfaceVariant,
                               ),

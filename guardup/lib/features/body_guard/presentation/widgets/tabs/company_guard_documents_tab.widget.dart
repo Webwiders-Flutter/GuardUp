@@ -11,6 +11,7 @@ import '/features/body_guard/data/enum/document_status.enum.dart';
 import '/features/body_guard/data/model/body_guard.model.dart';
 import '/features/body_guard/data/model/user_document.model.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Company View "Document" Tab: Displays operative credentials and compliance documents
 /// along with verification audit badges and preview capabilities.
@@ -67,7 +68,7 @@ class CompanyGuardDocumentsTabWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Compliance Documents',
+                context.l10n.complianceDocuments,
                 style: context.textTheme.titleMedium?.bold(),
               ),
               QuickContainer(
@@ -111,11 +112,11 @@ class CompanyGuardDocumentsTabWidget extends StatelessWidget {
 
     final title = doc.fileName != null && doc.fileName!.isNotEmpty
         ? doc.fileName!
-        : (doc.resolvedDocumentName ?? 'Verification Document');
+        : (doc.resolvedDocumentName ?? context.l10n.verificationDocument);
 
     final subtitle = doc.documentType?.description?.isNotEmpty == true
         ? doc.documentType!.description!
-        : (doc.resolvedDocumentName ?? 'Compliance & Verification');
+        : (doc.resolvedDocumentName ?? context.l10n.complianceVerification);
 
     return QuickContainer(
       p: 12,
@@ -272,7 +273,7 @@ class CompanyGuardDocumentsTabWidget extends StatelessWidget {
                       ),
                       4.w,
                       Text(
-                        'View Document',
+                        context.l10n.viewDocument,
                         style: context.textTheme.labelSmall?.copyWith(
                           color: context.colors.primary,
                           fontWeight: FontWeight.w600,

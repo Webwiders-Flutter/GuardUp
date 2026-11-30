@@ -25,6 +25,7 @@ import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Route arguments for [BodyguardsListScreen].
 final class BodyguardsListArgs {
@@ -180,7 +181,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
       child: Scaffold(
         backgroundColor: context.colors.transparent,
         appBar: AppAppBar.transparent(
-          title: 'Bodyguards',
+          title: context.l10n.bodyguards,
           showBackIcon: true,
           alignTitle: AlignTitle.center,
           onBackTap: () => context.pop(),
@@ -203,7 +204,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
                         autofocus: widget.focusSearch,
                         size: AppInputSize.small,
                         decoration: InputDecoration(
-                          hintText: 'Search by name, clearance, or skill...',
+                          hintText: context.l10n.searchByNameClearanceOrSkill,
                           suffixIcon: _quickFilterTabController.index == 0
                               ? Builder(
                                   builder: (context) {
@@ -345,7 +346,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
         child: Padding(
           padding: AppSpacing.xl.allPadding,
           child: Text(
-            'No active bodyguards found.',
+            context.l10n.noActiveBodyguardsFound,
             style: context.textTheme.bodyMedium?.colour(
               context.colors.onSurfaceVariant,
             ),
@@ -383,7 +384,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
         child: Padding(
           padding: AppSpacing.xl.allPadding,
           child: Text(
-            'No companies found.',
+            context.l10n.noCompaniesFound,
             style: context.textTheme.bodyMedium?.colour(
               context.colors.onSurfaceVariant,
             ),

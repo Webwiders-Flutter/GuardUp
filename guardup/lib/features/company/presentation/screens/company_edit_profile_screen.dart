@@ -155,13 +155,13 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
       listenWhen: (prev, curr) => prev.submitStatus != curr.submitStatus,
       listener: (context, state) {
         if (state.submitStatus.isSuccess) {
-          AppSnackbar.success('Company profile updated successfully.');
+          AppSnackbar.success(context.l10n.companyProfileUpdatedSuccessfully);
           context.pop(true);
         } else if (state.submitStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.submitStatus.errorOrNull,
-              fallback: 'Failed to update profile',
+              fallback: context.l10n.failedToUpdateProfile,
             ),
           );
         }
@@ -408,8 +408,8 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
                                 AppTextField(
                                   controller: _experienceController,
                                   keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Experience (Years)',
+                                  decoration: InputDecoration(
+                                    hintText: context.l10n.experienceYears,
                                     prefixIcon: Icon(
                                       Icons.work_history_outlined,
                                     ),
@@ -448,8 +448,8 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
                                   controller: _bioController,
                                   minLines: 3,
                                   maxLines: 5,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Company Bio / Overview',
+                                  decoration: InputDecoration(
+                                    hintText: context.l10n.companyBioOverview,
                                     alignLabelWithHint: true,
                                   ),
                                 ),

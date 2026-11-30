@@ -10,6 +10,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -64,7 +65,12 @@ class _LegalContentView extends StatelessWidget {
           if (contentState.isFailure) {
             return Center(
               child: Text(
-                contentState.errorMessageOrNull ?? 'Failed to load content',
+                context.apiErrorText(
+                  contentState.errorOrNull,
+                  fallback:
+                      contentState.errorMessageOrNull ??
+                      context.l10n.failedToLoadContent,
+                ),
                 style: context.textTheme.bodyMedium?.colour(
                   context.colors.error,
                 ),
@@ -89,7 +95,7 @@ class _LegalContentView extends StatelessWidget {
                     if (data.headerDescription != null) ...[
                       _HeaderCard(
                         title: data.id == 'master-service-governance'
-                            ? 'Master Service Governance'
+                            ? context.l10n.masterServiceGovernance
                             : data.title,
                         subtitle: data.subtitle,
                         description: data.headerDescription!,

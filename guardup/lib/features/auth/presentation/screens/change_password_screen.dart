@@ -79,13 +79,13 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
       listener: (context, state) {
         if (state.status.isSuccess &&
             state.status.dataOrNull == AccountAction.passwordChanged) {
-          AppSnackbar.success('Password updated successfully.');
+          AppSnackbar.success(context.l10n.passwordUpdatedSuccessfully);
           context.pop();
         } else if (state.status.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Failed to update password',
+              fallback: context.l10n.failedToUpdatePassword,
             ),
           );
         }
@@ -145,7 +145,9 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
                               ),
                               AppSpacing.xxs.h,
                               Text(
-                                'Update your security credentials to keep your account safe.',
+                                context
+                                    .l10n
+                                    .updateYourSecurityCredentialsToKeep,
                                 style: context.textTheme.bodySmall?.colour(
                                   context.colors.onSurfaceVariant,
                                 ),

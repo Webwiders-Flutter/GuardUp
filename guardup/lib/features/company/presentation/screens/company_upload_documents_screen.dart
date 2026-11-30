@@ -53,9 +53,7 @@ class _CompanyUploadDocumentsView extends StatelessWidget {
   ) async {
     final remoteDoc = state.uploaded[doc.docKey];
     if (remoteDoc?.status == DocumentStatus.approved) {
-      AppSnackbar.info(
-        'This document is already verified and cannot be changed.',
-      );
+      AppSnackbar.info(context.l10n.thisDocumentIsAlreadyVerifiedAnd);
       return;
     }
 
@@ -115,7 +113,7 @@ class _CompanyUploadDocumentsView extends StatelessWidget {
 
           if (isPreviouslySubmitted) {
             AppSnackbar.success(
-              'Documents resubmitted successfully. Your application is under review.',
+              context.l10n.documentsResubmittedSuccessfullyYourApplicationIs,
             );
             context.go(AdminApprovalScreen.route);
           } else {
@@ -204,14 +202,16 @@ class _CompanyUploadDocumentsView extends StatelessWidget {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Revisions Required',
+                                            context.l10n.revisionsRequired,
                                             style: context.textTheme.labelMedium
                                                 ?.bold()
                                                 .colour(context.colors.error),
                                           ),
                                           AppSpacing.xxs.h,
                                           Text(
-                                            'One or more documents were rejected by compliance. Please review the reasons below, re-upload clear copies, and resubmit.',
+                                            context
+                                                .l10n
+                                                .oneOrMoreDocumentsWereRejectedReupload,
                                             style: context.textTheme.bodySmall
                                                 ?.colour(
                                                   context.colors.onSurface,

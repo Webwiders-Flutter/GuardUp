@@ -17,6 +17,7 @@ import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/enum/booking_status.enum.dart';
 import '../../data/model/booking.model.dart';
 import '/core/extensions/bodyguard.extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard booking assignment.
 ///
@@ -236,7 +237,7 @@ class BookingCard extends StatelessWidget {
                 booking.bodyguardSpecialization ??
                     (booking.bodyguard.bio.isNotEmpty
                         ? booking.bodyguard.bio
-                        : 'Licensed armed, Corporate visits'),
+                        : context.l10n.licensedArmedCorporateVisits),
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.primary,
                 ),
@@ -363,7 +364,10 @@ class BookingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Review and Rating', style: context.textTheme.bodySmall?.bold()),
+          Text(
+            context.l10n.reviewAndRating,
+            style: context.textTheme.bodySmall?.bold(),
+          ),
           AppSpacing.xs.h,
           Row(
             children: List.generate(5, (index) {
@@ -516,7 +520,7 @@ class BookingCard extends StatelessWidget {
           ),
         ),
         Text(
-          ' /hr',
+          context.l10n.perHourSlashSpaced,
           style: context.textTheme.labelSmall?.colour(
             context.colors.onSurfaceVariant,
           ),
@@ -609,7 +613,7 @@ class BookingCard extends StatelessWidget {
         // Card 3: Already reviewed -> Full width "Book Again" button
         if (hasSubmittedReview) {
           return AppButton(
-            text: 'Book Again',
+            text: context.l10n.bookAgain,
             type: ButtonType.primary,
             size: ButtonSize.normal,
             onPressed: onBookAgain,
@@ -622,7 +626,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: AppButton(
-                text: 'Rate & Review',
+                text: context.l10n.rateReview,
                 trailing: Icon(
                   Icons.arrow_forward_rounded,
                   size: AppSizes.iconSm,
@@ -637,7 +641,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: AppButton(
-                text: 'Book Again',
+                text: context.l10n.bookAgain,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -658,7 +662,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: AppButton(
-                text: 'Track Live Location',
+                text: context.l10n.trackLiveLocation,
                 trailing: Icon(
                   Icons.arrow_forward_rounded,
                   size: AppSizes.iconSm,
@@ -673,7 +677,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -690,7 +694,7 @@ class BookingCard extends StatelessWidget {
       // 3. Pending State -> [Cancel Request]
       case BookingStatus.pending:
         return AppButton(
-          text: 'Cancel Request',
+          text: context.l10n.cancelRequest,
           type: ButtonType.secondaryOff,
           backgroundColor: context.colors.surfaceContainerHigh,
           foregroundColor: context.colors.onSurface,
@@ -706,7 +710,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -715,7 +719,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'View Details',
+                text: context.l10n.viewDetails,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -744,7 +748,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: AppButton(
-                text: 'Accept Request',
+                text: context.l10n.acceptRequest,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onAccept,
@@ -754,7 +758,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Reject',
+                text: context.l10n.reject,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -774,7 +778,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -783,7 +787,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'Share Location',
+                text: context.l10n.shareLocation,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -803,7 +807,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -812,7 +816,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'View Details',
+                text: context.l10n.viewDetails,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,

@@ -56,7 +56,7 @@ class ProfileScreen extends StatelessWidget {
             AppSnackbar.error(
               context.apiErrorText(
                 accountState.status.errorOrNull,
-                fallback: 'Failed to delete account. Please try again.',
+                fallback: context.l10n.failedToDeleteAccountPleaseTry,
               ),
             );
           }
@@ -173,7 +173,8 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ] else
                       _ProfileMenuCard(
-                        title: 'Membership Plan'.toUpperCase(),
+                        title: context.l10n.membershipPlanTitleCase
+                            .toUpperCase(),
                         icon: Icons.card_membership_outlined,
                         onTap: () {
                           context.push(
@@ -268,7 +269,9 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildCompanyCard(BuildContext context, AuthState state) {
     final company = state.user?.company;
     final companyName =
-        company?.displayName ?? state.user?.name ?? 'Security Company';
+        company?.displayName ??
+        state.user?.name ??
+        context.l10n.securityCompany;
     final logoUrl = state.user?.profileImageUrl;
 
     final dynamicCompany = CompanyModel(
@@ -300,7 +303,7 @@ class ProfileScreen extends StatelessWidget {
         ? guard!.name
         : (state.user?.name.isNotEmpty == true
               ? state.user!.name
-              : 'Operative Guard');
+              : context.l10n.operativeGuard);
     final hourlyRate = (guard?.hourlyRate ?? 0) > 0 ? guard!.hourlyRate : 45.0;
     final rating = guard?.rating ?? 5.0;
     final avatar = (guard?.profileImageUrl?.isNotEmpty == true)
@@ -313,10 +316,10 @@ class ProfileScreen extends StatelessWidget {
         ? guard!.bio
         : (state.userServices.isNotEmpty
               ? state.userServices.map((s) => s.name).join(', ')
-              : 'Executive & VIP Protection');
+              : context.l10n.executiveVipProtection);
     final location = (guard?.address?.isNotEmpty == true)
         ? guard!.address!
-        : 'Location not set';
+        : context.l10n.locationNotSet;
 
     return _ProfileCard(
       name: guardName,
@@ -498,7 +501,7 @@ class _ProfileCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '/hr',
+                  context.l10n.perHourSlash,
                   style: context.textTheme.labelSmall?.colour(
                     context.colors.onSurfaceVariant,
                   ),

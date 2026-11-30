@@ -132,12 +132,12 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
 
     final targetEmail = _targetEmail(context);
     if (targetEmail.isEmpty) {
-      AppSnackbar.error('Missing target email. Please try signing in again.');
+      AppSnackbar.error(context.l10n.missingTargetEmailPleaseTrySigning);
       return;
     }
 
     if (pin.length < _otpLength) {
-      AppSnackbar.error('Please enter the full verification code');
+      AppSnackbar.error(context.l10n.pleaseEnterTheFullVerificationCode);
       return;
     }
 
@@ -164,7 +164,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
     if (_secondsRemainingNotifier.value > 0) return;
     final targetEmail = _targetEmail(context);
     if (targetEmail.isEmpty) {
-      AppSnackbar.error('No email address provided to resend code');
+      AppSnackbar.error(context.l10n.noEmailAddressProvidedToResend);
       return;
     }
     _startCountdown();
@@ -226,14 +226,16 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
           final result = state.status.dataOrNull;
           if (result == AuthFormResult.otpVerified) {
             if (widget.otpType == OtpType.recovery) {
-              AppSnackbar.success('Verification code verified successfully');
+              AppSnackbar.success(
+                context.l10n.verificationCodeVerifiedSuccessfully,
+              );
               context.go(
                 '${ResetPasswordScreen.route}?email=${Uri.encodeComponent(targetEmail)}',
                 extra: targetEmail,
               );
               return;
             }
-            AppSnackbar.success('Email verified successfully');
+            AppSnackbar.success(context.l10n.emailVerifiedSuccessfully);
             _navigateByRole(context);
           } else if (result == AuthFormResult.otpResent) {
             AppSnackbar.info(

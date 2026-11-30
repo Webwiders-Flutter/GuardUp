@@ -36,6 +36,7 @@ import '/features/body_guard/presentation/screens/body_guard_profile_screen.dart
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Screen presenting all company or platform bodyguards with search,
 /// pagination, and management actions (Add, Edit, Delete).
@@ -190,7 +191,7 @@ class _CompanyBodyguardsViewState extends State<_CompanyBodyguardsView>
   Widget build(BuildContext context) {
     final scaffold = Scaffold(
       appBar: AppAppBar.transparent(
-        title: 'All Bodyguards',
+        title: context.l10n.allBodyguards,
         fontSize: 14,
         showBackIcon: true,
         onBackTap: () {
@@ -219,7 +220,7 @@ class _CompanyBodyguardsViewState extends State<_CompanyBodyguardsView>
                       controller: _searchController,
                       size: AppInputSize.small,
                       decoration: InputDecoration(
-                        hintText: 'Search bodyguards near you...',
+                        hintText: context.l10n.searchBodyguardsNearYou,
                         enabledBorder: OutlineInputBorder(
                           borderRadius: AppRadius.xl.toBorderRadius,
                           borderSide: BorderSide(
@@ -235,7 +236,7 @@ class _CompanyBodyguardsViewState extends State<_CompanyBodyguardsView>
                     AppSpacing.sm.w,
                     Expanded(
                       child: AppButton(
-                        text: 'Add',
+                        text: context.l10n.add,
                         isFlexible: true,
                         leading: Icon(
                           Icons.add_rounded,
@@ -287,15 +288,15 @@ class _CompanyBodyguardsViewState extends State<_CompanyBodyguardsView>
                         ),
                         AppSpacing.md.h,
                         Text(
-                          'No bodyguards found',
+                          context.l10n.noBodyguardsFound,
                           style: context.textTheme.titleSmall?.semiBold(),
                         ),
                         AppSpacing.xs.h,
                         Text(
                           widget.isCompany &&
                                   _searchController.text.trim().isEmpty
-                              ? 'Tap Add to register your first bodyguard.'
-                              : 'Try adjusting your search criteria.',
+                              ? context.l10n.tapAddToRegisterYourFirst
+                              : context.l10n.tryAdjustingYourSearchCriteria,
                           style: context.textTheme.bodySmall?.colour(
                             context.colors.onSurfaceVariant,
                           ),

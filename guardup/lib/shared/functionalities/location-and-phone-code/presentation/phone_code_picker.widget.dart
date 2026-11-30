@@ -12,6 +12,7 @@ import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Reusable searchable list content for country code selection.
 class PhoneCodePickerContent extends StatefulWidget {
@@ -85,7 +86,7 @@ class _PhoneCodePickerContentState extends State<PhoneCodePickerContent> {
               children: [
                 Expanded(
                   child: Text(
-                    'Select Country',
+                    context.l10n.selectCountry,
                     style: context.textTheme.titleMedium?.bold().colour(
                       colors.onSurface,
                     ),
@@ -114,7 +115,7 @@ class _PhoneCodePickerContentState extends State<PhoneCodePickerContent> {
               controller: _searchController,
               onOutsideTap: () {},
               decoration: InputDecoration(
-                hintText: 'Search country or dial code...',
+                hintText: context.l10n.searchCountryOrDialCode,
                 filled: true,
                 fillColor: colors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(
@@ -178,7 +179,7 @@ class _PhoneCodePickerContentState extends State<PhoneCodePickerContent> {
                 ),
                 AppSpacing.sm.h,
                 Text(
-                  'No countries found',
+                  context.l10n.noCountriesFound,
                   style: context.textTheme.bodyMedium?.colour(
                     colors.onSurfaceVariant,
                   ),

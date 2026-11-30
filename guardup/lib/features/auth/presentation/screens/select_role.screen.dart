@@ -72,11 +72,11 @@ class _SelectRoleScreenState extends State<SelectRoleScreen> {
                         textAlign: TextAlign.center,
                         spans: [
                           AppTextSpan(
-                            text: 'Welcome to ',
+                            text: context.l10n.welcomeTo,
                             style: context.textTheme.headlineMedium?.bold(),
                           ),
                           AppTextSpan(
-                            text: 'GUARDUP',
+                            text: context.l10n.guardup,
                             style: context.textTheme.headlineMedium
                                 ?.bold()
                                 .colour(context.colors.primary),

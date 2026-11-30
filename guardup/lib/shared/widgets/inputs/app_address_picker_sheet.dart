@@ -13,6 +13,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/services/location/address_search_service.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 class AppAddressPickerSheet extends StatefulWidget {
   const AppAddressPickerSheet({super.key});
@@ -119,7 +120,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                 AppSpacing.xs.w,
                 Expanded(
                   child: Text(
-                    'Select Address',
+                    context.l10n.selectAddress,
                     style: context.textTheme.titleMedium?.bold(),
                   ),
                 ),
@@ -137,7 +138,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
               autofocus: true,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search street, building, city...',
+                hintText: context.l10n.searchStreetBuildingCity,
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: context.colors.primary,
@@ -238,7 +239,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                       ),
                       AppSpacing.xs.h,
                       Text(
-                        'Type your business address to search',
+                        context.l10n.typeYourBusinessAddressToSearch,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),

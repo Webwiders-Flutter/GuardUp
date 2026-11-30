@@ -7,6 +7,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Customer View "Experience" Tab: Highlights operative tenure, service specializations, and tactical credentials.
 class CustomerGuardExperienceTabWidget extends StatelessWidget {
@@ -48,7 +49,7 @@ class CustomerGuardExperienceTabWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Experience',
+                      context.l10n.experience,
                       style: context.textTheme.labelMedium?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -67,7 +68,6 @@ class CustomerGuardExperienceTabWidget extends StatelessWidget {
                     context.colors.onSurface,
                   ),
                 ),
-             
               ],
             ),
           ),
@@ -76,7 +76,7 @@ class CustomerGuardExperienceTabWidget extends StatelessWidget {
 
           // Services & Certifications List
           Text(
-            'SPECIALIZED SERVICES',
+            context.l10n.specializedServices,
             style: context.textTheme.labelMedium
                 ?.bold()
                 .copyWith(letterSpacing: 0.8)
@@ -86,7 +86,7 @@ class CustomerGuardExperienceTabWidget extends StatelessWidget {
 
           if (services.isEmpty)
             Text(
-              'No specialized services listed.',
+              context.l10n.noSpecializedServicesListed,
               style: context.textTheme.bodySmall?.colour(
                 context.colors.onSurfaceVariant,
               ),

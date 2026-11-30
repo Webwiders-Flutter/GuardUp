@@ -70,7 +70,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Failed to send password reset code. Please try again.',
+              fallback: context.l10n.failedToSendPasswordResetCode,
             ),
           );
         } else if (state.status.isSuccess &&

@@ -73,9 +73,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
   ) async {
     final remoteDoc = state.uploaded[doc.docKey];
     if (remoteDoc?.status == DocumentStatus.approved) {
-      AppSnackbar.info(
-        'This document is already verified and cannot be changed.',
-      );
+      AppSnackbar.info(context.l10n.thisDocumentIsAlreadyVerifiedAnd);
       return;
     }
 
@@ -114,7 +112,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
     }
 
     if (!isGuard && (bodyguard?.id.isEmpty ?? true)) {
-      AppSnackbar.error('Please save the bodyguard details first.');
+      AppSnackbar.error(context.l10n.pleaseSaveTheBodyguardDetailsFirst);
       return;
     }
 
@@ -141,7 +139,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
 
             if (isPreviouslySubmitted) {
               AppSnackbar.success(
-                'Documents resubmitted successfully. Your application is under review.',
+                context.l10n.documentsResubmittedSuccessfullyYourApplicationIs,
               );
               context.go(AdminApprovalScreen.route);
             } else {
@@ -150,8 +148,8 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
           } else {
             AppSnackbar.success(
               bodyguard?.verificationStatus == UserStatus.active
-                  ? 'Bodyguard updated successfully.'
-                  : 'Bodyguard submitted for admin review.',
+                  ? context.l10n.bodyguardUpdatedSuccessfully
+                  : context.l10n.bodyguardSubmittedForAdminReview,
             );
             if (bodyguard?.verificationStatus != UserStatus.active) {
               context.go(
@@ -264,14 +262,16 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Revisions Required',
+                                            context.l10n.revisionsRequired,
                                             style: context.textTheme.labelMedium
                                                 ?.bold()
                                                 .colour(context.colors.error),
                                           ),
                                           AppSpacing.xxs.h,
                                           Text(
-                                            'One or more documents were rejected by the compliance team. Please review the reasons highlighted below, select updated files, and resubmit.',
+                                            context
+                                                .l10n
+                                                .oneOrMoreDocumentsWereRejected,
                                             style: context.textTheme.bodySmall
                                                 ?.colour(
                                                   context.colors.onSurface,
@@ -297,7 +297,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                 ),
                                 AppSpacing.xs.w,
                                 Text(
-                                  'ELITE PROTECTION PARTNER',
+                                  context.l10n.eliteProtectionPartner,
                                   style: context.textTheme.labelSmall
                                       ?.bold()
                                       .copyWith(
@@ -311,14 +311,16 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
 
                             // 2. Main Heading
                             Text(
-                              'Verification Credentials',
+                              context.l10n.verificationCredentials,
                               style: context.textTheme.headlineMedium?.bold(),
                             ),
                             AppSpacing.sm.h,
 
                             // 3. Subtitle Description
                             Text(
-                              'Submit your official documentation to unlock high-tier VIP assignments & priority instant payouts.',
+                              context
+                                  .l10n
+                                  .submitYourOfficialDocumentationToUnlock,
                               style: context.textTheme.bodyMedium?.colour(
                                 context.colors.onSurfaceVariant,
                               ),
@@ -429,7 +431,9 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                           fontSize: 12,
                                         ),
                                         AppTextSpan(
-                                          text: 'Documents are stored in an encrypted vault and reviewed only by authorized government compliance officers.',
+                                          text: context
+                                              .l10n
+                                              .documentsAreStoredInAnEncrypted,
                                           color:
                                               context.colors.onSurfaceVariant,
                                           fontSize: 12,
@@ -446,7 +450,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
 
                             // 5. Submit for Review Button
                             AppButton(
-                              text: 'Submit for Review',
+                              text: context.l10n.submitForReview,
                               isLoading: isSubmitting,
                               trailing: Icon(
                                 Icons.arrow_forward_rounded,

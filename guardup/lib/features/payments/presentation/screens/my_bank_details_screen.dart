@@ -99,7 +99,7 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         title: Text(
-          'Remove Bank Account',
+          context.l10n.removeBankAccount,
           style: context.textTheme.titleMedium?.bold(),
         ),
         content: Text(
@@ -112,14 +112,14 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              context.l10n.cancel,
               style: TextStyle(color: context.colors.outline),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Remove',
+              context.l10n.remove,
               style: TextStyle(color: context.colors.error),
             ),
           ),
@@ -163,13 +163,13 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
               _branchController.clear();
               _ifscCodeController.clear();
               _formKey.currentState?.reset();
-              AppSnackbar.success('Bank account added successfully');
+              AppSnackbar.success(context.l10n.bankAccountAddedSuccessfully);
             case BankAccountAction.update:
-              AppSnackbar.success('Bank account updated successfully');
+              AppSnackbar.success(context.l10n.bankAccountUpdatedSuccessfully);
             case BankAccountAction.delete:
-              AppSnackbar.success('Bank account removed');
+              AppSnackbar.success(context.l10n.bankAccountRemoved);
             case BankAccountAction.setPrimary:
-              AppSnackbar.success('Primary bank account updated');
+              AppSnackbar.success(context.l10n.primaryBankAccountUpdated);
             case BankAccountAction.none:
               break;
           }
@@ -246,7 +246,7 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
                                 AppSpacing.md.w,
                                 Expanded(
                                   child: Text(
-                                    'No bank accounts saved yet. Add your details below for withdrawals and deposits.',
+                                    context.l10n.noBankAccountsSavedYetAdd,
                                     style: context.textTheme.bodySmall?.colour(
                                       context.colors.onSurfaceVariant,
                                     ),
@@ -336,7 +336,7 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
 
                   // Add Button
                   AppButton(
-                    text: isSubmitting ? 'Adding...' : context.l10n.add,
+                    text: isSubmitting ? context.l10n.adding : context.l10n.add,
                     isLoading: isSubmitting,
                     onPressed: isSubmitting
                         ? null
@@ -577,14 +577,14 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
                   ),
                   AppSpacing.md.h,
                   Text(
-                    'Edit Bank Account',
+                    context.l10n.editBankAccount,
                     style: context.textTheme.titleMedium?.bold().colour(
                       context.colors.onSurface,
                     ),
                   ),
                   AppSpacing.xs.h,
                   Text(
-                    'Update your account credentials for withdrawals and payouts.',
+                    context.l10n.updateYourAccountCredentialsForWithdrawals,
                     style: context.textTheme.bodySmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -645,7 +645,9 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
                   AppSpacing.xl.h,
 
                   AppButton(
-                    text: isSaving ? 'Saving...' : 'Save Changes',
+                    text: isSaving
+                        ? context.l10n.saving
+                        : context.l10n.saveChanges,
                     isLoading: isSaving,
                     onPressed: isSaving ? null : () => _handleUpdate(isSaving),
                   ),

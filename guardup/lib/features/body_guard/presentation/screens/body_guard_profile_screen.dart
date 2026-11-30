@@ -19,6 +19,7 @@ import '../widgets/tabs/bodyguard_about.widget.dart';
 import '../widgets/tabs/bodyguard_availability.widget.dart';
 import '../widgets/tabs/bodyguard_documents.widget.dart';
 import '../widgets/tabs/bodyguard_reviews.widget.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Bodyguard operational profile screen featuring the profile header card,
 /// underline tabs navigation, and modular tab widgets.
@@ -177,7 +178,7 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                 final bio = (guard?.bio.isNotEmpty == true) ? guard!.bio : null;
                 final location = (guard?.address?.isNotEmpty == true)
                     ? guard!.address!
-                    : 'Location not set';
+                    : context.l10n.locationNotSet;
                 final experienceYears = guard?.experienceYears ?? 0;
                 final languages = guard?.languages ?? '';
                 final certifications = guard?.certifications ?? '';
@@ -193,11 +194,11 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                     ? effectiveServices.map((s) => s.name).join(', ')
                     : (guard?.bio.isNotEmpty == true
                           ? guard!.bio
-                          : 'Executive & VIP Protection');
+                          : context.l10n.executiveVipProtection);
 
                 return Scaffold(
-                  appBar: const AppAppBar.transparent(
-                    title: 'My Profile',
+                  appBar: AppAppBar.transparent(
+                    title: context.l10n.myProfile,
                     showBackIcon: true,
                     fontSize: 14,
                     alignTitle: AlignTitle.right,
@@ -256,7 +257,9 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                                         context,
                                         experienceYears: experienceYears,
                                         hourlyRate: hourlyRate,
-                                        address: location == 'Location not set'
+                                        address:
+                                            location ==
+                                                context.l10n.locationNotSet
                                             ? ''
                                             : location,
                                         latitude: guard?.latitude,

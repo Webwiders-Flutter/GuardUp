@@ -19,6 +19,7 @@ import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
 import '/features/company/presentation/screens/company_complete_profile_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Screen displayed when a user account has been blocked or soft-deleted by an administrator.
 class AccountStatusScreen extends StatelessWidget {
@@ -43,11 +44,11 @@ class AccountStatusScreen extends StatelessWidget {
         : context.colors.error;
 
     final titleText = isAccountDeleted
-        ? 'Account Deleted'
-        : 'Account Suspended';
+        ? context.l10n.accountDeleted
+        : context.l10n.accountSuspended;
     final descriptionText = isAccountDeleted
-        ? 'Your account has been deleted. All operational privileges, memberships, and records have been terminated.'
-        : 'Your account access has been suspended by an administrator due to security compliance or terms of service violations.';
+        ? context.l10n.yourAccountHasBeenDeletedAll
+        : context.l10n.yourAccountAccessHasBeenSuspended;
 
     final iconData = isAccountDeleted
         ? Icons.delete_forever_rounded
@@ -67,7 +68,7 @@ class AccountStatusScreen extends StatelessWidget {
             previous.isDeleted != current.isDeleted,
         listener: (context, state) {
           if (!state.isBlocked && !isAccountDeleted) {
-            AppSnackbar.success('Your account access has been restored.');
+            AppSnackbar.success(context.l10n.yourAccountAccessHasBeenRestored);
             if (state.isPendingApproval || state.isRejected) {
               context.go(AdminApprovalScreen.route);
             } else if (state.requiresOnboarding) {
@@ -213,7 +214,7 @@ class AccountStatusScreen extends StatelessWidget {
                         // 6. Action Buttons
                         AppButton(
                           type: ButtonType.secondaryOff,
-                          text: 'Contact Support',
+                          text: context.l10n.contactSupport,
                           leading: const Icon(
                             Icons.mail_outline_rounded,
                             size: AppSizes.iconSmd,
@@ -225,7 +226,7 @@ class AccountStatusScreen extends StatelessWidget {
                         AppSpacing.md.h,
 
                         AppButton(
-                          text: 'Back to Login',
+                          text: context.l10n.backToLogin,
                           leading: const Icon(
                             Icons.logout_rounded,
                             size: AppSizes.iconSmd,

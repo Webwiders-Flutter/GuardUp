@@ -103,7 +103,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
     } else if (hasDocRejection) {
       return 'Document Revision Required:\nOne or more documents did not meet our verification standards. Please tap "Review & Re-upload Documents" below to re-upload.';
     }
-    return 'Your application was rejected. Please review feedback and resubmit.';
+    return context.l10n.yourApplicationWasRejectedPleaseReview;
   }
 
   void _checkStatus() {
@@ -127,7 +127,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
           AppSnackbar.error(
             context.apiErrorText(
               accountState.status.errorOrNull,
-              fallback: 'Failed to check status. Please check your connection.',
+              fallback: context.l10n.failedToCheckStatusPleaseCheck,
             ),
           );
           return;
@@ -136,30 +136,26 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
             accountState.status.dataOrNull == AccountAction.profileRefreshed) {
           final profile = accountState.updatedUser;
           if (profile == null) {
-            AppSnackbar.info('Your application is still under review.');
+            AppSnackbar.info(context.l10n.yourApplicationIsStillUnderReview);
             return;
           }
           final effectiveStatus = profile.role == UserRole.customer
               ? UserStatus.active
               : profile.status;
           if (effectiveStatus == UserStatus.active) {
-            AppSnackbar.success(
-              'Your profile has been approved! Welcome to GuardUp.',
-            );
+            AppSnackbar.success(context.l10n.yourProfileHasBeenApprovedWelcome);
             context.go(CustomerHomeScreen.route);
           } else if (effectiveStatus == UserStatus.rejected) {
             final reason = profile.rejectionReason;
             AppSnackbar.error(
               reason != null && reason.isNotEmpty
                   ? 'Application Rejected: $reason'
-                  : 'Your application was rejected. Please review feedback and resubmit.',
+                  : context.l10n.yourApplicationWasRejectedPleaseReview,
             );
           } else if (effectiveStatus == UserStatus.blocked) {
-            AppSnackbar.error('Your account has been suspended.');
+            AppSnackbar.error(context.l10n.yourAccountHasBeenSuspended);
           } else {
-            AppSnackbar.info(
-              'Your application is under review by our compliance team.',
-            );
+            AppSnackbar.info(context.l10n.yourApplicationIsUnderReviewBy);
           }
         }
       },
@@ -249,9 +245,11 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                                 // 2. Application Submitted Title
                                 Text(
                                   isRejected
-                                      ? 'Application Needs Revision'
+                                      ? context.l10n.applicationNeedsRevision
                                       : (widget.isCompanyBodyguardFlow
-                                            ? 'Bodyguard Application Submitted'
+                                            ? context
+                                                  .l10n
+                                                  .bodyguardApplicationSubmitted
                                             : context
                                                   .l10n
                                                   .applicationSubmitted),
@@ -340,7 +338,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                           // 5. Actions (Check Status, Back to Home, & Logout)
                           if (widget.isCompanyBodyguardFlow) ...[
                             AppButton(
-                              text: 'Okay, Back to Guard List',
+                              text: context.l10n.okayBackToGuardList,
                               leading: const Icon(
                                 Icons.people_outline_rounded,
                                 size: AppSizes.iconSmd,
@@ -349,7 +347,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                             ),
                           ] else if (authState.isApproved) ...[
                             AppButton(
-                              text: 'Go to Home',
+                              text: context.l10n.goToHome,
                               trailing: const Icon(
                                 Icons.arrow_forward_rounded,
                                 size: AppSizes.iconSmd,
@@ -361,7 +359,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                           ] else if (isRejected) ...[
                             if (authState.hasRejectedDocuments) ...[
                               AppButton(
-                                text: 'Review & Re-upload Documents',
+                                text: context.l10n.reviewReUploadDocuments,
                                 trailing: const Icon(
                                   Icons.upload_file_rounded,
                                   size: AppSizes.iconSmd,
@@ -382,7 +380,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                               type: authState.hasRejectedDocuments
                                   ? ButtonType.secondaryOff
                                   : ButtonType.primary,
-                              text: 'Edit Profile Details',
+                              text: context.l10n.editProfileDetails,
                               trailing: const Icon(
                                 Icons.edit_outlined,
                                 size: AppSizes.iconSmd,
@@ -402,7 +400,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                             AppSpacing.md.h,
                             AppButton(
                               type: ButtonType.secondaryOff,
-                              text: 'Check Status',
+                              text: context.l10n.checkStatus,
                               leading: isChecking
                                   ? const SizedBox(
                                       width: AppSizes.iconSmd,
@@ -452,7 +450,7 @@ class _AdminApprovalViewState extends State<_AdminApprovalView> {
                             AppSpacing.sm.h,
                           ] else ...[
                             AppButton(
-                              text: 'Check Status',
+                              text: context.l10n.checkStatus,
                               leading: isChecking
                                   ? const SizedBox(
                                       width: AppSizes.iconSmd,

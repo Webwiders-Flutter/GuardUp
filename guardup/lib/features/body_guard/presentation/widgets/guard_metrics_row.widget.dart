@@ -7,6 +7,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Row of 3 metric summary cards: Experience, Qualifications, and Availability or Verification Status.
 class GuardMetricsRowWidget extends StatelessWidget {
@@ -27,7 +28,7 @@ class GuardMetricsRowWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUnapproved =
         verificationStatus != null && verificationStatus != UserStatus.active;
-    final statusLabel = isUnapproved ? 'Account Status' : 'Status';
+    final statusLabel = isUnapproved ? context.l10n.accountStatus : 'Status';
     final statusValue = isUnapproved ? verificationStatus!.label : status.label;
     final statusColor = isUnapproved
         ? verificationStatus!.color(context)
@@ -40,7 +41,7 @@ class GuardMetricsRowWidget extends StatelessWidget {
         Expanded(
           child: _buildMetricBox(
             context,
-            label: 'Experience',
+            label: context.l10n.experience,
             valueWidget: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -66,7 +67,7 @@ class GuardMetricsRowWidget extends StatelessWidget {
         Expanded(
           child: _buildMetricBox(
             context,
-            label: 'Qualifications',
+            label: context.l10n.qualifications,
             valueWidget: Text(
               qualifications,
               maxLines: 1,

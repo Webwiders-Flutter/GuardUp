@@ -10,6 +10,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/model/review.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A single review card displaying reviewer name, star rating, verified badge,
 /// relative timestamp, optional event type label, and the review body text.
@@ -150,10 +151,8 @@ class _VerifiedBadge extends StatelessWidget {
       px: AppSpacing.sm,
       py: AppSpacing.xxs,
       child: Text(
-        'Verified',
-        style: context.textTheme.labelSmall?.colour(
-          context.colors.primary,
-        ),
+        context.l10n.verified,
+        style: context.textTheme.labelSmall?.colour(context.colors.primary),
       ),
     );
   }

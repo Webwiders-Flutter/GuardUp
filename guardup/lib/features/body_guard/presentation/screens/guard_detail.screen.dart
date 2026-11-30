@@ -32,6 +32,7 @@ import '../widgets/tabs/customer_guard_reviews_tab.widget.dart';
 import 'body_guard_complete_profile_screen.dart';
 import 'body_guard_profile_screen.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Route arguments for [GuardDetailScreen]: the bodyguard id, plus an
 /// optional [preview] shown while the details load.
@@ -272,7 +273,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
-              title: 'Guard Details',
+              title: context.l10n.guardDetails,
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
@@ -284,7 +285,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
-              title: 'Guard Details',
+              title: context.l10n.guardDetails,
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
@@ -310,7 +311,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     ),
                     AppSpacing.lg.h,
                     AppButton(
-                      text: 'Retry',
+                      text: context.l10n.retry,
                       onPressed: () => context.read<BodyguardDetailsBloc>().add(
                         const BodyguardDetailsRefreshed(),
                       ),
@@ -361,7 +362,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
           // Bottom Bar adapts by View Role
           bottomNavigationBar: _isCompany
               ? AppButton(
-                  text: 'Edit Guard',
+                  text: context.l10n.editGuard,
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 18,
@@ -389,7 +390,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                               ? guard!.qualifications!
                               : (guard?.bio.isNotEmpty == true
                                     ? guard!.bio
-                                    : 'Licensed armed, Corporate visits'),
+                                    : context
+                                          .l10n
+                                          .licensedArmedCorporateVisits),
                           hourlyRate: hourlyRate,
                           imagePath: photoPath,
                           isVerified: isVerified,
@@ -444,7 +447,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                               ? guard!.qualifications!
                               : (guard?.bio.isNotEmpty == true
                                     ? guard!.bio
-                                    : 'Not specified'),
+                                    : context.l10n.notSpecified),
                           status:
                               guard?.availabilityStatus ??
                               BodyguardAvailabilityStatus.notSet,
@@ -574,7 +577,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'GRAND TOTAL',
+                    context.l10n.grandTotal,
                     style: context.textTheme.labelSmall
                         ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
                         .colour(context.colors.onSurfaceVariant),
@@ -628,7 +631,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Book Now',
+                        context.l10n.bookNowTitleCase,
                         style: context.textTheme.labelMedium?.colour(
                           context.colors.onPrimary,
                         ),

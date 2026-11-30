@@ -15,6 +15,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/features/body_guard/presentation/screens/customer_booking_confirmed.screen.dart';
 import '/features/payments/presentation/screens/payment_success_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Screen 4: Final Booking Details & Payment Summary review screen before payment authorization.
 class CustomerBookingDetailsScreen extends StatelessWidget {
@@ -64,7 +65,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.colors.transparent,
       appBar: AppAppBar.transparent(
-        title: 'Booking Details',
+        title: context.l10n.bookingDetails,
         fontSize: 14,
         showBackIcon: true,
         alignTitle: AlignTitle.right,
@@ -167,7 +168,8 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                                 .colour(context.colors.primary),
                                           ),
                                           TextSpan(
-                                            text: ' /hr',
+                                            text:
+                                                context.l10n.perHourSlashSpaced,
                                             style: context.textTheme.labelSmall
                                                 ?.copyWith(fontSize: 10)
                                                 .colour(
@@ -195,7 +197,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                     ),
                                     AppSpacing.sm.w,
                                     Text(
-                                      'Licensed armed, Corporate visits',
+                                      context.l10n.licensedArmedCorporateVisits,
                                       style: context.textTheme.labelSmall
                                           ?.copyWith(fontSize: 10)
                                           .colour(context.colors.primary),
@@ -234,7 +236,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
 
                     // 2. DATE & TIME Section
                     Text(
-                      'DATE & TIME',
+                      context.l10n.dateTime,
                       style: context.textTheme.labelMedium
                           ?.bold()
                           .copyWith(letterSpacing: 0.8)
@@ -249,7 +251,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: _buildInfoTile(
                                 context,
-                                label: 'START DATE',
+                                label: context.l10n.startDate,
                                 value: formattedStartDate,
                                 icon: Icons.calendar_today_rounded,
                               ),
@@ -258,7 +260,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: _buildInfoTile(
                                 context,
-                                label: 'START TIME',
+                                label: context.l10n.startTime,
                                 value: formattedStartTime,
                                 icon: Icons.access_time_rounded,
                               ),
@@ -271,7 +273,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: _buildInfoTile(
                                 context,
-                                label: 'END DATE',
+                                label: context.l10n.endDate,
                                 value: formattedEndDate,
                                 icon: Icons.calendar_today_rounded,
                               ),
@@ -280,7 +282,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: _buildInfoTile(
                                 context,
-                                label: 'END TIME',
+                                label: context.l10n.endTime,
                                 value: formattedEndTime,
                                 icon: Icons.access_time_rounded,
                               ),
@@ -310,7 +312,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'PAYMENT SUMMARY',
+                                context.l10n.paymentSummary,
                                 style: context.textTheme.labelMedium
                                     ?.bold()
                                     .copyWith(letterSpacing: 0.8)
@@ -334,7 +336,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  'EXECUTIVE TIER',
+                                  context.l10n.executiveTier,
                                   style: context.textTheme.labelSmall
                                       ?.copyWith(
                                         fontSize: 9.5,
@@ -379,7 +381,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '20% Discount ',
+                                    context.l10n.twentyPercentDiscountTrailing,
                                     style: context.textTheme.bodySmall?.colour(
                                       context.colors.success,
                                     ),
@@ -403,7 +405,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                     ),
 
                                     child: Text(
-                                      'Gold Sentinel',
+                                      context.l10n.goldSentinel,
                                       style: context.textTheme.labelSmall
                                           ?.copyWith(fontSize: 9)
                                           .colour(context.colors.success),
@@ -430,7 +432,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'TOTAL AMOUNT',
+                                context.l10n.totalAmount,
                                 style: context.textTheme.labelMedium
                                     ?.bold()
                                     .colour(context.colors.onSurface),
@@ -446,7 +448,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                           // AppSpacing.xxs.h,
 
                           Text(
-                            'Includes all taxes & insurance',
+                            context.l10n.includesAllTaxesInsurance,
                             style: context.textTheme.labelSmall
                                 ?.copyWith(fontSize: 10)
                                 .colour(
@@ -471,7 +473,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                 const EdgeInsets.only(bottom: AppSpacing.lg),
               ),
               child: AppButton(
-                text: 'Next',
+                text: context.l10n.next,
                 height: 48,
                 size: ButtonSize.large,
                 trailing: Icon(
@@ -483,7 +485,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                   context.push(
                     PaymentSuccessScreen.route,
                     extra: PaymentSuccessArgs(
-                      buttonText: 'Next',
+                      buttonText: context.l10n.next,
                       nextRoute: CustomerBookingConfirmedScreen.route,
                       pushNext: true,
                       nextExtra: CustomerBookingConfirmedArgs(

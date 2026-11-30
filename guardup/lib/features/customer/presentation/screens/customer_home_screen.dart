@@ -26,6 +26,7 @@ import '../widgets/customer_services_row.widget.dart';
 import 'all_services_screen.dart';
 import 'bodyguards_list_screen.dart';
 import '/features/customer/presentation/screens/booking_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Screen 1: Primary Customer Home Screen displaying greeting, search bar,
 /// quick filters, elite promo banner, services, top security companies,
@@ -185,7 +186,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   readOnly: true,
                   onTap: _navigateToSearch,
                   decoration: InputDecoration(
-                    hintText: 'Search bodyguards near you...',
+                    hintText: context.l10n.searchBodyguardsNearYou,
                     suffixIcon: Padding(
                       padding: AppSpacing.sm.allPadding,
                       child: QuickContainer(
@@ -261,7 +262,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'TOP COMPANY',
+                      context.l10n.topCompany,
                       style: context.textTheme.labelMedium?.copyWith(
                         letterSpacing: 1.2,
                       ),
@@ -270,7 +271,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                       onTap: _navigateToAllCompanies,
                       behavior: HitTestBehavior.opaque,
                       child: Text(
-                        'View All >',
+                        context.l10n.viewAll,
                         style: context.textTheme.labelSmall?.colour(
                           context.colors.primary,
                         ),
@@ -307,7 +308,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                     padding: AppSpacing.md.yPadding,
                     child: Center(
                       child: Text(
-                        'No security companies available right now.',
+                        context.l10n.noSecurityCompaniesAvailableRightNow,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -322,7 +323,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'TOP BODYGUARDS',
+                      context.l10n.topBodyguards,
                       style: context.textTheme.labelMedium?.copyWith(
                         letterSpacing: 1.2,
                       ),
@@ -331,7 +332,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                       onTap: _navigateToAllBodyguards,
                       behavior: HitTestBehavior.opaque,
                       child: Text(
-                        'View All >',
+                        context.l10n.viewAll,
                         style: context.textTheme.labelSmall?.colour(
                           context.colors.primary,
                         ),
@@ -367,7 +368,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                     padding: AppSpacing.md.yPadding,
                     child: Center(
                       child: Text(
-                        'No active bodyguards available right now.',
+                        context.l10n.noActiveBodyguardsAvailableRightNow,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),

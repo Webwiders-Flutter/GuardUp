@@ -79,7 +79,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Failed to reset password. Please try again.',
+              fallback: context.l10n.failedToResetPasswordPleaseTry,
             ),
           );
         } else if (state.status.isSuccess &&

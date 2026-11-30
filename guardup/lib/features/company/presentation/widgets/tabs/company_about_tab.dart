@@ -12,6 +12,7 @@ import '/shared/widgets/inputs/document_upload_card.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../../data/model/company.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content rendering company biography, membership tenure, and verified business documentation.
 class CompanyAboutTab extends StatelessWidget {
@@ -23,7 +24,7 @@ class CompanyAboutTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final joinedDateText = company?.createdAt != null
         ? 'Joined ${DateFormat('dd MMM , yyyy').format(company!.createdAt!)}'
-        : 'Joined recently';
+        : context.l10n.joinedRecently;
 
     final bioText = company?.bio?.trim().isNotEmpty == true
         ? company!.bio!
@@ -102,7 +103,7 @@ class CompanyAboutTab extends StatelessWidget {
           // 3. Verified Documentation Section Header
           // -------------------------------------------------------------------
           Text(
-            'VERIFIED DOC',
+            context.l10n.verifiedDoc,
             style: context.textTheme.labelMedium
                 ?.bold()
                 .copyWith(letterSpacing: 1.2)
@@ -118,7 +119,7 @@ class CompanyAboutTab extends StatelessWidget {
               padding: AppSpacing.lg.yPadding,
               child: Center(
                 child: Text(
-                  'No verified documents available.',
+                  context.l10n.noVerifiedDocumentsAvailable,
                   style: context.textTheme.bodyMedium?.colour(
                     context.colors.onSurfaceVariant,
                   ),
@@ -141,7 +142,9 @@ class CompanyAboutTab extends StatelessWidget {
     required UserDocumentModel doc,
   }) {
     final title =
-        doc.resolvedDocumentName ?? doc.fileName ?? 'Verified Document';
+        doc.resolvedDocumentName ??
+        doc.fileName ??
+        context.l10n.verifiedDocument;
     final iconData = doc.documentType?.icon ?? Icons.description_outlined;
 
     return DocumentUploadCard(

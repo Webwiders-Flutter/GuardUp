@@ -12,6 +12,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// 404 Not Found screen displayed when a requested route doesn't exist.
 class NotFoundScreen extends StatefulWidget {
@@ -167,7 +168,7 @@ class _NotFoundScreenState extends State<NotFoundScreen>
                           ),
                           (AppSpacing.xs + 2).w,
                           Text(
-                            'Error 404',
+                            context.l10n.error404,
                             style: context.textTheme.labelMedium
                                 ?.medium()
                                 .textSpacing(1.2)
@@ -186,7 +187,7 @@ class _NotFoundScreenState extends State<NotFoundScreen>
                     child: Semantics(
                       header: true,
                       child: Text(
-                        'Page Not Found',
+                        context.l10n.pageNotFound,
                         style: context.textTheme.displaySmall
                             ?.weight(FontWeight.w800)
                             .colour(colors.primary),
@@ -226,7 +227,7 @@ class _NotFoundScreenState extends State<NotFoundScreen>
                       children: [
                         // Secondary CTA
                         AppButton(
-                          text: 'Go Back',
+                          text: context.l10n.goBack,
                           type: ButtonType.secondaryPrimary,
                           isFlexible: true,
                           onPressed: _goBack,
@@ -236,7 +237,7 @@ class _NotFoundScreenState extends State<NotFoundScreen>
 
                         // Primary CTA
                         AppButton(
-                          text: 'Go to Dashboard',
+                          text: context.l10n.goToDashboard,
                           type: ButtonType.primary,
                           isFlexible: true,
                           onPressed: () => context.go(CustomerHomeScreen.route),
@@ -258,7 +259,7 @@ class _NotFoundScreenState extends State<NotFoundScreen>
   Widget _buildIllustration(AppThemeAccessor colors) {
     return Semantics(
       image: true,
-      label: 'Illustration of a delivery truck stopped at a question-mark sign',
+      label: context.l10n.illustrationOfADeliveryTruckStopped,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = math.min(_illustrationWidth, constraints.maxWidth);

@@ -13,6 +13,7 @@ import '../../data/enums/message_status.enum.dart';
 import '../../data/models/conversation.model.dart';
 import '../../data/models/message.model.dart';
 import '/features/chat/presentation/screens/chat_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Data representation for a bodyguard operative conversation item.
 class GuardChatListItem {
@@ -181,7 +182,6 @@ class _GuardChatListScreenState extends State<GuardChatListScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -297,7 +297,7 @@ class _GuardChatListScreenState extends State<GuardChatListScreen> {
                   if (items.isEmpty) {
                     return Center(
                       child: Text(
-                        'No operative conversations found.',
+                        context.l10n.noOperativeConversationsFound,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),

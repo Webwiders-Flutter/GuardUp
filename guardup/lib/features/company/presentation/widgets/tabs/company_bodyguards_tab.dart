@@ -22,6 +22,7 @@ import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content rendering the paginated list of active bodyguard operatives deployed by the company.
 class CompanyBodyguardsTab extends StatelessWidget {
@@ -106,7 +107,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
               controller: _searchController,
               size: AppInputSize.small,
               decoration: InputDecoration(
-                hintText: 'Search by name, clearance, or skill...',
+                hintText: context.l10n.searchByNameClearanceOrSkill,
                 suffixIcon: Builder(
                   builder: (context) {
                     final hasFilters = context.select<BodyguardsBloc, bool>(
@@ -198,7 +199,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
           padding: AppSpacing.xxl.allPadding,
           child: Center(
             child: Text(
-              'No available bodyguards found for this company.',
+              context.l10n.noAvailableBodyguardsFoundForThis,
               style: context.textTheme.bodyMedium?.colour(
                 context.colors.onSurfaceVariant,
               ),

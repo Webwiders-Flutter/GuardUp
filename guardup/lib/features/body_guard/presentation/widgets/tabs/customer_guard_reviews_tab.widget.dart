@@ -6,6 +6,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 class ReviewItemData {
   final String authorName;
@@ -90,7 +91,7 @@ class CustomerGuardReviewsTabWidget extends StatelessWidget {
           AppSpacing.lg.h,
 
           Text(
-            'CLIENT FEEDBACK',
+            context.l10n.clientFeedback,
             style: context.textTheme.labelMedium
                 ?.bold()
                 .copyWith(letterSpacing: 0.8)
@@ -103,7 +104,7 @@ class CustomerGuardReviewsTabWidget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 32.0),
               child: Center(
                 child: Text(
-                  'No client reviews yet',
+                  context.l10n.noClientReviewsYet,
                   style: context.textTheme.bodyMedium?.colour(
                     context.colors.onSurfaceVariant,
                   ),

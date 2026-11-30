@@ -12,6 +12,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget displaying bodyguard bio, key operational details,
 /// and manageable security services.
@@ -201,7 +202,9 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                isExpanded ? 'Show Less' : 'Read More',
+                                isExpanded
+                                    ? context.l10n.showLess
+                                    : context.l10n.readMore,
                                 style: context.textTheme.labelMedium?.colour(
                                   context.colors.primary,
                                 ),
@@ -234,7 +237,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Key Details',
+              context.l10n.keyDetails,
               style: context.textTheme.titleMedium?.semiBold(),
             ),
             _buildEditPencilButton(onTap: widget.onEditKeyDetails ?? () {}),
@@ -248,7 +251,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.work,
-                label: 'Experience',
+                label: context.l10n.experience,
                 value:
                     widget.experienceYears != null &&
                         widget.experienceYears! > 0
@@ -259,7 +262,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.dollar,
-                label: 'Hourly Rate',
+                label: context.l10n.hourlyRate,
                 value: widget.hourlyRate != null && widget.hourlyRate! > 0
                     ? '${widget.hourlyRate!.toUsd} / hr'
                     : '\$0.00 / hr',
@@ -268,39 +271,39 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.location,
-                label: 'Service Areas',
+                label: context.l10n.serviceAreas,
                 value: widget.location?.isNotEmpty == true
                     ? widget.location!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.language,
-                label: 'Languages',
+                label: context.l10n.languages,
                 value: widget.languages?.isNotEmpty == true
                     ? widget.languages!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.certificate,
-                label: 'Certifications',
+                label: context.l10n.certifications,
                 value: widget.certifications?.isNotEmpty == true
                     ? widget.certifications!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.certificate,
-                label: 'Qualifications',
+                label: context.l10n.qualifications,
                 value: widget.qualifications?.isNotEmpty == true
                     ? widget.qualifications!
                     : (widget.bodyguard?.qualifications?.isNotEmpty == true
                           ? widget.bodyguard!.qualifications!
-                          : 'Not specified'),
+                          : context.l10n.notSpecified),
               ),
             ],
           ),
@@ -313,7 +316,10 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Services', style: context.textTheme.titleMedium?.semiBold()),
+            Text(
+              context.l10n.services,
+              style: context.textTheme.titleMedium?.semiBold(),
+            ),
             _buildEditPencilButton(onTap: widget.onEditServices ?? () {}),
           ],
         ),
@@ -390,7 +396,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           )
         else
           Text(
-            'No services selected yet. Tap the edit icon to add services.',
+            context.l10n.noServicesSelectedYetTapThe,
             style: context.textTheme.bodySmall?.colour(
               context.colors.onSurfaceVariant,
             ),

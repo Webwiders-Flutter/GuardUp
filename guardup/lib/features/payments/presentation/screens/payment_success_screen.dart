@@ -253,7 +253,7 @@ class PaymentSuccessScreen extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          'ASSIGNED OFFICER',
+                                          context.l10n.assignedOfficer,
                                           style: context.textTheme.labelSmall
                                               ?.semiBold()
                                               .copyWith(
@@ -286,7 +286,7 @@ class PaymentSuccessScreen extends StatelessWidget {
                                       width: 1,
                                     ),
                                     child: Text(
-                                      'Armed Escort',
+                                      context.l10n.armedEscort,
                                       style: context.textTheme.labelSmall
                                           ?.semiBold()
                                           .copyWith(

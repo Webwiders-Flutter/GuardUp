@@ -19,6 +19,7 @@ import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '../../data/model/review.model.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Interactive modal widget enabling clients to submit a bodyguard star rating
 /// and textual review.
@@ -147,9 +148,9 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
 
     final review = ReviewModel(
       id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
-      from: const UserModel(
+      from: UserModel(
         id: 'usr_me',
-        name: 'Client Account',
+        name: context.l10n.clientAccount,
         role: UserRole.customer,
       ),
       to: UserModel(
@@ -164,7 +165,9 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
           : 'Professional, punctual, and reliable bodyguard service.',
       createdAt: DateTime.now(),
       bookingId: widget.booking?.bookingNumber ?? '#9878213',
-      serviceTag: widget.booking?.bodyguardSpecialization ?? 'Close Protection',
+      serviceTag:
+          widget.booking?.bodyguardSpecialization ??
+          context.l10n.closeProtection,
     );
 
     widget.onSubmit?.call(review.rating, review.reviewDescription);
@@ -202,7 +205,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
           // 1. Header Title
           // -------------------------------------------------------------------
           Text(
-            'Rate Your Experience',
+            context.l10n.rateYourExperience,
             textAlign: TextAlign.center,
             style: context.textTheme.headlineMedium
                 ?.bold()
@@ -288,7 +291,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Vetted',
+                      context.l10n.vetted,
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.onSurfaceTertiary,
                       ),
@@ -341,7 +344,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
           // -------------------------------------------------------------------
           AppTextField(
             controller: _reviewController,
-            decoration: const InputDecoration(hintText: 'Type here.....'),
+            decoration: InputDecoration(hintText: context.l10n.typeHere),
             maxLines: 4,
             minLines: 4,
             fillColor: Color(0xFF3C3C3C),
@@ -353,7 +356,7 @@ class _RateExperienceWidgetState extends State<RateExperienceWidget> {
           // -------------------------------------------------------------------
           Center(
             child: AppButton(
-              text: 'Submit',
+              text: context.l10n.submit,
               width: 32.wPercent(context),
               size: ButtonSize.normal,
               onPressed: _handleSubmit,

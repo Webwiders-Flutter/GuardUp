@@ -12,6 +12,7 @@ import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Reusable searchable list content for state selection.
 class StatePickerContent extends StatefulWidget {
@@ -98,7 +99,7 @@ class _StatePickerContentState extends State<StatePickerContent> {
               children: [
                 Expanded(
                   child: Text(
-                    'Select State',
+                    context.l10n.selectState,
                     style: context.textTheme.titleMedium?.bold().colour(
                       colors.onSurface,
                     ),
@@ -127,7 +128,7 @@ class _StatePickerContentState extends State<StatePickerContent> {
               controller: _searchController,
               onOutsideTap: () {},
               decoration: InputDecoration(
-                hintText: 'Search state...',
+                hintText: context.l10n.searchState,
                 filled: true,
                 fillColor: colors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(
@@ -189,7 +190,7 @@ class _StatePickerContentState extends State<StatePickerContent> {
                 ),
                 AppSpacing.sm.h,
                 Text(
-                  'No states found',
+                  context.l10n.noStatesFound,
                   style: context.textTheme.bodyMedium?.colour(
                     colors.onSurfaceVariant,
                   ),
@@ -270,7 +271,7 @@ class _StatePickerContentState extends State<StatePickerContent> {
 
     return Center(
       child: Text(
-        'Unable to load states',
+        context.l10n.unableToLoadStates,
         style: context.textTheme.bodyMedium?.colour(colors.onSurfaceVariant),
       ),
     );

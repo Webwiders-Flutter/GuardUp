@@ -73,7 +73,9 @@ class _CompanyInformationView extends StatelessWidget {
         final effectiveCompanyName =
             companyName ??
             company?.displayName ??
-            (user?.name.isNotEmpty == true ? user!.name : 'Security Company');
+            (user?.name.isNotEmpty == true
+                ? user!.name
+                : context.l10n.securityCompany);
 
         final effectiveEmail =
             email ?? company?.businessEmail ?? user?.email ?? '';
@@ -136,14 +138,14 @@ class _CompanyInformationView extends StatelessWidget {
 
                           // 6. Experience Card
                           _InfoCard(
-                            label: 'Experience',
+                            label: context.l10n.experience,
                             value: experienceFormatted,
                           ),
 
                           // 7. Bio Card
                           _InfoCard(
-                            label: 'Bio',
-                            value: bio.isNotEmpty ? bio : 'Not set',
+                            label: context.l10n.bio,
+                            value: bio.isNotEmpty ? bio : context.l10n.notSet,
                             isExpandable: true,
                           ),
                         ],

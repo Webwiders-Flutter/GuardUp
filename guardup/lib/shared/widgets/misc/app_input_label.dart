@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/extensions/context.extension.dart';
 import '../../../core/extensions/textstyle_extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 class AppFieldLabel extends StatelessWidget {
   final String text;
@@ -41,7 +42,7 @@ class AppFieldLabel extends StatelessWidget {
             ),
           if (isOptional)
             TextSpan(
-              text: ' (optional)',
+              text: context.l10n.optional,
               style: (labelStyle ?? context.textTheme.labelLarge)?.colour(
                 context.colors.onSurfaceVariant,
               ),

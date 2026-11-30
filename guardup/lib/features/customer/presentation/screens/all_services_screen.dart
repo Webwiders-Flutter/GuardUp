@@ -16,6 +16,7 @@ import '../screens/bodyguards_list_screen.dart';
 import '../widgets/customer_services_row.widget.dart';
 import '/features/services/services.dart';
 import '/core/state/api_state.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Full screen presenting all service categories in a responsive grid layout.
 /// Allows searching through categories and selecting a service to view bodyguards.
@@ -74,8 +75,8 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.surface,
-      appBar: const AppAppBar(
-        title: 'All Services',
+      appBar: AppAppBar(
+        title: context.l10n.allServices,
         showBackIcon: true,
         alignTitle: AlignTitle.left,
       ),
@@ -90,8 +91,8 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
               ),
               child: AppTextField.search(
                 controller: _searchController,
-                decoration: const InputDecoration(
-                  hintText: 'Search services by name...',
+                decoration: InputDecoration(
+                  hintText: context.l10n.searchServicesByName,
                 ),
                 size: AppInputSize.small,
               ),
@@ -149,13 +150,13 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                                   ),
                                   AppSpacing.md.h,
                                   Text(
-                                    'No services found',
+                                    context.l10n.noServicesFound,
                                     style: context.textTheme.titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w600),
                                   ),
                                   AppSpacing.xs.h,
                                   Text(
-                                    'Try a different search term',
+                                    context.l10n.tryADifferentSearchTerm,
                                     style: context.textTheme.bodySmall?.colour(
                                       context.colors.onSurfaceVariant,
                                     ),
@@ -195,7 +196,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                                 if (showAllTile && index == 0) {
                                   return _buildServiceGridTile(
                                     context,
-                                    title: 'All Services',
+                                    title: context.l10n.allServices,
                                     iconWidget: const ServiceIconWidget(
                                       isSelected: false,
                                       size: 24,

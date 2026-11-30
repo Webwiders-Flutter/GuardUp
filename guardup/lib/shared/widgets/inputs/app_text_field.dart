@@ -13,6 +13,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/functionalities/location-and-phone-code/presentation/phone_code_picker.widget.dart';
 import '/shared/functionalities/location-and-phone-code/services/phone_code_picker.services.dart';
+import '/core/extensions/localization.extension.dart';
 
 // =============================================================================
 // ENUMS & SPECIFICATIONS
@@ -763,7 +764,9 @@ class _AppTextFieldState extends State<AppTextField> {
               size: AppSizes.iconMd,
               color: context.colors.outline,
             ),
-            tooltip: _obscureText ? 'Show password' : 'Hide password',
+            tooltip: _obscureText
+                ? context.l10n.showPassword
+                : context.l10n.hidePassword,
           ),
         ],
       );
@@ -784,7 +787,7 @@ class _AppTextFieldState extends State<AppTextField> {
               size: _sizeSpec.iconSize,
               color: context.colors.onSurfaceVariant.withValues(alpha: 0.7),
             ),
-            tooltip: 'Clear',
+            tooltip: context.l10n.clear,
           ),
           ?customSuffix,
         ],

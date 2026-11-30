@@ -10,6 +10,7 @@ import '../../../core/extensions/spacing.extension.dart';
 import '../../../core/extensions/textstyle_extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '../feedbacks/widgets/app_snackbar.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// An enterprise-grade widget that displays text with an automatic "Show more"
 /// trigger when the text exceeds [maxLines].
@@ -102,7 +103,7 @@ class AppShowMoreText extends StatelessWidget {
                           color: colors.onSurfaceVariant,
                         ),
                         onPressed: () => Navigator.of(dialogContext).pop(),
-                        tooltip: 'Close',
+                        tooltip: context.l10n.close,
                       ),
                     ],
                   ),
@@ -142,7 +143,7 @@ class AppShowMoreText extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       AppButton(
-                        text: 'Copy Text',
+                        text: context.l10n.copyText,
                         leading: Icon(
                           Icons.copy_rounded,
                           size: AppSpacing.lg,
@@ -152,13 +153,15 @@ class AppShowMoreText extends StatelessWidget {
                         size: ButtonSize.small,
                         isFlexible: true,
                         onPressed: () async {
+                          final copiedMessage =
+                              context.l10n.messageCopiedToClipboard;
                           await Clipboard.setData(ClipboardData(text: text));
-                          AppSnackbar.success('Message copied to clipboard');
+                          AppSnackbar.success(copiedMessage);
                         },
                       ),
                       AppSpacing.sm.w,
                       AppButton(
-                        text: 'Close',
+                        text: context.l10n.close,
                         type: ButtonType.primary,
                         size: ButtonSize.small,
                         isFlexible: true,

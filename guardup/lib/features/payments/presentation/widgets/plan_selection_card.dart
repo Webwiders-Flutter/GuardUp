@@ -11,6 +11,7 @@ import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/model/membership_plan.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury selectable membership plan card matching GuardUp design standards.
 class PlanSelectionCard extends StatelessWidget {
@@ -114,7 +115,7 @@ class PlanSelectionCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'OFF',
+                            context.l10n.off,
                             style: context.textTheme.labelSmall?.colour(
                               context.colors.onSurfaceVariant,
                             ),
@@ -189,7 +190,7 @@ class PlanSelectionCard extends StatelessWidget {
                     child: AppRichText(
                       spans: [
                         AppTextSpan(
-                          text: 'Instant booking saving: ',
+                          text: context.l10n.instantBookingSaving,
                           style: context.textTheme.bodySmall?.colour(
                             context.colors.onSurfaceVariant,
                           ),

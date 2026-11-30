@@ -175,7 +175,7 @@ class _NotificationsViewState extends State<_NotificationsView>
       builder: (ctx) => AlertDialog(
         backgroundColor: context.colors.surfaceContainer,
         title: Text(
-          'Delete Notifications',
+          context.l10n.deleteNotifications,
           style: context.textTheme.titleMedium?.bold(),
         ),
         content: Text(
@@ -193,8 +193,8 @@ class _NotificationsViewState extends State<_NotificationsView>
           TextButton(
             style: TextButton.styleFrom(foregroundColor: context.colors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
+            child: Text(
+              context.l10n.delete,
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
@@ -264,8 +264,8 @@ class _NotificationsViewState extends State<_NotificationsView>
                     child: Text(
                       _selectedIds.length ==
                               _paginationController.value.items.length
-                          ? 'Deselect All'
-                          : 'Select All',
+                          ? context.l10n.deselectAll
+                          : context.l10n.selectAll,
                       style: TextStyle(
                         color: context.colors.primary,
                         fontWeight: FontWeight.w600,
@@ -288,7 +288,7 @@ class _NotificationsViewState extends State<_NotificationsView>
                   if (_paginationController.value.items.isNotEmpty)
                     IconButton(
                       icon: const Icon(Icons.checklist_rounded, size: 22),
-                      tooltip: 'Select',
+                      tooltip: context.l10n.select,
                       onPressed: () {
                         setState(() {
                           _isSelectionMode = true;
@@ -422,7 +422,7 @@ class _NotificationsViewState extends State<_NotificationsView>
                         _notificationsBloc.add(
                           NotificationDeleteRequested(notification.id),
                         );
-                        AppSnackbar.success('Notification deleted');
+                        AppSnackbar.success(context.l10n.notificationDeleted);
                       },
                       child: content,
                     );

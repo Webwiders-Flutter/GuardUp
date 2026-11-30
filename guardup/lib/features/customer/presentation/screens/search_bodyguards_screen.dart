@@ -106,12 +106,13 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
 
   static const List<GenderType?> _genderOptions = [null, ...GenderType.values];
 
-  static const List<({String label, double? value})> _ratingOptions = [
-    (label: 'All Ratings', value: null),
-    (label: '4.5 & Above', value: 4.5),
-    (label: '4.0 & Above', value: 4.0),
-    (label: '3.5 & Above', value: 3.5),
-  ];
+  List<({String label, double? value})> _ratingOptions(BuildContext context) =>
+      [
+        (label: context.l10n.allRatings, value: null),
+        (label: context.l10n.ratingAndAbove('4.5'), value: 4.5),
+        (label: context.l10n.ratingAndAbove('4.0'), value: 4.0),
+        (label: context.l10n.ratingAndAbove('3.5'), value: 3.5),
+      ];
 
   static const List<BodyguardAvailabilityStatus?> _availabilityOptions = [
     null,
@@ -252,7 +253,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     return Scaffold(
       backgroundColor: context.colors.transparent,
       appBar: AppAppBar.transparent(
-        title: 'Search Bodyguards',
+        title: context.l10n.searchBodyguards,
         showBackIcon: true,
         alignTitle: AlignTitle.center,
         onBackTap: () => context.pop(),
@@ -277,7 +278,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                           controller: _locationController,
                           size: AppInputSize.small,
                           decoration: InputDecoration(
-                            hintText: 'Search by location or address...',
+                            hintText: context.l10n.searchByLocationOrAddress,
                             prefixIcon: Icon(
                               Icons.location_on,
                               color: context.colors.primary,
@@ -413,7 +414,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'Hourly Rate',
+                                        context.l10n.hourlyRate,
                                         style: context.textTheme.bodyMedium
                                             ?.medium()
                                             .colour(context.colors.onSurface),
@@ -536,16 +537,17 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                     ValueListenableBuilder<double?>(
                       valueListenable: _selectedRatingNotifier,
                       builder: (context, rating, _) {
-                        final label = _ratingOptions
+                        final options = _ratingOptions(context);
+                        final label = options
                             .firstWhere(
                               (opt) => opt.value == rating,
-                              orElse: () => _ratingOptions.first,
+                              orElse: () => options.first,
                             )
                             .label;
                         return _buildFilterTile(
                           context,
                           icon: Icons.star_rounded,
-                          title: 'Rating',
+                          title: context.l10n.rating,
                           displayValue: label,
                           isActive: rating != null,
                           onTap: () => _showRatingPicker(context),
@@ -564,12 +566,12 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                         final label = services.isEmpty
                             ? (_selectedServiceIds.isNotEmpty
                                   ? '${_selectedServiceIds.length} Selected'
-                                  : 'All Services')
+                                  : context.l10n.allServices)
                             : services.map((s) => s.name).join(', ');
                         return _buildFilterTile(
                           context,
                           icon: Icons.verified_outlined,
-                          title: 'Services',
+                          title: context.l10n.services,
                           displayValue: label,
                           isActive: isServicesActive,
                           onTap: _pickServices,
@@ -586,7 +588,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                         return _buildFilterTile(
                           context,
                           icon: Icons.schedule_rounded,
-                          title: 'Availability',
+                          title: context.l10n.availability,
                           displayValue: label,
                           isActive: availability != null,
                           onTap: () => _showAvailabilityPicker(context),
@@ -604,11 +606,13 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                             company != null || _selectedCompanyId != null;
                         final label =
                             company?.displayName ??
-                            (isLocked ? 'Current Company' : 'All Companies');
+                            (isLocked
+                                ? context.l10n.currentCompany
+                                : context.l10n.allCompanies);
                         return _buildFilterTile(
                           context,
                           icon: Icons.business_rounded,
-                          title: 'Company',
+                          title: context.l10n.roleCompany,
                           displayValue: label,
                           isActive: hasCompany && !isLocked,
                           isLocked: isLocked,
@@ -629,7 +633,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                 const EdgeInsets.only(bottom: AppSpacing.lg),
               ),
               child: AppButton(
-                text: 'Search',
+                text: context.l10n.search,
                 height: 45,
                 size: ButtonSize.large,
                 onPressed: _onSearchPressed,
@@ -710,9 +714,9 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   void _showRatingPicker(BuildContext context) {
     _showGenericPicker<double?>(
       context,
-      title: 'Select Rating',
+      title: context.l10n.selectRating,
       currentValue: _selectedRatingNotifier.value,
-      options: _ratingOptions
+      options: _ratingOptions(context)
           .map((opt) => (label: opt.label, value: opt.value))
           .toList(),
       onSelected: (val) => _selectedRatingNotifier.value = val,
@@ -722,7 +726,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   void _showAvailabilityPicker(BuildContext context) {
     _showGenericPicker<BodyguardAvailabilityStatus?>(
       context,
-      title: 'Select Availability',
+      title: context.l10n.selectAvailability,
       currentValue: _selectedAvailabilityNotifier.value,
       options: _availabilityOptions
           .map((opt) => (label: opt?.label ?? 'Any', value: opt))

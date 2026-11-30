@@ -8,6 +8,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Top hero card featuring operative photo, verified officer badge, name,
 /// specialization, and hourly rate.
@@ -130,7 +131,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                           ),
                           AppSpacing.xs.w,
                           Text(
-                            'VERIFIED OFFICER',
+                            context.l10n.verifiedOfficer,
                             style: context.textTheme.labelSmall
                                 ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
                                 .colour(context.colors.primary),
@@ -191,7 +192,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            'Rate',
+                            context.l10n.rate,
                             style: context.textTheme.labelSmall
                                 ?.copyWith(fontSize: 10)
                                 .colour(
@@ -210,7 +211,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                                       .colour(context.colors.primary),
                                 ),
                                 TextSpan(
-                                  text: ' /hr',
+                                  text: context.l10n.perHourSlashSpaced,
                                   style: context.textTheme.labelSmall
                                       ?.copyWith(fontSize: 10)
                                       .colour(

@@ -50,9 +50,7 @@ class _CompanyDocumentsView extends StatelessWidget {
   ) async {
     final status = state.uploaded[doc.docKey]?.status;
     if (status == DocumentStatus.approved) {
-      AppSnackbar.info(
-        'This document is already verified and cannot be changed.',
-      );
+      AppSnackbar.info(context.l10n.thisDocumentIsAlreadyVerifiedAnd);
       return;
     }
 
@@ -74,7 +72,7 @@ class _CompanyDocumentsView extends StatelessWidget {
           previous.submitStatus != current.submitStatus,
       listener: (context, state) {
         if (state.submitStatus.isSuccess) {
-          AppSnackbar.success('New documents uploaded successfully');
+          AppSnackbar.success(context.l10n.newDocumentsUploadedSuccessfully);
         } else if (state.submitStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
@@ -105,7 +103,7 @@ class _CompanyDocumentsView extends StatelessWidget {
               if (docTypes.isEmpty) {
                 return Center(
                   child: Text(
-                    'No document requirements found.',
+                    context.l10n.noDocumentRequirementsFound,
                     style: context.textTheme.bodyMedium?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -133,14 +131,14 @@ class _CompanyDocumentsView extends StatelessWidget {
                     // 1. Uploaded Documents Section
                     if (uploadedTypes.isNotEmpty) ...[
                       Text(
-                        'Uploaded Documents',
+                        context.l10n.uploadedDocuments,
                         style: context.textTheme.titleSmall?.semiBold().colour(
                           context.colors.onSurface,
                         ),
                       ),
                       AppSpacing.xxs.h,
                       Text(
-                        'Review status of your credentials. Tap Re-upload if rejected.',
+                        context.l10n.reviewStatusOfYourCredentialsTap,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -200,14 +198,14 @@ class _CompanyDocumentsView extends StatelessWidget {
                     // 2. Additional / Un-uploaded Documents Section
                     if (pendingTypes.isNotEmpty) ...[
                       Text(
-                        'Add New Documents',
+                        context.l10n.addNewDocuments,
                         style: context.textTheme.titleSmall?.semiBold().colour(
                           context.colors.onSurface,
                         ),
                       ),
                       AppSpacing.xxs.h,
                       Text(
-                        'Upload any optional or pending credentials.',
+                        context.l10n.uploadAnyOptionalOrPendingCredentials,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -242,7 +240,7 @@ class _CompanyDocumentsView extends StatelessWidget {
                     // 3. Save Button when new documents are selected
                     if (newDocs.isNotEmpty) ...[
                       AppButton(
-                        text: 'Upload New Documents',
+                        text: context.l10n.uploadNewDocuments,
                         isLoading: isUploading,
                         onPressed: isUploading
                             ? null

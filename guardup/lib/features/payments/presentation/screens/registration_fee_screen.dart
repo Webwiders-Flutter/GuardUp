@@ -72,7 +72,7 @@ class _RegistrationFeeView extends StatelessWidget {
           AppSnackbar.error(
             context.apiErrorText(
               state.paymentStatus.errorOrNull,
-              fallback: 'Payment processing failed. Please try again.',
+              fallback: context.l10n.paymentProcessingFailedPleaseTryAgain,
             ),
           );
         }
@@ -254,7 +254,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                           ),
                                     ),
                                     Text(
-                                      'stripe',
+                                      context.l10n.stripe,
                                       style: context.textTheme.titleSmall
                                           ?.textSpacing(-0.2),
                                     ),

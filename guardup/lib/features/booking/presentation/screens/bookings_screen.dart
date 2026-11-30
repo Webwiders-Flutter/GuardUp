@@ -23,6 +23,7 @@ import '/shared/widgets/pagination/pagination.state.dart';
 import '../../data/model/booking.model.dart';
 import '../widgets/booking_card.widget.dart';
 import '/features/chat/presentation/screens/chat_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Screen presenting the operative or customer booking assignments.
 ///
@@ -123,7 +124,10 @@ class _BookingsScreenState extends State<BookingsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppAppBar.transparent(title: 'Booking', alignTitle: .left),
+      appBar: AppAppBar.transparent(
+        title: context.l10n.bookingTab,
+        alignTitle: .left,
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +141,7 @@ class _BookingsScreenState extends State<BookingsScreen>
                 controller: _searchController,
                 size: AppInputSize.small,
                 decoration: InputDecoration(
-                  hintText: 'Search by name, clearance, or skill...',
+                  hintText: context.l10n.searchByNameClearanceOrSkill,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: AppRadius.xl.toBorderRadius,
                     borderSide: BorderSide(
@@ -187,12 +191,12 @@ class _BookingsScreenState extends State<BookingsScreen>
                         ),
                         AppSpacing.md.h,
                         Text(
-                          'No bookings found',
+                          context.l10n.noBookingsFound,
                           style: context.textTheme.titleSmall?.semiBold(),
                         ),
                         AppSpacing.xs.h,
                         Text(
-                          'Try adjusting your search or tab filters.',
+                          context.l10n.tryAdjustingYourSearchOrTab,
                           style: context.textTheme.bodySmall?.colour(
                             context.colors.onSurfaceVariant,
                           ),

@@ -13,6 +13,7 @@ import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/model/company.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury security company presentation card rendered across feeds and customer directories.
 ///
@@ -196,7 +197,7 @@ class CompanyCard extends StatelessWidget {
 
         if (onBookNow != null)
           AppButton(
-            text: 'Book now',
+            text: context.l10n.bookNow,
             isFlexible: true,
             type: ButtonType.secondaryPrimary,
             size: ButtonSize.small,
@@ -209,9 +210,7 @@ class CompanyCard extends StatelessWidget {
             backgroundColor: context.colors.primary.withValues(alpha: 0.08),
             foregroundColor: context.colors.primary,
             borderRadius: AppRadius.sm.toBorderRadius,
-            onPressed:
-                onBookNow 
-                
+            onPressed: onBookNow,
           ),
       ],
     );

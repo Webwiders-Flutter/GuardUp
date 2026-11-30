@@ -227,14 +227,14 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'LATEST BOOKING',
+                        context.l10n.latestBooking,
                         style: context.textTheme.labelMedium
                             ?.bold()
                             .copyWith(letterSpacing: 1.2)
                             .colour(context.colors.onSurfaceVariant),
                       ),
                       AppButton(
-                        text: 'View All >',
+                        text: context.l10n.viewAll,
                         type: ButtonType.text,
                         size: ButtonSize.small,
                         onPressed: () => context.jumpToNavTab(1),
@@ -253,7 +253,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     controller: _bookingSearchController,
                     size: AppInputSize.small,
                     decoration: InputDecoration(
-                      hintText: 'Search by name, clearance, or skill...',
+                      hintText: context.l10n.searchByNameClearanceOrSkill,
                       enabledBorder: OutlineInputBorder(
                         borderRadius: AppRadius.xl.toBorderRadius,
                         borderSide: BorderSide(
@@ -280,7 +280,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     child: Padding(
                       padding: AppSpacing.lg.allPadding,
                       child: Text(
-                        'No matching bookings found.',
+                        context.l10n.noMatchingBookingsFound,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -309,14 +309,14 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'MY BODYGUARDS',
+                        context.l10n.myBodyguards,
                         style: context.textTheme.labelMedium
                             ?.bold()
                             .copyWith(letterSpacing: 1.2)
                             .colour(context.colors.onSurfaceVariant),
                       ),
                       AppButton(
-                        text: 'View All >',
+                        text: context.l10n.viewAll,
                         type: ButtonType.text,
                         size: ButtonSize.small,
                         onPressed: _handleViewAllBodyguards,
@@ -344,7 +344,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     child: Padding(
                       padding: AppSpacing.lg.allPadding,
                       child: Text(
-                        'No bodyguards found.',
+                        context.l10n.noBodyguardsFoundPeriod,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -380,7 +380,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
         final user = state.user;
         final company = user?.company;
         final companyName =
-            company?.displayName ?? user?.name ?? 'Security Company';
+            company?.displayName ?? user?.name ?? context.l10n.securityCompany;
         final logoUrl = user?.profileImageUrl ?? '';
         final initials = companyName.isNotEmpty
             ? companyName.getInitials()
@@ -520,7 +520,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Bodyguard',
+                    context.l10n.bodyguard,
                     style: context.textTheme.titleMedium?.semiBold(),
                   ),
                   AppSpacing.xs.h,
@@ -551,12 +551,12 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Bookings',
+                    context.l10n.navBookings,
                     style: context.textTheme.titleMedium?.semiBold(),
                   ),
                   AppSpacing.xs.h,
                   Text(
-                    'Direct & Elite Security',
+                    context.l10n.directEliteSecurity,
                     style: context.textTheme.labelSmall?.regular().colour(
                       context.colors.onSurfaceVariant,
                     ),

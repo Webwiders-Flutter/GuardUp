@@ -11,6 +11,7 @@ import '/features/body_guard/data/model/body_guard.model.dart';
 import '/features/booking/booking.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Company View "Booking" Tab: Displays the operative's bookings feed powered by [AppPagination].
 class CompanyGuardBookingsTabWidget extends StatelessWidget {
@@ -44,12 +45,12 @@ class CompanyGuardBookingsTabWidget extends StatelessWidget {
               ),
               AppSpacing.md.h,
               Text(
-                'No bookings found',
+                context.l10n.noBookingsFound,
                 style: context.textTheme.titleSmall?.semiBold(),
               ),
               AppSpacing.xs.h,
               Text(
-                'There are no active or past bookings for this bodyguard.',
+                context.l10n.thereAreNoActiveOrPast,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),

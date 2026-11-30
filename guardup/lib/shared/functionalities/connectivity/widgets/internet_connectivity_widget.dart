@@ -13,6 +13,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '../cubit/connectivity_cubit.dart';
 import '../cubit/connectivity_state.dart';
+import '/core/extensions/localization.extension.dart';
 
 enum _ConnectivityBannerState { idle, offline, restored }
 
@@ -319,7 +320,9 @@ class _ConnectivityPill extends StatelessWidget {
               // Status message
               Flexible(
                 child: Text(
-                  isRestored ? 'Back online' : 'No internet connection',
+                  isRestored
+                      ? context.l10n.backOnline
+                      : context.l10n.noInternetConnection,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.textTheme.labelMedium
@@ -368,7 +371,7 @@ class _ConnectivityPill extends StatelessWidget {
                           ),
                         AppSpacing.xxs.w,
                         Text(
-                          isChecking ? 'Checking...' : 'Retry',
+                          isChecking ? context.l10n.checking : 'Retry',
                           style: context.textTheme.labelMedium?.bold().colour(
                             colors.primary,
                           ),
@@ -414,7 +417,7 @@ class _ConnectivityPill extends StatelessWidget {
                       ),
                       AppSpacing.xxs.w,
                       Text(
-                        'Connected',
+                        context.l10n.connected,
                         style: context.textTheme.labelMedium?.bold().colour(
                           colors.success,
                         ),

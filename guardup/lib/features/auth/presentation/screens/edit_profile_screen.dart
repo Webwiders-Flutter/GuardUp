@@ -127,13 +127,13 @@ class _EditProfileViewState extends State<_EditProfileView> {
       listener: (context, state) {
         if (state.status.isSuccess &&
             state.status.dataOrNull == AccountAction.profileSaved) {
-          AppSnackbar.success('Profile updated successfully.');
+          AppSnackbar.success(context.l10n.profileUpdatedSuccessfully);
           context.pop();
         } else if (state.status.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Failed to update profile',
+              fallback: context.l10n.failedToUpdateProfile,
             ),
           );
         }

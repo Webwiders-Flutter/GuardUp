@@ -19,6 +19,7 @@ import '../../data/enum/body_guard_status.enum.dart';
 import '../../data/enum/bodyguard_availability_status.enum.dart';
 import '../../data/enum/guard_service.enum.dart';
 import '../../data/model/body_guard.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard operative in list feeds.
 ///
@@ -191,7 +192,8 @@ class BodyGuardCard extends StatelessWidget {
         specialization ??
         (bodyguard.bio.isNotEmpty
             ? bodyguard.bio
-            : (bodyguard.qualifications ?? 'Licensed armed, Corporate visits'));
+            : (bodyguard.qualifications ??
+                  context.l10n.licensedArmedCorporateVisits));
     final rateInt = bodyguard.hourlyRate.toInt();
 
     return Row(
@@ -347,7 +349,7 @@ class BodyGuardCard extends StatelessWidget {
                       ),
                       AppSpacing.xxs.w,
                       Text(
-                        '/ hr',
+                        context.l10n.perHourSpacedSlash,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -376,7 +378,7 @@ class BodyGuardCard extends StatelessWidget {
                         ],
                       ),
                       child: Text(
-                        'Book Now',
+                        context.l10n.bookNowTitleCase,
                         style: context.textTheme.labelSmall
                             ?.copyWith(fontSize: 11)
                             .colour(context.colors.onPrimary),
@@ -589,12 +591,12 @@ class BodyGuardCard extends StatelessWidget {
     final message = switch (verification) {
       UserStatus.incomplete =>
         'Finish the details and documents to submit for review.',
-      UserStatus.pendingApproval => 'Waiting for admin approval.',
+      UserStatus.pendingApproval => context.l10n.waitingForAdminApproval,
       UserStatus.rejected =>
         (reason != null && reason.isNotEmpty)
             ? reason
-            : 'Some documents were rejected. Edit to review and resubmit.',
-      UserStatus.blocked => 'Suspended by admin. Contact support for details.',
+            : context.l10n.someDocumentsWereRejectedEditTo,
+      UserStatus.blocked => context.l10n.suspendedByAdminContactSupportFor,
       _ => null,
     };
 
@@ -704,7 +706,7 @@ class BodyGuardCard extends StatelessWidget {
           ),
         ),
         Text(
-          ' /hr',
+          context.l10n.perHourSlashSpaced,
           style: context.textTheme.labelSmall?.colour(
             context.colors.onSurfaceVariant,
           ),
@@ -718,7 +720,7 @@ class BodyGuardCard extends StatelessWidget {
       return Row(
         children: [
           AppButton(
-            text: 'Book Now',
+            text: context.l10n.bookNowTitleCase,
             size: ButtonSize.small,
             isFlexible: true,
             trailing: Icon(
@@ -737,7 +739,7 @@ class BodyGuardCard extends StatelessWidget {
         // Primary Edit Button (Gold Gradient)
         Expanded(
           child: AppButton(
-            text: 'Edit',
+            text: context.l10n.edit,
             type: ButtonType.primary,
             size: ButtonSize.normal,
             onPressed: onEdit,
@@ -748,7 +750,7 @@ class BodyGuardCard extends StatelessWidget {
         // Danger / Destructive Delete Button (Dark Red Outlined)
         Expanded(
           child: AppButton(
-            text: 'Delete',
+            text: context.l10n.delete,
             type: ButtonType.secondaryOff,
             backgroundColor: context.colors.error.withValues(alpha: 0.15),
             foregroundColor: context.colors.error,

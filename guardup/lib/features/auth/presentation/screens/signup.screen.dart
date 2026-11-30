@@ -93,7 +93,7 @@ class _SignUpViewState extends State<_SignUpView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Registration failed. Please try again.',
+              fallback: context.l10n.registrationFailedPleaseTryAgain,
             ),
           );
         } else if (state.status.isSuccess &&

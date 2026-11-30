@@ -8,6 +8,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Customer View "About" Tab: Displays operative biography and interactive booking duration selector.
 class CustomerGuardAboutTabWidget extends StatelessWidget {
@@ -83,7 +84,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'About Guard',
+                  context.l10n.aboutGuard,
                   style: context.textTheme.labelMedium
                       ?.bold()
                       .copyWith(letterSpacing: 0.6)
@@ -91,9 +92,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                 ),
                 AppSpacing.sm.h,
                 AppExpandableText(
-                  text: bio.isNotEmpty
-                      ? bio
-                      : 'Professional bodyguard with certified tactical protection, executive transport, and close perimeter security experience.',
+                  text: bio.isNotEmpty ? bio : 'Professional bodyguard with certified tactical protection, executive transport, and close perimeter security experience.',
                   maxLines: 4,
                   style: context.textTheme.bodyMedium?.copyWith(
                     height: 1.5,
@@ -123,7 +122,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'BOOKING DURATION',
+                      context.l10n.bookingDuration,
                       style: context.textTheme.labelMedium
                           ?.bold()
                           .copyWith(letterSpacing: 0.8)
@@ -142,7 +141,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                 // Start Date & Time Pickers
                 _buildPickerRow(
                   context: context,
-                  label: 'START',
+                  label: context.l10n.start,
                   dateText: startDayStr,
                   timeText: startTimeStr,
                   onDateTap: onPickStartDate,
@@ -153,7 +152,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                 // End Date & Time Pickers
                 _buildPickerRow(
                   context: context,
-                  label: 'END',
+                  label: context.l10n.end,
                   dateText: endDayStr,
                   timeText: endTimeStr,
                   onDateTap: onPickEndDate,
@@ -172,7 +171,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Calculated Duration:',
+                      context.l10n.calculatedDuration,
                       style: context.textTheme.bodyMedium?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -190,7 +189,7 @@ class CustomerGuardAboutTabWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Base Amount:',
+                      context.l10n.baseAmount,
                       style: context.textTheme.bodyMedium?.colour(
                         context.colors.onSurfaceVariant,
                       ),

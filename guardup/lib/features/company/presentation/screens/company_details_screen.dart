@@ -17,6 +17,7 @@ import '../widgets/tabs/company_about_tab.dart';
 import '../widgets/tabs/company_bodyguards_tab.dart';
 import '../widgets/tabs/company_reviews_tab.dart';
 import '/features/customer/presentation/screens/booking_screen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Company operational profile and details screen.
 ///
@@ -91,8 +92,8 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
             state.company ?? widget.preview ?? companyPlaceholders.first;
 
         return Scaffold(
-          appBar: const AppAppBar.transparent(
-            title: 'Company Profile',
+          appBar: AppAppBar.transparent(
+            title: context.l10n.companyProfile,
             showBackIcon: true,
             alignTitle: AlignTitle.right,
           ),

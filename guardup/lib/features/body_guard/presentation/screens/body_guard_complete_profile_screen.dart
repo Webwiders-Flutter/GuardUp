@@ -220,7 +220,7 @@ class _BodyGuardCompleteProfileViewState
     if (widget.isGuard) {
       if (state.resubmittedForReview) {
         AppSnackbar.success(
-          'Profile updated successfully! Your application has been resubmitted for review.',
+          context.l10n.profileUpdatedSuccessfullyYourApplicationHas,
         );
         context.go(AdminApprovalScreen.route);
       } else {
@@ -272,8 +272,8 @@ class _BodyGuardCompleteProfileViewState
             context.apiErrorText(
               state.submitStatus.errorOrNull,
               fallback: widget.isGuard
-                  ? 'Failed to save profile details. Please try again.'
-                  : 'Failed to save bodyguard details. Please try again.',
+                  ? context.l10n.failedToSaveProfileDetailsPlease
+                  : context.l10n.failedToSaveBodyguardDetailsPlease,
             ),
           );
         }
@@ -304,7 +304,7 @@ class _BodyGuardCompleteProfileViewState
             title: widget.isGuard
                 ? context.l10n.profileSetupTitle
                 : (widget.bodyguard != null
-                      ? 'Edit Bodyguard'
+                      ? context.l10n.editBodyguard
                       : context.l10n.addBodyguard),
             fontSize: 14,
             alignTitle: authState.isAuthenticated ? .right : .center,
@@ -401,7 +401,9 @@ class _BodyGuardCompleteProfileViewState
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
-                                                'Profile Revision Requested',
+                                                context
+                                                    .l10n
+                                                    .profileRevisionRequested,
                                                 style: context
                                                     .textTheme
                                                     .labelMedium
@@ -761,7 +763,7 @@ class _BodyGuardCompleteProfileViewState
                               // 6. Next Action Button
                               AppButton(
                                 text: isResubmit
-                                    ? 'Resubmit Profile for Review'
+                                    ? context.l10n.resubmitProfileForReview
                                     : context.l10n.next,
                                 isLoading: isLoading,
                                 trailing: Icon(

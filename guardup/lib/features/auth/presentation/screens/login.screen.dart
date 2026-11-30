@@ -71,8 +71,8 @@ class _LoginViewState extends State<_LoginView> {
   void _showDebugAutofillPicker() {
     AppSheet.show<void>(
       context: context,
-      title: 'Debug Autofill',
-      subtitle: 'Select role to autofill test credentials',
+      title: context.l10n.debugAutofill,
+      subtitle: context.l10n.selectRoleToAutofillTestCredentials,
       action: AppSheetHeaderAction.close,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -145,9 +145,7 @@ class _LoginViewState extends State<_LoginView> {
           if (result == AuthFormResult.emailNotConfirmed) {
             final email =
                 state.email ?? _emailController.text.trim().toLowerCase();
-            AppSnackbar.info(
-              'Please verify your email address. A 6-digit verification code has been sent.',
-            );
+            AppSnackbar.info(context.l10n.pleaseVerifyYourEmailAddressA);
             context.push(
               '${EmailVerificationScreen.route}?email=${Uri.encodeComponent(email)}&type=EMAIL',
               extra: EmailVerificationArgs(email: email),
@@ -159,13 +157,11 @@ class _LoginViewState extends State<_LoginView> {
             final user = state.authenticatedUser;
             final status = state.effectiveStatus;
             if (status == UserStatus.blocked) {
-              AppSnackbar.error(
-                'Your account is blocked. Please contact support.',
-              );
+              AppSnackbar.error(context.l10n.yourAccountIsBlockedPleaseContact);
               context.go(AccountStatusScreen.blockedRoute);
               return;
             }
-            AppSnackbar.success('Logged in successfully');
+            AppSnackbar.success(context.l10n.loggedInSuccessfully);
             if (status == UserStatus.incomplete) {
               if (user?.role == UserRole.guard) {
                 context.go(BodyGuardCompleteProfileScreen.route);
@@ -180,7 +176,7 @@ class _LoginViewState extends State<_LoginView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Invalid email or password. Please try again.',
+              fallback: context.l10n.invalidEmailOrPasswordPleaseTry,
             ),
           );
         }
@@ -302,7 +298,7 @@ class _LoginViewState extends State<_LoginView> {
                                     Icons.bug_report_outlined,
                                     size: 18,
                                   ),
-                                  label: const Text('Debug Autofill'),
+                                  label: Text(context.l10n.debugAutofill),
                                   onPressed: _showDebugAutofillPicker,
                                 ),
                               ),

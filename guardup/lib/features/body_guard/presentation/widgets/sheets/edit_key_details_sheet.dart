@@ -13,6 +13,7 @@ import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../../bloc/guard_profile/guard_profile_bloc.dart';
+import '/core/extensions/localization.extension.dart';
 
 typedef KeyDetailsUpdatedCallback = void Function({
   int? experienceYears,
@@ -170,12 +171,12 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
             longitude: _selectedLng,
           );
           Navigator.pop(context);
-          AppSnackbar.success('Key details updated successfully');
+          AppSnackbar.success(context.l10n.keyDetailsUpdatedSuccessfully);
         } else if (state.editStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.editStatus.errorOrNull,
-              fallback: 'Failed to update details',
+              fallback: context.l10n.failedToUpdateDetails,
             ),
           );
         }
@@ -207,14 +208,14 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                 ),
                 AppSpacing.md.h,
                 Text(
-                  'Edit Key Details',
+                  context.l10n.editKeyDetails,
                   style: context.textTheme.titleMedium?.bold().colour(
                     context.colors.onSurface,
                   ),
                 ),
                 AppSpacing.xs.h,
                 Text(
-                  'Update your operational rates, experience, location, and credentials.',
+                  context.l10n.updateYourOperationalRatesExperienceLocation,
                   style: context.textTheme.bodySmall?.colour(
                     context.colors.onSurfaceVariant,
                   ),
@@ -223,14 +224,16 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
 
                 // 1. Experience Years
                 Text(
-                  'Experience (Years)',
+                  context.l10n.experienceYears,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _expController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(hintText: 'e.g. 5'),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.experienceYearsHint,
+                  ),
                 ),
                 AppSpacing.md.h,
 
@@ -245,13 +248,15 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(hintText: 'e.g. 60'),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.hourlyRateHint,
+                  ),
                 ),
                 AppSpacing.md.h,
 
                 // 3. Service Area Location (Google Places API)
                 Text(
-                  'Service Area / Location',
+                  context.l10n.serviceAreaLocation,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
@@ -269,7 +274,7 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                     }
                   },
                   decoration: InputDecoration(
-                    hintText: 'Search preferred service area...',
+                    hintText: context.l10n.searchPreferredServiceArea,
                     suffixIcon: Icon(
                       Icons.location_searching_rounded,
                       color: context.colors.primary,
@@ -281,49 +286,51 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
 
                 // 4. Languages
                 Text(
-                  'Languages',
+                  context.l10n.languages,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _languagesController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. English, French, Spanish',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGEnglishFrenchSpanish,
                   ),
                 ),
                 AppSpacing.md.h,
 
                 // 5. Certifications
                 Text(
-                  'Certifications',
+                  context.l10n.certifications,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _certificationsController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. CPR, First Aid, Close Protection',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCprFirstAidClose,
                   ),
                 ),
                 AppSpacing.md.h,
 
                 // 6. Qualifications
                 Text(
-                  'Qualifications',
+                  context.l10n.qualifications,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _qualificationsController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Certified Close Protection, Ex-Military',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCertifiedCloseProtectionEx,
                   ),
                 ),
                 AppSpacing.xl.h,
 
                 // Save Button
                 AppButton(
-                  text: isSaving ? 'Saving...' : 'Save Details',
+                  text: isSaving
+                      ? context.l10n.saving
+                      : context.l10n.saveDetails,
                   isLoading: isSaving,
                   onPressed: isSaving ? null : _handleSave,
                 ),
