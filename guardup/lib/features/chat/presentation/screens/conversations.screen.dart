@@ -16,10 +16,10 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '/features/auth/auth.dart';
-import 'guard_chat_list_screen.dart';
+import 'guard_chat_list.screen.dart';
 import '../../data/models/conversation.model.dart';
 import '../widgets/conversation_card.dart';
-import '/features/chat/presentation/screens/chat_screen.dart';
+import '/features/chat/presentation/screens/chat.screen.dart';
 
 /// Screen displaying active chat conversations with real-time search and infinite pagination.
 class ConversationsScreen extends StatefulWidget {

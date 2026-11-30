@@ -17,7 +17,7 @@ import 'package:quick_container/quick_container.dart';
 
 import '../../data/models/conversation.model.dart';
 import '../../data/models/message.model.dart';
-import '../widgets/chat_message_widget.dart';
+import '../widgets/chat_message.widget.dart';
 
 /// Screen displaying real-time 1-on-1 operational chat with an assigned operative.
 class ChatScreen extends StatefulWidget {

@@ -22,7 +22,7 @@ import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/chat/presentation/screens/chat_screen.dart';
+import '/features/chat/presentation/screens/chat.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Operative dashboard / home screen presenting:

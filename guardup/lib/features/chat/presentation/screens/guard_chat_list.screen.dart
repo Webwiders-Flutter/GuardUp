@@ -14,7 +14,7 @@ import '../../data/fixtures/chat.fixtures.dart';
 import '../../data/models/conversation.model.dart';
 import '../../data/models/guard_chat_list_item.model.dart';
 import '../../data/models/message.model.dart';
-import '/features/chat/presentation/screens/chat_screen.dart';
+import '/features/chat/presentation/screens/chat.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen presenting the specialized bodyguard operative chat list:
