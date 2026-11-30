@@ -7,7 +7,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
 import '/core/extensions/localization.extension.dart';
 

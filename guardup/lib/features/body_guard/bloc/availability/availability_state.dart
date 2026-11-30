@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/enum/week_day.enum.dart';
+import '../../data/enums/week_day.enum.dart';
 
 class AvailabilityDraft extends Equatable {
   const AvailabilityDraft({

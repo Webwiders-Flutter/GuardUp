@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '/features/body_guard/data/enum/guard_service.enum.dart';
+import '/features/body_guard/data/enums/guard_service.enum.dart';
 import '/features/services/data/models/service.model.dart';
 
 /// Display helpers for [ServiceModel] (kept off the model, per the

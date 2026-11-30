@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:guardup/features/auth/data/enum/user_status.enum.dart';
-import 'package:guardup/features/body_guard/data/enum/bodyguard_availability_status.enum.dart';
-import 'package:guardup/features/body_guard/data/model/bodyguard_filters.model.dart';
-import 'package:guardup/features/body_guard/data/model/bodyguard_profile_request.model.dart';
-import 'package:guardup/features/company/data/model/company_filters.model.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_profile_request.model.dart';
+import 'package:guardup/features/company/data/models/company_filters.model.dart';
 
 void main() {
   group('BodyguardProfileRequest.toJson', () {

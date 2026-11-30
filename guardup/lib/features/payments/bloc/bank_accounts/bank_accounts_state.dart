@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/user_bank_account.model.dart';
+import '../../data/models/user_bank_account.model.dart';
 
 enum BankAccountAction { none, add, update, delete, setPrimary }
 

@@ -7,9 +7,9 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/services/file_storage/file_storage.service.dart';
-import '../enum/user_status.enum.dart';
-import '../model/user.model.dart';
-import '../model/user_account_request.model.dart';
+import '../enums/user_status.enum.dart';
+import '../models/user.model.dart';
+import '../models/user_account_request.model.dart';
 
 /// Typed Supabase repository for `public.users` and its embedded role/child
 /// relations (`bodyguard`, `company`, `availabilities`, `user_services`, `documents`).

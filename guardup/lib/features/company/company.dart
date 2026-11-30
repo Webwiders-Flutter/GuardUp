@@ -1,10 +1,10 @@
 // Enums
-export 'data/enum/business_type.enum.dart';
+export 'data/enums/business_type.enum.dart';
 
 // Models
-export 'data/model/company.model.dart';
-export 'data/model/company_filters.model.dart';
-export 'data/model/company_profile_request.model.dart';
+export 'data/models/company.model.dart';
+export 'data/models/company_filters.model.dart';
+export 'data/models/company_profile_request.model.dart';
 
 // Repositories
 export 'data/repositories/company.repository.dart';

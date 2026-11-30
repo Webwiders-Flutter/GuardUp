@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
-import '../model/membership_plan.model.dart';
+import '../models/membership_plan.model.dart';
 
 /// `public.membership_plans`: Customer VIP membership tiers.
 class MembershipPlanRepository

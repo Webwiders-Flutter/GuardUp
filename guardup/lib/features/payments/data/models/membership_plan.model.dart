@@ -4,7 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/json_converters.dart';
 import '/gen/assets.gen.dart';
-import '../enum/discount_type.enum.dart';
+import '../enums/discount_type.enum.dart';
 
 part 'membership_plan.model.freezed.dart';
 part 'membership_plan.model.g.dart';

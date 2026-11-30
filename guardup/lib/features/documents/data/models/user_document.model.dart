@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/enum.jsonconverter.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import 'document_type.model.dart';
 
 part 'user_document.model.freezed.dart';

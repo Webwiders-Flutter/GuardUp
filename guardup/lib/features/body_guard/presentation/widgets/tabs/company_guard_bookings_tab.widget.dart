@@ -7,7 +7,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/booking.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.state.dart';

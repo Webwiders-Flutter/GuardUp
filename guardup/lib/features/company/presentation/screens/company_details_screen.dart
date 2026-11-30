@@ -11,7 +11,7 @@ import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/company_details/company_details_bloc.dart';
 import '../../data/fixtures/company.fixtures.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
 import '../widgets/company_card.dart';
 import '../widgets/tabs/company_about_tab.dart';
 import '../widgets/tabs/company_bodyguards_tab.dart';

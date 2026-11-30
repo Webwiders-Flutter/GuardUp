@@ -1,8 +1,8 @@
-import '../enum/transaction_type.enum.dart';
-import '../model/user_bank_account.model.dart';
-import '../enum/discount_type.enum.dart';
-import '../model/membership_plan.model.dart';
-import '../model/transaction.model.dart';
+import '../enums/transaction_type.enum.dart';
+import '../models/user_bank_account.model.dart';
+import '../enums/discount_type.enum.dart';
+import '../models/membership_plan.model.dart';
+import '../models/transaction.model.dart';
 
 /// Placeholder bank accounts for withdrawal sheet previews.
 const List<UserBankAccountModel> bankAccountPlaceholders = [

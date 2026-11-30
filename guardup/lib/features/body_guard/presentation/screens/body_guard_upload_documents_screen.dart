@@ -24,8 +24,8 @@ import '/shared/widgets/inputs/document_upload_card.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/document_status.enum.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/enums/document_status.enum.dart';
+import '../../data/models/body_guard.model.dart';
 
 /// Screen for bodyguard verification credentials and document upload.
 ///

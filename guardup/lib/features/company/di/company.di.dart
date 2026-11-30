@@ -9,7 +9,7 @@ import '/features/auth/data/repositories/user_repository.dart';
 import '../bloc/companies/companies_bloc.dart';
 import '../bloc/company_details/company_details_bloc.dart';
 import '../bloc/company_profile/company_profile_bloc.dart';
-import '../data/model/company.model.dart';
+import '../data/models/company.model.dart';
 import '../data/repositories/company.repository.dart';
 
 void registerCompanyDependencies(GetIt sl) {

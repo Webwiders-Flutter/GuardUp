@@ -1,5 +1,5 @@
 import '/core/constants/api/json_keys.dart';
-import '../enum/gender_type.enum.dart';
+import '../enums/gender_type.enum.dart';
 
 /// Payload for updating account-level fields on `public.users`.
 ///

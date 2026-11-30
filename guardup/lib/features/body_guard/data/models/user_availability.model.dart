@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../enum/week_day.enum.dart';
+import '../enums/week_day.enum.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
 part 'user_availability.model.freezed.dart';

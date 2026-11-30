@@ -32,8 +32,8 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/selection/selection.dart';
 import '../../bloc/guard_profile/guard_profile_bloc.dart';
-import '../../data/model/body_guard.model.dart';
-import '../../data/model/bodyguard_profile_request.model.dart';
+import '../../data/models/body_guard.model.dart';
+import '../../data/models/bodyguard_profile_request.model.dart';
 
 /// Screen for bodyguard profile setup / entering professional details.
 ///

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '/features/auth/data/enum/user_status.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
 
 const _sentinel = Object();
 

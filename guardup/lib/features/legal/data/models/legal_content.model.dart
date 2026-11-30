@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../enum/content_type.enum.dart';
+import '../enums/content_type.enum.dart';
 
 part 'legal_content.model.freezed.dart';
 part 'legal_content.model.g.dart';

@@ -1,4 +1,4 @@
-import '/features/company/data/enum/business_type.enum.dart';
+import '/features/company/data/enums/business_type.enum.dart';
 import '/gen/app_localizations.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 

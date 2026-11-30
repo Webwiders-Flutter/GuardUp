@@ -1,8 +1,8 @@
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/gen/assets.gen.dart';
-import '../enum/booking_status.enum.dart';
-import '../model/booking.model.dart';
+import '../enums/booking_status.enum.dart';
+import '../models/booking.model.dart';
 
 /// Prototype bookings across lifecycle states (Pending, Ongoing, Completed).
 /// Used while the backend table does not exist.

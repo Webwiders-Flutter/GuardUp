@@ -1,8 +1,8 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import '/shared/bloc/pagination/paginated_bloc.dart';
-import '../../data/model/body_guard.model.dart';
-import '../../data/model/bodyguard_filters.model.dart';
+import '../../data/models/body_guard.model.dart';
+import '../../data/models/bodyguard_filters.model.dart';
 import '../../data/repositories/bodyguard.repository.dart';
 
 typedef BodyguardsState = PaginatedState<BodyGuardModel, BodyguardFilters>;

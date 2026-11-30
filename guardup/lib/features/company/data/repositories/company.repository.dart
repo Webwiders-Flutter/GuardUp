@@ -5,9 +5,9 @@ import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
 import '/core/repositories/base.repository.dart';
-import '../model/company.model.dart';
-import '../model/company_filters.model.dart';
-import '../model/company_profile_request.model.dart';
+import '../models/company.model.dart';
+import '../models/company_filters.model.dart';
+import '../models/company_profile_request.model.dart';
 
 /// Repository for querying security company profiles (`public.companies`).
 class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {

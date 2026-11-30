@@ -12,7 +12,7 @@ import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/bodyguard_details/bodyguard_details_bloc.dart';
 import '../../bloc/guard_profile/guard_profile_bloc.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/models/body_guard.model.dart';
 import '../widgets/body_guard_header_card.dart';
 import '../widgets/sheets/sheets.dart';
 import '../widgets/tabs/bodyguard_about.widget.dart';

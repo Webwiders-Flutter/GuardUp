@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../data/enum/user_role.enum.dart';
+import '../data/enums/user_role.enum.dart';
 
 /// Events handled by session-only [AuthBloc].
 abstract class AuthEvent extends Equatable {

@@ -29,7 +29,7 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/models/body_guard.model.dart';
 import '../widgets/body_guard_card.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_profile_screen.dart';

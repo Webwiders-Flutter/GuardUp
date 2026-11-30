@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/constants/app_local_storage_keys.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/local_storage/storage.dart';
-import '../enum/language.enum.dart';
+import '../enums/language.enum.dart';
 import 'language_state.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 

@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/repositories/auth_repository.dart';
 import '/features/auth/data/repositories/user_repository.dart';
 import '/features/body_guard/data/repositories/bodyguard.repository.dart';

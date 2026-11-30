@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/models/body_guard.model.dart';
 
 class BodyguardDetailsState extends Equatable {
   const BodyguardDetailsState({

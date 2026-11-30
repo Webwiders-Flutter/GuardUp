@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '/core/state/api_state.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '../data/models/document_type.model.dart';
 import '../data/models/user_document.model.dart';
 

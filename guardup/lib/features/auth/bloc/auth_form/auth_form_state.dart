@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/enum/user_role.enum.dart';
-import '../../data/enum/user_status.enum.dart';
-import '../../data/model/user.model.dart';
+import '../../data/enums/user_role.enum.dart';
+import '../../data/enums/user_status.enum.dart';
+import '../../data/models/user.model.dart';
 
 /// Outcomes emitted in [AuthFormState.status] upon successful completion of an auth form action.
 enum AuthFormResult {

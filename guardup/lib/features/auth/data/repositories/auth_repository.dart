@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '/core/logger/app_logger.dart';
-import '../enum/oauth_provider.enum.dart';
-import '../enum/otp_type.enum.dart';
+import '../enums/oauth_provider.enum.dart';
+import '../enums/otp_type.enum.dart';
 
-export '../enum/oauth_provider.enum.dart';
-export '../enum/otp_type.enum.dart';
+export '../enums/oauth_provider.enum.dart';
+export '../enums/otp_type.enum.dart';
 
 /// Thin Supabase GoTrue wrapper handling authentication sessions, sign-in/up,
 /// OTP verification, password updates, and account deletion.

@@ -9,7 +9,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/misc/app_rich_text.dart';

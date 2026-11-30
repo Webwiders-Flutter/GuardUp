@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/legal_content.model.dart';
+import '../../data/models/legal_content.model.dart';
 
 /// State representation for legal content operations.
 class LegalContentState extends Equatable {

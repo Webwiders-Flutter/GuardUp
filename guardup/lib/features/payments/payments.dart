@@ -1,16 +1,16 @@
 // Enums
-export 'data/enum/discount_type.enum.dart';
-export 'data/enum/transaction_status.enum.dart';
-export 'data/enum/transaction_type.enum.dart';
+export 'data/enums/discount_type.enum.dart';
+export 'data/enums/transaction_status.enum.dart';
+export 'data/enums/transaction_type.enum.dart';
 
 // Fixtures
 export 'data/fixtures/payments.fixtures.dart';
 
 // Models
-export 'data/model/bank_account_request.model.dart';
-export 'data/model/membership_plan.model.dart';
-export 'data/model/transaction.model.dart';
-export 'data/model/user_bank_account.model.dart';
+export 'data/models/bank_account_request.model.dart';
+export 'data/models/membership_plan.model.dart';
+export 'data/models/transaction.model.dart';
+export 'data/models/user_bank_account.model.dart';
 
 // Repositories
 export 'data/repositories/bank_account.repository.dart';

@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:guardup/features/auth/data/enum/gender_type.enum.dart';
-import 'package:guardup/features/auth/data/enum/user_status.enum.dart';
-import 'package:guardup/features/body_guard/data/enum/bodyguard_availability_status.enum.dart';
-import 'package:guardup/features/body_guard/data/enum/bodyguard_ownership.enum.dart';
-import 'package:guardup/features/body_guard/data/model/bodyguard_filters.model.dart';
+import 'package:guardup/features/auth/data/enums/gender_type.enum.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/bodyguard_ownership.enum.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
-import 'package:guardup/features/company/data/model/company_filters.model.dart';
+import 'package:guardup/features/company/data/models/company_filters.model.dart';
 import 'package:guardup/features/company/data/repositories/company.repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

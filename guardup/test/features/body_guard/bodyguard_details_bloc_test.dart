@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/body_guard/bloc/bodyguard_details/bodyguard_details_bloc.dart';
-import 'package:guardup/features/body_guard/data/model/body_guard.model.dart';
+import 'package:guardup/features/body_guard/data/models/body_guard.model.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
 import 'package:mocktail/mocktail.dart';
 

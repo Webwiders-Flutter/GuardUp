@@ -20,7 +20,7 @@ import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
-import '../../data/model/booking.model.dart';
+import '../../data/models/booking.model.dart';
 import '../widgets/booking_card.widget.dart';
 import '/features/chat/presentation/screens/chat_screen.dart';
 import '/core/extensions/localization.extension.dart';

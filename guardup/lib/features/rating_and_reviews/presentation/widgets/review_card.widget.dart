@@ -9,7 +9,7 @@ import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/review.model.dart';
+import '../../data/models/review.model.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A single review card displaying reviewer name, star rating, verified badge,

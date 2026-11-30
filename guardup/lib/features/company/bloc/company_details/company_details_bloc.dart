@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
 import '../../data/repositories/company.repository.dart';
 import 'company_details_event.dart';
 import 'company_details_state.dart';

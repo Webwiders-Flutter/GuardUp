@@ -1,6 +1,6 @@
 import '/core/constants/api/json_keys.dart';
 import '/shared/models/record_owner.model.dart';
-import '../enum/week_day.enum.dart';
+import '../enums/week_day.enum.dart';
 
 /// Payload for saving one day's schedule in `public.user_availabilities`.
 class AvailabilityRequest {

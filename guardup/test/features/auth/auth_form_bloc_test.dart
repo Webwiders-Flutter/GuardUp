@@ -5,9 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/auth/bloc/auth_form/auth_form_bloc.dart';
-import 'package:guardup/features/auth/data/enum/user_role.enum.dart';
-import 'package:guardup/features/auth/data/enum/user_status.enum.dart';
-import 'package:guardup/features/auth/data/model/user.model.dart';
+import 'package:guardup/features/auth/data/enums/user_role.enum.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/auth/data/models/user.model.dart';
 import 'package:guardup/features/auth/data/repositories/auth_repository.dart';
 import 'package:guardup/features/auth/data/repositories/user_repository.dart';
 

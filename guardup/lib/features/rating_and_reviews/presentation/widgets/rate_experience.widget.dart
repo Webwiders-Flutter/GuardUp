@@ -9,15 +9,15 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
-import '/features/booking/data/model/booking.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
+import '/features/booking/data/models/booking.model.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_image.dart';
-import '../../data/model/review.model.dart';
+import '../../data/models/review.model.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
 import '/core/extensions/localization.extension.dart';
 

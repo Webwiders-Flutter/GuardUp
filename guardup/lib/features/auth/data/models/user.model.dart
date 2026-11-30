@@ -1,15 +1,15 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/json_converters.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/services/data/models/service.model.dart';
-import '/features/body_guard/data/model/user_availability.model.dart';
-import '/features/body_guard/data/model/user_document.model.dart';
-import '/features/company/data/model/company.model.dart';
-import '/features/payments/data/model/user_bank_account.model.dart';
-import '../enum/gender_type.enum.dart';
-import '../enum/user_role.enum.dart';
-import '../enum/user_status.enum.dart';
+import '/features/body_guard/data/models/user_availability.model.dart';
+import '/features/body_guard/data/models/user_document.model.dart';
+import '/features/company/data/models/company.model.dart';
+import '/features/payments/data/models/user_bank_account.model.dart';
+import '../enums/gender_type.enum.dart';
+import '../enums/user_role.enum.dart';
+import '../enums/user_status.enum.dart';
 
 part 'user.model.freezed.dart';
 part 'user.model.g.dart';

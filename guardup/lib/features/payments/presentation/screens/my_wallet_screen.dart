@@ -15,7 +15,7 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
-import '../../data/model/transaction.model.dart';
+import '../../data/models/transaction.model.dart';
 import '../widgets/sheets/withdraw_money_sheet.dart';
 import '../widgets/transaction_card.dart';
 import '../widgets/transaction_date_filter.dart';

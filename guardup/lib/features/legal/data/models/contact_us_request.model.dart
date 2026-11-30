@@ -1,6 +1,6 @@
 import '/core/constants/api/json_keys.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
-import '../enum/contact_us_status.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
+import '../enums/contact_us_status.enum.dart';
 
 /// Payload for submitting an inquiry to `public.contact_us`.
 class ContactUsRequest {

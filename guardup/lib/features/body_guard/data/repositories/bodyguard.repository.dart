@@ -7,13 +7,13 @@ import '/core/constants/app_regx.dart';
 import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
-import '/features/auth/data/enum/user_status.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
 import '/shared/models/record_owner.model.dart';
-import '../enum/bodyguard_availability_status.enum.dart';
-import '../enum/bodyguard_ownership.enum.dart';
-import '../model/body_guard.model.dart';
-import '../model/bodyguard_filters.model.dart';
-import '../model/bodyguard_profile_request.model.dart';
+import '../enums/bodyguard_availability_status.enum.dart';
+import '../enums/bodyguard_ownership.enum.dart';
+import '../models/body_guard.model.dart';
+import '../models/bodyguard_filters.model.dart';
+import '../models/bodyguard_profile_request.model.dart';
 import 'availability.repository.dart';
 
 /// Bodyguard profiles (`public.bodyguards`): self-registered (solo, `user_id`

@@ -1,8 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/enum.jsonconverter.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
-import '../enum/contact_us_status.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
+import '../enums/contact_us_status.enum.dart';
 
 part 'contact_us.model.freezed.dart';
 part 'contact_us.model.g.dart';

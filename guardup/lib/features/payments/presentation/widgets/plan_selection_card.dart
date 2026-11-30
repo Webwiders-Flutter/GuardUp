@@ -10,7 +10,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/membership_plan.model.dart';
+import '../../data/models/membership_plan.model.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A luxury selectable membership plan card matching GuardUp design standards.

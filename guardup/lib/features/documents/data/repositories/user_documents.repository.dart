@@ -7,7 +7,7 @@ import '/core/constants/api/storage_buckets.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/shared/models/record_owner.model.dart';
 import '../models/document_type.model.dart';
 import '../models/user_document.model.dart';

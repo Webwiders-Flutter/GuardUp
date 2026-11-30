@@ -3,7 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '/core/state/api_state.dart';
 import '/features/services/data/models/service.model.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/models/body_guard.model.dart';
 
 /// Identifies which inline edit sheet last completed or failed.
 enum GuardProfileEditKind { bio, keyDetails, services }

@@ -18,7 +18,7 @@ import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_appbar.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_upload_documents_screen.dart';
 import '/features/body_guard/presentation/screens/company_bodyguards_screen.dart';

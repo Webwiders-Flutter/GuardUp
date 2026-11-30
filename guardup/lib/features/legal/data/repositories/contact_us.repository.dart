@@ -3,8 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
-import '../model/contact_us.model.dart';
-import '../model/contact_us_request.model.dart';
+import '../models/contact_us.model.dart';
+import '../models/contact_us_request.model.dart';
 
 /// `public.contact_us`: User and principal support submissions.
 class ContactUsRepository extends BaseSupabaseRepository<ContactUsModel> {

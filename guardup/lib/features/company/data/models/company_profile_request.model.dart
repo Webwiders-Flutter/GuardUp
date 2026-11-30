@@ -1,5 +1,5 @@
 import '/core/constants/api/json_keys.dart';
-import '../enum/business_type.enum.dart';
+import '../enums/business_type.enum.dart';
 
 /// Payload for a `companies` row, keyed by `user_id`.
 ///

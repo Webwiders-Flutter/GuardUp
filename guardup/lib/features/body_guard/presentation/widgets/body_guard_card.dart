@@ -15,10 +15,10 @@ import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/body_guard_status.enum.dart';
-import '../../data/enum/bodyguard_availability_status.enum.dart';
-import '../../data/enum/guard_service.enum.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/enums/body_guard_status.enum.dart';
+import '../../data/enums/bodyguard_availability_status.enum.dart';
+import '../../data/enums/guard_service.enum.dart';
+import '../../data/models/body_guard.model.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard operative in list feeds.

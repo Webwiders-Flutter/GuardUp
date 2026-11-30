@@ -14,8 +14,8 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/booking_status.enum.dart';
-import '../../data/model/booking.model.dart';
+import '../../data/enums/booking_status.enum.dart';
+import '../../data/models/booking.model.dart';
 import '/core/extensions/bodyguard.extension.dart';
 import '/core/extensions/localization.extension.dart';
 

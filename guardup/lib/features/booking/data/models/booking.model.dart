@@ -2,7 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
-import '../enum/booking_status.enum.dart';
+import '../enums/booking_status.enum.dart';
 
 part 'booking.model.freezed.dart';
 part 'booking.model.g.dart';

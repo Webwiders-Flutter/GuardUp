@@ -1,19 +1,19 @@
 // Enums
-export 'data/enum/body_guard_status.enum.dart';
-export 'data/enum/bodyguard_availability_status.enum.dart';
-export 'data/enum/bodyguard_ownership.enum.dart';
-export 'data/enum/document_status.enum.dart';
-export 'data/enum/guard_service.enum.dart';
-export 'data/enum/week_day.enum.dart';
+export 'data/enums/body_guard_status.enum.dart';
+export 'data/enums/bodyguard_availability_status.enum.dart';
+export 'data/enums/bodyguard_ownership.enum.dart';
+export 'data/enums/document_status.enum.dart';
+export 'data/enums/guard_service.enum.dart';
+export 'data/enums/week_day.enum.dart';
 
 // Models
-export 'data/model/availability_request.model.dart';
-export 'data/model/body_guard.model.dart';
-export 'data/model/bodyguard_filters.model.dart';
-export 'data/model/bodyguard_profile_request.model.dart';
-export 'data/model/document_type.model.dart';
-export 'data/model/user_availability.model.dart';
-export 'data/model/user_document.model.dart';
+export 'data/models/availability_request.model.dart';
+export 'data/models/body_guard.model.dart';
+export 'data/models/bodyguard_filters.model.dart';
+export 'data/models/bodyguard_profile_request.model.dart';
+export 'data/models/document_type.model.dart';
+export 'data/models/user_availability.model.dart';
+export 'data/models/user_document.model.dart';
 
 // Extensions
 export '/core/extensions/availability.extension.dart';

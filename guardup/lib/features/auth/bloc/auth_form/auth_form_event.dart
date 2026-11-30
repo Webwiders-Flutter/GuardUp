@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/enum/otp_type.enum.dart';
-import '../../data/enum/user_role.enum.dart';
+import '../../data/enums/otp_type.enum.dart';
+import '../../data/enums/user_role.enum.dart';
 
 /// Events dispatched to [AuthFormBloc].
 sealed class AuthFormEvent extends Equatable {

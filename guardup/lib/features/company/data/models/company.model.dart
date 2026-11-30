@@ -1,9 +1,9 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/json_converters.dart';
-import '/features/auth/data/enum/user_status.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
 import '/features/documents/data/models/user_document.model.dart';
-import '../enum/business_type.enum.dart';
+import '../enums/business_type.enum.dart';
 
 export '/core/extensions/company.extension.dart';
 

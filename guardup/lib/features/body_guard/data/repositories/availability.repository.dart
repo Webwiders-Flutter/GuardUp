@@ -3,9 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/shared/models/record_owner.model.dart';
-import '../enum/week_day.enum.dart';
-import '../model/availability_request.model.dart';
-import '../model/user_availability.model.dart';
+import '../enums/week_day.enum.dart';
+import '../models/availability_request.model.dart';
+import '../models/user_availability.model.dart';
 
 /// `public.user_availabilities`: Working schedules for accounts and managed bodyguards.
 class AvailabilityRepository {

@@ -20,8 +20,8 @@ import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../bloc/bank_accounts/bank_accounts_bloc.dart';
-import '../../data/model/bank_account_request.model.dart';
-import '../../data/model/user_bank_account.model.dart';
+import '../../data/models/bank_account_request.model.dart';
+import '../../data/models/user_bank_account.model.dart';
 
 /// Screen allowing bodyguards and companies to manage their live bank account details.
 class MyBankDetailsScreen extends StatelessWidget {

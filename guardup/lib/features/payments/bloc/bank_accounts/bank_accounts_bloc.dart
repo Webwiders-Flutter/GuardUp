@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/model/bank_account_request.model.dart';
+import '../../data/models/bank_account_request.model.dart';
 import '../../data/repositories/bank_account.repository.dart';
 import 'bank_accounts_event.dart';
 import 'bank_accounts_state.dart';

@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 
-import '/features/auth/data/enum/gender_type.enum.dart';
-import '/features/auth/data/enum/user_status.enum.dart';
-import '../enum/bodyguard_availability_status.enum.dart';
-import '../enum/bodyguard_ownership.enum.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
+import '../enums/bodyguard_availability_status.enum.dart';
+import '../enums/bodyguard_ownership.enum.dart';
 
 const _sentinel = Object();
 

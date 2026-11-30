@@ -4,10 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '/features/auth/data/enum/user_status.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
 import '/shared/bloc/pagination/paginated_bloc.dart';
-import '../../data/model/body_guard.model.dart';
-import '../../data/model/bodyguard_filters.model.dart';
+import '../../data/models/body_guard.model.dart';
+import '../../data/models/bodyguard_filters.model.dart';
 import '../../data/repositories/bodyguard.repository.dart';
 
 typedef CompanyBodyguardsState =

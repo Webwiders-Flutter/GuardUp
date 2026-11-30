@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/model/bodyguard_profile_request.model.dart';
+import '../../data/models/bodyguard_profile_request.model.dart';
 
 /// Events dispatched to [GuardProfileBloc].
 sealed class GuardProfileEvent extends Equatable {

@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../enum/transaction_status.enum.dart';
-import '../enum/transaction_type.enum.dart';
+import '../enums/transaction_status.enum.dart';
+import '../enums/transaction_type.enum.dart';
 
 part 'transaction.model.freezed.dart';
 part 'transaction.model.g.dart';

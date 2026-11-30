@@ -3,7 +3,7 @@ import 'package:guardup/core/extensions/number.extension.dart';
 import 'package:guardup/gen/assets.gen.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '../../../data/model/body_guard.model.dart';
+import '../../../data/models/body_guard.model.dart';
 import '/features/services/data/models/service.model.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';

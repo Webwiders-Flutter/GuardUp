@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/transaction.model.dart';
+import '../../data/models/transaction.model.dart';
 
 /// Immutable state for [RegistrationFeeBloc].
 final class RegistrationFeeState extends Equatable {

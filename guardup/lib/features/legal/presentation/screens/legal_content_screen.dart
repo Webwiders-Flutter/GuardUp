@@ -17,12 +17,12 @@ import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '../../bloc/legal_content/legal_content_bloc.dart';
 import '../../bloc/legal_content/legal_content_event.dart';
 import '../../bloc/legal_content/legal_content_state.dart';
-import '../../data/enum/content_type.enum.dart';
-import '../../data/model/legal_content.model.dart';
+import '../../data/enums/content_type.enum.dart';
+import '../../data/models/legal_content.model.dart';
 
 /// Screen displaying rich legal content (Privacy Policy, Terms & Conditions, About Us, etc.)
 /// Powered by [LegalContentBloc] and animated with [Skeletonizer] during loading.

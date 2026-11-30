@@ -14,12 +14,12 @@ import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/settings/settings.dart';
 import '/features/auth/bloc/auth_bloc.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
-import '/features/auth/data/model/user.model.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
+import '/features/auth/data/models/user.model.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/transaction.model.dart';
+import '../../data/models/transaction.model.dart';
 import '/features/auth/presentation/screens/admin_approval_screen.dart';
 import '/core/extensions/company.extension.dart';
 

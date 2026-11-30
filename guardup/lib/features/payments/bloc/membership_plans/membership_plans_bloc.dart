@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/model/membership_plan.model.dart';
+import '../../data/models/membership_plan.model.dart';
 import '../../data/repositories/membership_plan.repository.dart';
 import 'membership_plans_event.dart';
 import 'membership_plans_state.dart';

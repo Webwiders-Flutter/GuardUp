@@ -24,8 +24,8 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/selection/selection.controller.dart';
 import '../../bloc/company_profile/company_profile_bloc.dart';
-import '../../data/enum/business_type.enum.dart';
-import '../../data/model/company_profile_request.model.dart';
+import '../../data/enums/business_type.enum.dart';
+import '../../data/models/company_profile_request.model.dart';
 
 /// Screen for company registration / entering company details.
 class CompanyCompleteProfileScreen extends StatelessWidget {

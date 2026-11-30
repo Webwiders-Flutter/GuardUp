@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/core/utils/json_converters/enum.jsonconverter.dart';
-import 'package:guardup/features/auth/data/enum/user_status.enum.dart';
-import 'package:guardup/features/body_guard/data/enum/week_day.enum.dart';
-import 'package:guardup/features/body_guard/data/model/user_availability.model.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/week_day.enum.dart';
+import 'package:guardup/features/body_guard/data/models/user_availability.model.dart';
 
 void main() {
   group('WeekDay', () {

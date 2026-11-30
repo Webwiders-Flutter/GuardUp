@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
 
 class CompanyDetailsState extends Equatable {
   const CompanyDetailsState({

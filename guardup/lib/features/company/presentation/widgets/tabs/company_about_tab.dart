@@ -6,12 +6,12 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/documents/data/models/user_document.model.dart';
 import '/shared/widgets/inputs/document_upload_card.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../../data/model/company.model.dart';
+import '../../../data/models/company.model.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Tab content rendering company biography, membership tenure, and verified business documentation.

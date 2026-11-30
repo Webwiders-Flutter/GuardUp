@@ -1,5 +1,5 @@
 import '/core/extensions/string.extension.dart';
-import '/features/company/data/model/company.model.dart';
+import '/features/company/data/models/company.model.dart';
 
 /// Display helpers for [CompanyModel] (kept off the model, per the
 /// no-model-getters rule).

@@ -7,9 +7,9 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
-import '/features/body_guard/data/model/user_document.model.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
+import '/features/body_guard/data/models/user_document.model.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/core/extensions/localization.extension.dart';
 

@@ -13,8 +13,8 @@ import '../bloc/bodyguard_details/bodyguard_details_bloc.dart';
 import '../bloc/bodyguards/bodyguards_bloc.dart';
 import '../bloc/company_bodyguards/company_bodyguards_bloc.dart';
 import '../bloc/guard_profile/guard_profile_bloc.dart';
-import '../data/model/body_guard.model.dart';
-import '../data/model/bodyguard_filters.model.dart';
+import '../data/models/body_guard.model.dart';
+import '../data/models/bodyguard_filters.model.dart';
 import '../data/repositories/availability.repository.dart';
 import '../data/repositories/bodyguard.repository.dart';
 
