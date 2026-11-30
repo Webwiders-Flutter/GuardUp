@@ -33,10 +33,6 @@ extension CompanyModelX on CompanyModel {
   // TODO(migration): no bookings table.
   String get bookingsCount => '0 Bookings';
 
-  // TODO(migration): customers only see ACTIVE companies; derive from
-  // user?.status once every select embeds it.
-  bool get isVerified => true;
-
   // TODO(migration): no presence data.
   bool get isOnline => true;
 }

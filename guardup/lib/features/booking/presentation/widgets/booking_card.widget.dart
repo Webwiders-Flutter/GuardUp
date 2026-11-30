@@ -97,8 +97,8 @@ class BookingCard extends StatelessWidget {
     if (noAction) return false;
     if (customBottomAction != null) return true;
     if (_isCustomer) {
-      // Customer has actions across all states (Rate/Book Again, Track/Chat, Cancel)
-      return true;
+      return booking.status != BookingStatus.rejected &&
+          booking.status != BookingStatus.cancelled;
     }
     // Guard has actions on Pending and Running
     switch (booking.status) {
@@ -540,8 +540,44 @@ class BookingCard extends StatelessWidget {
   /// Customer perspective action buttons
   Widget _buildCustomerActions(BuildContext context) {
     switch (booking.status) {
-      // 1. Confirmed State -> [Track Live Location →] & [Chat]
+      // 1. Confirmed State -> [Rate & Review] & [Book Again] when completed,
+      //    otherwise [Track Live Location →] & [Chat]
       case BookingStatus.confirmed:
+        if (booking.isCompleted) {
+          return Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: AppButton(
+                  text: context.l10n.rateReview,
+                  trailing: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: AppSizes.iconSm,
+                    color: context.colors.onPrimary,
+                  ),
+                  type: ButtonType.primary,
+                  size: ButtonSize.normal,
+                  onPressed: onRateAndReview,
+                ),
+              ),
+              AppSpacing.md.w,
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  text: context.l10n.bookAgain,
+                  type: ButtonType.secondaryOff,
+                  backgroundColor: context.colors.surfaceContainerHigh,
+                  foregroundColor: context.colors.onSurface,
+                  border: BorderSide(
+                    color: context.colors.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                  size: ButtonSize.normal,
+                  onPressed: onBookAgain,
+                ),
+              ),
+            ],
+          );
+        }
         return Row(
           children: [
             Expanded(

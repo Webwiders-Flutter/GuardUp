@@ -6,6 +6,7 @@ import 'package:guardup/features/booking/booking.dart';
 import 'package:guardup/features/company/company.dart';
 import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
@@ -15,8 +16,10 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/bodyguard_details/bodyguard_details_bloc.dart';
 import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '../../data/models/body_guard.model.dart';
@@ -178,9 +181,10 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   Widget build(BuildContext context) {
     return BlocBuilder<BodyguardDetailsBloc, BodyguardDetailsState>(
       builder: (context, state) {
-        final guard = state.guard;
+        final isSkeleton = state.isLoading && state.guard == null;
+        final guard = isSkeleton ? bodyguardPlaceholders.first : state.guard;
 
-        if (state.isLoading) {
+        if (state.isFailure && state.guard == null) {
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
@@ -188,11 +192,20 @@ class _GuardDetailViewState extends State<_GuardDetailView>
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
-            body: const Center(child: CircularProgressIndicator()),
+            body: AppStateView.error(
+              message: context.apiErrorText(
+                state.status.errorOrNull,
+                fallback: state.status.errorMessageOrNull,
+              ),
+              actionText: context.l10n.retry,
+              onAction: () => context.read<BodyguardDetailsBloc>().add(
+                const BodyguardDetailsRefreshed(),
+              ),
+            ),
           );
         }
 
-        if (state.isFailure) {
+        if (!isSkeleton && guard == null) {
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
@@ -200,35 +213,10 @@ class _GuardDetailViewState extends State<_GuardDetailView>
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
-            body: Center(
-              child: Padding(
-                padding: context.horizontalEdgeInsets,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48,
-                      color: context.colors.error,
-                    ),
-                    AppSpacing.md.h,
-                    Text(
-                      context.apiErrorText(
-                        state.status.errorOrNull,
-                        fallback: state.status.errorMessageOrNull,
-                      ),
-                      textAlign: TextAlign.center,
-                      style: context.textTheme.bodyMedium,
-                    ),
-                    AppSpacing.lg.h,
-                    AppButton(
-                      text: context.l10n.retry,
-                      onPressed: () => context.read<BodyguardDetailsBloc>().add(
-                        const BodyguardDetailsRefreshed(),
-                      ),
-                    ),
-                  ],
-                ),
+            body: AppStateView.empty(
+              actionText: context.l10n.retry,
+              onAction: () => context.read<BodyguardDetailsBloc>().add(
+                const BodyguardDetailsRefreshed(),
               ),
             ),
           );
@@ -243,157 +231,161 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         final company = guard?.company;
         final hourlyRate = _hourlyRate(guard);
 
-        return Scaffold(
-          backgroundColor: context.colors.transparent,
-          appBar: AppAppBar.transparent(
-            titleWidget: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    guardName,
-                    style: context.textTheme.titleSmall?.bold().colour(
-                      context.colors.onSurface,
+        return Skeletonizer(
+          effect: SkeletonEffect.adaptiveShimmer(context),
+          enabled: isSkeleton,
+          child: Scaffold(
+            backgroundColor: context.colors.transparent,
+            appBar: AppAppBar.transparent(
+              titleWidget: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      guardName,
+                      style: context.textTheme.titleSmall?.bold().colour(
+                        context.colors.onSurface,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                if (isVerified) ...[
-                  AppSpacing.xs.w,
-                  Assets.svg.verifiedShieldBadge.svg(width: 16, height: 16),
+                  if (isVerified) ...[
+                    AppSpacing.xs.w,
+                    Assets.svg.verifiedShieldBadge.svg(width: 16, height: 16),
+                  ],
                 ],
-              ],
+              ),
+              fontSize: 14,
+              showBackIcon: true,
+              alignTitle: AlignTitle.right,
+              onBackTap: () => context.pop(),
             ),
-            fontSize: 14,
-            showBackIcon: true,
-            alignTitle: AlignTitle.right,
-            onBackTap: () => context.pop(),
-          ),
 
-          // Bottom Bar adapts by View Role
-          bottomNavigationBar: _isCompany
-              ? AppButton(
-                  text: context.l10n.editGuard,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 18,
-                  ),
-                  onPressed: () => _onEditPressed(guard),
-                )
-              : _buildCustomerBottomBar(guard),
+            // Bottom Bar adapts by View Role
+            bottomNavigationBar: _isCompany
+                ? AppButton(
+                    text: context.l10n.editGuard,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    onPressed: () => _onEditPressed(guard),
+                  )
+                : _buildCustomerBottomBar(guard),
 
-          body: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                SliverToBoxAdapter(
-                  child: SingleChildScrollView(
-                    padding: context.horizontalEdgeInsets,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSpacing.sm.h,
+            body: NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  SliverToBoxAdapter(
+                    child: SingleChildScrollView(
+                      padding: context.horizontalEdgeInsets,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppSpacing.sm.h,
 
-                        // 1. Operative Hero Profile Card
-                        GuardProfileHeaderWidget(
-                          name: guardName,
-                          specialization:
-                              (guard?.qualifications?.isNotEmpty == true)
-                              ? guard!.qualifications!
-                              : (guard?.bio.isNotEmpty == true
-                                    ? guard!.bio
-                                    : context
-                                          .l10n
-                                          .licensedArmedCorporateVisits),
-                          hourlyRate: hourlyRate,
-                          imagePath: photoPath,
-                          isVerified: isVerified,
-                          onImageTap: () {
-                            if (photoPath.isNotEmpty) {
-                              AppFilePreviewSheet.show(
-                                context: context,
-                                title: guardName,
-                                fileUrl: photoPath,
-                              );
-                            }
-                          },
-                        ),
-
-                        // 2. Affiliated Security Company Card (only if guard belongs to a company)
-                        if (company != null) ...[
-                          AppSpacing.md.h,
-                          CompanyCard(
-                            company: company,
-                            onTap: _isCompany
-                                ? null
-                                : () {
-                                    context.push(
-                                      CompanyDetailsScreen.route,
-                                      extra: company,
-                                    );
-                                  },
-                            onBookNow: _isCompany
-                                ? null
-                                : () {
-                                    context.push(
-                                      CompanyBookingScreen.route,
-                                      extra: company,
-                                    );
-                                  },
+                          // 1. Operative Hero Profile Card
+                          GuardProfileHeaderWidget(
+                            name: guardName,
+                            specialization:
+                                (guard?.qualifications?.isNotEmpty == true)
+                                ? guard!.qualifications!
+                                : (guard?.bio.isNotEmpty == true
+                                      ? guard!.bio
+                                      : context
+                                            .l10n
+                                            .licensedArmedCorporateVisits),
+                            hourlyRate: hourlyRate,
+                            imagePath: photoPath,
+                            isVerified: isVerified,
+                            onImageTap: () {
+                              if (photoPath.isNotEmpty) {
+                                AppFilePreviewSheet.show(
+                                  context: context,
+                                  title: guardName,
+                                  fileUrl: photoPath,
+                                );
+                              }
+                            },
                           ),
+
+                          // 2. Affiliated Security Company Card (only if guard belongs to a company)
+                          if (company != null) ...[
+                            AppSpacing.md.h,
+                            CompanyCard(
+                              company: company,
+                              onTap: _isCompany
+                                  ? null
+                                  : () {
+                                      context.push(
+                                        CompanyDetailsScreen.route,
+                                        extra: company,
+                                      );
+                                    },
+                              onBookNow: _isCompany
+                                  ? null
+                                  : () {
+                                      context.push(
+                                        CompanyBookingScreen.route,
+                                        extra: company,
+                                      );
+                                    },
+                            ),
+                          ],
+
+                          AppSpacing.md.h,
+
+                          // 3. Three Metrics Summary Row
+                          GuardMetricsRowWidget(
+                            experience:
+                                (guard?.experienceYears != null &&
+                                    guard!.experienceYears > 0)
+                                ? '${guard.experienceYears}+ yrs'
+                                : '0 yrs',
+                            qualifications:
+                                (guard?.qualifications?.isNotEmpty == true)
+                                ? guard!.qualifications!
+                                : (guard?.bio.isNotEmpty == true
+                                      ? guard!.bio
+                                      : context.l10n.notSpecified),
+                            status:
+                                guard?.availabilityStatus ??
+                                BodyguardAvailabilityStatus.notSet,
+                            verificationStatus: guard?.verificationStatus,
+                          ),
+
+                          AppSpacing.md.h,
                         ],
-
-                        AppSpacing.md.h,
-
-                        // 3. Three Metrics Summary Row
-                        GuardMetricsRowWidget(
-                          experience:
-                              (guard?.experienceYears != null &&
-                                  guard!.experienceYears > 0)
-                              ? '${guard.experienceYears}+ yrs'
-                              : '0 yrs',
-                          qualifications:
-                              (guard?.qualifications?.isNotEmpty == true)
-                              ? guard!.qualifications!
-                              : (guard?.bio.isNotEmpty == true
-                                    ? guard!.bio
-                                    : context.l10n.notSpecified),
-                          status:
-                              guard?.availabilityStatus ??
-                              BodyguardAvailabilityStatus.notSet,
-                          verificationStatus: guard?.verificationStatus,
-                        ),
-
-                        AppSpacing.md.h,
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ];
-            },
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 4. Dynamic Underline Tab Bar
-                AppTabBar.underline(
-                  controller: _tabController,
-                  tabNames: _activeTabs,
-                  isScrollable: false,
-                  indicatorColor: context.colors.primary,
-                  dividerColor: context.colors.outlineVariant,
-                  height: 42,
-                ),
-                AppSpacing.md.h,
-
-                // 5. Dynamic Tab Content
-                Expanded(
-                  child: TabBarView(
+                ];
+              },
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 4. Dynamic Underline Tab Bar
+                  AppTabBar.underline(
                     controller: _tabController,
-                    children: _isCompany
-                        ? _buildCompanyTabs(guard)
-                        : _buildCustomerTabs(guard),
+                    tabNames: _activeTabs,
+                    isScrollable: false,
+                    indicatorColor: context.colors.primary,
+                    dividerColor: context.colors.outlineVariant,
+                    height: 42,
                   ),
-                ),
-              ],
+                  AppSpacing.md.h,
+
+                  // 5. Dynamic Tab Content
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: _isCompany
+                          ? _buildCompanyTabs(guard)
+                          : _buildCustomerTabs(guard),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

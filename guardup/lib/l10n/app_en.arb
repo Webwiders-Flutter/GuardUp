@@ -1623,5 +1623,21 @@
   "customer": "Customer",
   "company": "Company",
   "discount": "Discount",
-  "rejectionReason": "Rejection Reason"
+  "rejectionReason": "Rejection Reason",
+  "cancellationReason": "Cancellation Reason",
+  "acceptBookingConfirmTitle": "Accept Booking Request?",
+  "acceptBookingConfirmMessage": "Are you sure you want to accept this booking request?",
+  "rejectBookingTitle": "Reject Booking Request",
+  "rejectBookingMessage": "Please share a reason for rejecting this booking request.",
+  "rejectBookingReasonHint": "Enter rejection reason...",
+  "rejectBookingReasonRequired": "Please enter a rejection reason.",
+  "cancelBookingTitle": "Cancel Booking Request",
+  "cancelBookingMessage": "Please share a reason for cancelling this booking request.",
+  "cancelBookingReasonHint": "Enter cancellation reason...",
+  "cancelBookingReasonRequired": "Please enter a cancellation reason.",
+  "bookingAcceptedSuccess": "Booking request accepted",
+  "bookingRejectedSuccess": "Booking request rejected",
+  "bookingCancelledSuccess": "Booking request cancelled",
+  "liveTrackingComingSoon": "Live location tracking is coming soon.",
+  "liveSharingComingSoon": "Live location sharing is coming soon."
 }

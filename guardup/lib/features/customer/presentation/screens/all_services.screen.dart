@@ -1,17 +1,19 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/features/body_guard/body_guard.dart';
 import 'package:quick_container/quick_container.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/state/app_state_view.dart';
 import '../screens/bodyguards_list.screen.dart';
 import '../widgets/customer_services_row.widget.dart';
 import '/features/services/services.dart';
@@ -35,11 +37,28 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ValueNotifier<String> _searchQueryNotifier = ValueNotifier<String>('');
 
+  static const List<ServiceModel> _placeholderServices = [
+    ServiceModel(id: 'srv_1', name: 'VIP Protection'),
+    ServiceModel(id: 'srv_2', name: 'Event Security'),
+    ServiceModel(id: 'srv_3', name: 'Executive Guard'),
+    ServiceModel(id: 'srv_4', name: 'Night Patrol'),
+    ServiceModel(id: 'srv_5', name: 'Asset Escort'),
+    ServiceModel(id: 'srv_6', name: 'Close Protection'),
+  ];
+
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() {
       _searchQueryNotifier.value = _searchController.text.trim();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final cubit = context.read<ServicesCatalogCubit>();
+      if ((cubit.state.dataOrNull ?? const []).isEmpty &&
+          !cubit.state.isLoading) {
+        cubit.load();
+      }
     });
   }
 
@@ -108,15 +127,60 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                     builder: (context, servicesState) {
                       final services =
                           servicesState.dataOrNull ?? const <ServiceModel>[];
-                      // Trigger load if empty
-                      if (services.isEmpty) {
-                        unawaited(context.read<ServicesCatalogCubit>().load());
-                        return Center(
-                          child: CircularProgressIndicator.adaptive(
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              context.colors.primary,
+
+                      if (servicesState.isLoading && services.isEmpty) {
+                        return Skeletonizer(
+                          effect: SkeletonEffect.adaptiveShimmer(context),
+                          enabled: true,
+                          child: GridView.builder(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  childAspectRatio: 0.82,
+                                  crossAxisSpacing: AppSpacing.sm,
+                                  mainAxisSpacing: AppSpacing.sm,
+                                ),
+                            itemCount: _placeholderServices.length,
+                            itemBuilder: (context, index) {
+                              final service = _placeholderServices[index];
+                              return _buildServiceGridTile(
+                                context,
+                                title: service.name,
+                                iconWidget: ServiceIconWidget(
+                                  service: service,
+                                  isSelected: false,
+                                  size: 24,
+                                ),
+                                onTap: () {},
+                              );
+                            },
                           ),
+                        );
+                      }
+
+                      if (servicesState.isFailure && services.isEmpty) {
+                        return AppStateView.error(
+                          message: context.apiErrorText(
+                            servicesState.errorOrNull,
+                            fallback: servicesState.errorMessageOrNull,
+                          ),
+                          actionText: context.l10n.retry,
+                          onAction: () => context
+                              .read<ServicesCatalogCubit>()
+                              .load(force: true),
+                        );
+                      }
+
+                      if (services.isEmpty) {
+                        return AppStateView.empty(
+                          actionText: context.l10n.retry,
+                          onAction: () => context
+                              .read<ServicesCatalogCubit>()
+                              .load(force: true),
                         );
                       }
 

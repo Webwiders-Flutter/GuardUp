@@ -377,6 +377,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
       padding: context.horizontalEdgeInsets.add(
         const EdgeInsets.only(bottom: AppSpacing.xxl),
       ),
+      initialLoaderBuilder: (_) => const CompanyListSkeleton(itemCount: 4),
       separatorBuilder: (context, index) => AppSpacing.md.h,
       emptyBuilder: (context) => Center(
         child: Padding(

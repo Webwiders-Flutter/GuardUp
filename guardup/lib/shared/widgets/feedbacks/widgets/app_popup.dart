@@ -11,6 +11,7 @@ import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
 import '../../../../core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/inputs/app_text_field.dart';
 import 'app_dialog.dart';
 
 enum PopupAction { confirm, cancel, dismiss }
@@ -557,6 +558,93 @@ class AppPopup {
       buttons: buttons,
       showCloseButton: showCloseButton,
     );
+  }
+
+  // ── Predefined: Reason Input Confirmation ─────────────────────────────────
+  static Future<PopupResult<String>?> showReasonInput({
+    required BuildContext context,
+    required String title,
+    required String hintText,
+    required String confirmText,
+    String? message,
+    String? validationMessage,
+    IconData icon = Icons.edit_note_rounded,
+    PopupVariant variant = PopupVariant.danger,
+  }) async {
+    final formKey = GlobalKey<FormState>();
+    final controller = TextEditingController();
+    final colors = context.colors;
+
+    try {
+      return await AppDialogs.showRaw<PopupResult<String>>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: colors.surfaceDim.withValues(alpha: 0.40),
+        blurBackground: true,
+        child: Builder(
+          builder: (dialogContext) => _AppPopupWidget(
+            title: title,
+            message: message,
+            icon: icon,
+            variant: variant,
+            showCloseButton: true,
+            onClose: () => _popResult(
+              dialogContext,
+              const PopupResult<String>(action: PopupAction.dismiss),
+            ),
+            extraContent: Form(
+              key: formKey,
+              child: AppTextField(
+                controller: controller,
+                maxLines: 3,
+                minLines: 3,
+                autofocus: true,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: hintText,
+                  alignLabelWithHint: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return validationMessage ?? context.l10n.thisFieldRequired;
+                  }
+                  return null;
+                },
+              ),
+            ),
+            buttons: [
+              AppButton(
+                text: context.l10n.cancel,
+                type: ButtonType.secondaryOff,
+                border: BorderSide(color: colors.outline),
+                size: ButtonSize.normal,
+                onPressed: () => _popResult(
+                  dialogContext,
+                  const PopupResult<String>(action: PopupAction.cancel),
+                ),
+              ),
+              AppButton(
+                text: confirmText,
+                type: _getConfirmButtonType(variant),
+                size: ButtonSize.normal,
+                onPressed: () {
+                  if (!(formKey.currentState?.validate() ?? false)) return;
+                  _popResult(
+                    dialogContext,
+                    PopupResult<String>(
+                      action: PopupAction.confirm,
+                      data: controller.text.trim(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 }
 

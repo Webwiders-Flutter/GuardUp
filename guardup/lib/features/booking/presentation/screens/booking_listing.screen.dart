@@ -8,22 +8,28 @@ import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '../../bloc/booking_action/booking_action_cubit.dart';
 import '../../bloc/bookings/bookings_bloc.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_filters.model.dart';
+import '../widgets/booking_action_helper.dart';
 import '../widgets/booking_card.widget.dart';
+import '../widgets/booking_list_skeleton.dart';
 import 'booking_detail.screen.dart';
 
 /// Screen presenting dynamic paginated booking assignments with search and
@@ -50,10 +56,15 @@ class BookingListingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseFilters = _initialFilters(context);
-    return BlocProvider(
-      create: (_) =>
-          sl<BookingsBloc>(param1: baseFilters)
-            ..add(const PaginationLoadRequested()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              sl<BookingsBloc>(param1: baseFilters)
+                ..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(create: (_) => sl<BookingActionCubit>()),
+      ],
       child: _BookingListingView(baseFilters: baseFilters),
     );
   }
@@ -138,15 +149,51 @@ class _BookingListingViewState extends State<_BookingListingView>
     super.dispose();
   }
 
+  Future<void> _openBookingDetail(BookingModel booking) async {
+    final didMutate = await context.push<bool>(
+      BookingDetailScreen.routeFor(booking.id),
+    );
+    if (didMutate == true && mounted) {
+      context.read<BookingsBloc>().add(const PaginationLoadRequested());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final role = context.read<AuthBloc>().state.role;
+    final authState = context.watch<AuthBloc>().state;
+    final role = authState.role;
+    final currentUserId = authState.user?.id;
 
-    return BlocListener<BookingsBloc, BookingsState>(
-      listenWhen: (previous, current) =>
-          previous.pagination != current.pagination,
-      listener: (context, state) =>
-          _paginationController.updateState(state.pagination),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BookingsBloc, BookingsState>(
+          listenWhen: (previous, current) =>
+              previous.pagination != current.pagination,
+          listener: (context, state) =>
+              _paginationController.updateState(state.pagination),
+        ),
+        BlocListener<BookingActionCubit, ApiState<BookingModel>>(
+          listener: (context, actionState) {
+            if (actionState.isSuccess) {
+              final updated = actionState.dataOrNull;
+              if (updated != null) {
+                BookingActionHelper.showStatusSuccessSnackbar(
+                  context,
+                  updated.status,
+                );
+              }
+              context.read<BookingsBloc>().add(const PaginationLoadRequested());
+            } else if (actionState.isFailure) {
+              AppSnackbar.error(
+                context.apiErrorText(
+                  actionState.errorOrNull,
+                  fallback: actionState.errorMessageOrNull,
+                ),
+              );
+            }
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppAppBar.transparent(
           title: context.l10n.bookingTab,
@@ -182,14 +229,32 @@ class _BookingListingViewState extends State<_BookingListingView>
                   controller: _paginationController,
                   padding:
                       context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+                  initialLoaderBuilder: (_) => BookingListSkeleton(role: role),
                   separatorBuilder: (_, _) => AppSpacing.md.h,
                   itemBuilder: (context, booking, index) {
                     return BookingCard(
                       booking: booking,
                       role: role,
-                      onTap: () => context.push(
-                        BookingDetailScreen.routeFor(booking.id),
+                      onTap: () => _openBookingDetail(booking),
+                      onViewDetails: () => _openBookingDetail(booking),
+                      onAccept: () =>
+                          BookingActionHelper.acceptBooking(context, booking),
+                      onReject: () =>
+                          BookingActionHelper.rejectBooking(context, booking),
+                      onCancelRequest: () => BookingActionHelper.cancelBooking(
+                        context,
+                        booking,
+                        currentUserId: currentUserId,
                       ),
+                      onRateAndReview: () =>
+                          BookingActionHelper.rateAndReview(context, booking),
+                      onBookAgain: () =>
+                          BookingActionHelper.bookAgain(context, booking),
+                      onChat: () => BookingActionHelper.openChat(context),
+                      onTrackLocation: () =>
+                          BookingActionHelper.trackLiveLocation(context),
+                      onShareLocation: () =>
+                          BookingActionHelper.shareLocation(context),
                     );
                   },
                 ),

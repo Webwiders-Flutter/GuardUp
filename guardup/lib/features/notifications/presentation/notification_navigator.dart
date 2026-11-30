@@ -5,6 +5,7 @@ import '/core/constants/api/json_keys.dart';
 import '/features/auth/presentation/screens/splash.screen.dart';
 import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart';
 import '/features/body_guard/presentation/screens/guard_detail.screen.dart';
+import '/features/booking/presentation/screens/booking_detail.screen.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
 import '/features/notifications/presentation/screens/notifications.screen.dart';
@@ -97,6 +98,18 @@ abstract final class NotificationNavigator {
       case NotificationType.accountUnblocked:
       case NotificationType.accountDeleted:
         return (location: SplashScreen.route, extra: null, replace: true);
+
+      case NotificationType.bookingCreated:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        final bookingId = _string(data, JsonKeys.bookingId);
+        if (bookingId == null) return null;
+        return (
+          location: BookingDetailScreen.routeFor(bookingId),
+          extra: null,
+          replace: false,
+        );
 
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:

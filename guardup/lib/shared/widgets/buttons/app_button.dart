@@ -195,7 +195,7 @@ class AppButton extends StatelessWidget {
       ),
       ButtonType.danger: (
         background: colors.error,
-        foreground: colors.surface,
+        foreground: colors.onSecondary,
         border: null,
         elevation: null,
       ),

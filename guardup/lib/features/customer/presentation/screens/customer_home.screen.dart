@@ -286,6 +286,8 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   enablePullToRefresh: false,
+                  initialLoaderBuilder: (_) =>
+                      const CompanyListSkeleton(itemCount: 2),
                   separatorBuilder: (context, index) => AppSpacing.md.h,
                   itemBuilder: (context, company, index) {
                     return CompanyCard(
@@ -348,6 +350,8 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   enablePullToRefresh: false,
+                  initialLoaderBuilder: (_) =>
+                      const BodyGuardListSkeleton(itemCount: 3),
                   separatorBuilder: (context, index) => AppSpacing.sm.h,
                   itemBuilder: (context, guard, index) {
                     return BodyGuardCard(

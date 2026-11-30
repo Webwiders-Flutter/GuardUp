@@ -376,6 +376,8 @@ class _CompanyBookingViewState extends State<_CompanyBookingView> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   enablePullToRefresh: false,
+                  initialLoaderBuilder: (_) =>
+                      const BodyGuardListSkeleton(itemCount: 3),
                   separatorBuilder: (context, index) => AppSpacing.md.h,
                   itemBuilder: (context, guard, index) {
                     return ListenableBuilder(

@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/core/di/injection_container.dart';
 import 'package:quick_container/quick_container.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
@@ -19,8 +20,12 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
+import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/membership_plans/membership_plans_bloc.dart';
+import '../../data/fixtures/payments.fixtures.dart';
+import '../../data/models/membership_plan.model.dart';
 import '../widgets/plan_selection_card.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -107,7 +112,6 @@ class _MembershipPlansView extends StatelessWidget {
   });
 
   void _handleAction(BuildContext context) {
-    // TODO(migration): membership purchase not implemented (no column)
     AppSnackbar.info(context.l10n.featureComingSoon);
   }
 
@@ -214,6 +218,48 @@ class _MembershipPlansView extends StatelessWidget {
     );
   }
 
+  Widget _buildPlansList(
+    BuildContext context, {
+    required List<MembershipPlanModel> plans,
+    required MembershipPlanModel? selectedPlan,
+    required String? activePlanId,
+    required bool isBooking,
+    required bool isOnboarding,
+    bool isSkeleton = false,
+  }) {
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: context.horizontalEdgeInsets + AppSpacing.md.bPadding,
+      itemCount: plans.length + 1,
+      separatorBuilder: (context, index) {
+        if (index == 0) return const SizedBox.shrink();
+        return AppSpacing.md.h;
+      },
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _buildHeader(context, isBooking);
+        }
+
+        final plan = plans[index - 1];
+        final isSelected = selectedPlan?.id == plan.id;
+        final isCurrentPlan =
+            !isBooking && !isOnboarding && plan.id == activePlanId;
+
+        return PlanSelectionCard(
+          plan: plan,
+          isSelected: isSelected,
+          isCurrentPlan: isCurrentPlan,
+          bookingAmount: isBooking ? (bookingAmount ?? 240.0) : null,
+          onTap: isSkeleton
+              ? null
+              : () => context.read<MembershipPlansBloc>().add(
+                  MembershipPlanSelected(plan),
+                ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isBooking = mode == MembershipPlanMode.booking;
@@ -248,172 +294,161 @@ class _MembershipPlansView extends StatelessWidget {
                 await bloc.stream.firstWhere((s) => !s.loadStatus.isLoading);
               },
               child: (isLoading && plans.isEmpty)
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        color: context.colors.primary,
+                  ? Skeletonizer(
+                      effect: SkeletonEffect.adaptiveShimmer(context),
+                      enabled: true,
+                      child: _buildPlansList(
+                        context,
+                        plans: membershipPlanPlaceholders,
+                        selectedPlan: membershipPlanPlaceholders.first,
+                        activePlanId: null,
+                        isBooking: isBooking,
+                        isOnboarding: isOnboarding,
+                        isSkeleton: true,
                       ),
                     )
                   : (state.loadStatus.isFailure && plans.isEmpty)
-                  ? Center(
-                      child: Padding(
-                        padding: context.horizontalEdgeInsets,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              context.apiErrorText(
-                                state.loadStatus.errorOrNull,
-                                fallback: state.loadStatus.errorMessageOrNull,
-                              ),
-                              textAlign: TextAlign.center,
-                              style: context.textTheme.bodyMedium,
-                            ),
-                            AppSpacing.md.h,
-                            AppButton(
-                              text: context.l10n.retry,
-                              onPressed: () =>
-                                  context.read<MembershipPlansBloc>().add(
-                                    MembershipPlansStarted(
-                                      activePlanId: state.activePlanId,
-                                    ),
-                                  ),
-                            ),
-                          ],
+                  ? AppStateView.error(
+                      message: context.apiErrorText(
+                        state.loadStatus.errorOrNull,
+                        fallback: state.loadStatus.errorMessageOrNull,
+                      ),
+                      actionText: context.l10n.retry,
+                      onAction: () => context.read<MembershipPlansBloc>().add(
+                        MembershipPlansStarted(
+                          activePlanId: state.activePlanId,
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding:
-                          context.horizontalEdgeInsets + AppSpacing.md.bPadding,
-                      itemCount: plans.length + 1, // Header + plans
-                      separatorBuilder: (context, index) {
-                        if (index == 0) return const SizedBox.shrink();
-                        return AppSpacing.md.h;
-                      },
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          return _buildHeader(context, isBooking);
-                        }
-
-                        final plan = plans[index - 1];
-                        final isSelected = selectedPlan?.id == plan.id;
-                        final isCurrentPlan =
-                            !isBooking &&
-                            !isOnboarding &&
-                            plan.id == activePlanId;
-
-                        return PlanSelectionCard(
-                          plan: plan,
-                          isSelected: isSelected,
-                          isCurrentPlan: isCurrentPlan,
-                          bookingAmount: isBooking
-                              ? (bookingAmount ?? 240.0)
-                              : null,
-                          onTap: () => context.read<MembershipPlansBloc>().add(
-                            MembershipPlanSelected(plan),
-                          ),
-                        );
-                      },
+                  : plans.isEmpty
+                  ? AppStateView.empty(
+                      actionText: context.l10n.retry,
+                      onAction: () => context.read<MembershipPlansBloc>().add(
+                        MembershipPlansStarted(
+                          activePlanId: state.activePlanId,
+                        ),
+                      ),
+                    )
+                  : _buildPlansList(
+                      context,
+                      plans: plans,
+                      selectedPlan: selectedPlan,
+                      activePlanId: activePlanId,
+                      isBooking: isBooking,
+                      isOnboarding: isOnboarding,
                     ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
-              child: (isBooking || isOnboarding)
-                  ? Row(
-                      children: [
-                        Expanded(
-                          flex: 6,
-                          child: AppButton(
-                            text: 'Apply ${selectedPlan?.title ?? 'Plan'}',
-                            gradient: const LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [Color(0xFFE2B755), Color(0xFFC48E28)],
-                            ),
-                            foregroundColor: const Color(0xFF191B23),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            height: 52,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFC48E28)
-                                    .withValues(alpha: 0.25),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
+          bottomNavigationBar: plans.isEmpty
+              ? null
+              : SafeArea(
+                  child: Padding(
+                    padding:
+                        context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+                    child: (isBooking || isOnboarding)
+                        ? Row(
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: AppButton(
+                                  text:
+                                      'Apply ${selectedPlan?.title ?? 'Plan'}',
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Color(0xFFE2B755),
+                                      Color(0xFFC48E28),
+                                    ],
+                                  ),
+                                  foregroundColor: const Color(0xFF191B23),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  height: 52,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFC48E28)
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                  trailing: const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: AppSizes.iconSmd,
+                                    color: Color(0xFF191B23),
+                                  ),
+                                  onPressed: selectedPlan != null
+                                      ? () => _handleAction(context)
+                                      : null,
+                                ),
+                              ),
+                              AppSpacing.md.w,
+                              Expanded(
+                                flex: 4,
+                                child: AppButton(
+                                  text: context.l10n.skip,
+                                  backgroundColor: const Color(0xFF262A34),
+                                  foregroundColor: Colors.white,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  height: 52,
+                                  onPressed: () =>
+                                      context.go(CustomerHomeScreen.route),
+                                ),
                               ),
                             ],
-                            trailing: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: AppSizes.iconSmd,
-                              color: Color(0xFF191B23),
-                            ),
-                            onPressed: selectedPlan != null
+                          )
+                        : AppButton(
+                            text: isCurrent
+                                ? context.l10n.currentPlan
+                                : context.l10n.upgradeYourPlan,
+                            gradient: isCurrent
+                                ? null
+                                : const LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Color(0xFFE2B755),
+                                      Color(0xFFC48E28),
+                                    ],
+                                  ),
+                            foregroundColor: isCurrent
+                                ? null
+                                : const Color(0xFF191B23),
+                            backgroundColor: isCurrent
+                                ? context.colors.surfaceContainerHigh
+                                : null,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            height: 52,
+                            boxShadow: isCurrent
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFFC48E28)
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                            trailing: isCurrent
+                                ? const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: AppSizes.iconSmd,
+                                  )
+                                : const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: AppSizes.iconSmd,
+                                    color: Color(0xFF191B23),
+                                  ),
+                            onPressed: (selectedPlan != null && !isCurrent)
                                 ? () => _handleAction(context)
                                 : null,
                           ),
-                        ),
-                        AppSpacing.md.w,
-                        Expanded(
-                          flex: 4,
-                          child: AppButton(
-                            text: context.l10n.skip,
-                            backgroundColor: const Color(0xFF262A34),
-                            foregroundColor: Colors.white,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            height: 52,
-                            onPressed: () =>
-                                context.go(CustomerHomeScreen.route),
-                          ),
-                        ),
-                      ],
-                    )
-                  : AppButton(
-                      text: isCurrent
-                          ? context.l10n.currentPlan
-                          : context.l10n.upgradeYourPlan,
-                      gradient: isCurrent
-                          ? null
-                          : const LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [Color(0xFFE2B755), Color(0xFFC48E28)],
-                            ),
-                      foregroundColor: isCurrent
-                          ? null
-                          : const Color(0xFF191B23),
-                      backgroundColor: isCurrent
-                          ? context.colors.surfaceContainerHigh
-                          : null,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      height: 52,
-                      boxShadow: isCurrent
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: const Color(0xFFC48E28)
-                                    .withValues(alpha: 0.25),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                      trailing: isCurrent
-                          ? const Icon(
-                              Icons.check_circle_outline_rounded,
-                              size: AppSizes.iconSmd,
-                            )
-                          : const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: AppSizes.iconSmd,
-                              color: Color(0xFF191B23),
-                            ),
-                      onPressed: (selectedPlan != null && !isCurrent)
-                          ? () => _handleAction(context)
-                          : null,
-                    ),
-            ),
-          ),
+                  ),
+                ),
         );
       },
     );

@@ -16,6 +16,7 @@ export 'bloc/company_profile/company_profile_bloc.dart';
 
 // Widgets
 export 'presentation/widgets/company_card.dart';
+export 'presentation/widgets/company_list_skeleton.dart';
 export 'presentation/widgets/tabs/company_about_tab.dart';
 export 'presentation/widgets/tabs/company_bodyguards_tab.dart';
 export 'presentation/widgets/tabs/company_reviews_tab.dart';

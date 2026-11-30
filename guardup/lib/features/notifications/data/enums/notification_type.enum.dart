@@ -22,6 +22,18 @@ enum NotificationType {
   @JsonValue('NEW_USER_REGISTRATION')
   newUserRegistration('NEW_USER_REGISTRATION'),
 
+  @JsonValue('BOOKING_CREATED')
+  bookingCreated('BOOKING_CREATED'),
+
+  @JsonValue('BOOKING_CONFIRMED')
+  bookingConfirmed('BOOKING_CONFIRMED'),
+
+  @JsonValue('BOOKING_REJECTED')
+  bookingRejected('BOOKING_REJECTED'),
+
+  @JsonValue('BOOKING_CANCELLED')
+  bookingCancelled('BOOKING_CANCELLED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -41,6 +53,13 @@ enum NotificationType {
         return Assets.svg.profileUpdate;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
+      case NotificationType.bookingCreated:
+        return Assets.svg.calenderPlus;
+      case NotificationType.bookingConfirmed:
+        return Assets.svg.checked;
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        return Assets.svg.calender;
       case NotificationType.system:
         return Assets.svg.notificationBell;
     }
@@ -49,6 +68,11 @@ enum NotificationType {
   /// Filter category mapping: All, Booking, Payment, Account.
   NotificationCategory get category {
     switch (this) {
+      case NotificationType.bookingCreated:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        return NotificationCategory.booking;
       case NotificationType.accountApproved:
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
