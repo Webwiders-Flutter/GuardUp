@@ -11,11 +11,8 @@ enum BookingStatus {
   @JsonValue('CONFIRMED')
   confirmed('CONFIRMED', 'Confirmed', hasDot: true),
 
-  @JsonValue('ON_GOING')
-  onGoing('ON_GOING', 'Running', hasDot: true),
-
-  @JsonValue('COMPLETED')
-  completed('COMPLETED', 'Completed', hasDot: true),
+  @JsonValue('REJECTED')
+  rejected('REJECTED', 'Rejected', hasDot: true),
 
   @JsonValue('CANCELLED')
   cancelled('CANCELLED', 'Cancelled', hasDot: true);
@@ -28,18 +25,15 @@ enum BookingStatus {
 
   bool get isPending => this == BookingStatus.pending;
   bool get isConfirmed => this == BookingStatus.confirmed;
-  bool get isOngoing => this == BookingStatus.onGoing;
-  bool get isCompleted => this == BookingStatus.completed;
+  bool get isRejected => this == BookingStatus.rejected;
   bool get isCancelled => this == BookingStatus.cancelled;
 
   Color badgeColor(BuildContext context) {
     switch (this) {
       case BookingStatus.pending:
-      case BookingStatus.onGoing:
       case BookingStatus.confirmed:
         return context.colors.primary;
-      case BookingStatus.completed:
-        return context.colors.success;
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
         return context.colors.error;
     }
@@ -48,11 +42,9 @@ enum BookingStatus {
   Color badgeBackgroundColor(BuildContext context) {
     switch (this) {
       case BookingStatus.pending:
-      case BookingStatus.onGoing:
       case BookingStatus.confirmed:
         return context.colors.primary.withValues(alpha: 0.15);
-      case BookingStatus.completed:
-        return context.colors.success.withValues(alpha: 0.15);
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
         return context.colors.error.withValues(alpha: 0.15);
     }
@@ -61,11 +53,9 @@ enum BookingStatus {
   Color badgeBorderColor(BuildContext context) {
     switch (this) {
       case BookingStatus.pending:
-      case BookingStatus.onGoing:
       case BookingStatus.confirmed:
         return context.colors.primary.withValues(alpha: 0.4);
-      case BookingStatus.completed:
-        return context.colors.success.withValues(alpha: 0.4);
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
         return context.colors.error.withValues(alpha: 0.4);
     }
@@ -77,10 +67,8 @@ enum BookingStatus {
         return Icons.hourglass_top_rounded;
       case BookingStatus.confirmed:
         return Icons.check_circle_outline_rounded;
-      case BookingStatus.onGoing:
-        return Icons.shield_rounded;
-      case BookingStatus.completed:
-        return Icons.task_alt_rounded;
+      case BookingStatus.rejected:
+        return Icons.block_rounded;
       case BookingStatus.cancelled:
         return Icons.cancel_outlined;
     }

@@ -1,0 +1,70 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup/core/error/api_exception.dart';
+import 'package:guardup/core/state/api_state.dart';
+import 'package:guardup/features/booking/bloc/booking_details/booking_details_cubit.dart';
+import 'package:guardup/features/booking/data/enums/booking_status.enum.dart';
+import 'package:guardup/features/booking/data/models/booking.model.dart';
+import 'package:guardup/features/booking/data/repositories/booking.repository.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockBookingRepository extends Mock implements BookingRepository {}
+
+void main() {
+  late _MockBookingRepository repository;
+  late BookingDetailsCubit cubit;
+
+  final sampleBooking = BookingModel(
+    id: 'bk_1',
+    bookingNumber: 'BK-12345678',
+    customerId: 'cust_1',
+    bodyguardIds: const ['bg_1'],
+    hourlyRates: const [60.0],
+    calculatedDuration: 2.0,
+    subtotalAmount: 120.0,
+    totalAmount: 120.0,
+    status: BookingStatus.confirmed,
+    createdAt: DateTime(2026, 11, 30),
+  );
+
+  setUp(() {
+    repository = _MockBookingRepository();
+    cubit = BookingDetailsCubit(repository);
+  });
+
+  tearDown(() async => cubit.close());
+
+  group('BookingDetailsCubit', () {
+    test('load emits loading then success', () async {
+      when(() => repository.getDetails('bk_1'))
+          .thenAnswer((_) async => sampleBooking);
+
+      final states = <ApiState<BookingModel>>[];
+      final sub = cubit.stream.listen(states.add);
+
+      await cubit.load('bk_1');
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(states, [
+        const ApiState<BookingModel>.loading(),
+        ApiState<BookingModel>.success(sampleBooking),
+      ]);
+    });
+
+    test('load emits failure carrying ApiException on error', () async {
+      final error = ApiException('Not found');
+      when(() => repository.getDetails('bk_1')).thenThrow(error);
+
+      final states = <ApiState<BookingModel>>[];
+      final sub = cubit.stream.listen(states.add);
+
+      await cubit.load('bk_1');
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(states.length, 2);
+      expect(states.first, const ApiState<BookingModel>.loading());
+      expect(states.last.errorOrNull, error);
+    });
+  });
+}

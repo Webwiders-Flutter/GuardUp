@@ -544,7 +544,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
           AppSpacing.md.w,
           Expanded(
             child: WrapperCard(
-              onTap: () => context.go(BookingsScreen.route),
+              onTap: () => context.go(BookingListingScreen.route),
               padding: AppSpacing.xlg.allPadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

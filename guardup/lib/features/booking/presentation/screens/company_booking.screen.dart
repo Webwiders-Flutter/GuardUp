@@ -15,9 +15,14 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/booking/bloc/booked_slots/booked_slots_cubit.dart';
+import '/features/booking/data/models/booking_slot.model.dart';
+import '/features/booking/data/models/create_booking_request.model.dart';
 import '/features/company/company.dart';
+import '/features/settings/settings.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/booking/booking_location_field.widget.dart';
 import '/shared/widgets/booking/booking_slot_draft.dart';
@@ -28,9 +33,9 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
+import 'booking_confirmed.screen.dart';
 
 /// Customer booking customization and confirmation screen.
 ///
@@ -42,48 +47,69 @@ import '/core/extensions/localization.extension.dart';
 /// - Bodyguard operative roster cards with selection checkboxes using [BodyGuardCard]
 /// - Payment summary card with tier badge, operative rates, discounts, and total
 /// - Sticky bottom action button for reservation progression
-class BookingScreen extends StatelessWidget {
-  static const route = '/customer-booking';
+class CompanyBookingScreen extends StatelessWidget {
+  static const route = '/company-booking';
 
   final CompanyModel? company;
   final BodyGuardModel? initialBodyguard;
 
-  const BookingScreen({super.key, this.company, this.initialBodyguard});
+  const CompanyBookingScreen({super.key, this.company, this.initialBodyguard});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<BodyguardsBloc>(
-        param1: BodyguardFilters(
-          companyId: company?.id,
-          ownership: BodyguardOwnership.companyManaged,
-          statuses: const [UserStatus.active],
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<BodyguardsBloc>(
+            param1: BodyguardFilters(
+              companyId: company?.id,
+              ownership: BodyguardOwnership.companyManaged,
+              statuses: const [UserStatus.active],
+            ),
+          )..add(const PaginationLoadRequested()),
         ),
-      )..add(const PaginationLoadRequested()),
-      child: _BookingView(company: company, initialBodyguard: initialBodyguard),
+        BlocProvider(
+          create: (_) => sl<BookedSlotsCubit>()
+            ..loadForDate(
+              bodyguardIds: [
+                if (initialBodyguard != null) initialBodyguard!.id,
+              ],
+              date: DateTime.now(),
+            ),
+        ),
+      ],
+      child: _CompanyBookingView(
+        company: company,
+        initialBodyguard: initialBodyguard,
+      ),
     );
   }
 }
 
-class _BookingView extends StatefulWidget {
+class _CompanyBookingView extends StatefulWidget {
   final CompanyModel? company;
   final BodyGuardModel? initialBodyguard;
 
-  const _BookingView({this.company, this.initialBodyguard});
+  const _CompanyBookingView({this.company, this.initialBodyguard});
 
   @override
-  State<_BookingView> createState() => _BookingViewState();
+  State<_CompanyBookingView> createState() => _CompanyBookingViewState();
 }
 
-class _BookingViewState extends State<_BookingView> {
+class _CompanyBookingViewState extends State<_CompanyBookingView> {
   final _searchController = TextEditingController();
   final _addressController = TextEditingController();
+  double? _selectedLatitude;
+  double? _selectedLongitude;
 
   final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier = ValueNotifier(
     [],
   );
   late final ValueNotifier<Set<String>> _selectedGuardIdsNotifier;
   final ValueNotifier<String> _searchQueryNotifier = ValueNotifier('');
+  final ValueNotifier<DateTime> _activeDateNotifier = ValueNotifier(
+    DateTime.now(),
+  );
 
   Timer? _searchDebounce;
   late final PaginationController<BodyGuardModel> _paginationController;
@@ -94,6 +120,7 @@ class _BookingViewState extends State<_BookingView> {
     _selectedGuardIdsNotifier = ValueNotifier<Set<String>>({
       if (widget.initialBodyguard != null) widget.initialBodyguard!.id,
     });
+    _selectedGuardIdsNotifier.addListener(_onSelectedGuardsChanged);
 
     final bloc = context.read<BodyguardsBloc>();
     _paginationController = PaginationController<BodyGuardModel>(
@@ -115,6 +142,15 @@ class _BookingViewState extends State<_BookingView> {
     });
   }
 
+  void _onSelectedGuardsChanged() {
+    if (!mounted) return;
+    _slotsNotifier.value = const [];
+    context.read<BookedSlotsCubit>().loadForDate(
+      bodyguardIds: _selectedGuardIdsNotifier.value.toList(),
+      date: _activeDateNotifier.value,
+    );
+  }
+
   @override
   void dispose() {
     _searchDebounce?.cancel();
@@ -122,8 +158,10 @@ class _BookingViewState extends State<_BookingView> {
     _searchController.dispose();
     _addressController.dispose();
     _slotsNotifier.dispose();
+    _selectedGuardIdsNotifier.removeListener(_onSelectedGuardsChanged);
     _selectedGuardIdsNotifier.dispose();
     _searchQueryNotifier.dispose();
+    _activeDateNotifier.dispose();
     super.dispose();
   }
 
@@ -133,9 +171,67 @@ class _BookingViewState extends State<_BookingView> {
       _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   void _handleNext() {
+    final slots = _slotsNotifier.value;
+    if (slots.isEmpty) {
+      AppSnackbar.error(context.l10n.pleaseSelectAtLeastOneSlot);
+      return;
+    }
+    if (_addressController.text.trim().isEmpty) {
+      AppSnackbar.error(context.l10n.pleaseSelectBookingLocation);
+      return;
+    }
+
+    final selectedIds = _selectedGuardIdsNotifier.value;
+    final loadedGuards = _paginationController.value.items;
+    final allKnownGuards = [
+      if (widget.initialBodyguard != null) widget.initialBodyguard!,
+      ...loadedGuards,
+    ];
+    final selectedGuards = allKnownGuards
+        .where((g) => selectedIds.contains(g.id))
+        .toList();
+    if (selectedGuards.isEmpty) {
+      AppSnackbar.error(context.l10n.pleaseSelectAtLeastOneBodyguard);
+      return;
+    }
+
+    final customerId = context.read<AuthBloc>().state.user?.id ?? '';
+    if (customerId.isEmpty) return;
+
+    final settings = context.read<AdminSettingsCubit>().settings;
+    final request = buildCreateBookingRequest(
+      customerId: customerId,
+      bodyguards: selectedGuards,
+      companyId: widget.company?.id,
+      slots: slots,
+      taxPercent: settings.taxPercentage,
+      platformCommissionPercent: settings.adminCommissionPercentage,
+      address: _addressController.text,
+      latitude: _selectedLatitude,
+      longitude: _selectedLongitude,
+    );
+
+    final primaryGuard = selectedGuards.first;
+    final firstSlot = slots.first;
+
     context.push(
       PaymentSuccessScreen.route,
-      extra: PaymentSuccessArgs(nextRoute: CustomerHomeScreen.route),
+      extra: PaymentSuccessArgs(
+        buttonText: context.l10n.next,
+        nextRoute: BookingConfirmedScreen.route,
+        pushNext: true,
+        bookingRequest: request,
+        nextExtra: BookingConfirmedArgs(
+          bodyguard: primaryGuard,
+          guardName: widget.company?.companyName ?? primaryGuard.name,
+          guardPhoto: primaryGuard.profileImageUrl,
+          startDate: firstSlot.date,
+          startTime: firstSlot.startTime,
+          endDate: firstSlot.date,
+          endTime: firstSlot.endTime,
+          hourlyRate: primaryGuard.hourlyRate,
+        ),
+      ),
     );
   }
 
@@ -197,25 +293,38 @@ class _BookingViewState extends State<_BookingView> {
                 // ---------------------------------------------------------------
                 // 2. Date & Time Slot Selection Section
                 // ---------------------------------------------------------------
-                ListenableBuilder(
-                  listenable: Listenable.merge([
-                    _selectedGuardIdsNotifier,
-                    _paginationController,
-                  ]),
-                  builder: (context, _) {
-                    final selectedIds = _selectedGuardIdsNotifier.value;
-                    final loadedGuards = _paginationController.value.items;
-                    final allKnownGuards = [
-                      if (widget.initialBodyguard != null)
-                        widget.initialBodyguard!,
-                      ...loadedGuards,
-                    ];
-                    final selectedGuardsList = allKnownGuards
-                        .where((g) => selectedIds.contains(g.id))
-                        .toList();
-                    return BookingSlotSelector(
-                      bodyguards: selectedGuardsList,
-                      slotsNotifier: _slotsNotifier,
+                BlocBuilder<BookedSlotsCubit, ApiState<List<BookingSlotModel>>>(
+                  builder: (context, bookedState) {
+                    return ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _selectedGuardIdsNotifier,
+                        _paginationController,
+                      ]),
+                      builder: (context, _) {
+                        final selectedIds = _selectedGuardIdsNotifier.value;
+                        final loadedGuards = _paginationController.value.items;
+                        final allKnownGuards = [
+                          if (widget.initialBodyguard != null)
+                            widget.initialBodyguard!,
+                          ...loadedGuards,
+                        ];
+                        final selectedGuardsList = allKnownGuards
+                            .where((g) => selectedIds.contains(g.id))
+                            .toList();
+                        return BookingSlotSelector(
+                          bodyguards: selectedGuardsList,
+                          bookedSlots: bookedState.dataOrNull ?? const [],
+                          slotsNotifier: _slotsNotifier,
+                          onDateChanged: (date) {
+                            _activeDateNotifier.value = date;
+                            context.read<BookedSlotsCubit>().loadForDate(
+                              bodyguardIds: _selectedGuardIdsNotifier.value
+                                  .toList(),
+                              date: date,
+                            );
+                          },
+                        );
+                      },
                     );
                   },
                 ),
@@ -224,7 +333,13 @@ class _BookingViewState extends State<_BookingView> {
                 // ---------------------------------------------------------------
                 // 3. Booking Location Field
                 // ---------------------------------------------------------------
-                BookingLocationField(controller: _addressController),
+                BookingLocationField(
+                  controller: _addressController,
+                  onLocationSelected: (_, lat, lng) {
+                    _selectedLatitude = lat;
+                    _selectedLongitude = lng;
+                  },
+                ),
                 AppSpacing.lg.h,
 
                 // ---------------------------------------------------------------
@@ -240,29 +355,7 @@ class _BookingViewState extends State<_BookingView> {
                       color: context.colors.onSurfaceVariant,
                       size: AppSizes.iconSm + 2,
                     ),
-                    suffixIcon: Padding(
-                      padding: const EdgeInsets.only(
-                        right: AppSpacing.xs,
-                        top: 2,
-                        bottom: 2,
-                      ),
-                      child: QuickContainer(
-                        w: 36,
-                        h: 36,
-                        radius: AppRadius.md,
-                        color: context.colors.primary.withValues(alpha: 0.12),
-                        border: Border.all(
-                          color: context.colors.primary.withValues(alpha: 0.35),
-                          width: 1.0,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.tune_rounded,
-                          color: context.colors.primary,
-                          size: AppSizes.iconSm,
-                        ),
-                      ),
-                    ),
+
                     enabledBorder: OutlineInputBorder(
                       borderRadius: AppRadius.xl.toBorderRadius,
                       borderSide: BorderSide(
@@ -351,22 +444,28 @@ class _BookingViewState extends State<_BookingView> {
                         .where((g) => selectedIds.contains(g.id))
                         .toList();
                     final double primaryRate = selectedGuardsList.isNotEmpty
-                        ? selectedGuardsList.first.hourlyRate
+                        ? selectedGuardsList.fold<double>(
+                            0.0,
+                            (sum, g) => sum + g.hourlyRate,
+                          )
                         : (widget.initialBodyguard?.hourlyRate ?? 60.0);
                     final int hours = _calculatedHours;
                     final double operativeCost = primaryRate * hours;
-                    const double discountAmount = 15.0;
-                    final double totalAmount =
-                        (operativeCost - discountAmount) > 0
-                        ? (operativeCost - discountAmount)
-                        : operativeCost;
+                    final double taxPercent = context
+                        .select<AdminSettingsCubit, double>(
+                          (c) => c.settings.taxPercentage,
+                        );
+                    final double taxAmount =
+                        operativeCost * (taxPercent / 100.0);
+                    final double totalAmount = operativeCost + taxAmount;
 
                     return _buildPaymentSummaryCard(
                       context: context,
                       primaryRate: primaryRate,
                       hours: hours,
                       operativeCost: operativeCost,
-                      discountAmount: discountAmount,
+                      taxPercent: taxPercent,
+                      taxAmount: taxAmount,
                       totalAmount: totalAmount,
                     );
                   },
@@ -389,7 +488,8 @@ class _BookingViewState extends State<_BookingView> {
     required double primaryRate,
     required int hours,
     required double operativeCost,
-    required double discountAmount,
+    required double taxPercent,
+    required double taxAmount,
     required double totalAmount,
   }) {
     return WrapperCard(
@@ -448,49 +548,19 @@ class _BookingViewState extends State<_BookingView> {
           ),
           AppSpacing.md.h,
 
-          // Line 2: 20% Discount [Gold Sentinel] -> -$15.00
+          // Line 2: Tax
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  QuickContainer(
-                    px: AppSpacing.xs + 2,
-                    py: 2,
-                    radius: AppRadius.xs,
-                    color: context.colors.success.withValues(alpha: 0.15),
-                    child: Text(
-                      context.l10n.twentyPercentDiscount,
-                      style: context.textTheme.labelSmall?.colour(
-                        context.colors.success,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.xs.w,
-                  QuickContainer(
-                    px: AppSpacing.xs + 2,
-                    py: 2,
-                    radius: AppRadius.xs,
-                    color: context.colors.success.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: context.colors.success.withValues(alpha: 0.35),
-                      width: 1.0,
-                    ),
-                    child: Text(
-                      context.l10n.goldSentinel,
-                      style: context.textTheme.labelSmall?.colour(
-                        context.colors.success,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                'Tax (${taxPercent.toPercentageText})',
+                style: context.textTheme.bodyMedium?.colour(
+                  context.colors.onSurfaceVariant,
+                ),
               ),
               Text(
-                '-${discountAmount.toUsd}',
-                style: context.textTheme.bodyMedium?.bold().colour(
-                  context.colors.success,
-                ),
+                taxAmount.toUsd,
+                style: context.textTheme.bodyMedium?.bold(),
               ),
             ],
           ),

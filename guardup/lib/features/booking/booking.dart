@@ -1,6 +1,18 @@
-// PROTOTYPE: UI only. No backend table yet; data comes from data/fixtures.
+export 'bloc/booked_slots/booked_slots_cubit.dart';
+export 'bloc/booking_action/booking_action_cubit.dart';
+export 'bloc/booking_details/booking_details_cubit.dart';
+export 'bloc/bookings/bookings_bloc.dart';
 export 'data/enums/booking_status.enum.dart';
 export 'data/fixtures/booking.fixtures.dart';
 export 'data/models/booking.model.dart';
-export 'presentation/screens/bookings.screen.dart';
+export 'data/models/booking_filters.model.dart';
+export 'data/models/booking_slot.model.dart';
+export 'data/models/create_booking_request.model.dart';
+export 'data/repositories/booking.repository.dart';
+export 'di/booking.di.dart';
+export 'presentation/screens/booking_confirmed.screen.dart';
+export 'presentation/screens/booking_detail.screen.dart';
+export 'presentation/screens/guard_booking.screen.dart';
+export 'presentation/screens/booking_listing.screen.dart';
+export 'presentation/screens/company_booking.screen.dart';
 export 'presentation/widgets/booking_card.widget.dart';

@@ -45,5 +45,3 @@ export 'presentation/screens/body_guard_profile.screen.dart';
 export 'presentation/screens/body_guard_upload_documents.screen.dart';
 export 'presentation/screens/company_bodyguards.screen.dart';
 export 'presentation/screens/guard_detail.screen.dart';
-export 'presentation/screens/customer_booking_details.screen.dart';
-export 'presentation/screens/customer_booking_confirmed.screen.dart';

@@ -16,23 +16,29 @@ import '/core/utils/availability_intersection.dart';
 import '/features/body_guard/data/enums/week_day.enum.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/body_guard/data/models/user_availability.model.dart';
+import '/features/booking/data/models/booking_slot.model.dart';
 import '/features/settings/bloc/admin_settings_cubit.dart';
 import 'booking_slot_draft.dart';
 
 /// Shared multi-date, multi-slot booking schedule builder UI.
 ///
-/// Computes intersecting shift hours from [bodyguards] availability and
-/// enforces [AdminSettingsCubit]'s `minimumBookingHours`.
+/// Computes intersecting open shift windows from [bodyguards] availability,
+/// existing [bookedSlots], and current draft slots, while enforcing
+/// [AdminSettingsCubit]'s `minimumBookingHours`.
 class BookingSlotSelector extends StatefulWidget {
   final List<BodyGuardModel> bodyguards;
+  final List<BookingSlotModel> bookedSlots;
   final ValueNotifier<List<BookingSlotDraft>>? slotsNotifier;
+  final ValueChanged<DateTime>? onDateChanged;
   final DateTime? initialDate;
   final int dateCount;
 
   const BookingSlotSelector({
     super.key,
     required this.bodyguards,
+    this.bookedSlots = const [],
     this.slotsNotifier,
+    this.onDateChanged,
     this.initialDate,
     this.dateCount = 14,
   });
@@ -97,17 +103,24 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  /// Computes intersecting shift hours for [date] across [widget.bodyguards].
-  /// Falls back to [fallbackShiftRange] when no availability rows are loaded.
-  AvailabilityHourRange? _shiftRangeForDate(
+  /// Computes remaining open windows for [date] across [widget.bodyguards]
+  /// after subtracting [widget.bookedSlots] and [draftSlots].
+  List<AvailabilityHourRange> _openWindowsForDate(
     DateTime date,
     AvailabilityHourRange fallbackShiftRange,
+    List<BookingSlotDraft> draftSlots,
   ) {
     final guardsWithAvailability = widget.bodyguards
         .where((g) => g.availabilities != null && g.availabilities!.isNotEmpty)
         .toList();
     if (guardsWithAvailability.isEmpty) {
-      return fallbackShiftRange;
+      return AvailabilityIntersectionUtil.openHourWindows(
+        availabilities: const [],
+        date: date,
+        bookedSlots: widget.bookedSlots,
+        draftSlots: draftSlots,
+        fallbackRange: fallbackShiftRange,
+      );
     }
 
     final weekDay = WeekDay.fromDateTime(date);
@@ -116,11 +129,29 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
       final matches = guard.availabilities!
           .where((a) => a.dayOfWeek == weekDay)
           .toList();
-      if (matches.isEmpty) return null;
+      if (matches.isEmpty) return const [];
       daySlots.addAll(matches);
     }
 
-    return AvailabilityIntersectionUtil.intersectingHours(daySlots);
+    return AvailabilityIntersectionUtil.openHourWindows(
+      availabilities: daySlots,
+      date: date,
+      bookedSlots: widget.bookedSlots,
+      draftSlots: draftSlots,
+    );
+  }
+
+  /// Base shift range for [date] (before subtracting booked/draft slots).
+  AvailabilityHourRange? _baseShiftRangeForDate(
+    DateTime date,
+    AvailabilityHourRange fallbackShiftRange,
+  ) {
+    final windows = _openWindowsForDate(date, fallbackShiftRange, const []);
+    if (windows.isEmpty) return null;
+    return AvailabilityHourRange(
+      startHour: windows.first.startHour,
+      endHour: windows.last.endHour,
+    );
   }
 
   Future<void> _pickCustomDate() async {
@@ -153,6 +184,7 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
         .toList();
     _datesNotifier.value = [normalized, ...remaining];
     _selectedDateNotifier.value = normalized;
+    widget.onDateChanged?.call(normalized);
 
     if (_dateScrollController.hasClients) {
       _dateScrollController.animateTo(
@@ -185,11 +217,13 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
     }
   }
 
-  void _incrementDuration(int minBookingHours) {
+  void _incrementDuration(int minBookingHours, int maxBookingHours) {
     final current = _durationHoursNotifier.value < minBookingHours
         ? minBookingHours
         : _durationHoursNotifier.value;
-    _durationHoursNotifier.value = current + 1;
+    if (current < maxBookingHours) {
+      _durationHoursNotifier.value = current + 1;
+    }
   }
 
   String _formatTime(TimeOfDay time) {
@@ -256,24 +290,28 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
       builder: (context, _) {
         final availableDates = _datesNotifier.value;
         final selectedDate = _selectedDateNotifier.value;
-        final durationHours = _durationHoursNotifier.value < minBookingHours
-            ? minBookingHours
-            : _durationHoursNotifier.value;
         final allSlots = _slotsNotifier.value;
         final daySlots = allSlots
             .where((s) => s.isSameDay(selectedDate))
             .toList();
-        final shiftRange = _shiftRangeForDate(selectedDate, defaultShiftRange);
-        final startTimeOptions = shiftRange == null
-            ? const <TimeOfDay>[]
-            : [
-                for (
-                  int hour = shiftRange.startHour;
-                  hour < shiftRange.endHour;
-                  hour++
-                )
-                  TimeOfDay(hour: hour, minute: 0),
-              ];
+        final baseShiftRange = _baseShiftRangeForDate(
+          selectedDate,
+          defaultShiftRange,
+        );
+        final openWindows = _openWindowsForDate(
+          selectedDate,
+          defaultShiftRange,
+          allSlots,
+        );
+        final startTimeOptions = [
+          for (final window in openWindows)
+            for (
+              int hour = window.startHour;
+              hour + minBookingHours <= window.endHour;
+              hour++
+            )
+              TimeOfDay(hour: hour, minute: 0),
+        ];
         final rawStart = _selectedStartTimeNotifier.value;
         final selectedStart =
             startTimeOptions.any(
@@ -281,6 +319,25 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
             )
             ? rawStart
             : (startTimeOptions.isNotEmpty ? startTimeOptions.first : rawStart);
+        final containingWindow = openWindows
+            .cast<AvailabilityHourRange?>()
+            .firstWhere(
+              (w) =>
+                  w != null &&
+                  selectedStart.hour >= w.startHour &&
+                  selectedStart.hour < w.endHour,
+              orElse: () => null,
+            );
+        final maxBookingHours = containingWindow == null
+            ? minBookingHours
+            : (containingWindow.endHour - selectedStart.hour).clamp(
+                minBookingHours,
+                24,
+              );
+        final durationHours = _durationHoursNotifier.value.clamp(
+          minBookingHours,
+          maxBookingHours,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,11 +353,13 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
             _buildSlotBuilderCard(
               context,
               selectedDate: selectedDate,
-              shiftRange: shiftRange,
+              baseShiftRange: baseShiftRange,
+              openWindows: openWindows,
               startTimeOptions: startTimeOptions,
               selectedStart: selectedStart,
               durationHours: durationHours,
               minBookingHours: minBookingHours,
+              maxBookingHours: maxBookingHours,
               daySlots: daySlots,
             ),
             AppSpacing.md.h,
@@ -383,10 +442,15 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
                         .where((s) => s.isSameDay(availableDates[i]))
                         .length,
                     shiftLabel: _formatShiftRange(
-                      _shiftRangeForDate(availableDates[i], defaultShiftRange),
+                      _baseShiftRangeForDate(
+                        availableDates[i],
+                        defaultShiftRange,
+                      ),
                     ),
-                    onTap: () =>
-                        _selectedDateNotifier.value = availableDates[i],
+                    onTap: () {
+                      _selectedDateNotifier.value = availableDates[i];
+                      widget.onDateChanged?.call(availableDates[i]);
+                    },
                   ),
                 ],
                 AppSpacing.sm.w,
@@ -402,11 +466,13 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
   Widget _buildSlotBuilderCard(
     BuildContext context, {
     required DateTime selectedDate,
-    required AvailabilityHourRange? shiftRange,
+    required AvailabilityHourRange? baseShiftRange,
+    required List<AvailabilityHourRange> openWindows,
     required List<TimeOfDay> startTimeOptions,
     required TimeOfDay selectedStart,
     required int durationHours,
     required int minBookingHours,
+    required int maxBookingHours,
     required List<BookingSlotDraft> daySlots,
   }) {
     final dayShort = selectedDate.shortDayName;
@@ -414,7 +480,7 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
       0,
       (sum, s) => sum + s.durationHours,
     );
-    final shiftLabel = _formatShiftRange(shiftRange);
+    final shiftLabel = _formatShiftRange(baseShiftRange);
     final previewEnd = _computeEndTime(selectedStart, durationHours);
     final previewRange =
         '${_formatTime(selectedStart)} – ${_formatTime(previewEnd)}';
@@ -499,7 +565,7 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
               ],
             ),
 
-          if (shiftRange != null) ...[
+          if (startTimeOptions.isNotEmpty) ...[
             AppSpacing.md.h,
             Divider(
               color: context.colors.outlineVariant.withValues(alpha: 0.4),
@@ -519,20 +585,21 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
                     context.colors.onSurfaceVariant,
                   ),
                 ),
-                QuickContainer(
-                  px: AppSpacing.smd,
-                  py: AppSpacing.xs,
-                  radius: AppRadius.sm,
-                  color: context.colors.primary.withValues(alpha: 0.12),
-                  borderColor: context.colors.primary.withValues(alpha: 0.35),
-                  borderWidth: 0.8,
-                  child: Text(
-                    shiftLabel,
-                    style: context.textTheme.labelSmall?.semiBold().colour(
-                      context.colors.primary,
+                for (final window in openWindows)
+                  QuickContainer(
+                    px: AppSpacing.smd,
+                    py: AppSpacing.xs,
+                    radius: AppRadius.sm,
+                    color: context.colors.primary.withValues(alpha: 0.12),
+                    borderColor: context.colors.primary.withValues(alpha: 0.35),
+                    borderWidth: 0.8,
+                    child: Text(
+                      _formatShiftRange(window),
+                      style: context.textTheme.labelSmall?.semiBold().colour(
+                        context.colors.primary,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             AppSpacing.md.h,
@@ -617,8 +684,10 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
                 _HourStepper(
                   hoursText: context.l10n.hrsCount(durationHours),
                   canDecrement: durationHours > minBookingHours,
+                  canIncrement: durationHours < maxBookingHours,
                   onDecrement: () => _decrementDuration(minBookingHours),
-                  onIncrement: () => _incrementDuration(minBookingHours),
+                  onIncrement: () =>
+                      _incrementDuration(minBookingHours, maxBookingHours),
                 ),
               ],
             ),
@@ -990,12 +1059,14 @@ class _SelectedSlotItemCard extends StatelessWidget {
 class _HourStepper extends StatelessWidget {
   final String hoursText;
   final bool canDecrement;
+  final bool canIncrement;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
 
   const _HourStepper({
     required this.hoursText,
     required this.canDecrement,
+    required this.canIncrement,
     required this.onDecrement,
     required this.onIncrement,
   });
@@ -1027,7 +1098,7 @@ class _HourStepper extends StatelessWidget {
           ),
           _StepperButton(
             icon: Icons.add_rounded,
-            enabled: true,
+            enabled: canIncrement,
             onTap: onIncrement,
           ),
         ],
