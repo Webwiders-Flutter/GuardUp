@@ -7,7 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '../../data/models/user_device.model.dart';
-import '../../data/repositories/user_device_repository.dart';
+import '../../data/repositories/user_device.repository.dart';
 
 /// Cubit managing user device registration state and FCM token synchronization with Supabase.
 ///

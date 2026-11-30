@@ -6,7 +6,7 @@ import 'package:guardup/core/extensions/context.extension.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '../../bloc/unread_count/unread_notification_count_cubit.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 
 /// A standard notification icon action widget (e.g. for app bars, navigation headers).
 /// Automatically observes the live unread count and renders an indicator badge.

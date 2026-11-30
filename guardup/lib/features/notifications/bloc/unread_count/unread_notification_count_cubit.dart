@@ -7,7 +7,7 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/repositories/notification_repository.dart';
+import '../../data/repositories/notification.repository.dart';
 
 /// Cubit managing the unread notification count badge in real-time.
 /// Retrieves unread count from Supabase and increments whenever

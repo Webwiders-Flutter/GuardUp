@@ -7,7 +7,7 @@ import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart
 import '/features/body_guard/presentation/screens/guard_detail.screen.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
 /// Opens what a notification is about. Used by the notifications list, the

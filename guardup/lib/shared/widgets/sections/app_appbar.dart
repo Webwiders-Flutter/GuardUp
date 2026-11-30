@@ -9,7 +9,7 @@ import 'package:quick_container/quick_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/buttons/back_button.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 
 /// Alignment options for the app bar title text.
 enum AlignTitle { left, right, center }
