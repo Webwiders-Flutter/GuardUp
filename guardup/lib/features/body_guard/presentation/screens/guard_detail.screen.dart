@@ -7,6 +7,7 @@ import 'package:guardup/features/customer/presentation/screens/booking.screen.da
 import 'package:guardup/features/body_guard/presentation/screens/customer_booking_details.screen.dart';
 import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
+
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
@@ -14,6 +15,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
+import '/shared/widgets/booking/booking_slot_draft.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/bodyguard_details/bodyguard_details_bloc.dart';
@@ -102,18 +104,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   static const List<String> _companyTabs = ['Overview', 'Document', 'Booking'];
   static const List<String> _customerTabs = ['About', 'Experience', 'Reviews'];
 
-  // Booking pickers for Customer view
-  final ValueNotifier<DateTime> _startDateNotifier = ValueNotifier(
-    DateTime.now().add(const Duration(days: 1)),
-  );
-  final ValueNotifier<TimeOfDay> _startTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 10, minute: 0),
-  );
-  final ValueNotifier<DateTime> _endDateNotifier = ValueNotifier(
-    DateTime.now().add(const Duration(days: 1)),
-  );
-  final ValueNotifier<TimeOfDay> _endTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 14, minute: 0),
+  // Booking slots for Customer view
+  final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier = ValueNotifier(
+    [],
   );
 
   bool get _isCompany {
@@ -123,24 +116,8 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   List<String> get _activeTabs => _isCompany ? _companyTabs : _customerTabs;
 
-  int get _durationHours {
-    final start = DateTime(
-      _startDateNotifier.value.year,
-      _startDateNotifier.value.month,
-      _startDateNotifier.value.day,
-      _startTimeNotifier.value.hour,
-      _startTimeNotifier.value.minute,
-    );
-    final end = DateTime(
-      _endDateNotifier.value.year,
-      _endDateNotifier.value.month,
-      _endDateNotifier.value.day,
-      _endTimeNotifier.value.hour,
-      _endTimeNotifier.value.minute,
-    );
-    final diff = end.difference(start).inHours;
-    return diff > 0 ? diff : 4;
-  }
+  int get _durationHours =>
+      _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
   double _totalAmount(BodyGuardModel? guard) =>
@@ -155,91 +132,30 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   @override
   void dispose() {
     _tabController.dispose();
-    _startDateNotifier.dispose();
-    _startTimeNotifier.dispose();
-    _endDateNotifier.dispose();
-    _endTimeNotifier.dispose();
+    _slotsNotifier.dispose();
     super.dispose();
   }
 
-  Future<void> _pickDate({required bool isStart}) async {
-    final initialDate = isStart
-        ? _startDateNotifier.value
-        : _endDateNotifier.value;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: context.colors.primary,
-              onPrimary: context.colors.onPrimary,
-              surface: context.colors.surfaceContainer,
-              onSurface: context.colors.onSurface,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      if (isStart) {
-        _startDateNotifier.value = picked;
-        if (_endDateNotifier.value.isBefore(picked)) {
-          _endDateNotifier.value = picked;
-        }
-      } else {
-        _endDateNotifier.value = picked;
-      }
-    }
-  }
-
-  Future<void> _pickTime({required bool isStart}) async {
-    final initialTime = isStart
-        ? _startTimeNotifier.value
-        : _endTimeNotifier.value;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: context.colors.primary,
-              onPrimary: context.colors.onPrimary,
-              surface: context.colors.surfaceContainer,
-              onSurface: context.colors.onSurface,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      if (isStart) {
-        _startTimeNotifier.value = picked;
-      } else {
-        _endTimeNotifier.value = picked;
-      }
-    }
-  }
-
   void _onBookNowPressed(BodyGuardModel? guard) {
+    final slots = _slotsNotifier.value;
+    final firstSlot = slots.isNotEmpty
+        ? slots.first
+        : BookingSlotDraft(
+            date: DateTime.now(),
+            startTime: const TimeOfDay(hour: 10, minute: 0),
+            durationHours: 2,
+          );
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => CustomerBookingDetailsScreen(
           bodyguard: guard,
-          startDate: _startDateNotifier.value,
-          startTime: _startTimeNotifier.value,
-          endDate: _endDateNotifier.value,
-          endTime: _endTimeNotifier.value,
-          durationHours: _durationHours,
+          startDate: firstSlot.date,
+          startTime: firstSlot.startTime,
+          endDate: firstSlot.date,
+          endTime: firstSlot.endTime,
+          durationHours: _durationHours > 0 ? _durationHours : 2,
           hourlyRate: _hourlyRate(guard),
+          initialSlots: slots,
         ),
       ),
     );
@@ -502,28 +418,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         guard ?? bodyguardPlaceholders.first.copyWith(id: widget.id);
 
     return [
-      ListenableBuilder(
-        listenable: Listenable.merge([
-          _startDateNotifier,
-          _startTimeNotifier,
-          _endDateNotifier,
-          _endTimeNotifier,
-        ]),
-        builder: (context, _) {
-          return CustomerGuardAboutTabWidget(
-            bio: currentGuard.bio,
-            hourlyRate: _hourlyRate(guard),
-            startDate: _startDateNotifier.value,
-            startTime: _startTimeNotifier.value,
-            endDate: _endDateNotifier.value,
-            endTime: _endTimeNotifier.value,
-            onPickStartDate: () => _pickDate(isStart: true),
-            onPickStartTime: () => _pickTime(isStart: true),
-            onPickEndDate: () => _pickDate(isStart: false),
-            onPickEndTime: () => _pickTime(isStart: false),
-          );
-        },
-      ),
+      CustomerGuardAboutTabWidget(bio: currentGuard.bio),
       CustomerGuardExperienceTabWidget(
         yearsExperience: currentGuard.experienceYears > 0
             ? '${currentGuard.experienceYears}+ Years'
@@ -544,14 +439,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   }
 
   Widget _buildCustomerBottomBar(BodyGuardModel? guard) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        _startDateNotifier,
-        _startTimeNotifier,
-        _endDateNotifier,
-        _endTimeNotifier,
-      ]),
-      builder: (context, _) {
+    return ValueListenableBuilder<List<BookingSlotDraft>>(
+      valueListenable: _slotsNotifier,
+      builder: (context, _, _) {
         return Container(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           decoration: BoxDecoration(

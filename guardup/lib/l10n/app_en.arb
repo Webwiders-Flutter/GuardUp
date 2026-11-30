@@ -1565,5 +1565,56 @@
   "doubleTapToReset": "Double-tap to reset",
   "pinchOrDoubleTapToZoomHint": "Pinch or double-tap to zoom",
   "backOnline": "Back online",
-  "checking": "Checking..."
+  "checking": "Checking...",
+  "selectDates": "Select Date(s)",
+  "buildTimeSlots": "Build Time Slots",
+  "selectedSlotsOnDay": "Selected Slots on {day}",
+  "@selectedSlotsOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingOpenWindows": "Remaining Open Windows:",
+  "pickStartTimeForNextSlot": "Pick Start Time for Next Slot",
+  "slotDuration": "Slot Duration",
+  "addSlotWithRange": "Add Slot ({range})",
+  "@addSlotWithRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "allSelectedSlots": "ALL SELECTED SLOTS",
+  "noSlotsSelectedYet": "No slots selected yet",
+  "hrsCount": "{count} hrs",
+  "@hrsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hrsTotalCount": "{count} hrs total",
+  "@hrsTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "slotCount": "{count, plural, =1{1 slot} other{{count} slots}}",
+  "@slotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "custom": "Custom",
+  "pickDate": "Pick Date",
+  "bookingLocation": "Booking Location",
+  "searchBookingLocation": "Search booking address or location"
 }

@@ -127,6 +127,7 @@ QuickContainer(
 | Group | Widget | Use for |
 |---|---|---|
 | `buttons/` | `AppButton` | every button. `type`: `primary`, `secondaryPrimary`, `secondaryOff`, `text`, `success`, `warning`, `info`, `danger`; `size`: `small`, `normal`, `medium`, `large`; `leading`, `trailing`, `isLoading`, `isFlexible` |
+| `booking/` | `BookingSlotSelector`, `BookingLocationField` | multi-date horizontal selector, time slot builder, hour stepper, selected slots summary, and booking location picker |
 | | `back_button.dart` | consistent back navigation |
 | `inputs/` | `AppTextField` | every text input (password toggle, prefixes, phone prefix, formatters) |
 | | `AppDropdown` | single choice from a list |

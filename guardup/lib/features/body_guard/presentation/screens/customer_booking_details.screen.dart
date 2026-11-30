@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
@@ -10,6 +9,9 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/gen/assets.gen.dart';
+import '/shared/widgets/booking/booking_location_field.widget.dart';
+import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/shared/widgets/booking/booking_slot_selector.widget.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
@@ -18,7 +20,7 @@ import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen 4: Final Booking Details & Payment Summary review screen before payment authorization.
-class CustomerBookingDetailsScreen extends StatelessWidget {
+class CustomerBookingDetailsScreen extends StatefulWidget {
   static const route = '/customer-booking-details';
 
   final BodyGuardModel? bodyguard;
@@ -28,6 +30,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
   final TimeOfDay endTime;
   final int durationHours;
   final double hourlyRate;
+  final List<BookingSlotDraft>? initialSlots;
 
   const CustomerBookingDetailsScreen({
     super.key,
@@ -38,29 +41,41 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
     required this.endTime,
     this.durationHours = 4,
     this.hourlyRate = 60.0,
+    this.initialSlots,
   });
 
-  double get operativeSubtotal => hourlyRate * durationHours;
-  double get discountAmount => 15.0;
-  double get finalTotal => operativeSubtotal - discountAmount;
+  @override
+  State<CustomerBookingDetailsScreen> createState() =>
+      _CustomerBookingDetailsScreenState();
+}
+
+class _CustomerBookingDetailsScreenState
+    extends State<CustomerBookingDetailsScreen> {
+  late final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier;
+  final _addressController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _slotsNotifier = ValueNotifier<List<BookingSlotDraft>>(
+      widget.initialSlots ?? const [],
+    );
+  }
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    _slotsNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final guardName = bodyguard?.name ?? 'Vikram Singh';
+    final guardName = widget.bodyguard?.name ?? 'Vikram Singh';
     final photoPath =
-        bodyguard?.profileImageUrl ?? Assets.images.onboardingImage01.path;
-
-    final dateFormat = DateFormat('MMM d, yyyy');
-    final formattedStartDate = dateFormat.format(startDate);
-    final formattedEndDate = dateFormat.format(endDate);
-
-    final startPeriod = startTime.period == DayPeriod.am ? 'AM' : 'PM';
-    final formattedStartTime =
-        '${startTime.hourOfPeriod.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')} $startPeriod';
-
-    final endPeriod = endTime.period == DayPeriod.am ? 'AM' : 'PM';
-    final formattedEndTime =
-        '${endTime.hourOfPeriod.toString().padLeft(2, '0')}:${endTime.minute.toString().padLeft(2, '0')} $endPeriod';
+        widget.bodyguard?.profileImageUrl ??
+        Assets.images.onboardingImage01.path;
+    final hourlyRate = widget.hourlyRate;
 
     return Scaffold(
       backgroundColor: context.colors.transparent,
@@ -215,7 +230,7 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                                     ),
                                     AppSpacing.xxs.w,
                                     Text(
-                                      (bodyguard?.rating ?? 0.0)
+                                      (widget.bodyguard?.rating ?? 0.0)
                                           .toStringAsFixed(1),
                                       style: context.textTheme.labelSmall
                                           ?.copyWith(
@@ -234,231 +249,205 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                     ),
                     AppSpacing.lg.h,
 
-                    // 2. DATE & TIME Section
-                    Text(
-                      context.l10n.dateTime,
-                      style: context.textTheme.labelMedium
-                          ?.bold()
-                          .copyWith(letterSpacing: 0.8)
-                          .colour(context.colors.onSurfaceVariant),
-                    ),
-                    AppSpacing.sm.h,
-
-                    Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildInfoTile(
-                                context,
-                                label: context.l10n.startDate,
-                                value: formattedStartDate,
-                                icon: Icons.calendar_today_rounded,
-                              ),
-                            ),
-                            AppSpacing.md.w,
-                            Expanded(
-                              child: _buildInfoTile(
-                                context,
-                                label: context.l10n.startTime,
-                                value: formattedStartTime,
-                                icon: Icons.access_time_rounded,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.md.h,
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildInfoTile(
-                                context,
-                                label: context.l10n.endDate,
-                                value: formattedEndDate,
-                                icon: Icons.calendar_today_rounded,
-                              ),
-                            ),
-                            AppSpacing.md.w,
-                            Expanded(
-                              child: _buildInfoTile(
-                                context,
-                                label: context.l10n.endTime,
-                                value: formattedEndTime,
-                                icon: Icons.access_time_rounded,
-                              ),
-                            ),
-                          ],
-                        ),
+                    // 2. Multi-date & Multi-slot Selector
+                    BookingSlotSelector(
+                      bodyguards: [
+                        if (widget.bodyguard != null) widget.bodyguard!,
                       ],
+                      slotsNotifier: _slotsNotifier,
                     ),
                     AppSpacing.lg.h,
 
+                    // 3. Booking Location Field
+                    BookingLocationField(controller: _addressController),
+                    AppSpacing.lg.h,
+
                     // 3. PAYMENT SUMMARY Section
-                    QuickContainer(
-                      w: double.infinity,
-                      p: AppSpacing.md,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      color: context.colors.onPrimary,
-                      border: Border.all(
-                        color: context.colors.borderColor.withValues(
-                          alpha: 0.5,
-                        ),
-                        width: 1,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                context.l10n.paymentSummary,
-                                style: context.textTheme.labelMedium
-                                    ?.bold()
-                                    .copyWith(letterSpacing: 0.8)
-                                    .colour(context.colors.onSurfaceVariant),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: context.colors.primary.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: context.colors.primary.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Text(
-                                  context.l10n.executiveTier,
-                                  style: context.textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontSize: 9.5,
-                                        letterSpacing: 0.5,
-                                      )
-                                      .colour(context.colors.primary),
-                                ),
-                              ),
-                            ],
-                          ),
+                    ValueListenableBuilder<List<BookingSlotDraft>>(
+                      valueListenable: _slotsNotifier,
+                      builder: (context, slots, _) {
+                        final durationHours = slots.fold<int>(
+                          0,
+                          (sum, s) => sum + s.durationHours,
+                        );
+                        final operativeSubtotal = hourlyRate * durationHours;
+                        const discountAmount = 15.0;
+                        final finalTotal =
+                            (operativeSubtotal - discountAmount) > 0
+                            ? (operativeSubtotal - discountAmount)
+                            : operativeSubtotal;
 
-                          Divider(
-                            color: context.colors.outlineVariant.withValues(
-                              alpha: 0.4,
+                        return QuickContainer(
+                          w: double.infinity,
+                          p: AppSpacing.md,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          color: context.colors.onPrimary,
+                          border: Border.all(
+                            color: context.colors.borderColor.withValues(
+                              alpha: 0.5,
                             ),
-                            height: 25,
+                            width: 1,
                           ),
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Operative Rate (\$${hourlyRate.toStringAsFixed(2)} x $durationHours hrs)',
-                                style: context.textTheme.bodySmall?.colour(
-                                  context.colors.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                '\$${operativeSubtotal.toStringAsFixed(2)}',
-                                style: context.textTheme.bodySmall?.colour(
-                                  context.colors.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                          AppSpacing.sm.h,
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
+                            crossAxisAlignment: .start,
                             children: [
                               Row(
-                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    context.l10n.twentyPercentDiscountTrailing,
-                                    style: context.textTheme.bodySmall?.colour(
-                                      context.colors.success,
-                                    ),
+                                    context.l10n.paymentSummary,
+                                    style: context.textTheme.labelMedium
+                                        ?.bold()
+                                        .copyWith(letterSpacing: 0.8)
+                                        .colour(
+                                          context.colors.onSurfaceVariant,
+                                        ),
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
+                                      horizontal: AppSpacing.sm,
+                                      vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: context.colors.success.withValues(
-                                        alpha: 0.15,
+                                      color: context.colors.primary.withValues(
+                                        alpha: 0.12,
                                       ),
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.xs,
-                                      ),
-                                      border: .all(
-                                        color: context.colors.success,
-                                        width: 0.3,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: context.colors.primary
+                                            .withValues(alpha: 0.5),
+                                        width: 0.8,
                                       ),
                                     ),
-
                                     child: Text(
-                                      context.l10n.goldSentinel,
+                                      context.l10n.executiveTier,
                                       style: context.textTheme.labelSmall
-                                          ?.copyWith(fontSize: 9)
-                                          .colour(context.colors.success),
+                                          ?.copyWith(
+                                            fontSize: 9.5,
+                                            letterSpacing: 0.5,
+                                          )
+                                          .colour(context.colors.primary),
                                     ),
                                   ),
                                 ],
                               ),
-                              Text(
-                                '-\$${discountAmount.toStringAsFixed(2)}',
-                                style: context.textTheme.bodySmall?.colour(
-                                  context.colors.success,
+
+                              Divider(
+                                color: context.colors.outlineVariant.withValues(
+                                  alpha: 0.4,
                                 ),
+                                height: 25,
                               ),
-                            ],
-                          ),
-                          Divider(
-                            color: context.colors.outlineVariant.withValues(
-                              alpha: 0.4,
-                            ),
-                            height: 25,
-                          ),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                context.l10n.totalAmount,
-                                style: context.textTheme.labelMedium
-                                    ?.bold()
-                                    .colour(context.colors.onSurface),
-                              ),
-                              Text(
-                                '\$${finalTotal.toStringAsFixed(2)}',
-                                style: context.textTheme.titleLarge
-                                    ?.bold()
-                                    .colour(context.colors.primary),
-                              ),
-                            ],
-                          ),
-                          // AppSpacing.xxs.h,
-
-                          Text(
-                            context.l10n.includesAllTaxesInsurance,
-                            style: context.textTheme.labelSmall
-                                ?.copyWith(fontSize: 10)
-                                .colour(
-                                  context.colors.onSurfaceVariant.withValues(
-                                    alpha: 0.6,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Operative Rate (\$${hourlyRate.toStringAsFixed(2)} x $durationHours hrs)',
+                                    style: context.textTheme.bodySmall?.colour(
+                                      context.colors.onSurfaceVariant,
+                                    ),
                                   ),
+                                  Text(
+                                    '\$${operativeSubtotal.toStringAsFixed(2)}',
+                                    style: context.textTheme.bodySmall?.colour(
+                                      context.colors.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              AppSpacing.sm.h,
+
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        context
+                                            .l10n
+                                            .twentyPercentDiscountTrailing,
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(context.colors.success),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.colors.success
+                                              .withValues(alpha: 0.15),
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadius.xs,
+                                          ),
+                                          border: .all(
+                                            color: context.colors.success,
+                                            width: 0.3,
+                                          ),
+                                        ),
+
+                                        child: Text(
+                                          context.l10n.goldSentinel,
+                                          style: context.textTheme.labelSmall
+                                              ?.copyWith(fontSize: 9)
+                                              .colour(context.colors.success),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    '-\$${discountAmount.toStringAsFixed(2)}',
+                                    style: context.textTheme.bodySmall?.colour(
+                                      context.colors.success,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Divider(
+                                color: context.colors.outlineVariant.withValues(
+                                  alpha: 0.4,
                                 ),
+                                height: 25,
+                              ),
+
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    context.l10n.totalAmount,
+                                    style: context.textTheme.labelMedium
+                                        ?.bold()
+                                        .colour(context.colors.onSurface),
+                                  ),
+                                  Text(
+                                    '\$${finalTotal.toStringAsFixed(2)}',
+                                    style: context.textTheme.titleLarge
+                                        ?.bold()
+                                        .colour(context.colors.primary),
+                                  ),
+                                ],
+                              ),
+                              // AppSpacing.xxs.h,
+
+                              Text(
+                                context.l10n.includesAllTaxesInsurance,
+                                style: context.textTheme.labelSmall
+                                    ?.copyWith(fontSize: 10)
+                                    .colour(
+                                      context.colors.onSurfaceVariant
+                                          .withValues(alpha: 0.6),
+                                    ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
 
                     AppSpacing.xl.h,
@@ -489,13 +478,13 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
                       nextRoute: CustomerBookingConfirmedScreen.route,
                       pushNext: true,
                       nextExtra: CustomerBookingConfirmedArgs(
-                        bodyguard: bodyguard,
+                        bodyguard: widget.bodyguard,
                         guardName: guardName,
                         guardPhoto: photoPath,
-                        startDate: startDate,
-                        startTime: startTime,
-                        endDate: endDate,
-                        endTime: endTime,
+                        startDate: widget.startDate,
+                        startTime: widget.startTime,
+                        endDate: widget.endDate,
+                        endTime: widget.endTime,
                         hourlyRate: hourlyRate,
                         bookingId: '#GUPT25456',
                       ),
@@ -506,48 +495,6 @@ class CustomerBookingDetailsScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoTile(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceDim,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: context.colors.outlineVariant, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: context.textTheme.labelSmall
-                ?.copyWith(fontSize: 9.5)
-                .colour(context.colors.onSurfaceVariant),
-          ),
-          6.h,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelMedium,
-                ),
-              ),
-              Icon(icon, size: 14, color: context.colors.primary),
-            ],
-          ),
-        ],
       ),
     );
   }
