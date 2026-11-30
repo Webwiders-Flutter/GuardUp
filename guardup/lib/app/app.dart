@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' as mui;
 
 import '/app/gate/gate.dart';
 import '/app/routes/app_router.dart';
+import '/app/session/session_listener.dart';
 import '/app/theme/app_theme.dart';
 import '/features/settings/settings.dart';
 import '/core/config/config.dart';
@@ -30,10 +31,8 @@ class App extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>.value(value: sl<AuthBloc>()),
-          BlocProvider<LanguageCubit>(create: (_) => sl<LanguageCubit>()),
-          BlocProvider<ConnectivityCubit>(
-            create: (_) => sl<ConnectivityCubit>(),
-          ),
+          BlocProvider<LanguageCubit>.value(value: sl<LanguageCubit>()),
+          BlocProvider<ConnectivityCubit>.value(value: sl<ConnectivityCubit>()),
           BlocProvider<UnreadNotificationCountCubit>.value(
             value: sl<UnreadNotificationCountCubit>(),
           ),
@@ -82,8 +81,10 @@ class App extends StatelessWidget {
                         fit: BoxFit.cover,
                       ),
                     ),
-                    NotificationTapHandler(
-                      child: AppGate(child: child ?? const SizedBox.shrink()),
+                    SessionListener(
+                      child: NotificationTapHandler(
+                        child: AppGate(child: child ?? const SizedBox.shrink()),
+                      ),
                     ),
                     const Align(
                       alignment: Alignment.topCenter,

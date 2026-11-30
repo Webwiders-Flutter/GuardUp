@@ -16,13 +16,13 @@ void registerNotificationsDependencies(GetIt sl) {
     () => UserDeviceRepository(sl<SupabaseClient>()),
   );
   sl.registerLazySingleton<UnreadNotificationCountCubit>(
-    () => UnreadNotificationCountCubit(
-      repository: sl<NotificationRepository>(),
-    ),
+    () =>
+        UnreadNotificationCountCubit(repository: sl<NotificationRepository>()),
   );
   sl.registerLazySingleton<UserDeviceCubit>(
     () => UserDeviceCubit(
       repository: sl<UserDeviceRepository>(),
+      currentUserId: () => sl<AuthRepository>().currentUserId,
     ),
   );
   sl.registerFactory<NotificationsBloc>(

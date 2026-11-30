@@ -9,7 +9,6 @@ import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
-import '/features/auth/auth.dart';
 import '/features/auth/di/auth.di.dart';
 import '/features/body_guard/di/body_guard.di.dart';
 import '/features/company/di/company.di.dart';
@@ -44,11 +43,15 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ConnectivityService>(
     () => ConnectivityServiceImpl(),
   );
-  sl.registerFactory<ConnectivityCubit>(
+  sl.registerLazySingleton<ConnectivityCubit>(
     () => ConnectivityCubit(service: sl<ConnectivityService>()),
   );
-  sl.registerFactory<LanguageCubit>(
-    () => LanguageCubit(storage: sl<LocalStorage>()),
+  sl.registerLazySingleton<LanguageCubit>(
+    () => LanguageCubit(
+      storage: sl<LocalStorage>(),
+      onLanguageChanged: (code) =>
+          unawaited(sl<UserDeviceCubit>().updateDeviceLanguage(code)),
+    ),
   );
 
   // ------------------------------------------------------------
@@ -63,21 +66,6 @@ Future<void> initDependencies() async {
   registerPaymentsDependencies(sl);
   registerLegalDependencies(sl);
   registerNotificationsDependencies(sl);
-
-  // Synchronize notifications & devices on auth state changes
-  sl<AuthBloc>().stream.listen((authState) {
-    final userId = authState.user?.id;
-    if (authState.isAuthenticated && userId != null && userId.isNotEmpty) {
-      sl<UnreadNotificationCountCubit>().loadCount(userId);
-      sl<UserDeviceCubit>().syncCurrentDevice(userId: userId);
-    } else if (authState.isUnauthenticated) {
-      sl<UnreadNotificationCountCubit>().clearAll();
-      sl<UserDeviceCubit>().clearCurrentDevice();
-    }
-  });
-
-  // Listen to FCM token refresh events automatically
-  sl<UserDeviceCubit>().listenToTokenRefresh(
-    () => sl<AuthBloc>().state.user?.id ?? '',
-  );
+  // Session side effects (unread count, device token) run in
+  // app/session/session_listener.dart, not here: DI only registers.
 }

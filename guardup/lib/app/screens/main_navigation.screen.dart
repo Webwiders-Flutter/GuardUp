@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup/features/auth/bloc/auth_bloc.dart';
 import 'package:guardup/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import 'package:quick_container/quick_container.dart';
 
@@ -39,15 +38,6 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int get _currentIndex => widget.navigationShell.currentIndex;
-
-  @override
-  void initState() {
-    super.initState();
-    final userId = context.read<AuthBloc>().state.user?.id;
-    if (userId != null && userId.isNotEmpty) {
-      context.read<UnreadNotificationCountCubit>().loadCount(userId);
-    }
-  }
 
   List<_NavItemData> _getNavItems(BuildContext context) {
     final l10n = context.l10n;
