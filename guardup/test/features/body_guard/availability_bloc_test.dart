@@ -28,28 +28,21 @@ void main() {
     });
 
     blocTest<AvailabilityBloc, AvailabilityState>(
-      'Started defaults to Mon-Fri available when repository returns empty list',
+      'Started defaults to no available days when repository returns empty list',
       build: () {
         when(() => mockRepo.getFor(owner)).thenAnswer((_) async => const []);
         return AvailabilityBloc(mockRepo, owner: owner);
       },
       act: (bloc) => bloc.add(const AvailabilityStarted()),
       expect: () => [
-        isA<AvailabilityState>()
-            .having((s) => s.loadStatus.isLoading, 'isLoading', true),
+        isA<AvailabilityState>().having(
+          (s) => s.loadStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<AvailabilityState>()
             .having((s) => s.loadStatus.isSuccess, 'isSuccess', true)
-            .having(
-              (s) => s.selectedDays,
-              'selectedDays',
-              const [
-                WeekDay.monday,
-                WeekDay.tuesday,
-                WeekDay.wednesday,
-                WeekDay.thursday,
-                WeekDay.friday,
-              ],
-            ),
+            .having((s) => s.selectedDays, 'selectedDays', const <WeekDay>[]),
       ],
     );
 
@@ -72,11 +65,16 @@ void main() {
       },
       act: (bloc) => bloc.add(const AvailabilityStarted()),
       expect: () => [
-        isA<AvailabilityState>()
-            .having((s) => s.loadStatus.isLoading, 'isLoading', true),
+        isA<AvailabilityState>().having(
+          (s) => s.loadStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<AvailabilityState>()
             .having((s) => s.loadStatus.isSuccess, 'isSuccess', true)
-            .having((s) => s.selectedDays, 'selectedDays', const [WeekDay.saturday])
+            .having((s) => s.selectedDays, 'selectedDays', const [
+              WeekDay.saturday,
+            ])
             .having(
               (s) => s.schedule[WeekDay.saturday]?.fromTime,
               'saturday from',
@@ -138,15 +136,21 @@ void main() {
           'monday',
           true,
         ),
-        isA<AvailabilityState>()
-            .having((s) => s.saveStatus.isLoading, 'isLoading', true),
-        isA<AvailabilityState>()
-            .having((s) => s.saveStatus.isSuccess, 'isSuccess', true),
+        isA<AvailabilityState>().having(
+          (s) => s.saveStatus.isLoading,
+          'isLoading',
+          true,
+        ),
+        isA<AvailabilityState>().having(
+          (s) => s.saveStatus.isSuccess,
+          'isSuccess',
+          true,
+        ),
       ],
       verify: (_) {
-        final requests = verify(() => mockRepo.save(owner, captureAny()))
-            .captured
-            .single as List<AvailabilityRequest>;
+        final requests =
+            verify(() => mockRepo.save(owner, captureAny())).captured.single
+                as List<AvailabilityRequest>;
         expect(requests.length, 7);
         final mon = requests.firstWhere((r) => r.dayOfWeek == WeekDay.monday);
         expect(mon.isAvailable, true);
@@ -162,8 +166,11 @@ void main() {
       },
       act: (bloc) => bloc.add(const AvailabilitySaved()),
       expect: () => [
-        isA<AvailabilityState>()
-            .having((s) => s.saveStatus.isLoading, 'isLoading', true),
+        isA<AvailabilityState>().having(
+          (s) => s.saveStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<AvailabilityState>().having(
           (s) => s.saveStatus,
           'saveStatus',
