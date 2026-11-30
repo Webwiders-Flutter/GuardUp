@@ -16,7 +16,7 @@ import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
-import '/features/booking/presentation/screens/bookings_screen.dart';
+import '/features/booking/presentation/screens/bookings.screen.dart';
 import '/features/customer/presentation/screens/customer_home_screen.dart';
 import '/core/extensions/localization.extension.dart';
 
