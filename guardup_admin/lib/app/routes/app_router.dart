@@ -9,6 +9,7 @@ import '/core/enums/language.enum.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
 import '/features/download/presentation/screens/public_download.screen.dart';
@@ -117,7 +118,17 @@ final class AppRouter {
               ],
             ),
 
-            // 2. Users: /users/<role>/<status> for every list in
+            // 2. Bookings (Operations)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: BookingsManagementScreen.route,
+                  builder: (context, state) => const BookingsManagementScreen(),
+                ),
+              ],
+            ),
+
+            // 3. Users: /users/<role>/<status> for every list in
             //    UsersManagementScreen.listsByRole, plus /users/detail/:id
             //    and /users/company-bodyguards/<status>.
             StatefulShellBranch(
@@ -167,7 +178,12 @@ final class AppRouter {
                             path: status.slug,
                             builder: (context, state) {
                               final extra = state.extra;
-                              final companyFilter = extra is ({String companyId, String? companyName})
+                              final companyFilter =
+                                  extra
+                                      is ({
+                                        String companyId,
+                                        String? companyName,
+                                      })
                                   ? extra
                                   : null;
                               return CompanyBodyguardsManagementScreen(

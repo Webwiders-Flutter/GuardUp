@@ -141,7 +141,7 @@ class _MembershipPlanManagementScreenState
       ),
       TableColumn<MembershipPlan>(
         title: 'Plan',
-        flex: 3,
+        flex: 2,
         alignment: Alignment.centerLeft,
         cellBuilder: (item, index) {
           final benefitCount = item.description.length;
@@ -223,7 +223,7 @@ class _MembershipPlanManagementScreenState
       ),
       TableColumn<MembershipPlan>(
         title: 'Booking Discount',
-        flex: 2,
+        flex: 1,
         alignment: Alignment.centerLeft,
         cellBuilder: (item, index) {
           return Row(
@@ -250,7 +250,7 @@ class _MembershipPlanManagementScreenState
       ),
       TableColumn<MembershipPlan>(
         title: 'Actions',
-        width: (AppSpacing.xxxl * 6),
+        width: (AppSpacing.xxxl * 5),
         alignment: Alignment.center,
         cellBuilder: (item, index) {
           return Row(

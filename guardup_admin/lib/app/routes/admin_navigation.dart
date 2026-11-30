@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
@@ -32,8 +34,16 @@ final class AdminNavigation {
     matchPrefix: false,
   );
 
+  static const AdminNavItem bookings = AdminNavItem(
+    icon: Icons.calendar_month_outlined,
+    label: 'Bookings',
+    route: BookingsManagementScreen.route,
+    description: 'Client bodyguard bookings, assignments and dispatch audit',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
+    (title: 'Operations', items: const [bookings]),
     (
       title: 'Users',
       items: [
@@ -227,8 +237,6 @@ final class AdminNavigation {
           route: HelpSupportManagementScreen.route,
           description: 'Contact requests from the app and their resolution',
         ),
-        // Not production-ready yet: visible in debug builds only.
-        if (kDebugMode) notifications,
         // Not production-ready yet: visible in debug builds only.
         if (kDebugMode) notifications,
       ],
