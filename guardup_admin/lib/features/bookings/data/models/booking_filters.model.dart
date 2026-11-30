@@ -1,61 +1,50 @@
 import 'package:flutter/foundation.dart';
 
+import '../enums/booking_party.enum.dart';
 import '../enums/booking_status.enum.dart';
 
-const _sentinel = Object();
-
+/// Scopes the bookings listing to one customer, company or bodyguard. Passed
+/// as the route `extra` of [BookingsManagementScreen] from a user's details.
 @immutable
-class BookingFilters {
-  final BookingStatus? status;
-  final String? searchQuery;
-  final DateTime? startDate;
-  final DateTime? endDate;
-
-  const BookingFilters({
-    this.status,
-    this.searchQuery,
-    this.startDate,
-    this.endDate,
+class BookingPartyFilter {
+  const BookingPartyFilter({
+    required this.party,
+    required this.id,
+    required this.name,
   });
 
-  bool get hasActiveFilters =>
-      status != null ||
-      (searchQuery != null && searchQuery!.trim().isNotEmpty) ||
-      startDate != null ||
-      endDate != null;
+  final BookingParty party;
 
-  BookingFilters copyWith({
-    Object? status = _sentinel,
-    Object? searchQuery = _sentinel,
-    Object? startDate = _sentinel,
-    Object? endDate = _sentinel,
-  }) {
-    return BookingFilters(
-      status: identical(status, _sentinel)
-          ? this.status
-          : status as BookingStatus?,
-      searchQuery: identical(searchQuery, _sentinel)
-          ? this.searchQuery
-          : searchQuery as String?,
-      startDate: identical(startDate, _sentinel)
-          ? this.startDate
-          : startDate as DateTime?,
-      endDate: identical(endDate, _sentinel)
-          ? this.endDate
-          : endDate as DateTime?,
-    );
-  }
+  /// `users.id` (customer), `companies.id` (company) or `bodyguards.id`
+  /// (bodyguard). See [BookingParty].
+  final String id;
+
+  /// Shown on the active-filter chip.
+  final String name;
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is BookingFilters &&
-          runtimeType == other.runtimeType &&
-          status == other.status &&
-          searchQuery == other.searchQuery &&
-          startDate == other.startDate &&
-          endDate == other.endDate;
+      other is BookingPartyFilter &&
+      other.party == party &&
+      other.id == id &&
+      other.name == name;
 
   @override
-  int get hashCode => Object.hash(status, searchQuery, startDate, endDate);
+  int get hashCode => Object.hash(party, id, name);
+}
+
+/// Key of one bookings listing: a status tab (null = all statuses),
+/// optionally scoped to one party.
+typedef BookingListKey = ({BookingStatus? status, BookingPartyFilter? party});
+
+/// Everything [BookingRepository.getPaginated] filters on.
+@immutable
+class BookingFilters {
+  const BookingFilters({this.status, this.party, this.search});
+
+  final BookingStatus? status;
+  final BookingPartyFilter? party;
+
+  /// Matched against the booking number and the address.
+  final String? search;
 }

@@ -9,6 +9,7 @@ import '/core/enums/language.enum.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
@@ -123,7 +124,12 @@ final class AppRouter {
               routes: [
                 GoRoute(
                   path: BookingsManagementScreen.route,
-                  builder: (context, state) => const BookingsManagementScreen(),
+                  builder: (context, state) => BookingsManagementScreen(
+                    partyFilter: switch (state.extra) {
+                      final BookingPartyFilter filter => filter,
+                      _ => null,
+                    },
+                  ),
                 ),
               ],
             ),

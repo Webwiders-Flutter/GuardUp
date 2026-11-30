@@ -146,6 +146,9 @@ final class JsonKeys {
   static const String hours = 'hours';
   static const String bookingSlots = 'booking_slots';
 
+  /// `is_completed(public.bookings)` computed field: select it by name.
+  static const String isCompleted = 'is_completed';
+
   // Orders & Logistics Keys
   static const String orderNumber = 'order_number';
   static const String supplyType = 'supply_type';

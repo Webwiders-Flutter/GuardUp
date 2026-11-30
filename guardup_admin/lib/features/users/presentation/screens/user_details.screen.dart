@@ -19,6 +19,9 @@ import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/company.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/presentation/widgets/bodyguard_details.section.dart';
+import '/features/bookings/data/enums/booking_party.enum.dart';
+import '/features/bookings/data/models/booking_filters.model.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/users/di/users.providers.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -142,7 +145,8 @@ class _UserDetailsBody extends StatelessWidget {
         if (user.role.isGuard && user.bodyguard != null) ...[
           BodyguardDetailsSection(
             bodyguard: user.bodyguard!,
-            services: user.serviceListData
+            services:
+                user.serviceListData
                     ?.map((s) => s.name)
                     .where((n) => n.isNotEmpty)
                     .toList() ??
@@ -627,8 +631,7 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       ref
           .read(userReviewControllerProvider(widget.user.id))
           .handleResult(
-            successMessage:
-                '$_userName has been approved successfully',
+            successMessage: '$_userName has been approved successfully',
             fallbackErrorMessage: 'Failed to approve user',
           );
     }
@@ -662,14 +665,8 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
 
   Future<void> _onToggleBlock(bool block) async {
     final result = block
-        ? await AppPopup.showBlockConfirmation(
-            context,
-            itemName: _userName,
-          )
-        : await AppPopup.showUnblockConfirmation(
-            context,
-            itemName: _userName,
-          );
+        ? await AppPopup.showBlockConfirmation(context, itemName: _userName)
+        : await AppPopup.showUnblockConfirmation(context, itemName: _userName);
 
     if (result?.action == PopupAction.confirm && mounted) {
       _isLoadingNotifier.value = true;
@@ -745,6 +742,41 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     );
   }
 
+  /// The bookings this user is a party to: a customer's own bookings, a
+  /// company's bookings (`companies.id`) or a guard's assignments
+  /// (`bodyguards.id`). Null for admins and for a role profile not loaded.
+  BookingPartyFilter? get _bookingPartyFilter {
+    final user = widget.user;
+    final role = user.role;
+    if (role.isCustomer) {
+      return BookingPartyFilter(
+        party: BookingParty.customer,
+        id: user.id,
+        name: _userName,
+      );
+    }
+    if (role.isCompany && user.company != null) {
+      return BookingPartyFilter(
+        party: BookingParty.company,
+        id: user.company!.id,
+        name: _userName,
+      );
+    }
+    if (role.isGuard && user.bodyguard != null) {
+      return BookingPartyFilter(
+        party: BookingParty.bodyguard,
+        id: user.bodyguard!.id,
+        name: _userName,
+      );
+    }
+    return null;
+  }
+
+  void _navigateToBookings(BuildContext context, BookingPartyFilter filter) {
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    context.go(BookingsManagementScreen.route, extra: filter);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isApproved = widget.user.status.isApproved;
@@ -760,6 +792,7 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       valueListenable: _isLoadingNotifier,
       builder: (context, isLoading, _) {
         final isBusy = isLoading || isReviewing;
+        final bookingPartyFilter = _bookingPartyFilter;
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -776,6 +809,22 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
                 size: ButtonSize.small,
                 fullWidth: false,
                 onPressed: () => _navigateToCompanyBodyguards(context),
+              ),
+
+            // Customer / company / guard: quick-link to the bookings table,
+            // pre-filtered to this user.
+            if (bookingPartyFilter != null)
+              AppButton(
+                text: 'See Bookings',
+                leading: const Icon(
+                  Icons.calendar_month_outlined,
+                  size: AppSpacing.md,
+                ),
+                type: ButtonType.secondaryOff,
+                size: ButtonSize.small,
+                fullWidth: false,
+                onPressed: () =>
+                    _navigateToBookings(context, bookingPartyFilter),
               ),
 
             if (isApproved || isBlocked) ...[
@@ -850,14 +899,16 @@ class _CompanyDetailsSection extends StatelessWidget {
     final colors = context.colors;
     final businessEmail = company?.businessEmail ?? '';
     final email = businessEmail.isNotBlank ? businessEmail : user.email;
-    final contactPhone = (user.phoneNumber ?? '').toE164(countryCode: user.phoneCode);
+    final contactPhone = (user.phoneNumber ?? '').toE164(
+      countryCode: user.phoneCode,
+    );
     final companyPhone = (company?.companyPhoneNumber ?? '').toE164(
       countryCode: company?.companyPhoneCode ?? '+91',
     );
     final companyType = company?.companyType;
     final experienceYears = company?.experienceYears ?? 0;
-    final displayName = company?.companyName ??
-        (user.name.isNotEmpty ? user.name : user.email);
+    final displayName =
+        company?.companyName ?? (user.name.isNotEmpty ? user.name : user.email);
 
     return AppDetailSection(
       title: 'Security Company Details',
@@ -916,7 +967,8 @@ class _CompanyDetailsSection extends StatelessWidget {
           ),
           Builder(
             builder: (context) {
-              final services = user.serviceListData
+              final services =
+                  user.serviceListData
                       ?.map((s) => s.name)
                       .where((n) => n.isNotEmpty)
                       .toList() ??

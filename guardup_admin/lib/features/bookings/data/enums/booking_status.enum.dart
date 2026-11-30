@@ -2,70 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/extensions/context.extension.dart';
+import '/gen/app_localizations.dart';
 
-/// Operational lifecycle statuses for GuardUp bookings.
+/// `public.booking_status`. A completed booking is a CONFIRMED booking whose
+/// slots have all ended (`is_completed` computed field), not a status.
 enum BookingStatus {
   @JsonValue('PENDING')
-  pending('PENDING', 'Pending'),
+  pending('PENDING'),
 
   @JsonValue('CONFIRMED')
-  confirmed('CONFIRMED', 'Confirmed'),
+  confirmed('CONFIRMED'),
 
-  @JsonValue('ON_GOING')
-  onGoing('ON_GOING', 'Ongoing'),
-
-  @JsonValue('COMPLETED')
-  completed('COMPLETED', 'Completed'),
+  @JsonValue('REJECTED')
+  rejected('REJECTED'),
 
   @JsonValue('CANCELLED')
-  cancelled('CANCELLED', 'Cancelled');
+  cancelled('CANCELLED');
 
   final String apiValue;
-  final String label;
 
-  const BookingStatus(this.apiValue, this.label);
+  const BookingStatus(this.apiValue);
 
   bool get isPending => this == BookingStatus.pending;
   bool get isConfirmed => this == BookingStatus.confirmed;
-  bool get isOngoing => this == BookingStatus.onGoing;
-  bool get isCompleted => this == BookingStatus.completed;
+  bool get isRejected => this == BookingStatus.rejected;
   bool get isCancelled => this == BookingStatus.cancelled;
 
-  /// URL slug for routing and tab navigation.
-  String get slug {
+  String label([AppLocalizations? l10n]) {
     switch (this) {
       case BookingStatus.pending:
-        return 'pending';
+        return 'Pending';
       case BookingStatus.confirmed:
-        return 'confirmed';
-      case BookingStatus.onGoing:
-        return 'ongoing';
-      case BookingStatus.completed:
-        return 'completed';
+        return 'Confirmed';
+      case BookingStatus.rejected:
+        return 'Rejected';
       case BookingStatus.cancelled:
-        return 'cancelled';
+        return 'Cancelled';
     }
-  }
-
-  static BookingStatus? tryFromSlug(String? slug) {
-    if (slug == null) return null;
-    final normalized = slug.trim().toLowerCase();
-    for (final status in BookingStatus.values) {
-      if (status.slug == normalized ||
-          status.apiValue.toLowerCase() == normalized) {
-        return status;
-      }
-    }
-    return null;
-  }
-
-  static BookingStatus fromApi(String? apiValue) {
-    if (apiValue == null) return BookingStatus.pending;
-    final normalized = apiValue.trim().toUpperCase();
-    for (final status in BookingStatus.values) {
-      if (status.apiValue == normalized) return status;
-    }
-    return BookingStatus.pending;
   }
 
   IconData get icon {
@@ -74,32 +47,23 @@ enum BookingStatus {
         return Icons.hourglass_top_rounded;
       case BookingStatus.confirmed:
         return Icons.check_circle_outline_rounded;
-      case BookingStatus.onGoing:
-        return Icons.radar_rounded;
-      case BookingStatus.completed:
-        return Icons.task_alt_rounded;
+      case BookingStatus.rejected:
+        return Icons.block_rounded;
       case BookingStatus.cancelled:
         return Icons.cancel_outlined;
     }
   }
 
-  Color badgeColor(BuildContext context) {
+  Color color(BuildContext context) {
     final colors = context.colors;
     switch (this) {
       case BookingStatus.pending:
         return colors.warning;
       case BookingStatus.confirmed:
         return colors.primary;
-      case BookingStatus.onGoing:
-        return colors.info;
-      case BookingStatus.completed:
-        return colors.success;
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
         return colors.error;
     }
-  }
-
-  Color badgeBackgroundColor(BuildContext context) {
-    return badgeColor(context).withValues(alpha: 0.12);
   }
 }
