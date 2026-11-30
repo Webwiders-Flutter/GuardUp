@@ -1,5 +1,7 @@
 # 🏗️ GuardUp App Architecture Refactoring Plan
 
+> **Superseded** by [app_bloc_migration_plan.md](app_bloc_migration_plan.md) (2026-11-25); kept for history.
+
 **File:** `documentation/app_architecture_refactoring_plan.md`  
 **Target Codebase:** `guardup/` (Flutter Mobile App)  
 **Reference Architecture:** `guardup_admin/` (Clean, Type-Safe, DB-Mirrored)  

@@ -5,6 +5,12 @@
 **Supersedes:** `documentation/app_architecture_refactoring_plan.md` (its model/AuthState work is already merged; everything still open is folded in here).
 **Written:** 2026-11-25
 
+> **Status (2026-11-30): Phases 0–10 done** on `refactor/app-bloc-architecture`. The resulting architecture is described in [app_architecture.md](app_architecture.md). Deviations from this plan:
+> - 7.3: there is no `app_ar.arb` (the app ships `Locale('en')` only), so literals went to `app_en.arb` only. Placeholder data in prototype screens (sample names, chat messages, file names) stays as literals.
+> - 7.1: `AppRouter` still reads `sl<AuthBloc>()` for `refreshListenable` and `redirect`; the router is a static object built outside the widget tree.
+> - 9.2: cards, sheets and tabs keep their `_card.dart` / `_sheet.dart` / `_tab.dart` names; only `_screen`, `_repository`, `_widget` and `_extension` files were renamed.
+> - 9.3: packages were removed with analyze + tests + an Android debug build; the iOS build and the §10 smoke tests still need a manual run.
+
 ---
 
 ## 0. Read this first (rules for the implementing agent)

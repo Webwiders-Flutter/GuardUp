@@ -47,3 +47,5 @@ For the customer company and bodyguard listings (filters, solo vs company-manage
 
 For the protection services catalogue (table, RLS, service icons and the `admin` storage bucket), see [services.md](documentation/services.md).
 
+For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).
+
