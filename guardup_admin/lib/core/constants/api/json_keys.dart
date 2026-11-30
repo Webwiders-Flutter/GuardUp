@@ -113,6 +113,11 @@ final class JsonKeys {
   static const String isUnderMaintenance = 'is_under_maintenance';
   static const String maintenanceTitle = 'maintenance_title';
   static const String maintenanceMessage = 'maintenance_message';
+  static const String bodyguardFee = 'bodyguard_fee';
+  static const String companyFee = 'company_fee';
+  static const String adminCommissionPercentage = 'admin_commission_percentage';
+  static const String taxPercentage = 'tax_percentage';
+  static const String minimumBookingHours = 'minimum_booking_hours';
   static const String singletonGuard = 'singleton_guard';
 
   // Orders & Logistics Keys

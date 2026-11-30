@@ -70,6 +70,12 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       TextEditingController();
   final TextEditingController _bodyguardFeeController = TextEditingController();
   final TextEditingController _companyFeeController = TextEditingController();
+  final TextEditingController _adminCommissionPercentageController =
+      TextEditingController();
+  final TextEditingController _taxPercentageController =
+      TextEditingController();
+  final TextEditingController _minimumBookingHoursController =
+      TextEditingController();
   final ValueNotifier<bool> _isUnderMaintenanceNotifier = ValueNotifier(false);
 
   // ── Mobile Apps Controllers ─────────────────────────────────────────────────
@@ -118,6 +124,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.dispose();
     _bodyguardFeeController.dispose();
     _companyFeeController.dispose();
+    _adminCommissionPercentageController.dispose();
+    _taxPercentageController.dispose();
+    _minimumBookingHoursController.dispose();
 
     _latestIosVersionController.dispose();
     _minimumIosVersionController.dispose();
@@ -147,6 +156,12 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.text = model.maintenanceMessage ?? '';
     _bodyguardFeeController.text = model.bodyguardFee.toStringAsFixed(2);
     _companyFeeController.text = model.companyFee.toStringAsFixed(2);
+    _adminCommissionPercentageController.text = model.adminCommissionPercentage
+        .toStringAsFixed(2);
+    _taxPercentageController.text = model.taxPercentage.toStringAsFixed(2);
+    _minimumBookingHoursController.text = model.minimumBookingHours.toString();
+    _minimumBookingHoursController.text =
+        model.minimumBookingHours.toString();
     _isUnderMaintenanceNotifier.value = model.isUnderMaintenance;
 
     _latestIosVersionController.text = model.latestIosVersion;
@@ -330,6 +345,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             double.tryParse(_bodyguardFeeController.text.trim()) ?? 0.0,
         'company_fee':
             double.tryParse(_companyFeeController.text.trim()) ?? 0.0,
+        JsonKeys.adminCommissionPercentage:
+            double.tryParse(_adminCommissionPercentageController.text.trim()) ??
+            0.0,
+        JsonKeys.taxPercentage:
+            double.tryParse(_taxPercentageController.text.trim()) ?? 0.0,
+        JsonKeys.minimumBookingHours:
+            int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
         'latest_ios_version': _latestIosVersionController.text.trim(),
         'minimum_ios_version': _minimumIosVersionController.text.trim(),
         'update_message_ios': _iosUpdateMessageController.text.trim(),
@@ -488,6 +510,12 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                   bodyguardFeeController:
                                       _bodyguardFeeController,
                                   companyFeeController: _companyFeeController,
+                                  adminCommissionPercentageController:
+                                      _adminCommissionPercentageController,
+                                  taxPercentageController:
+                                      _taxPercentageController,
+                                  minimumBookingHoursController:
+                                      _minimumBookingHoursController,
                                   onChanged: _markDirty,
                                 );
 

@@ -479,66 +479,123 @@ class OverviewSectionCard extends StatelessWidget {
             ],
           ),
           AppSpacing.xl.h,
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.backgroundLight,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(color: colors.borderLight),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bodyguard Fee',
-                        style: context.textTheme.labelSmall?.colour(
-                          colors.onSurfaceSecondary,
-                        ),
-                      ),
-                      AppSpacing.xs.h,
-                      Text(
-                        '\$${settings.bodyguardFee.toStringAsFixed(2)}',
-                        style: context.textTheme.titleLarge?.bold().colour(
-                          colors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              AppSpacing.lg.w,
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.backgroundLight,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(color: colors.borderLight),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Company Fee',
-                        style: context.textTheme.labelSmall?.colour(
-                          colors.onSurfaceSecondary,
-                        ),
-                      ),
-                      AppSpacing.xs.h,
-                      Text(
-                        '\$${settings.companyFee.toStringAsFixed(2)}',
-                        style: context.textTheme.titleLarge?.bold().colour(
-                          colors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 640;
+
+              final bodyguardCard = _buildFeeMetricCard(
+                context,
+                label: 'Bodyguard Fee',
+                value: '\$${settings.bodyguardFee.toStringAsFixed(2)}',
+                valueColor: colors.primary,
+              );
+
+              final companyCard = _buildFeeMetricCard(
+                context,
+                label: 'Company Fee',
+                value: '\$${settings.companyFee.toStringAsFixed(2)}',
+                valueColor: colors.primary,
+              );
+
+              final commissionCard = _buildFeeMetricCard(
+                context,
+                label: 'Admin Commission',
+                value:
+                    '${settings.adminCommissionPercentage.toStringAsFixed(2)}%',
+                valueColor: colors.secondary,
+              );
+
+              final taxCard = _buildFeeMetricCard(
+                context,
+                label: 'Tax / GST Rate',
+                value: '${settings.taxPercentage.toStringAsFixed(2)}%',
+                valueColor: colors.secondary,
+              );
+
+              final minBookingCard = _buildFeeMetricCard(
+                context,
+                label: 'Min Booking',
+                value: '${settings.minimumBookingHours} hrs',
+                valueColor: colors.info,
+              );
+
+              if (isCompact) {
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: bodyguardCard),
+                        AppSpacing.md.w,
+                        Expanded(child: companyCard),
+                      ],
+                    ),
+                    AppSpacing.md.h,
+                    Row(
+                      children: [
+                        Expanded(child: commissionCard),
+                        AppSpacing.md.w,
+                        Expanded(child: taxCard),
+                      ],
+                    ),
+                    AppSpacing.md.h,
+                    Row(
+                      children: [
+                        Expanded(child: minBookingCard),
+                        AppSpacing.md.w,
+                        const Expanded(child: SizedBox.shrink()),
+                      ],
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: bodyguardCard),
+                  AppSpacing.md.w,
+                  Expanded(child: companyCard),
+                  AppSpacing.md.w,
+                  Expanded(child: commissionCard),
+                  AppSpacing.md.w,
+                  Expanded(child: taxCard),
+                  AppSpacing.md.w,
+                  Expanded(child: minBookingCard),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeeMetricCard(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.backgroundLight,
+        borderRadius: AppRadius.mdRadius,
+        border: Border.all(color: colors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: context.textTheme.labelSmall?.colour(
+              colors.onSurfaceSecondary,
+            ),
+          ),
+          AppSpacing.xs.h,
+          Text(
+            value,
+            style: context.textTheme.titleLarge?.bold().colour(valueColor),
           ),
         ],
       ),

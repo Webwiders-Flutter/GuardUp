@@ -37,6 +37,9 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     String? maintenanceMessage,
     @Default(0.0) double bodyguardFee,
     @Default(0.0) double companyFee,
+    @Default(0.0) double adminCommissionPercentage,
+    @Default(0.0) double taxPercentage,
+    @Default(1) int minimumBookingHours,
     @Default(true) bool singletonGuard,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -68,6 +71,9 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
         'We are currently upgrading our systems. Please check back shortly.',
     bodyguardFee: 0.0,
     companyFee: 0.0,
+    adminCommissionPercentage: 0.0,
+    taxPercentage: 0.0,
+    minimumBookingHours: 1,
     singletonGuard: true,
   );
 }

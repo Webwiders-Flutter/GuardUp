@@ -70,6 +70,23 @@ class AdminSettingsController extends AsyncNotifier<AdminSettingsModel> {
     }, loading: false);
   }
 
+  /// Updates platform fees, commission/tax schedules, and minimum booking hours.
+  Future<void> saveFeesSettings({
+    required double bodyguardFee,
+    required double companyFee,
+    required double adminCommissionPercentage,
+    required double taxPercentage,
+    required int minimumBookingHours,
+  }) async {
+    return updateSettings({
+      JsonKeys.bodyguardFee: bodyguardFee,
+      JsonKeys.companyFee: companyFee,
+      JsonKeys.adminCommissionPercentage: adminCommissionPercentage,
+      JsonKeys.taxPercentage: taxPercentage,
+      JsonKeys.minimumBookingHours: minimumBookingHours,
+    });
+  }
+
   /// Updates maintenance information.
   Future<void> saveMaintenanceSettings({
     required bool isUnderMaintenance,

@@ -15,6 +15,9 @@ class FeesSettingsCard extends StatelessWidget {
   final GlobalKey<FormState>? formKey;
   final TextEditingController bodyguardFeeController;
   final TextEditingController companyFeeController;
+  final TextEditingController adminCommissionPercentageController;
+  final TextEditingController taxPercentageController;
+  final TextEditingController minimumBookingHoursController;
   final VoidCallback onChanged;
 
   const FeesSettingsCard({
@@ -22,6 +25,9 @@ class FeesSettingsCard extends StatelessWidget {
     this.formKey,
     required this.bodyguardFeeController,
     required this.companyFeeController,
+    required this.adminCommissionPercentageController,
+    required this.taxPercentageController,
+    required this.minimumBookingHoursController,
     required this.onChanged,
   });
 
@@ -165,6 +171,116 @@ class FeesSettingsCard extends StatelessWidget {
                           ],
                         );
 
+                        final commissionField = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppFieldLabel(
+                              text: 'Admin Commission Percentage',
+                              isRequired: true,
+                            ),
+                            AppSpacing.xs.h,
+                            AppTextField(
+                              controller: adminCommissionPercentageController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              validator: (value) => Validators.number(
+                                context,
+                                value,
+                                min: 0,
+                                max: 100,
+                                fieldName: 'Admin Commission Percentage',
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '0.00',
+                                prefixIcon: Icon(Icons.percent_rounded),
+                              ),
+                              onChanged: (_) => onChanged(),
+                            ),
+                            AppSpacing.xs.h,
+                            Text(
+                              'Platform commission retained on booking transactions (0.00% - 100.00%).',
+                              style: context.textTheme.bodySmall
+                                  ?.size(11.5)
+                                  .colour(colors.onSurfaceSecondary),
+                            ),
+                          ],
+                        );
+
+                        final taxField = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppFieldLabel(
+                              text: 'Tax / GST Percentage',
+                              isRequired: true,
+                            ),
+                            AppSpacing.xs.h,
+                            AppTextField(
+                              controller: taxPercentageController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              validator: (value) => Validators.number(
+                                context,
+                                value,
+                                min: 0,
+                                max: 100,
+                                fieldName: 'Tax / GST Percentage',
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '0.00',
+                                prefixIcon: Icon(
+                                  Icons.account_balance_outlined,
+                                ),
+                              ),
+                              onChanged: (_) => onChanged(),
+                            ),
+                            AppSpacing.xs.h,
+                            Text(
+                              'Tax or GST rate applied to transactions (0.00% - 100.00%).',
+                              style: context.textTheme.bodySmall
+                                  ?.size(11.5)
+                                  .colour(colors.onSurfaceSecondary),
+                            ),
+                          ],
+                        );
+
+                        final minBookingHoursField = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppFieldLabel(
+                              text: 'Minimum Booking Hours',
+                              isRequired: true,
+                            ),
+                            AppSpacing.xs.h,
+                            AppTextField(
+                              controller: minimumBookingHoursController,
+                              keyboardType: TextInputType.number,
+                              validator: (value) => Validators.number(
+                                context,
+                                value,
+                                min: 1,
+                                integerOnly: true,
+                                fieldName: 'Minimum Booking Hours',
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '1',
+                                prefixIcon: Icon(Icons.schedule_rounded),
+                              ),
+                              onChanged: (_) => onChanged(),
+                            ),
+                            AppSpacing.xs.h,
+                            Text(
+                              'Minimum duration required when booking security services (minimum 1 hour).',
+                              style: context.textTheme.bodySmall
+                                  ?.size(11.5)
+                                  .colour(colors.onSurfaceSecondary),
+                            ),
+                          ],
+                        );
+
                         if (isCompact) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,16 +288,45 @@ class FeesSettingsCard extends StatelessWidget {
                               bodyguardField,
                               AppSpacing.lg.h,
                               companyField,
+                              AppSpacing.xl.h,
+                              commissionField,
+                              AppSpacing.lg.h,
+                              taxField,
+                              AppSpacing.xl.h,
+                              minBookingHoursField,
                             ],
                           );
                         }
 
-                        return Row(
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: bodyguardField),
-                            AppSpacing.xl.w,
-                            Expanded(child: companyField),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: bodyguardField),
+                                AppSpacing.xl.w,
+                                Expanded(child: companyField),
+                              ],
+                            ),
+                            AppSpacing.xl.h,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: commissionField),
+                                AppSpacing.xl.w,
+                                Expanded(child: taxField),
+                              ],
+                            ),
+                            AppSpacing.xl.h,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: minBookingHoursField),
+                                AppSpacing.xl.w,
+                                const Expanded(child: SizedBox.shrink()),
+                              ],
+                            ),
                           ],
                         );
                       },
@@ -317,12 +462,49 @@ class FeesSettingsCard extends StatelessWidget {
                     ),
                   );
 
+                  final commissionTaxSummary = Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: colors.backgroundLight,
+                      borderRadius: AppRadius.mdRadius,
+                      border: Border.all(color: colors.borderLight),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.percent_rounded,
+                              size: AppSpacing.md + 2,
+                              color: colors.info,
+                            ),
+                            AppSpacing.xs.w,
+                            Text(
+                              'Commission & Taxes',
+                              style: context.textTheme.bodyMedium?.semiBold(),
+                            ),
+                          ],
+                        ),
+                        AppSpacing.sm.h,
+                        Text(
+                          'The Admin Commission % determines the platform share retained per transaction. Tax % computes applicable taxes (e.g., GST) on invoices.',
+                          style: context.textTheme.bodySmall?.colour(
+                            colors.onSurfaceSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+
                   if (isCompact) {
                     return Column(
                       children: [
                         bodyguardSummary,
                         AppSpacing.md.h,
                         companySummary,
+                        AppSpacing.md.h,
+                        commissionTaxSummary,
                       ],
                     );
                   }
@@ -332,6 +514,8 @@ class FeesSettingsCard extends StatelessWidget {
                       Expanded(child: bodyguardSummary),
                       AppSpacing.lg.w,
                       Expanded(child: companySummary),
+                      AppSpacing.lg.w,
+                      Expanded(child: commissionTaxSummary),
                     ],
                   );
                 },
