@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '../../../../shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -298,8 +297,6 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                         );
                       },
                       onBookNow: () {
-                        AppSnackbar.show(message: "Coming soon");
-                        return;
                         context.push(BookingScreen.route, extra: company);
                       },
                     );
@@ -358,8 +355,6 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                         context.push(GuardDetailScreen.route, extra: guard);
                       },
                       onBookNow: () {
-                        AppSnackbar.show(message: "Coming soon");
-                        return;
                         context.push(GuardDetailScreen.route, extra: guard);
                       },
                     );

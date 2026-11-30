@@ -5,8 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/features/customer/customer.dart';
 import 'package:quick_container/quick_container.dart';
-
-import '../../../../shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
@@ -362,8 +360,6 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
             context.push(GuardDetailScreen.route, extra: guard);
           },
           onBookNow: () {
-            AppSnackbar.show(message: "Coming soon");
-            return;
             context.push(CustomerBookingDetailsScreen.route, extra: guard);
           },
         );
@@ -398,8 +394,6 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
             context.push(CompanyDetailsScreen.route, extra: comp);
           },
           onBookNow: () {
-            AppSnackbar.show(message: "Coming soon");
-            return;
             context.push(BookingScreen.route, extra: comp);
           },
         );

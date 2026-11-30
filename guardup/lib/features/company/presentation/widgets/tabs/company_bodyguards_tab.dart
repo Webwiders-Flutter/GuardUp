@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
-
-import '../../../../../shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
@@ -212,8 +210,6 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
             role: widget.role,
             onTap: () => context.push(GuardDetailScreen.route, extra: guard),
             onBookNow: () {
-              AppSnackbar.show(message: "Coming soon");
-              return;
               context.push(CustomerBookingDetailsScreen.route, extra: guard);
             },
           );

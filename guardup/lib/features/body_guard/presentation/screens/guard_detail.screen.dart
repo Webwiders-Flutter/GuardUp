@@ -7,8 +7,6 @@ import 'package:guardup/features/customer/presentation/screens/booking.screen.da
 import 'package:guardup/features/body_guard/presentation/screens/customer_booking_details.screen.dart';
 import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
-import 'package:guardup/shared/widgets/feedbacks/widgets/app_snackbar.dart';
-
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
@@ -232,8 +230,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   }
 
   void _onBookNowPressed(BodyGuardModel? guard) {
-    AppSnackbar.show(message: "Coming soon");
-    return;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => CustomerBookingDetailsScreen(
@@ -423,8 +419,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             onBookNow: _isCompany
                                 ? null
                                 : () {
-                                    AppSnackbar.show(message: "Coming soon");
-                                    return;
                                     context.push(
                                       BookingScreen.route,
                                       extra: company,
