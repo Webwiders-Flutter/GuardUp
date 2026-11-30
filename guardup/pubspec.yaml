@@ -37,7 +37,6 @@ dependencies:
   get_it: ^9.3.0
   flutter_html: ^3.0.0
   flutter_dotted: ^1.0.0
-  share_plus: ^13.3.1
   package_info_plus: ^10.2.2
   flutter_gen: ^5.15.0
   vector_graphics: ^1.2.5
