@@ -3,9 +3,11 @@ import 'dart:math';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/notification/push_notification_service.dart';
-import '../../data/repositories/notification_repository.dart';
+import '/core/utils/callback/async_callback.handler.dart';
+import '../../data/repositories/notification.repository.dart';
 
 /// Cubit managing the unread notification count badge in real-time.
 /// Retrieves unread count from Supabase and increments whenever
@@ -26,7 +28,7 @@ class UnreadNotificationCountCubit extends Cubit<int> {
     _pushSubscription = PushNotificationService.onForegroundMessage.listen((
       message,
     ) {
-      AppLogger.i(
+      AppLogger.d(
         'New push notification received in foreground. Incrementing unread count.',
         tag: 'UnreadNotificationCountCubit',
       );
@@ -42,22 +44,24 @@ class UnreadNotificationCountCubit extends Cubit<int> {
     }
     _currentUserId = userId;
     try {
-      final count = await _repository.getUnreadCount(userId);
+      final count = await asyncHandler(
+        () => _repository.getUnreadCount(userId),
+      );
       emit(count);
-    } catch (e) {
+    } on ApiException catch (e) {
       AppLogger.w(
-        'Failed to load unread notification count: $e',
+        'Failed to load unread notification count: ${e.message}',
         tag: 'UnreadNotificationCountCubit',
       );
     }
   }
 
-  /// Increments the unread count by 1 (e.g. upon incoming push notification).
+  /// Increments the unread count by [increaseBy] (e.g. upon incoming push notification).
   void increment({int increaseBy = 1}) {
     emit(state + increaseBy);
   }
 
-  /// Decrements the unread count (e.g. when an unread notification is clicked/read).
+  /// Decrements the unread count by [decreaseBy] (clamped at 0).
   void decrement({int decreaseBy = 1}) {
     emit(max(0, state - decreaseBy));
   }
@@ -65,6 +69,22 @@ class UnreadNotificationCountCubit extends Cubit<int> {
   /// Clears the unread count to 0 (e.g. when user marks all as read or logs out).
   void clearAll() {
     emit(0);
+  }
+
+  /// Marks the notification [notificationId] (opened from a push or banner)
+  /// as read, then re-syncs the count.
+  Future<void> markAsRead(String notificationId) async {
+    try {
+      await asyncHandler(
+        () => _repository.markAsRead(notificationId: notificationId),
+      );
+      await refreshCount();
+    } on ApiException catch (e) {
+      AppLogger.w(
+        'Failed to mark notification $notificationId as read: ${e.message}',
+        tag: 'UnreadNotificationCountCubit',
+      );
+    }
   }
 
   /// Re-syncs the exact unread count from Supabase.
@@ -75,11 +95,11 @@ class UnreadNotificationCountCubit extends Cubit<int> {
       return;
     }
     try {
-      final count = await _repository.getUnreadCount(uid);
+      final count = await asyncHandler(() => _repository.getUnreadCount(uid));
       emit(count);
-    } catch (e) {
+    } on ApiException catch (e) {
       AppLogger.w(
-        'Failed to refresh unread count: $e',
+        'Failed to refresh unread count: ${e.message}',
         tag: 'UnreadNotificationCountCubit',
       );
     }

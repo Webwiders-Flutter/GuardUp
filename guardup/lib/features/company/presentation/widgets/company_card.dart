@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
@@ -9,13 +8,12 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/company.model.dart';
-import '/features/customer/presentation/screens/booking_screen.dart';
-import '/features/company/presentation/screens/company_details_screen.dart';
+import '../../data/models/company.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury security company presentation card rendered across feeds and customer directories.
 ///
@@ -50,7 +48,7 @@ class CompanyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WrapperCard(
-      onTap: onTap ?? () => context.push(CompanyDetailsScreen.route),
+      onTap: onTap,
       borderRadius: AppRadius.xxl,
       padding: AppSpacing.mlg.allPadding,
       child: Row(
@@ -76,7 +74,7 @@ class CompanyCard extends StatelessWidget {
 
                 // Company Name
                 Text(
-                  company.name,
+                  company.displayName,
                   style: context.textTheme.titleSmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -125,7 +123,7 @@ class CompanyCard extends StatelessWidget {
                     ),
             )
           : Text(
-              company.initials ?? company.name.getInitials(),
+              company.initials ?? company.displayName.getInitials(),
               style: context.textTheme.titleMedium?.bold().colour(
                 context.colors.primary,
               ),
@@ -199,7 +197,7 @@ class CompanyCard extends StatelessWidget {
 
         if (onBookNow != null)
           AppButton(
-            text: 'Book now',
+            text: context.l10n.bookNow,
             isFlexible: true,
             type: ButtonType.secondaryPrimary,
             size: ButtonSize.small,
@@ -212,9 +210,7 @@ class CompanyCard extends StatelessWidget {
             backgroundColor: context.colors.primary.withValues(alpha: 0.08),
             foregroundColor: context.colors.primary,
             borderRadius: AppRadius.sm.toBorderRadius,
-            onPressed:
-                onBookNow ??
-                () => context.push(BookingScreen.route, extra: company),
+            onPressed: onBookNow,
           ),
       ],
     );
@@ -253,7 +249,7 @@ class CompanyCard extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            company.experienceYears,
+            company.experienceYearsFormatted,
             style: context.textTheme.labelSmall?.regular().colour(
               context.colors.primary.withValues(alpha: 0.7),
             ),

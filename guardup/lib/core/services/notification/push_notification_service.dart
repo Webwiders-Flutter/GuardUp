@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '/core/config/config.dart';
+import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
 import '/firebase_options.dart';
 
@@ -26,7 +27,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     // Platform-specific configuration might already be initialized natively.
   }
 
-  AppLogger.i(
+  AppLogger.d(
     'FCM Background message received: '
     'id=${message.messageId}, '
     'title=${message.notification?.title}, '
@@ -128,7 +129,7 @@ final class PushNotificationService {
 
       // 6. Listen to foreground FCM messages
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        AppLogger.i(
+        AppLogger.d(
           'Foreground message received: id=${message.messageId}, data=${message.data}',
           tag: 'PushNotificationService',
         );
@@ -140,7 +141,7 @@ final class PushNotificationService {
 
       // 7. Handle notification tap when app is brought to foreground from background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        AppLogger.i(
+        AppLogger.d(
           'Notification tapped from background state: id=${message.messageId}, data=${message.data}',
           tag: 'PushNotificationService',
         );
@@ -151,7 +152,7 @@ final class PushNotificationService {
       final RemoteMessage? initialMessage = await _messaging
           .getInitialMessage();
       if (initialMessage != null) {
-        AppLogger.i(
+        AppLogger.d(
           'App opened from terminated state via notification: id=${initialMessage.messageId}, data=${initialMessage.data}',
           tag: 'PushNotificationService',
         );
@@ -160,7 +161,7 @@ final class PushNotificationService {
 
       // 9. Listen for FCM token registration & refresh events
       _messaging.onRegistered.listen((String newToken) {
-        AppLogger.i(
+        AppLogger.d(
           'FCM token registered / refreshed: $newToken',
           tag: 'PushNotificationService',
         );
@@ -211,7 +212,9 @@ final class PushNotificationService {
               'Failed to parse local notification payload: $e',
               tag: 'PushNotificationService',
             );
-            _handleNotificationTap({'payload': payload}, onNotificationTapped);
+            _handleNotificationTap({
+              JsonKeys.payload: payload,
+            }, onNotificationTapped);
           }
         }
       },
@@ -269,12 +272,27 @@ final class PushNotificationService {
   //   );
   // }
 
+  /// A tap that arrived before anything listened to [onNotificationTap]
+  /// (the notification that launched the app: [init] runs before the UI).
+  static Map<String, dynamic>? _pendingTap;
+
+  /// Returns (and clears) the tap that arrived before anyone listened.
+  static Map<String, dynamic>? takePendingTap() {
+    final tap = _pendingTap;
+    _pendingTap = null;
+    return tap;
+  }
+
   /// Dispatches the tapped notification data to both stream listeners and the callback.
   static void _handleNotificationTap(
     Map<String, dynamic> data,
     void Function(Map<String, dynamic> data)? callback,
   ) {
-    _notificationTapController.add(data);
+    if (_notificationTapController.hasListener) {
+      _notificationTapController.add(data);
+    } else {
+      _pendingTap = data;
+    }
     callback?.call(data);
   }
 
@@ -291,7 +309,7 @@ final class PushNotificationService {
         sound: true,
       );
 
-      AppLogger.i(
+      AppLogger.d(
         'Notification permission status: ${settings.authorizationStatus}',
         tag: 'PushNotificationService',
       );
@@ -406,7 +424,7 @@ final class PushNotificationService {
     try {
       await _messaging.unregister();
       _cachedToken = null;
-      AppLogger.i(
+      AppLogger.d(
         'FCM token unregistered successfully.',
         tag: 'PushNotificationService',
       );
@@ -427,7 +445,7 @@ final class PushNotificationService {
   static Future<void> subscribeToTopic(String topic) async {
     try {
       await _messaging.subscribeToTopic(topic);
-      AppLogger.i(
+      AppLogger.d(
         'Subscribed to topic: $topic',
         tag: 'PushNotificationService',
       );
@@ -445,7 +463,7 @@ final class PushNotificationService {
   static Future<void> unsubscribeFromTopic(String topic) async {
     try {
       await _messaging.unsubscribeFromTopic(topic);
-      AppLogger.i(
+      AppLogger.d(
         'Unsubscribed from topic: $topic',
         tag: 'PushNotificationService',
       );

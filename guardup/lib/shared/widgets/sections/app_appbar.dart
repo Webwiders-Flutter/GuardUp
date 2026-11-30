@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/core/extensions/spacing.extension.dart';
 import 'package:guardup/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import 'package:guardup/gen/assets.gen.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/extensions/context.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/back_button.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 
 /// Alignment options for the app bar title text.
 enum AlignTitle { left, right, center }
@@ -211,9 +210,6 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   ),
                   BlocBuilder<UnreadNotificationCountCubit, int>(
-                    bloc: sl.isRegistered<UnreadNotificationCountCubit>()
-                        ? sl<UnreadNotificationCountCubit>()
-                        : null,
                     builder: (context, unreadCount) {
                       if (unreadCount <= 0) return const SizedBox.shrink();
                       return Positioned(

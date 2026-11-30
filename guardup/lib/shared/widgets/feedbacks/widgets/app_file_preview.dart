@@ -13,7 +13,7 @@ import '/core/extensions/file_object.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
@@ -23,6 +23,8 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 
 import 'package:url_launcher/url_launcher.dart';
+
+import '/core/extensions/localization.extension.dart';
 
 /// Interactive document preview sheet for images and PDF/document files.
 ///
@@ -115,7 +117,7 @@ class AppFilePreviewSheet extends StatelessWidget {
       } else if (fileUrl != null) {
         AppLauncher.launchUrlString(fileUrl);
       } else {
-        AppSnackbar.info('No document path available');
+        AppSnackbar.info(context.l10n.noDocumentPathAvailable);
       }
       return Future.value(null);
     }
@@ -265,7 +267,7 @@ class AppFilePreviewSheet extends StatelessWidget {
                   height: 60.hPercent(context),
                   errorWidget: Center(
                     child: Text(
-                      'Failed to load image preview',
+                      context.l10n.failedToLoadImagePreview,
                       style: context.textTheme.bodySmall?.colour(
                         context.colors.error,
                       ),
@@ -279,7 +281,7 @@ class AppFilePreviewSheet extends StatelessWidget {
         if (!kIsWeb) ...[
           AppSpacing.xs.h,
           Text(
-            'Pinch or double tap to zoom • Tap to open full screen',
+            context.l10n.pinchOrDoubleTapToZoom,
             style: context.textTheme.labelSmall?.colour(
               context.colors.onSurfaceVariant,
             ),
@@ -287,7 +289,7 @@ class AppFilePreviewSheet extends StatelessWidget {
         ],
         AppSpacing.md.h,
         AppButton(
-          text: 'View Full Screen',
+          text: context.l10n.viewFullScreen,
           leading: const Icon(Icons.fullscreen_rounded),
           onPressed: () => _openInViewer(context),
         ),
@@ -351,7 +353,7 @@ class AppFilePreviewSheet extends StatelessWidget {
           ),
         AppSpacing.xl.h,
         AppButton(
-          text: 'Open Document',
+          text: context.l10n.openDocument,
           leading: const Icon(Icons.open_in_new_rounded),
           onPressed: () => _openExternally(context),
         ),
@@ -381,7 +383,7 @@ class AppFilePreviewSheet extends StatelessWidget {
     } else if (fileUrl != null) {
       AppLauncher.launchUrlString(fileUrl!);
     } else {
-      AppSnackbar.info('No document path available');
+      AppSnackbar.info(context.l10n.noDocumentPathAvailable);
     }
   }
 }
@@ -483,7 +485,7 @@ class _ViewerScreenState extends State<_ViewerScreen>
         );
       }
     } else {
-      AppSnackbar.info('No image path available to open');
+      AppSnackbar.info(context.l10n.noImagePathAvailableToOpen);
     }
   }
 
@@ -509,7 +511,7 @@ class _ViewerScreenState extends State<_ViewerScreen>
                 Icons.open_in_new_rounded,
                 size: AppSizes.iconMd,
               ),
-              tooltip: 'Open Externally',
+              tooltip: context.l10n.openExternally,
               onPressed: () => _openExternally(context),
             ),
           ],
@@ -544,7 +546,7 @@ class _ViewerScreenState extends State<_ViewerScreen>
                             ),
                             AppSpacing.md.h,
                             Text(
-                              'Failed to load image',
+                              context.l10n.failedToLoadImage,
                               style: context.textTheme.bodyMedium?.colour(
                                 context.colors.error,
                               ),
@@ -582,8 +584,8 @@ class _ViewerScreenState extends State<_ViewerScreen>
                           AppSpacing.xs.w,
                           Text(
                             _isZoomed
-                                ? 'Double-tap to reset'
-                                : 'Pinch or double-tap to zoom',
+                                ? context.l10n.doubleTapToReset
+                                : context.l10n.pinchOrDoubleTapToZoomHint,
                             style: context.textTheme.labelSmall
                                 ?.semiBold()
                                 .colour(Colors.white),

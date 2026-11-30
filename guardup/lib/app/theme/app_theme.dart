@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/app/theme/app_text_theme.dart';
 import '/app/theme/colors/color_extenstion.dart';
 import 'colors/app_colors.dart';

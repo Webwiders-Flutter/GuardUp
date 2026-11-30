@@ -8,14 +8,16 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/booking_status.enum.dart';
-import '../../data/model/booking.model.dart';
+import '../../data/enums/booking_status.enum.dart';
+import '../../data/models/booking.model.dart';
+import '/core/extensions/bodyguard.extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard booking assignment.
 ///
@@ -64,11 +66,15 @@ class BookingCard extends StatelessWidget {
   final VoidCallback? onChat;
   final Widget? customBottomAction;
 
+  /// Whether to suppress all bottom action buttons (defaults to false).
+  final bool noAction;
+
   const BookingCard({
     super.key,
     required this.booking,
     this.role,
     this.isCustomerView,
+    this.noAction = false,
     this.onTap,
     this.onAccept,
     this.onReject,
@@ -88,6 +94,7 @@ class BookingCard extends StatelessWidget {
   }
 
   bool get _hasBottomActions {
+    if (noAction) return false;
     if (customBottomAction != null) return true;
     if (_isCustomer) {
       // Customer has actions across all states (Rate/Book Again, Track/Chat, Cancel)
@@ -161,14 +168,14 @@ class BookingCard extends StatelessWidget {
 
   Widget _buildCustomerViewHeader(BuildContext context) {
     final guard = booking.bodyguard;
-    final avatarUrl = guard.user.profileImageUrl;
+    final avatarUrl = guard.profileImageUrl;
     final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
     final isVerified = guard.isVerified;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bodyguard Avatar with Verified Badge (Squircle matching mockup)
+        // Bodyguard Avatar with Verified Badge (Squircle matching the design)
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -220,7 +227,7 @@ class BookingCard extends StatelessWidget {
               _buildStatusBadge(context),
               AppSpacing.xs.h,
               Text(
-                guard.user.name,
+                guard.name,
                 style: context.textTheme.titleMedium?.bold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -228,8 +235,9 @@ class BookingCard extends StatelessWidget {
               AppSpacing.xxs.h,
               Text(
                 booking.bodyguardSpecialization ??
-                    booking.bodyguard.clearanceLevel ??
-                    'Licensed armed, Corporate visits',
+                    (booking.bodyguard.bio.isNotEmpty
+                        ? booking.bodyguard.bio
+                        : context.l10n.licensedArmedCorporateVisits),
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.primary,
                 ),
@@ -271,7 +279,9 @@ class BookingCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      '${guard.experienceYears}+ yrs exp',
+                      guard.experienceYears > 0
+                          ? '${guard.experienceYears}+ yrs exp'
+                          : '0 yrs exp',
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -340,7 +350,7 @@ class BookingCard extends StatelessWidget {
   }
 
   Widget _buildReviewAndRatingBox(BuildContext context) {
-    final rating = booking.customerRating ?? 4.0;
+    final rating = booking.customerRating ?? 0.0;
     final reviewText = booking.customerReviewText ?? '';
 
     return QuickContainer(
@@ -354,7 +364,10 @@ class BookingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Review and Rating', style: context.textTheme.bodySmall?.bold()),
+          Text(
+            context.l10n.reviewAndRating,
+            style: context.textTheme.bodySmall?.bold(),
+          ),
           AppSpacing.xs.h,
           Row(
             children: List.generate(5, (index) {
@@ -507,7 +520,7 @@ class BookingCard extends StatelessWidget {
           ),
         ),
         Text(
-          ' /hr',
+          context.l10n.perHourSlashSpaced,
           style: context.textTheme.labelSmall?.colour(
             context.colors.onSurfaceVariant,
           ),
@@ -600,7 +613,7 @@ class BookingCard extends StatelessWidget {
         // Card 3: Already reviewed -> Full width "Book Again" button
         if (hasSubmittedReview) {
           return AppButton(
-            text: 'Book Again',
+            text: context.l10n.bookAgain,
             type: ButtonType.primary,
             size: ButtonSize.normal,
             onPressed: onBookAgain,
@@ -613,7 +626,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: AppButton(
-                text: 'Rate & Review',
+                text: context.l10n.rateReview,
                 trailing: Icon(
                   Icons.arrow_forward_rounded,
                   size: AppSizes.iconSm,
@@ -628,7 +641,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: AppButton(
-                text: 'Book Again',
+                text: context.l10n.bookAgain,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -649,7 +662,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: AppButton(
-                text: 'Track Live Location',
+                text: context.l10n.trackLiveLocation,
                 trailing: Icon(
                   Icons.arrow_forward_rounded,
                   size: AppSizes.iconSm,
@@ -664,7 +677,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -681,7 +694,7 @@ class BookingCard extends StatelessWidget {
       // 3. Pending State -> [Cancel Request]
       case BookingStatus.pending:
         return AppButton(
-          text: 'Cancel Request',
+          text: context.l10n.cancelRequest,
           type: ButtonType.secondaryOff,
           backgroundColor: context.colors.surfaceContainerHigh,
           foregroundColor: context.colors.onSurface,
@@ -697,7 +710,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -706,7 +719,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'View Details',
+                text: context.l10n.viewDetails,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -735,7 +748,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: AppButton(
-                text: 'Accept Request',
+                text: context.l10n.acceptRequest,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onAccept,
@@ -745,7 +758,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Reject',
+                text: context.l10n.reject,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -765,7 +778,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -774,7 +787,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'Share Location',
+                text: context.l10n.shareLocation,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -794,7 +807,7 @@ class BookingCard extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -803,7 +816,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'View Details',
+                text: context.l10n.viewDetails,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,

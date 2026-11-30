@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '/app/screens/app_maintenance_screen.dart';
-import '/app/screens/force_update_screen.dart';
+import '/app/screens/app_maintenance.screen.dart';
+import '/app/screens/force_update.screen.dart';
 import '/app/screens/optional_update_dialog.dart';
-import '/core/config/admin_settings/admin_settings.dart';
+import '/features/settings/settings.dart';
 import '/core/logger/app_logger.dart';
 import 'cubit/app_gate_cubit.dart';
 
@@ -44,20 +44,20 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     super.didChangeAppLifecycleState(state);
     switch (state) {
       case AppLifecycleState.resumed:
-        AppLogger.i('AppLifecycleState.resumed', tag: 'AppGate');
+        AppLogger.d('AppLifecycleState.resumed', tag: 'AppGate');
         context.read<AppGateCubit>().checkAgain();
         break;
       case AppLifecycleState.inactive:
-        AppLogger.i('AppLifecycleState.inactive', tag: 'AppGate');
+        AppLogger.d('AppLifecycleState.inactive', tag: 'AppGate');
         break;
       case AppLifecycleState.paused:
-        AppLogger.i('AppLifecycleState.paused', tag: 'AppGate');
+        AppLogger.d('AppLifecycleState.paused', tag: 'AppGate');
         break;
       case AppLifecycleState.detached:
-        AppLogger.i('AppLifecycleState.detached', tag: 'AppGate');
+        AppLogger.d('AppLifecycleState.detached', tag: 'AppGate');
         break;
       case AppLifecycleState.hidden:
-        AppLogger.i('AppLifecycleState.hidden', tag: 'AppGate');
+        AppLogger.d('AppLifecycleState.hidden', tag: 'AppGate');
         break;
     }
   }

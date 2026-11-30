@@ -43,5 +43,9 @@ For contact / support requests (statuses, RLS, admin Help & Support screen), see
 
 For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
 
+For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).
+
 For the protection services catalogue (table, RLS, service icons and the `admin` storage bucket), see [services.md](documentation/services.md).
+
+For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).
 

@@ -7,7 +7,9 @@ This document outlines the fundamental development principles, architectural pat
 ## 1. State Management: ValueNotifier over setState
 - Prefer `ValueNotifier<T>` with `ValueListenableBuilder<T>` (or specialized controllers like `SelectionController<T>`) over full-widget `setState()`.
 - Keeps rebuild scopes minimal, isolated, and performant without triggering unnecessary full-tree widget rebuilds.
-- For feature-level asynchronous business logic, continue using `Bloc` / `Cubit` via `flutter_bloc`.
+- Server data and feature logic live in a `Bloc` (or one of the allow-listed `Cubit`s), never in a `ValueNotifier` / `setState`. Blocs are created with `BlocProvider(create: (_) => sl<XBloc>()..add(const XStarted()))`; widgets otherwise read them with `context.read` / `context.select` / `BlocBuilder` and never call `sl<…>()`.
+- Use **Bloc** for user intents, multi-step async work, forms, pagination, optimistic updates and realtime streams. Use **Cubit** only for a single value with at most two trivial methods (allow-list: `LanguageCubit`, `ConnectivityCubit`, `UnreadNotificationCountCubit`, `UserDeviceCubit`, `AdminSettingsCubit`, `AppGateCubit`, `ServicesCatalogCubit`). Lists extend `PaginatedBloc`.
+- Async state is `ApiState<T>` fields on one immutable state class; repository calls go through `asyncHandler`; side effects (snackbar, navigation) only in `BlocListener`. Full rules: `documentation/app_architecture.md`.
 
 ```dart
 // Preferred: Isolated rebuild using ValueNotifier
@@ -151,40 +153,43 @@ For screens displaying lists, paginated feeds (`AppPagination`), or variable dyn
 ## 7. Professional, Flexible, & Scalable Code Quality
 - **Feature-First Architecture**: Group related components, models, blocs, and screens within `lib/features/<feature_name>/` (e.g. `auth`, `legal`, `payments`).
 - **Clean Barrels**: Export public models, screens, and widgets in `<feature_name>.dart`.
-- **Localization**: Never hardcode user-facing strings; add keys to `app_en.arb` and `app_ar.arb` and access via `context.l10n.*`.
+- **Localization**: Never hardcode user-facing strings; add keys to `lib/l10n/app_en.arb` (and `app_ar.arb` once Arabic ships) and access via `context.l10n.*`. Show errors with `context.apiErrorText(error, fallback: …)`.
+- **Layers**: widgets → blocs → repositories. Only repositories touch Supabase; they take the `SupabaseClient` in the constructor, use `DatabaseTables` / `JsonKeys` / `DatabaseFunctions` (no raw strings), and throw instead of swallowing errors. DI (`features/<f>/di/<f>.di.dart`) only registers: repositories are lazy singletons, screen blocs are factories.
+- **File names**: `<name>.screen.dart`, `<name>.widget.dart`, `<name>.model.dart`, `<name>.enum.dart`, `<name>.repository.dart`, `<name>.extension.dart`, `<name>_bloc.dart` / `_event.dart` / `_state.dart`, in `data/enums/` and `data/models/`.
 - **Screen-Owned Routes**: Every screen declares its own path (`static const route = '/my-wallet';`, or several named constants such as `LegalContentScreen.termsRoute`). Navigate with `context.push(MyWalletScreen.route)` and register the same constant in `app_router.dart`. There is no central `AppRoutes` file; never hardcode path strings.
 - **Null-Safety & Immutability**: Prefer `final` and `const` constructors wherever possible.
 - **Dumb Presentation vs Business Logic**: Keep presentation widgets modular and composable. Delegate state transitions to controllers (`SelectionController`) or BLoCs.
 
 ---
 
-## 8. Lightweight Structured Arguments: Record Typedefs with Named Parameters
-- For small, lightweight structured arguments, route DTOs, or styling configurations, **always prefer Dart 3 record typedefs with named fields over full boilerplate classes**:
-  - Eliminates verbose constructors, field declarations, and boilerplate.
-  - Type-safe, immutable, and easy to pass across navigation `extra` or helper builders.
+## 8. Structured Arguments: Route Args Classes, Records for Local Helpers
+- **Route arguments** (`extra`) are a model or a small immutable class with a `const` constructor, declared next to its screen. Never pass a `Map` or a callback through `extra`; to continue after a screen, pass the next route (e.g. `PaymentSuccessArgs.nextRoute`) or return a result with `context.pop(result)`.
+- Callers often pass only some fields, so a class with optional named parameters is safer than a record typedef: a record literal must spell out every named field and a mismatched shape fails the cast at runtime.
 
 ```dart
-// Preferred: Clean named record typedef
-typedef MembershipPlanArgs = ({
-  MembershipPlanMode? mode,
-  double? bookingAmount,
-  String? operativeName,
-  String? activePlanId,
-});
+/// Route arguments for [MembershipPlansScreen].
+final class MembershipPlanArgs {
+  const MembershipPlanArgs({
+    this.mode,
+    this.bookingAmount,
+    this.operativeName,
+    this.activePlanId,
+  });
 
-// Usage in routing / navigation:
+  final MembershipPlanMode? mode;
+  final double? bookingAmount;
+  final String? operativeName;
+  final String? activePlanId;
+}
+
+// Navigation: pass only what you need.
 context.push(
   MembershipPlansScreen.route,
-  extra: (
-    mode: MembershipPlanMode.booking,
-    bookingAmount: 240.0,
-    operativeName: 'Operative Vikram Singh',
-    activePlanId: 'gold_sentinel',
-  ),
+  extra: const MembershipPlanArgs(mode: MembershipPlanMode.profile),
 );
+
+// app_router.dart
+final args = state.extra as MembershipPlanArgs?;
 ```
 
-> [!WARNING]
-> **Dart Record Literal Shape Matching**: In Dart 3, named record fields are structural, not optional parameters. If a typedef defines fields (e.g. `({String? a, String? b})`), any record literal cast to that typedef must provide all named fields (even if set to `null`). If optional parameters are needed across navigation where callers supply different subsets of fields, use a lightweight immutable class with a `const` constructor instead of a record typedef to prevent runtime `_TypeError` cast exceptions.
-
-
+- Dart 3 record typedefs with named fields stay fine for small **local** structures where every field is always provided (e.g. `({String label, double? value})` filter options inside a screen).

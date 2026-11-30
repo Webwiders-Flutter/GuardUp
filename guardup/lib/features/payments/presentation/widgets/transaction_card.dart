@@ -8,11 +8,11 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/transaction.model.dart';
+import '../../data/models/transaction.model.dart';
 
 /// Luxury transaction row card matching GuardUp architectural standards.
 ///

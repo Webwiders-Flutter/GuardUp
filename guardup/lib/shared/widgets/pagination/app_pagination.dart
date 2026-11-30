@@ -3,9 +3,10 @@ import 'package:guardup/shared/widgets/state/app_state_view.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import 'pagination.controller.dart';
 import 'pagination.state.dart';
 
@@ -59,6 +60,9 @@ class AppPagination<T> extends StatefulWidget {
   /// Whether pull-to-refresh is enabled. Defaults to `true`.
   final bool enablePullToRefresh;
 
+  /// Whether the parent or builder requests shrinkWrap.
+  final bool shrinkWrap;
+
   const AppPagination({
     super.key,
     this.controller,
@@ -73,6 +77,7 @@ class AppPagination<T> extends StatefulWidget {
     this.errorBuilder,
     this.loadMoreErrorBuilder,
     this.enablePullToRefresh = true,
+    this.shrinkWrap = false,
   }) : assert(
          controller != null || state != null,
          'Either controller or state must be provided to AppPagination.',
@@ -112,6 +117,7 @@ class AppPagination<T> extends StatefulWidget {
       errorBuilder: errorBuilder,
       loadMoreErrorBuilder: loadMoreErrorBuilder,
       enablePullToRefresh: enablePullToRefresh,
+      shrinkWrap: shrinkWrap,
       builder: (scrollController, internalItemBuilder, itemCount) {
         if (separatorBuilder != null) {
           return ListView.separated(
@@ -174,6 +180,7 @@ class AppPagination<T> extends StatefulWidget {
     Widget Function(BuildContext context, VoidCallback onRetry)?
     loadMoreErrorBuilder,
     bool enablePullToRefresh = true,
+    bool shrinkWrap = false,
   }) {
     return AppPagination<T>(
       key: key,
@@ -188,6 +195,7 @@ class AppPagination<T> extends StatefulWidget {
       errorBuilder: errorBuilder,
       loadMoreErrorBuilder: loadMoreErrorBuilder,
       enablePullToRefresh: enablePullToRefresh,
+      shrinkWrap: shrinkWrap,
       builder: (scrollController, internalItemBuilder, itemCount) {
         return GridView.builder(
           controller: scrollController,
@@ -245,8 +253,8 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
     super.dispose();
   }
 
-  Widget _buildRefreshable({required Widget child}) {
-    if (!widget.enablePullToRefresh) return child;
+  Widget _buildRefreshable({required Widget child, bool shrinkWrap = false}) {
+    if (!widget.enablePullToRefresh || shrinkWrap) return child;
     return RefreshIndicator(
       color: context.colors.primary,
       backgroundColor: context.colors.surface,
@@ -337,6 +345,18 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
       builder: (context, state, _) {
         /// 1. Initial Loading (Empty List + Actively Loading)
         if (state.items.isEmpty && state.isLoading) {
+          if (widget.shrinkWrap) {
+            return widget.initialLoaderBuilder?.call(context) ??
+                Padding(
+                  padding: AppSpacing.xl.allPadding,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: context.colors.primary,
+                    ),
+                  ),
+                );
+          }
+
           if (widget.header != null) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -363,8 +383,12 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
 
         /// 2. Initial Error (Empty List + Has Error)
         if (state.items.isEmpty && state.hasError) {
+          final errorText = context.apiErrorText(
+            state.status.errorOrNull,
+            fallback: state.errorMessage,
+          );
           final errorWidget =
-              widget.errorBuilder?.call(context, state.errorMessage) ??
+              widget.errorBuilder?.call(context, errorText) ??
               Center(
                 child: Padding(
                   padding: AppSpacing.xl.allPadding,
@@ -379,7 +403,7 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
                       ),
                       AppSpacing.sm.h,
                       Text(
-                        state.errorMessage ?? context.l10n.somethingWentWrong,
+                        errorText,
                         textAlign: TextAlign.center,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.error,
@@ -396,13 +420,35 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
                 ),
               );
 
-          return _buildRefreshable(
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
+          if (widget.shrinkWrap) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (widget.header != null) widget.header!,
                 errorWidget,
               ],
+            );
+          }
+
+          return _buildRefreshable(
+            shrinkWrap: widget.shrinkWrap,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final availableHeight = constraints.hasBoundedHeight
+                    ? constraints.maxHeight - AppSpacing.colossal * 2
+                    : 300.0;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    if (widget.header != null) widget.header!,
+                    SizedBox(
+                      height: availableHeight > 0 ? availableHeight : 300.0,
+                      child: Center(child: errorWidget),
+                    ),
+                  ],
+                );
+              },
             ),
           );
         }
@@ -412,14 +458,35 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
           final emptyWidget =
               widget.emptyBuilder?.call(context) ?? AppStateView.empty();
 
-          return _buildRefreshable(
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              shrinkWrap: true,
+          if (widget.shrinkWrap) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (widget.header != null) widget.header!,
                 emptyWidget,
               ],
+            );
+          }
+
+          return _buildRefreshable(
+            shrinkWrap: widget.shrinkWrap,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final availableHeight = constraints.hasBoundedHeight
+                    ? constraints.maxHeight - AppSpacing.colossal * 2
+                    : 300.0;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    if (widget.header != null) widget.header!,
+                    SizedBox(
+                      height: availableHeight > 0 ? availableHeight : 300.0,
+                      child: Center(child: emptyWidget),
+                    ),
+                  ],
+                );
+              },
             ),
           );
         }
@@ -431,6 +498,7 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
             state.items.length + headerCount + footerCount;
 
         return _buildRefreshable(
+          shrinkWrap: widget.shrinkWrap,
           child: widget.builder(
             _effectiveController.scrollController,
             (ctx, idx) => _itemBuilder(ctx, state, idx),

@@ -1,22 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup/features/body_guard/body_guard.dart';
 import 'package:guardup/shared/widgets/sections/app_image.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
-import '../screens/all_services_screen.dart';
+import '../screens/all_services.screen.dart';
+import '/features/services/services.dart';
+import '/core/state/api_state.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Reusable icon widget for a service category.
 /// Renders network SVG, network raster images, or fallback icon.
 class ServiceIconWidget extends StatelessWidget {
   final String? iconUrl;
-  final ServiceItemModel? service;
+  final ServiceModel? service;
   final bool isSelected;
   final double size;
 
@@ -93,7 +97,7 @@ class CustomerServicesRowWidget extends StatelessWidget {
     required String title,
     required bool isSelected,
     String? iconUrl,
-    ServiceItemModel? service,
+    ServiceModel? service,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -169,7 +173,7 @@ class CustomerServicesRowWidget extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'SERVICES',
+              context.l10n.servicesCaps,
               style: context.textTheme.labelMedium
                   ?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w400)
                   .colour(context.colors.onSurfaceVariant),
@@ -178,7 +182,7 @@ class CustomerServicesRowWidget extends StatelessWidget {
               onTap: onViewAll ?? () => context.push(AllServicesScreen.route),
               behavior: HitTestBehavior.opaque,
               child: Text(
-                'View all',
+                context.l10n.viewAllLowercase,
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.primary,
                 ),
@@ -189,11 +193,12 @@ class CustomerServicesRowWidget extends StatelessWidget {
         AppSpacing.sm.h,
 
         // Dynamic Services List (horizontally scrollable, up to 10 items)
-        BlocBuilder<ServicesCubit, List<ServiceItemModel>>(
-          builder: (context, services) {
+        BlocBuilder<ServicesCatalogCubit, ApiState<List<ServiceModel>>>(
+          builder: (context, servicesState) {
+            final services = servicesState.dataOrNull ?? const <ServiceModel>[];
             // Trigger load if empty
             if (services.isEmpty) {
-              context.read<ServicesCubit>().loadServices();
+              unawaited(context.read<ServicesCatalogCubit>().load());
             }
 
             // Show at most 10 service categories on the home screen row
@@ -214,10 +219,9 @@ class CustomerServicesRowWidget extends StatelessWidget {
                       _buildCategoryItem(
                         context,
                         id: 'all',
-                        title: 'All',
+                        title: context.l10n.allTab,
                         isSelected: isAllSelected,
                         onTap: () {
-                          selectedCategoryIdNotifier.value = 'all';
                           onCategorySelected?.call('all');
                         },
                       ),
@@ -236,7 +240,6 @@ class CustomerServicesRowWidget extends StatelessWidget {
                             service: service,
                             isSelected: isSelected,
                             onTap: () {
-                              selectedCategoryIdNotifier.value = service.id;
                               onCategorySelected?.call(service.id);
                             },
                           ),

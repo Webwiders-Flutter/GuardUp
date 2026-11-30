@@ -7,15 +7,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/notification/push_notification_service.dart';
 import '../../data/models/user_device.model.dart';
-import '../../data/repositories/user_device_repository.dart';
+import '../../data/repositories/user_device.repository.dart';
 
 /// Cubit managing user device registration state and FCM token synchronization with Supabase.
+///
+/// Keeps the stored token current: whenever FCM refreshes the token while a
+/// user is signed in ([currentUserId] is non-empty), the device row is updated.
 class UserDeviceCubit extends Cubit<UserDeviceModel?> {
   final UserDeviceRepository _repository;
+  final String? Function() _currentUserId;
   StreamSubscription<String>? _tokenRefreshSubscription;
 
-  UserDeviceCubit({required this._repository})
-    : super(null);
+  UserDeviceCubit({required this._repository, required this._currentUserId})
+    : super(null) {
+    _listenToTokenRefresh();
+  }
 
   /// Resolves the current runtime platform string ('android' | 'ios' | 'web').
   static String get currentPlatform {
@@ -70,25 +76,18 @@ class UserDeviceCubit extends Cubit<UserDeviceModel?> {
       }
       emit(null);
     } catch (e) {
-      AppLogger.w(
-        'clearCurrentDevice error: $e',
-        tag: 'UserDeviceCubit',
-      );
+      AppLogger.w('clearCurrentDevice error: $e', tag: 'UserDeviceCubit');
     }
   }
 
-  /// Sets up a listener on token refreshes to keep Supabase updated automatically.
-  void listenToTokenRefresh(
-    String Function() getUserId, {
-    String languageCode = 'en',
-  }) {
-    _tokenRefreshSubscription?.cancel();
+  /// Updates the device row whenever FCM refreshes the token for a signed-in user.
+  void _listenToTokenRefresh({String languageCode = 'en'}) {
     _tokenRefreshSubscription = PushNotificationService.onTokenRefresh.listen((
       newToken,
     ) async {
-      final userId = getUserId();
+      final userId = _currentUserId() ?? '';
       if (userId.isNotEmpty) {
-        AppLogger.i(
+        AppLogger.d(
           'New token emitted from FCM. Updating user_devices...',
           tag: 'UserDeviceCubit',
         );
@@ -132,10 +131,7 @@ class UserDeviceCubit extends Cubit<UserDeviceModel?> {
       );
       emit(device);
     } catch (e) {
-      AppLogger.w(
-        'updateDeviceLanguage failed: $e',
-        tag: 'UserDeviceCubit',
-      );
+      AppLogger.w('updateDeviceLanguage failed: $e', tag: 'UserDeviceCubit');
     }
   }
 

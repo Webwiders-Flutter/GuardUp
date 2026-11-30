@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/model/contact_us.model.dart';
+import '../../data/models/contact_us.model.dart';
 
 abstract class ContactUsEvent extends Equatable {
   const ContactUsEvent();

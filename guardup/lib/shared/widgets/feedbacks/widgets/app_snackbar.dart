@@ -14,7 +14,7 @@ import '/core/constants/app_spacing.dart';
 import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/layout.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
-import '../../../../core/extensions/textstyle_extension.dart';
+import '../../../../core/extensions/textstyle.extension.dart';
 import '../feedback.service.dart';
 
 enum SnackbarType { success, error, warning, info }

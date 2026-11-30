@@ -12,7 +12,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
-import '../../../../core/extensions/textstyle_extension.dart';
+import '../../../../core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 
 enum AppSheetHeaderAction { none, close, back }

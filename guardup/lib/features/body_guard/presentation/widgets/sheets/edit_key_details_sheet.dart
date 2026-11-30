@@ -1,19 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
-import '/features/auth/bloc/auth_bloc.dart';
-import '/features/auth/bloc/auth_event.dart';
-import '/features/auth/domain/repositories/user_repository.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '../../../bloc/guard_profile/guard_profile_bloc.dart';
+import '/core/extensions/localization.extension.dart';
+
+typedef KeyDetailsUpdatedCallback = void Function({
+  int? experienceYears,
+  num? hourlyRate,
+  String? languages,
+  String? certifications,
+  String? qualifications,
+  String? address,
+  double? latitude,
+  double? longitude,
+});
 
 /// Modal bottom sheet for viewing and updating key bodyguard operational details.
 class EditKeyDetailsSheet extends StatefulWidget {
@@ -24,6 +35,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
   final double? longitude;
   final String languages;
   final String certifications;
+  final String qualifications;
+  final KeyDetailsUpdatedCallback? onKeyDetailsUpdated;
 
   const EditKeyDetailsSheet({
     super.key,
@@ -34,10 +47,13 @@ class EditKeyDetailsSheet extends StatefulWidget {
     required this.longitude,
     required this.languages,
     required this.certifications,
+    this.qualifications = '',
+    this.onKeyDetailsUpdated,
   });
 
   static Future<void> show(
     BuildContext context, {
+    GuardProfileBloc? bloc,
     required int experienceYears,
     required num hourlyRate,
     required String address,
@@ -45,7 +61,10 @@ class EditKeyDetailsSheet extends StatefulWidget {
     required double? longitude,
     required String languages,
     required String certifications,
+    String qualifications = '',
+    KeyDetailsUpdatedCallback? onKeyDetailsUpdated,
   }) {
+    final profileBloc = bloc ?? context.read<GuardProfileBloc>();
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -53,14 +72,19 @@ class EditKeyDetailsSheet extends StatefulWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
-      builder: (_) => EditKeyDetailsSheet(
-        experienceYears: experienceYears,
-        hourlyRate: hourlyRate,
-        address: address,
-        latitude: latitude,
-        longitude: longitude,
-        languages: languages,
-        certifications: certifications,
+      builder: (_) => BlocProvider.value(
+        value: profileBloc,
+        child: EditKeyDetailsSheet(
+          experienceYears: experienceYears,
+          hourlyRate: hourlyRate,
+          address: address,
+          latitude: latitude,
+          longitude: longitude,
+          languages: languages,
+          certifications: certifications,
+          qualifications: qualifications,
+          onKeyDetailsUpdated: onKeyDetailsUpdated,
+        ),
       ),
     );
   }
@@ -75,10 +99,10 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
   late final TextEditingController _addressController;
   late final TextEditingController _languagesController;
   late final TextEditingController _certificationsController;
+  late final TextEditingController _qualificationsController;
 
   double? _selectedLat;
   double? _selectedLng;
-  bool _isSaving = false;
 
   @override
   void initState() {
@@ -94,6 +118,9 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
     _certificationsController = TextEditingController(
       text: widget.certifications,
     );
+    _qualificationsController = TextEditingController(
+      text: widget.qualifications,
+    );
     _selectedLat = widget.latitude;
     _selectedLng = widget.longitude;
   }
@@ -105,206 +132,214 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
     _addressController.dispose();
     _languagesController.dispose();
     _certificationsController.dispose();
+    _qualificationsController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSave() async {
-    if (_isSaving) return;
-    setState(() => _isSaving = true);
-
-    try {
-      final authState = sl<AuthBloc>().state;
-      final userId = authState.user?.id ?? '';
-      if (userId.isNotEmpty) {
-        final exp = int.tryParse(_expController.text.trim()) ?? 0;
-        final rate = num.tryParse(_rateController.text.trim()) ?? 0;
-        final addr = _addressController.text.trim();
-        final langs = _languagesController.text.trim();
-        final certs = _certificationsController.text.trim();
-
-        try {
-          await sl<UserRepository>().updateProfileFields(
-            userId: userId,
-            data: {
-              'experience_years': exp,
-              'hourly_rate': rate,
-              'address': addr,
-              if (_selectedLat != null) 'latitude': _selectedLat,
-              if (_selectedLng != null) 'longitude': _selectedLng,
-              'languages': langs,
-              'certifications': certs,
-            },
-          );
-        } catch (_) {
-          // Fallback if migration is still pending on remote DB
-          final userRow = await sl<UserRepository>().getUserData(userId);
-          final meta = (userRow?['metadata'] is Map)
-              ? Map<String, dynamic>.from(userRow!['metadata'] as Map)
-              : <String, dynamic>{};
-          meta['languages'] = langs;
-          meta['certifications'] = certs;
-          await sl<UserRepository>().updateProfileFields(
-            userId: userId,
-            data: {
-              'experience_years': exp,
-              'hourly_rate': rate,
-              'address': addr,
-              if (_selectedLat != null) 'latitude': _selectedLat,
-              if (_selectedLng != null) 'longitude': _selectedLng,
-              'metadata': meta,
-            },
-          );
-        }
-
-        sl<AuthBloc>().add(const AuthCheckStatusRequested());
-      }
-
-      if (mounted) {
-        Navigator.pop(context);
-        AppSnackbar.success('Key details updated successfully');
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isSaving = false);
-        AppSnackbar.error('Failed to update details: $e');
-      }
-    }
+  void _handleSave() {
+    final exp = int.tryParse(_expController.text.trim()) ?? 0;
+    final rate = num.tryParse(_rateController.text.trim()) ?? 0;
+    context.read<GuardProfileBloc>().add(
+      GuardProfileKeyDetailsSaved(
+        experienceYears: exp,
+        hourlyRate: rate,
+        address: _addressController.text.trim(),
+        latitude: _selectedLat,
+        longitude: _selectedLng,
+        languages: _languagesController.text.trim(),
+        certifications: _certificationsController.text.trim(),
+        qualifications: _qualificationsController.text.trim(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.lg,
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: context.colors.outlineVariant,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
+    return BlocConsumer<GuardProfileBloc, GuardProfileState>(
+      listenWhen: (prev, curr) => prev.editStatus != curr.editStatus,
+      listener: (context, state) {
+        if (state.editStatus.isSuccess &&
+            state.editStatus.dataOrNull == GuardProfileEditKind.keyDetails) {
+          widget.onKeyDetailsUpdated?.call(
+            experienceYears: int.tryParse(_expController.text.trim()) ?? 0,
+            hourlyRate: num.tryParse(_rateController.text.trim()) ?? 0,
+            languages: _languagesController.text.trim(),
+            certifications: _certificationsController.text.trim(),
+            qualifications: _qualificationsController.text.trim(),
+            address: _addressController.text.trim(),
+            latitude: _selectedLat,
+            longitude: _selectedLng,
+          );
+          Navigator.pop(context);
+          AppSnackbar.success(context.l10n.keyDetailsUpdatedSuccessfully);
+        } else if (state.editStatus.isFailure) {
+          AppSnackbar.error(
+            context.apiErrorText(
+              state.editStatus.errorOrNull,
+              fallback: context.l10n.failedToUpdateDetails,
+            ),
+          );
+        }
+      },
+      buildWhen: (prev, curr) => prev.editStatus != curr.editStatus,
+      builder: (context, state) {
+        final isSaving = state.editStatus.isLoading;
+        return Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            top: AppSpacing.lg,
+            bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.colors.outlineVariant,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            AppSpacing.md.h,
-            Text(
-              'Edit Key Details',
-              style: context.textTheme.titleMedium?.bold().colour(
-                context.colors.onSurface,
-              ),
-            ),
-            AppSpacing.xs.h,
-            Text(
-              'Update your operational rates, experience, location, and credentials.',
-              style: context.textTheme.bodySmall?.colour(
-                context.colors.onSurfaceVariant,
-              ),
-            ),
-            AppSpacing.lg.h,
-
-            // 1. Experience Years
-            Text(
-              'Experience (Years)',
-              style: context.textTheme.labelMedium?.semiBold(),
-            ),
-            AppSpacing.xs.h,
-            AppTextField(
-              controller: _expController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'e.g. 5'),
-            ),
-            AppSpacing.md.h,
-
-            // 2. Hourly Rate
-            Text(
-              'Hourly Rate (\$/hr)',
-              style: context.textTheme.labelMedium?.semiBold(),
-            ),
-            AppSpacing.xs.h,
-            AppTextField(
-              controller: _rateController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(hintText: 'e.g. 60'),
-            ),
-            AppSpacing.md.h,
-
-            // 3. Service Area Location (Google Places API)
-            Text(
-              'Service Area / Location',
-              style: context.textTheme.labelMedium?.semiBold(),
-            ),
-            AppSpacing.xs.h,
-            AppTextField(
-              controller: _addressController,
-              readOnly: true,
-              onTap: () async {
-                final place = await AppAddressPickerSheet.show(context);
-                if (place != null && mounted) {
-                  setState(() {
-                    _addressController.text = place.description;
-                    _selectedLat = place.latitude;
-                    _selectedLng = place.longitude;
-                  });
-                }
-              },
-              decoration: InputDecoration(
-                hintText: 'Search preferred service area...',
-                suffixIcon: Icon(
-                  Icons.location_searching_rounded,
-                  color: context.colors.primary,
-                  size: AppSizes.iconSm,
+                AppSpacing.md.h,
+                Text(
+                  context.l10n.editKeyDetails,
+                  style: context.textTheme.titleMedium?.bold().colour(
+                    context.colors.onSurface,
+                  ),
                 ),
-              ),
-            ),
-            AppSpacing.md.h,
+                AppSpacing.xs.h,
+                Text(
+                  context.l10n.updateYourOperationalRatesExperienceLocation,
+                  style: context.textTheme.bodySmall?.colour(
+                    context.colors.onSurfaceVariant,
+                  ),
+                ),
+                AppSpacing.lg.h,
 
-            // 4. Languages
-            Text('Languages', style: context.textTheme.labelMedium?.semiBold()),
-            AppSpacing.xs.h,
-            AppTextField(
-              controller: _languagesController,
-              decoration: const InputDecoration(
-                hintText: 'e.g. English, French, Spanish',
-              ),
-            ),
-            AppSpacing.md.h,
+                // 1. Experience Years
+                Text(
+                  context.l10n.experienceYears,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _expController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.experienceYearsHint,
+                  ),
+                ),
+                AppSpacing.md.h,
 
-            // 5. Certifications
-            Text(
-              'Certifications',
-              style: context.textTheme.labelMedium?.semiBold(),
-            ),
-            AppSpacing.xs.h,
-            AppTextField(
-              controller: _certificationsController,
-              decoration: const InputDecoration(
-                hintText: 'e.g. CPR, First Aid, Close Protection',
-              ),
-            ),
-            AppSpacing.xl.h,
+                // 2. Hourly Rate
+                Text(
+                  'Hourly Rate (\$/hr)',
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _rateController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.hourlyRateHint,
+                  ),
+                ),
+                AppSpacing.md.h,
 
-            // Save Button
-            AppButton(
-              text: _isSaving ? 'Saving...' : 'Save Details',
-              isLoading: _isSaving,
-              onPressed: _isSaving ? null : _handleSave,
+                // 3. Service Area Location (Google Places API)
+                Text(
+                  context.l10n.serviceAreaLocation,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _addressController,
+                  readOnly: true,
+                  onTap: () async {
+                    final place = await AppAddressPickerSheet.show(context);
+                    if (place != null && mounted) {
+                      setState(() {
+                        _addressController.text = place.description;
+                        _selectedLat = place.latitude;
+                        _selectedLng = place.longitude;
+                      });
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText: context.l10n.searchPreferredServiceArea,
+                    suffixIcon: Icon(
+                      Icons.location_searching_rounded,
+                      color: context.colors.primary,
+                      size: AppSizes.iconSm,
+                    ),
+                  ),
+                ),
+                AppSpacing.md.h,
+
+                // 4. Languages
+                Text(
+                  context.l10n.languages,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _languagesController,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGEnglishFrenchSpanish,
+                  ),
+                ),
+                AppSpacing.md.h,
+
+                // 5. Certifications
+                Text(
+                  context.l10n.certifications,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _certificationsController,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCprFirstAidClose,
+                  ),
+                ),
+                AppSpacing.md.h,
+
+                // 6. Qualifications
+                Text(
+                  context.l10n.qualifications,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _qualificationsController,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCertifiedCloseProtectionEx,
+                  ),
+                ),
+                AppSpacing.xl.h,
+
+                // Save Button
+                AppButton(
+                  text: isSaving
+                      ? context.l10n.saving
+                      : context.l10n.saveDetails,
+                  isLoading: isSaving,
+                  onPressed: isSaving ? null : _handleSave,
+                ),
+                AppSpacing.md.h,
+              ],
             ),
-            AppSpacing.md.h,
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
-

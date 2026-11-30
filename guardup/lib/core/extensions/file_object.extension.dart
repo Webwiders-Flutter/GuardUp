@@ -379,7 +379,9 @@ extension XFileX on XFile {
         if (f.existsSync()) {
           return formatBytes(f.lengthSync());
         }
-      } catch (_) {}
+      } on io.FileSystemException {
+        // Size unavailable (file moved or unreadable): show nothing.
+      }
     }
     return '';
   }

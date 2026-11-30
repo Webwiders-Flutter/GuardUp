@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide LocalStorage;
 
-import '/app/gate/gate.dart';
-import '/core/config/admin_settings/admin_settings.dart';
-import '/core/services/document_submission/document_submission_service.dart';
+import '/features/settings/di/settings.di.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
-import '/features/auth/auth.dart';
-import '/features/body_guard/body_guard.dart';
+import '/features/auth/di/auth.di.dart';
+import '/features/body_guard/di/body_guard.di.dart';
+import '/features/company/di/company.di.dart';
+import '/features/documents/di/documents.di.dart';
+import '/features/legal/di/legal.di.dart';
+import '/features/notifications/di/notifications.di.dart';
 import '/features/notifications/notifications.dart';
+import '/features/payments/di/payments.di.dart';
+import '/features/services/di/services.di.dart';
 import '/shared/functionalities/connectivity/connectivity.dart';
 import '/shared/functionalities/language/language.dart';
 
@@ -23,113 +29,43 @@ Future<void> initDependencies() async {
   // ------------------------------------------------------------
   // Storage & Core Services
   // ------------------------------------------------------------
+  sl.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
+  sl.registerLazySingleton<GoTrueClient>(() => sl<SupabaseClient>().auth);
   sl.registerLazySingleton<LocalStorage>(() => PrefsStorageService.instance);
-  sl.registerLazySingleton<AdminSettingsRepository>(
-    () => AdminSettingsRepository(Supabase.instance.client),
-  );
-  sl.registerLazySingleton<AdminSettingsCubit>(
-    () => AdminSettingsCubit(sl<AdminSettingsRepository>()),
-  );
-  sl.registerLazySingleton<AppGateCubit>(
-    () => AppGateCubit(sl<AdminSettingsCubit>()),
-  );
   sl.registerLazySingleton<FileStorageService>(
     () => SupabaseFileStorageService(),
   );
-  sl.registerLazySingleton<AddressSearchService>(
-    () => AddressSearchService(),
-  );
-  sl.registerLazySingleton<DocumentSubmissionService>(
-    () => SupabaseDocumentSubmissionService(
-      fileStorageService: sl<FileStorageService>(),
-      userRepository: sl<UserRepository>(),
-    ),
-  );
+  sl.registerLazySingleton<AddressSearchService>(() => AddressSearchService());
 
   // ------------------------------------------------------------
-  // Auth & User Repositories
-  // ------------------------------------------------------------
-  sl.registerLazySingleton<AuthRepository>(() => SupabaseAuthRepository());
-  sl.registerLazySingleton<UserRepository>(
-    () => SupabaseUserRepository(sl<FileStorageService>()),
-  );
-
-  sl.registerLazySingleton<AuthBloc>(
-    () => AuthBloc(
-      authRepository: sl<AuthRepository>(),
-      userRepository: sl<UserRepository>(),
-    ),
-  );
-
-  // ------------------------------------------------------------
-  // Connectivity
+  // Connectivity & Language
   // ------------------------------------------------------------
   sl.registerLazySingleton<ConnectivityService>(
     () => ConnectivityServiceImpl(),
   );
-
-  sl.registerFactory<ConnectivityCubit>(
+  sl.registerLazySingleton<ConnectivityCubit>(
     () => ConnectivityCubit(service: sl<ConnectivityService>()),
   );
-
-  // ------------------------------------------------------------
-  // Language
-  // ------------------------------------------------------------
-  sl.registerFactory<LanguageCubit>(
-    () => LanguageCubit(storage: sl<LocalStorage>()),
-  );
-
-  // ------------------------------------------------------------
-  // Notifications & User Devices
-  // ------------------------------------------------------------
-  sl.registerLazySingleton<ServicesCubit>(
-    () => ServicesCubit(),
-  );
-
-  sl.registerLazySingleton<NotificationRepository>(
-    () => NotificationRepository(),
-  );
-  sl.registerLazySingleton<UserDeviceRepository>(
-    () => UserDeviceRepository(),
-  );
-
-  sl.registerLazySingleton<UnreadNotificationCountCubit>(
-    () => UnreadNotificationCountCubit(
-      repository: sl<NotificationRepository>(),
+  sl.registerLazySingleton<LanguageCubit>(
+    () => LanguageCubit(
+      storage: sl<LocalStorage>(),
+      onLanguageChanged: (code) =>
+          unawaited(sl<UserDeviceCubit>().updateDeviceLanguage(code)),
     ),
   );
 
-  sl.registerLazySingleton<UserDeviceCubit>(
-    () => UserDeviceCubit(
-      repository: sl<UserDeviceRepository>(),
-    ),
-  );
-
-  sl.registerFactory<NotificationsBloc>(
-    () => NotificationsBloc(
-      repository: sl<NotificationRepository>(),
-      getUserId: () => sl<AuthBloc>().state.user?.id ?? '',
-      unreadCountCubit: sl<UnreadNotificationCountCubit>(),
-    ),
-  );
-
-  // Synchronize notifications & devices on auth state changes
-  sl<AuthBloc>().stream.listen((authState) {
-    final userId = authState.user?.id;
-    if (authState.isAuthenticated && userId != null && userId.isNotEmpty) {
-      sl<UnreadNotificationCountCubit>().loadCount(userId);
-      sl<UserDeviceCubit>().syncCurrentDevice(userId: userId);
-    } else if (authState.isUnauthenticated) {
-      sl<UnreadNotificationCountCubit>().clearAll();
-      sl<UserDeviceCubit>().clearCurrentDevice();
-    }
-  });
-
-  // Listen to FCM token refresh events automatically
-  sl<UserDeviceCubit>().listenToTokenRefresh(
-    () => sl<AuthBloc>().state.user?.id ?? '',
-  );
-
-  // Preload global active services once on app start
-  sl<ServicesCubit>().loadServices();
+  // ------------------------------------------------------------
+  // Feature dependencies
+  // ------------------------------------------------------------
+  registerAdminSettingsDependencies(sl);
+  registerAuthDependencies(sl);
+  registerServicesDependencies(sl);
+  registerDocumentsDependencies(sl);
+  registerBodyguardDependencies(sl);
+  registerCompanyDependencies(sl);
+  registerPaymentsDependencies(sl);
+  registerLegalDependencies(sl);
+  registerNotificationsDependencies(sl);
+  // Session side effects (unread count, device token) run in
+  // app/session/session_listener.dart, not here: DI only registers.
 }

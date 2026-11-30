@@ -7,10 +7,11 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Reusable searchable list content for city selection.
 class CityPickerContent extends StatefulWidget {
@@ -103,7 +104,7 @@ class _CityPickerContentState extends State<CityPickerContent> {
               children: [
                 Expanded(
                   child: Text(
-                    'Select City',
+                    context.l10n.selectCity,
                     style: context.textTheme.titleMedium?.bold().colour(
                       colors.onSurface,
                     ),
@@ -132,7 +133,7 @@ class _CityPickerContentState extends State<CityPickerContent> {
               controller: _searchController,
               onOutsideTap: () {},
               decoration: InputDecoration(
-                hintText: 'Search city...',
+                hintText: context.l10n.searchCity,
                 filled: true,
                 fillColor: colors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(
@@ -195,7 +196,7 @@ class _CityPickerContentState extends State<CityPickerContent> {
                 ),
                 AppSpacing.sm.h,
                 Text(
-                  'No cities found',
+                  context.l10n.noCitiesFound,
                   style: context.textTheme.bodyMedium?.colour(
                     colors.onSurfaceVariant,
                   ),
@@ -276,7 +277,7 @@ class _CityPickerContentState extends State<CityPickerContent> {
 
     return Center(
       child: Text(
-        'Unable to load cities',
+        context.l10n.unableToLoadCities,
         style: context.textTheme.bodyMedium?.colour(colors.onSurfaceVariant),
       ),
     );

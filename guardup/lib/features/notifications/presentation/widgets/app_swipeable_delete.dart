@@ -4,6 +4,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek swipe-to-reveal action widget.
 /// Swiping left reveals an action button (e.g. Delete) that the user can click to execute.
@@ -97,8 +98,8 @@ class _AppSwipeableDeleteState extends State<AppSwipeableDelete>
                                 size: 22,
                               ),
                               AppSpacing.xxs.h,
-                              const Text(
-                                'Delete',
+                              Text(
+                                context.l10n.delete,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
@@ -122,16 +123,15 @@ class _AppSwipeableDeleteState extends State<AppSwipeableDelete>
           animation: _controller,
           builder: (context, child) {
             final offset = -_controller.value * widget.actionWidth;
-            return Transform.translate(
-              offset: Offset(offset, 0),
-              child: child,
-            );
+            return Transform.translate(offset: Offset(offset, 0), child: child);
           },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragUpdate: (details) {
-              final newExtent = (_dragExtent - details.primaryDelta!)
-                  .clamp(0.0, widget.actionWidth);
+              final newExtent = (_dragExtent - details.primaryDelta!).clamp(
+                0.0,
+                widget.actionWidth,
+              );
               if (newExtent != _dragExtent) {
                 _dragExtent = newExtent;
                 _controller.value = _dragExtent / widget.actionWidth;

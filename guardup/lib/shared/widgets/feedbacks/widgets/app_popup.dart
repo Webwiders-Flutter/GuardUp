@@ -9,7 +9,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
-import '../../../../core/extensions/textstyle_extension.dart';
+import '../../../../core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import 'app_dialog.dart';
 
@@ -149,16 +149,16 @@ class AppPopup {
   }) {
     final title = tripNumber != null && tripNumber.isNotEmpty
         ? 'Cancel Trip #$tripNumber'
-        : 'Cancel Trip';
+        : context.l10n.cancelTrip;
     return show(
       context: context,
       title: title,
-      message: 'Are you sure you want to cancel this trip? Fulfillment quantities will be updated and this action cannot be undone.',
+      message: context.l10n.cancelTripConfirmation,
       icon: Icons.cancel_outlined,
       variant: PopupVariant.danger,
       buttons: [
         AppButton(
-          text: 'Keep Trip',
+          text: context.l10n.keepTrip,
           type: ButtonType.secondaryOff,
           border: BorderSide(color: context.colors.outline),
           size: ButtonSize.normal,
@@ -168,7 +168,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Cancel Trip',
+          text: context.l10n.cancelTrip,
           type: ButtonType.danger,
           size: ButtonSize.normal,
           onPressed: () => _popResult(
@@ -227,11 +227,11 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Reject $itemName'
-        : 'Reject Registration';
+        : context.l10n.rejectRegistration;
     final message = alsoDelete
         ? 'Are you sure you want to reject${itemName != null ? ' "$itemName"' : ''}? This user will be permanently removed from the system.'
         : 'Are you sure you want to reject${itemName != null ? ' "$itemName"' : ''}?';
-    final confirmLabel = alsoDelete ? 'Reject & Delete' : 'Reject';
+    final confirmLabel = alsoDelete ? context.l10n.rejectDelete : 'Reject';
 
     return show(
       context: context,
@@ -284,7 +284,7 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Block $itemName'
-        : 'Block User';
+        : context.l10n.blockUser;
     final message =
         'Are you sure you want to block${itemName != null ? ' "$itemName"' : ''}? They will no longer be able to log in or use the platform.';
 
@@ -306,7 +306,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Block',
+          text: context.l10n.block,
           type: ButtonType.danger,
           size: ButtonSize.normal,
           leading: const Icon(Icons.block_outlined, size: AppSpacing.lg),
@@ -331,7 +331,7 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Unblock $itemName'
-        : 'Unblock User';
+        : context.l10n.unblockUser;
     final message =
         'Are you sure you want to unblock${itemName != null ? ' "$itemName"' : ''}? They will regain full access to the platform.';
 
@@ -353,7 +353,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Unblock',
+          text: context.l10n.unblock,
           type: ButtonType.primary,
           size: ButtonSize.normal,
           leading: const Icon(Icons.lock_open_rounded, size: AppSpacing.lg),

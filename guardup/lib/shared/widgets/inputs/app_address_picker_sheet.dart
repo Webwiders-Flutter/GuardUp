@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/services/location/address_search_service.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 class AppAddressPickerSheet extends StatefulWidget {
   const AppAddressPickerSheet({super.key});
@@ -35,9 +36,8 @@ class AppAddressPickerSheet extends StatefulWidget {
 
 class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
   final _searchController = TextEditingController();
-  final _service = sl.isRegistered<AddressSearchService>()
-      ? sl<AddressSearchService>()
-      : AddressSearchService();
+  late final AddressSearchService _service = context
+      .read<AddressSearchService>();
 
   Timer? _debounce;
   bool _isLoading = false;
@@ -120,7 +120,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                 AppSpacing.xs.w,
                 Expanded(
                   child: Text(
-                    'Select Address',
+                    context.l10n.selectAddress,
                     style: context.textTheme.titleMedium?.bold(),
                   ),
                 ),
@@ -138,7 +138,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
               autofocus: true,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search street, building, city...',
+                hintText: context.l10n.searchStreetBuildingCity,
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: context.colors.primary,
@@ -239,7 +239,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                       ),
                       AppSpacing.xs.h,
                       Text(
-                        'Type your business address to search',
+                        context.l10n.typeYourBusinessAddressToSearch,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),

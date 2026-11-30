@@ -1,13 +1,14 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
-import '/features/body_guard/data/model/service_item.model.dart';
-import '/features/body_guard/data/model/user_document.model.dart';
-import '../data/enum/gender_type.enum.dart';
-import '../data/enum/user_role.enum.dart';
-import '../data/enum/user_status.enum.dart';
-import '../data/model/user.model.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
+import '/features/body_guard/data/models/user_document.model.dart';
+import '/features/company/data/models/company.model.dart';
+import '/features/services/data/models/service.model.dart';
+import '../data/enums/user_role.enum.dart';
+import '../data/enums/user_status.enum.dart';
+import '../data/models/user.model.dart';
 
 /// The single source of truth for global session authentication.
 enum AuthSessionStatus { unknown, authenticated, unauthenticated }
@@ -23,8 +24,9 @@ class AuthState extends Equatable {
   final String? email;
   final String? phoneCode;
   final String? phoneNumber;
-  final Map<String, dynamic>? userData;
-  final List<ServiceItemModel> userServices;
+  final UserRole? pendingRole;
+  final String? pendingEmail;
+  final List<ServiceModel> userServices;
   final List<UserDocumentModel> userDocuments;
 
   const AuthState({
@@ -34,7 +36,8 @@ class AuthState extends Equatable {
     this.email,
     this.phoneCode,
     this.phoneNumber,
-    this.userData,
+    this.pendingRole,
+    this.pendingEmail,
     this.userServices = const [],
     this.userDocuments = const [],
   });
@@ -52,8 +55,9 @@ class AuthState extends Equatable {
     String? email,
     String? phoneCode,
     String? phoneNumber,
-    Map<String, dynamic>? userData,
-    List<ServiceItemModel> userServices = const [],
+    UserRole? pendingRole,
+    String? pendingEmail,
+    List<ServiceModel> userServices = const [],
     List<UserDocumentModel> userDocuments = const [],
   }) : this(
          sessionStatus: AuthSessionStatus.unauthenticated,
@@ -62,7 +66,8 @@ class AuthState extends Equatable {
          email: email,
          phoneCode: phoneCode,
          phoneNumber: phoneNumber,
-         userData: userData,
+         pendingRole: pendingRole,
+         pendingEmail: pendingEmail,
          userServices: userServices,
          userDocuments: userDocuments,
        );
@@ -74,19 +79,23 @@ class AuthState extends Equatable {
     String? email,
     String? phoneCode,
     String? phoneNumber,
-    Map<String, dynamic>? userData,
-    List<ServiceItemModel> userServices = const [],
-    List<UserDocumentModel> userDocuments = const [],
+    UserRole? pendingRole,
+    String? pendingEmail,
+    List<ServiceModel>? userServices,
+    List<UserDocumentModel>? userDocuments,
   }) : this(
          sessionStatus: AuthSessionStatus.authenticated,
          operationState: operationState ?? ApiSuccess(user),
-         status: status ?? (user.role == UserRole.customer ? UserStatus.active : UserStatus.incomplete),
-         email: email,
-         phoneCode: phoneCode,
-         phoneNumber: phoneNumber,
-         userData: userData,
-         userServices: userServices,
-         userDocuments: userDocuments,
+         status:
+             status ??
+             (user.role == UserRole.customer ? UserStatus.active : user.status),
+         email: email ?? (user.email.isNotEmpty ? user.email : null),
+         phoneCode: phoneCode ?? user.phoneCode,
+         phoneNumber: phoneNumber ?? user.phoneNumber,
+         pendingRole: pendingRole,
+         pendingEmail: pendingEmail,
+         userServices: userServices ?? user.serviceListData ?? const [],
+         userDocuments: userDocuments ?? user.documents ?? const [],
        );
 
   bool get isAuthenticated => sessionStatus == AuthSessionStatus.authenticated;
@@ -95,164 +104,25 @@ class AuthState extends Equatable {
   bool get isUnknown => sessionStatus == AuthSessionStatus.unknown;
 
   UserModel? get user => operationState.dataOrNull;
-  UserRole get sessionRole => user?.role ?? UserRole.customer;
+
+  BodyGuardModel? get guardProfile {
+    final bg = user?.bodyguard;
+    if (bg == null) return null;
+    if ((bg.availabilities == null || bg.availabilities!.isEmpty) &&
+        user?.availabilities != null &&
+        user!.availabilities!.isNotEmpty) {
+      return bg.copyWith(availabilities: user!.availabilities);
+    }
+    return bg;
+  }
+
+  CompanyModel? get companyProfile => user?.company;
+
+  UserRole get sessionRole => user?.role ?? pendingRole ?? UserRole.customer;
   UserRole get role => sessionRole;
   bool get isLoading => operationState.isLoading;
   bool get hasError => operationState.isFailure;
   String? get errorMessage => operationState.errorMessageOrNull;
-
-  // ── Database Users Table Getters (Single Source of Truth) ──────────────────
-  String get displayName =>
-      (userData?['company_name'] as String?)?.trim().isNotEmpty == true
-          ? userData!['company_name'] as String
-          : ((userData?['name'] as String?) ?? user?.name ?? '');
-
-  String get companyName =>
-      (userData?['company_name'] as String?)?.trim().isNotEmpty == true
-          ? userData!['company_name'] as String
-          : ((userData?['name'] as String?) ?? user?.name ?? 'Security Company');
-
-  String get companyType => (userData?['company_type'] as String?) ?? '';
-
-  String get businessEmail =>
-      (userData?['business_email'] as String?) ??
-      (userData?['email'] as String?) ??
-      email ??
-      '';
-
-  String get displayEmail =>
-      (userData?['email'] as String?) ??
-      (userData?['business_email'] as String?) ??
-      email ??
-      '';
-
-  String get userEmail => displayEmail;
-
-  String get companyPhoneNumber =>
-      (userData?['company_phone_number'] as String?) ?? '';
-
-  String get companyPhoneCode =>
-      (userData?['company_phone_code'] as String?) ?? '+91';
-
-  String get displayPhone {
-    if (isCompany && companyPhoneNumber.isNotEmpty) {
-      return '$companyPhoneCode $companyPhoneNumber';
-    }
-    final p = userPhoneNumber;
-    if (p.isNotEmpty) {
-      return '$userPhoneCode $p';
-    }
-    return '';
-  }
-
-  String get userPhoneNumber =>
-      (userData?['phone_number'] as String?) ?? phoneNumber ?? '';
-
-  String get userPhoneCode =>
-      (userData?['phone_code'] as String?) ?? phoneCode ?? '+91';
-
-  num get hourlyRate =>
-      num.tryParse(userData?['hourly_rate']?.toString() ?? '0') ?? 0;
-
-  double get rating =>
-      double.tryParse(userData?['rating']?.toString() ?? '4.95') ?? 4.95;
-
-  String get bio => (userData?['bio'] as String?) ?? '';
-
-  List<String> get services {
-    if (userServices.isNotEmpty) {
-      return userServices.map((s) => s.name).toList();
-    }
-    final list = userData?['services'] as List<dynamic>?;
-    if (list != null && list.isNotEmpty) {
-      return list.map((e) => e.toString()).toList();
-    }
-    final meta = userData?['metadata'];
-    if (meta is Map && meta['services'] is List) {
-      return (meta['services'] as List).map((e) => e.toString()).toList();
-    }
-    return const [];
-  }
-
-  /// Primary specialization text for Guard (dynamic based on user_services)
-  String get specializationText {
-    if (userServices.isNotEmpty) {
-      return userServices.map((s) => s.name).join(', ');
-    }
-    if (services.isNotEmpty) {
-      return services.map((s) => s.replaceAll('_', ' ')).join(', ');
-    }
-    return 'Executive & VIP Protection';
-  }
-
-  String get avatarUrl =>
-      (userData?['profile_image_url'] as String?) ??
-      user?.profileImageUrl ??
-      '';
-
-  String? get gender =>
-      (userData?['gender'] as String?) ??
-      (userData?['metadata'] is Map
-          ? (userData!['metadata'] as Map)['gender'] as String?
-          : null);
-
-  GenderType get genderType => GenderType.fromApiValue(gender);
-
-  String get address =>
-      (userData?['address'] as String?) ??
-      (userData?['metadata'] is Map
-          ? (userData!['metadata'] as Map)['address'] as String?
-          : null) ??
-      '';
-
-  double? get latitude {
-    final raw = userData?['latitude'] ??
-        (userData?['metadata'] is Map
-            ? (userData!['metadata'] as Map)['latitude']
-            : null);
-    if (raw is num) return raw.toDouble();
-    if (raw is String) return double.tryParse(raw);
-    return null;
-  }
-
-  double? get longitude {
-    final raw = userData?['longitude'] ??
-        (userData?['metadata'] is Map
-            ? (userData!['metadata'] as Map)['longitude']
-            : null);
-    if (raw is num) return raw.toDouble();
-    if (raw is String) return double.tryParse(raw);
-    return null;
-  }
-
-  int get experienceYears {
-    final raw = userData?['experience_years'] ??
-        (userData?['metadata'] is Map
-            ? (userData!['metadata'] as Map)['experience_years']
-            : null);
-    if (raw is num) return raw.toInt();
-    if (raw is String) return int.tryParse(raw) ?? 0;
-    return 0;
-  }
-
-  String get experienceYearsFormatted {
-    final yrs = experienceYears;
-    return yrs > 0 ? '$yrs+ Yrs Exp' : '0 Yrs Exp';
-  }
-
-  String get languages =>
-      (userData?['languages'] as String?) ??
-      (userData?['metadata'] is Map
-          ? (userData!['metadata'] as Map)['languages'] as String?
-          : null) ??
-      '';
-
-  String get certifications =>
-      (userData?['certifications'] as String?) ??
-      (userData?['metadata'] is Map
-          ? (userData!['metadata'] as Map)['certifications'] as String?
-          : null) ??
-      '';
 
   // ── Role Helpers ────────────────────────────────────────────────────────────
   bool get isCustomer => sessionRole == UserRole.customer;
@@ -278,17 +148,11 @@ class AuthState extends Equatable {
   bool get isRejected => status == UserStatus.rejected;
 
   /// The administrator profile rejection reason from `users` table.
-  String? get profileRejectionReason =>
-      (userData?['rejection_reason'] as String?)?.trim().isNotEmpty == true
-          ? (userData!['rejection_reason'] as String).trim()
-          : null;
+  String? get profileRejectionReason => user?.rejectionReason;
 
   /// The user's active membership plan ID from `users` table or metadata.
   String? get membershipPlanId =>
-      (userData?['membership_plan_id'] as String?) ??
-      (userData?['metadata'] is Map
-          ? (userData!['metadata'] as Map)['membership_plan_id'] as String?
-          : null);
+      user?.metadata?['membership_plan_id'] as String?;
 
   /// Backwards compatibility getter for profile rejection reason.
   String? get rejectionReason => profileRejectionReason;
@@ -323,8 +187,9 @@ class AuthState extends Equatable {
     String? email,
     String? phoneCode,
     String? phoneNumber,
-    Map<String, dynamic>? userData,
-    List<ServiceItemModel>? userServices,
+    UserRole? pendingRole,
+    String? pendingEmail,
+    List<ServiceModel>? userServices,
     List<UserDocumentModel>? userDocuments,
   }) {
     return AuthState(
@@ -334,7 +199,8 @@ class AuthState extends Equatable {
       email: email ?? this.email,
       phoneCode: phoneCode ?? this.phoneCode,
       phoneNumber: phoneNumber ?? this.phoneNumber,
-      userData: userData ?? this.userData,
+      pendingRole: pendingRole ?? this.pendingRole,
+      pendingEmail: pendingEmail ?? this.pendingEmail,
       userServices: userServices ?? this.userServices,
       userDocuments: userDocuments ?? this.userDocuments,
     );
@@ -348,7 +214,8 @@ class AuthState extends Equatable {
     email,
     phoneCode,
     phoneNumber,
-    userData,
+    pendingRole,
+    pendingEmail,
     userServices,
     userDocuments,
   ];

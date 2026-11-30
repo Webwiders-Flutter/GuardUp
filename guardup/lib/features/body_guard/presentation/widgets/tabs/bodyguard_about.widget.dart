@@ -3,15 +3,16 @@ import 'package:guardup/core/extensions/number.extension.dart';
 import 'package:guardup/gen/assets.gen.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '../../../data/model/body_guard.model.dart';
-import '../../../data/model/service_item.model.dart';
+import '../../../data/models/body_guard.model.dart';
+import '/features/services/data/models/service.model.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget displaying bodyguard bio, key operational details,
 /// and manageable security services.
@@ -23,7 +24,8 @@ class BodyguardAboutWidget extends StatefulWidget {
   final String? location;
   final String? languages;
   final String? certifications;
-  final List<ServiceItemModel>? services;
+  final String? qualifications;
+  final List<ServiceModel>? services;
   final VoidCallback? onEditBio;
   final VoidCallback? onEditKeyDetails;
   final VoidCallback? onEditServices;
@@ -37,6 +39,7 @@ class BodyguardAboutWidget extends StatefulWidget {
     this.location,
     this.languages,
     this.certifications,
+    this.qualifications,
     this.services,
     this.onEditBio,
     this.onEditKeyDetails,
@@ -139,62 +142,90 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
         // ---------------------------------------------------------------------
         WrapperCard(
           padding: AppSpacing.lg.allPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const maxBioLines = 4;
+              final bioStyle = context.textTheme.bodySmall?.lineHeight(1.8);
+
+              // Calculate whether text exceeds maxBioLines
+              // Account for the edit pencil button width + spacing if present
+              final availableWidth = constraints.maxWidth > 40
+                  ? constraints.maxWidth - 40
+                  : constraints.maxWidth;
+
+              final textSpan = TextSpan(text: bioText, style: bioStyle);
+              final textPainter = TextPainter(
+                text: textSpan,
+                textDirection: Directionality.of(context),
+                maxLines: maxBioLines,
+              );
+              textPainter.layout(maxWidth: availableWidth);
+              final canOverflow = textPainter.didExceedMaxLines;
+
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: ValueListenableBuilder<bool>(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _isBioExpandedNotifier,
+                          builder: (context, isExpanded, _) {
+                            return Text(
+                              bioText,
+                              maxLines: (isExpanded || !canOverflow)
+                                  ? null
+                                  : maxBioLines,
+                              overflow: (isExpanded || !canOverflow)
+                                  ? TextOverflow.visible
+                                  : TextOverflow.ellipsis,
+                              style: bioStyle,
+                            );
+                          },
+                        ),
+                      ),
+                      AppSpacing.sm.w,
+                      _buildEditPencilButton(onTap: widget.onEditBio ?? () {}),
+                    ],
+                  ),
+                  if (canOverflow) ...[
+                    AppSpacing.sm.h,
+                    ValueListenableBuilder<bool>(
                       valueListenable: _isBioExpandedNotifier,
                       builder: (context, isExpanded, _) {
-                        return Text(
-                          bioText,
-                          maxLines: isExpanded ? null : 4,
-                          overflow: isExpanded
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                          style: context.textTheme.bodySmall?.lineHeight(1.8),
+                        return GestureDetector(
+                          onTap: () => _isBioExpandedNotifier.value =
+                              !_isBioExpandedNotifier.value,
+                          behavior: HitTestBehavior.opaque,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isExpanded
+                                    ? context.l10n.showLess
+                                    : context.l10n.readMore,
+                                style: context.textTheme.labelMedium?.colour(
+                                  context.colors.primary,
+                                ),
+                              ),
+                              AppSpacing.xxs.w,
+                              Icon(
+                                isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.chevron_right_rounded,
+                                size: AppSizes.iconXs,
+                                color: context.colors.primary,
+                              ),
+                            ],
+                          ),
                         );
                       },
                     ),
-                  ),
-                  AppSpacing.sm.w,
-                  _buildEditPencilButton(onTap: widget.onEditBio ?? () {}),
+                  ],
                 ],
-              ),
-              AppSpacing.sm.h,
-              ValueListenableBuilder<bool>(
-                valueListenable: _isBioExpandedNotifier,
-                builder: (context, isExpanded, _) {
-                  return GestureDetector(
-                    onTap: () => _isBioExpandedNotifier.value =
-                        !_isBioExpandedNotifier.value,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isExpanded ? 'Show Less' : 'Read More',
-                          style: context.textTheme.labelMedium?.colour(
-                            context.colors.primary,
-                          ),
-                        ),
-                        AppSpacing.xxs.w,
-                        Icon(
-                          isExpanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.chevron_right_rounded,
-                          size: AppSizes.iconXs,
-                          color: context.colors.primary,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+              );
+            },
           ),
         ),
         AppSpacing.xl.h,
@@ -206,7 +237,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Key Details',
+              context.l10n.keyDetails,
               style: context.textTheme.titleMedium?.semiBold(),
             ),
             _buildEditPencilButton(onTap: widget.onEditKeyDetails ?? () {}),
@@ -220,7 +251,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.work,
-                label: 'Experience',
+                label: context.l10n.experience,
                 value:
                     widget.experienceYears != null &&
                         widget.experienceYears! > 0
@@ -231,7 +262,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.dollar,
-                label: 'Hourly Rate',
+                label: context.l10n.hourlyRate,
                 value: widget.hourlyRate != null && widget.hourlyRate! > 0
                     ? '${widget.hourlyRate!.toUsd} / hr'
                     : '\$0.00 / hr',
@@ -240,28 +271,39 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.location,
-                label: 'Service Areas',
+                label: context.l10n.serviceAreas,
                 value: widget.location?.isNotEmpty == true
                     ? widget.location!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.language,
-                label: 'Languages',
+                label: context.l10n.languages,
                 value: widget.languages?.isNotEmpty == true
                     ? widget.languages!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.certificate,
-                label: 'Certifications',
+                label: context.l10n.certifications,
                 value: widget.certifications?.isNotEmpty == true
                     ? widget.certifications!
-                    : 'Not specified',
+                    : context.l10n.notSpecified,
+              ),
+              AppSpacing.md.h,
+              _buildDetailRow(
+                context: context,
+                icon: Assets.svg.certificate,
+                label: context.l10n.qualifications,
+                value: widget.qualifications?.isNotEmpty == true
+                    ? widget.qualifications!
+                    : (widget.bodyguard?.qualifications?.isNotEmpty == true
+                          ? widget.bodyguard!.qualifications!
+                          : context.l10n.notSpecified),
               ),
             ],
           ),
@@ -274,7 +316,10 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Services', style: context.textTheme.titleMedium?.semiBold()),
+            Text(
+              context.l10n.services,
+              style: context.textTheme.titleMedium?.semiBold(),
+            ),
             _buildEditPencilButton(onTap: widget.onEditServices ?? () {}),
           ],
         ),
@@ -351,7 +396,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           )
         else
           Text(
-            'No services selected yet. Tap the edit icon to add services.',
+            context.l10n.noServicesSelectedYetTapThe,
             style: context.textTheme.bodySmall?.colour(
               context.colors.onSurfaceVariant,
             ),

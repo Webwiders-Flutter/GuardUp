@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '/app/routes/auth_refresh_listenable.dart';
+import '/app/routes/redirect.dart';
 import '/app/screens/main_navigation.screen.dart';
-import '/app/screens/not_found_screen.dart';
+import '/app/screens/not_found.screen.dart';
 import '/core/di/injection_container.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
@@ -12,10 +13,21 @@ import '/features/booking/booking.dart';
 import '/features/chat/chat.dart';
 import '/features/company/company.dart';
 import '/features/customer/customer.dart';
-import '/features/guard_detail/guard_detail.dart';
 import '/features/legal/legal.dart';
 import '/features/notifications/notifications.dart';
 import '/features/payments/payments.dart';
+import '/core/utils/json_converters/enum.jsonconverter.dart';
+
+/// [GuardDetailScreen] is opened with [GuardDetailsArgs], a [BodyGuardModel]
+/// preview, or a bare bodyguard id.
+GuardDetailsArgs _guardDetailsArgs(GoRouterState state) {
+  return switch (state.extra) {
+    final GuardDetailsArgs args => args,
+    final BodyGuardModel guard => GuardDetailsArgs.fromModel(guard),
+    final String id => GuardDetailsArgs(bodyguardId: id),
+    _ => GuardDetailsArgs(bodyguardId: state.pathParameters['id'] ?? ''),
+  };
+}
 
 final class AppRouter {
   AppRouter._();
@@ -35,173 +47,10 @@ final class AppRouter {
     initialLocation: SplashScreen.route,
     refreshListenable: refreshListenable,
     errorBuilder: (context, state) => const NotFoundScreen(),
-    redirect: (context, state) async {
-      final location = state.matchedLocation;
-      final authState = sl<AuthBloc>().state;
-
-      final isSplash = location == SplashScreen.route;
-      // ------------------------------------------------------------
-      // 1. Session is unknown (App bootstrap / Splash)
-      // ------------------------------------------------------------
-      if (authState.isUnknown) {
-        return isSplash ? null : SplashScreen.route;
-      }
-
-      // ------------------------------------------------------------
-      // 2. Once bootstrap is complete, route away from splash / deep link
-      // ------------------------------------------------------------
-      if (isSplash || location == '/download') {
-        if (!authState.isAuthenticated) {
-          return LoginScreen.route;
-        }
-        if (authState.isBlocked) {
-          return AccountStatusScreen.blockedRoute;
-        }
-        if (authState.isPendingApproval || authState.isRejected) {
-          return AdminApprovalScreen.route;
-        }
-        if (authState.requiresOnboarding) {
-          if (authState.isGuard) return BodyGuardCompleteProfileScreen.route;
-          if (authState.isCompany) return CompanyCompleteProfileScreen.route;
-        }
-        return CustomerHomeScreen.route;
-      }
-
-      // ------------------------------------------------------------
-      // 3. User is Unauthenticated: block access to protected routes
-      // ------------------------------------------------------------
-      if (!authState.isAuthenticated) {
-        final isPublicRoute =
-            isSplash ||
-            location == LoginScreen.route ||
-            location == SignUpScreen.route ||
-            location == SelectRoleScreen.route ||
-            location == ForgotPasswordScreen.route ||
-            location == EmailVerificationScreen.route ||
-            location == ResetPasswordScreen.route ||
-            location == ContactUsScreen.route ||
-            location == LegalContentScreen.privacyPolicyRoute ||
-            location == LegalContentScreen.termsRoute ||
-            location == AccountStatusScreen.deletedRoute;
-
-        return isPublicRoute ? null : LoginScreen.route;
-      }
-
-      // ------------------------------------------------------------
-      // 4. User is Authenticated: enforce onboarding step clearance & realtime admin status
-      // ------------------------------------------------------------
-      if (authState.isAuthenticated) {
-        // Allow user to stay on Reset Password or Email Verification screen while completing recovery
-        if (location == ResetPasswordScreen.route ||
-            location == EmailVerificationScreen.route) {
-          return null;
-        }
-
-        final isAuthFlow =
-            location == LoginScreen.route ||
-            location == SignUpScreen.route ||
-            location == SelectRoleScreen.route;
-
-        // A. Account is blocked by Admin
-        if (authState.isBlocked) {
-          final isAllowedBlocked =
-              location == AccountStatusScreen.blockedRoute ||
-              location == ContactUsScreen.route ||
-              location == LegalContentScreen.privacyPolicyRoute ||
-              location == LegalContentScreen.termsRoute;
-
-          return isAllowedBlocked ? null : AccountStatusScreen.blockedRoute;
-        }
-
-        // Redirect away from blocked screen when unblocked
-        if (location == AccountStatusScreen.blockedRoute) {
-          if (authState.isPendingApproval || authState.isRejected) {
-            return AdminApprovalScreen.route;
-          }
-          if (authState.requiresOnboarding) {
-            if (authState.isGuard) return BodyGuardCompleteProfileScreen.route;
-            if (authState.isCompany) return CompanyCompleteProfileScreen.route;
-          }
-          return CustomerHomeScreen.route;
-        }
-
-        // B. Account is deleted by Admin or User
-        if (authState.isDeleted) {
-          final isAllowedDeleted =
-              location == AccountStatusScreen.deletedRoute ||
-              location == ContactUsScreen.route ||
-              location == LegalContentScreen.privacyPolicyRoute ||
-              location == LegalContentScreen.termsRoute;
-
-          return isAllowedDeleted ? null : AccountStatusScreen.deletedRoute;
-        }
-
-        if (location == AccountStatusScreen.deletedRoute) {
-          return LoginScreen.route;
-        }
-
-        // C. Application submitted (waiting for Admin review) or Rejected by Admin
-        if (authState.isPendingApproval || authState.isRejected) {
-          final isAllowedPending =
-              location == AdminApprovalScreen.route ||
-              location == PaymentSuccessScreen.route ||
-              location == ContactUsScreen.route ||
-              location == LegalContentScreen.privacyPolicyRoute ||
-              location == LegalContentScreen.termsRoute ||
-              (authState.isRejected &&
-                  ((authState.hasRejectedDocuments &&
-                          (location == BodyGuardUploadDocumentsScreen.route ||
-                              location == UploadDocumentsScreen.route)) ||
-                      location == BodyGuardCompleteProfileScreen.route ||
-                      location == CompanyCompleteProfileScreen.route));
-
-          if (!isAllowedPending) {
-            return AdminApprovalScreen.route;
-          }
-          return null;
-        }
-
-        // C. Onboarding step is incomplete: redirect directly to left step
-        if (authState.requiresOnboarding) {
-          final isOnboardingPayment =
-              location == RegistrationFeeScreen.route ||
-              location == PaymentSuccessScreen.route;
-
-          if (isOnboardingPayment) {
-            return null;
-          }
-
-          if (authState.isGuard) {
-            final isGuardOnboarding =
-                location == BodyGuardCompleteProfileScreen.route ||
-                location == BodyGuardUploadDocumentsScreen.route;
-            return isGuardOnboarding
-                ? null
-                : BodyGuardCompleteProfileScreen.route;
-          }
-          if (authState.isCompany) {
-            final isCompanyOnboarding =
-                location == CompanyCompleteProfileScreen.route ||
-                location == UploadDocumentsScreen.route;
-            return isCompanyOnboarding
-                ? null
-                : CompanyCompleteProfileScreen.route;
-          }
-        }
-
-        // D. Fully approved user trying to access login/signup/approval or other role onboarding screens
-        if (authState.isApproved &&
-            (isAuthFlow ||
-                location == AdminApprovalScreen.route ||
-                location == CompanyCompleteProfileScreen.route ||
-                location == BodyGuardCompleteProfileScreen.route)) {
-          return CustomerHomeScreen.route;
-        }
-      }
-
-      // Current route is valid.
-      return null;
-    },
+    redirect: (context, state) async => resolveRedirect(
+      authState: sl<AuthBloc>().state,
+      location: state.matchedLocation,
+    ),
 
     routes: [
       GoRoute(
@@ -218,11 +67,19 @@ final class AppRouter {
       ),
       GoRoute(
         path: BodyGuardCompleteProfileScreen.route,
-        builder: (context, state) => const BodyGuardCompleteProfileScreen(),
+        builder: (context, state) {
+          return BodyGuardCompleteProfileScreen(
+            bodyguard: state.extra as BodyGuardModel?,
+          );
+        },
       ),
       GoRoute(
         path: BodyGuardUploadDocumentsScreen.route,
-        builder: (context, state) => const BodyGuardUploadDocumentsScreen(),
+        builder: (context, state) {
+          return BodyGuardUploadDocumentsScreen(
+            bodyguard: state.extra as BodyGuardModel?,
+          );
+        },
       ),
       GoRoute(
         path: LoginScreen.route,
@@ -239,33 +96,19 @@ final class AppRouter {
       GoRoute(
         path: EmailVerificationScreen.route,
         builder: (context, state) {
-          final extra = state.extra;
-          String? email;
-          UserRole? role;
-          OtpType otpType = OtpType.email;
-
-          if (extra is Map) {
-            email = extra['email'] as String?;
-            role = extra['role'] as UserRole?;
-            final rawOtpType = extra['otpType'];
-            if (rawOtpType is OtpType) {
-              otpType = rawOtpType;
-            } else if (rawOtpType is String) {
-              otpType = OtpType.tryFromApiValue(rawOtpType) ?? otpType;
-            }
-          } else if (extra is String) {
-            email = extra;
-          }
-
-          email ??= state.uri.queryParameters['email'];
+          // Query parameters keep the screen working without `extra`
+          // (deep links, process death).
+          final args = state.extra as EmailVerificationArgs?;
+          final email = args?.email ?? state.uri.queryParameters['email'];
+          var otpType = args?.otpType ?? OtpType.email;
           final queryType = state.uri.queryParameters['type'];
           if (queryType != null) {
-            otpType = OtpType.tryFromApiValue(queryType) ?? otpType;
+            otpType = OtpType.values.fromValue(queryType) ?? otpType;
           }
 
           return EmailVerificationScreen(
             email: email,
-            role: role,
+            role: args?.role,
             otpType: otpType,
           );
         },
@@ -273,14 +116,8 @@ final class AppRouter {
       GoRoute(
         path: ResetPasswordScreen.route,
         builder: (context, state) {
-          final extra = state.extra;
-          String? email;
-          if (extra is String) {
-            email = extra;
-          } else if (extra is Map) {
-            email = extra['email'] as String?;
-          }
-          email ??= state.uri.queryParameters['email'];
+          final email =
+              state.extra as String? ?? state.uri.queryParameters['email'];
           return ResetPasswordScreen(email: email);
         },
       ),
@@ -294,39 +131,18 @@ final class AppRouter {
       ),
       GoRoute(
         path: PaymentSuccessScreen.route,
-        builder: (context, state) {
-          final extra = state.extra;
-          if (extra
-              is ({
-                TransactionModel? transaction,
-                UserModel? user,
-                String? buttonText,
-                VoidCallback? onTap,
-              })) {
-            return PaymentSuccessScreen(
-              transaction: extra.transaction,
-              user: extra.user,
-              buttonText: extra.buttonText,
-              onTap: extra.onTap,
-            );
-          }
-          if (extra is Map) {
-            return PaymentSuccessScreen(
-              transaction: extra['transaction'] as TransactionModel?,
-              user: extra['user'] as UserModel?,
-              buttonText: extra['buttonText'] as String?,
-              onTap: extra['onTap'] as VoidCallback?,
-            );
-          }
-          if (extra is TransactionModel) {
-            return PaymentSuccessScreen(transaction: extra);
-          }
-          return const PaymentSuccessScreen();
-        },
+        builder: (context, state) =>
+            PaymentSuccessScreen.fromArgs(state.extra as PaymentSuccessArgs?),
       ),
       GoRoute(
         path: AdminApprovalScreen.route,
-        builder: (context, state) => const AdminApprovalScreen(),
+        builder: (context, state) {
+          final args = state.extra as AdminApprovalArgs?;
+          return AdminApprovalScreen(
+            bodyguard: args?.bodyguard,
+            isCompanyBodyguardFlow: args?.isCompanyBodyguardFlow ?? false,
+          );
+        },
       ),
       GoRoute(
         path: AccountStatusScreen.blockedRoute,
@@ -349,7 +165,6 @@ final class AppRouter {
               GoRoute(
                 path: CustomerHomeScreen.route,
                 builder: (context, state) => BlocBuilder<AuthBloc, AuthState>(
-                  bloc: sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null,
                   builder: (context, authState) {
                     switch (authState.sessionRole) {
                       case UserRole.company:
@@ -387,7 +202,6 @@ final class AppRouter {
               GoRoute(
                 path: ConversationsScreen.route,
                 builder: (context, state) => BlocBuilder<AuthBloc, AuthState>(
-                  bloc: sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null,
                   builder: (context, authState) {
                     if (authState.sessionRole == UserRole.guard) {
                       return const GuardChatListScreen(
@@ -442,34 +256,50 @@ final class AppRouter {
       ),
       GoRoute(
         path: BodyguardsListScreen.route,
-        builder: (context, state) => const BodyguardsListScreen(),
+        builder: (context, state) {
+          final args =
+              state.extra as BodyguardsListArgs? ?? const BodyguardsListArgs();
+          return BodyguardsListScreen(
+            initialTabIndex: args.initialTabIndex,
+            initialFilters: args.initialFilters,
+            focusSearch: args.focusSearch,
+          );
+        },
       ),
       GoRoute(
         path: CompanyDetailsScreen.route,
         builder: (context, state) {
-          final company = state.extra as CompanyModel?;
-          return CompanyDetailsScreen(company: company);
+          return CompanyDetailsScreen(company: state.extra as CompanyModel?);
         },
       ),
       GoRoute(
         path: BodyGuardProfileScreen.route,
         builder: (context, state) {
-          final guard = state.extra as BodyGuardModel?;
-          return BodyGuardProfileScreen(bodyguard: guard);
+          return BodyGuardProfileScreen(
+            bodyguard: state.extra as BodyGuardModel?,
+          );
         },
       ),
       GoRoute(
-        path: CustomerBodygaurdProfileScreen.route,
+        path: '/customer-bodyguard-profile',
         builder: (context, state) {
-          final guard = state.extra as BodyGuardModel?;
-          return CustomerBodygaurdProfileScreen(bodyguard: guard);
+          final args = _guardDetailsArgs(state);
+          return GuardDetailScreen(
+            id: args.bodyguardId,
+            bodyguard: args.preview,
+            isCompanyView: false,
+          );
         },
       ),
       GoRoute(
         path: GuardDetailScreen.route,
         builder: (context, state) {
-          final guard = state.extra as BodyGuardModel?;
-          return GuardDetailScreen(bodyguard: guard);
+          final args = _guardDetailsArgs(state);
+          return GuardDetailScreen(
+            id: args.bodyguardId,
+            bodyguard: args.preview,
+            isCompanyView: args.isCompanyView,
+          );
         },
       ),
       GoRoute(
@@ -486,7 +316,16 @@ final class AppRouter {
       ),
       GoRoute(
         path: SearchBodyguardsScreen.route,
-        builder: (context, state) => const SearchBodyguardsScreen(),
+        builder: (context, state) {
+          final args =
+              state.extra as SearchBodyguardsArgs? ??
+              const SearchBodyguardsArgs();
+          return SearchBodyguardsScreen(
+            initialFilters: args.initialFilters,
+            returnResult: args.returnResult,
+            lockCompany: args.lockCompany,
+          );
+        },
       ),
       GoRoute(
         path: CompanyBodyguardsScreen.route,
@@ -495,8 +334,7 @@ final class AppRouter {
       GoRoute(
         path: ChatScreen.route,
         builder: (context, state) {
-          final conversation = state.extra as ConversationModel?;
-          return ChatScreen(conversation: conversation);
+          return ChatScreen(conversation: state.extra as ConversationModel?);
         },
       ),
       GoRoute(
@@ -508,67 +346,27 @@ final class AppRouter {
         builder: (context, state) {
           final queryModeStr = state.uri.queryParameters['mode'];
           final queryMode = queryModeStr != null
-              ? MembershipPlanMode.tryFromApiValue(queryModeStr)
+              ? MembershipPlanMode.values.fromValue(queryModeStr)
               : null;
 
-          final extra = state.extra;
-          MembershipPlanMode? mode = queryMode;
-          double? bookingAmount;
-          String? operativeName;
-          String? activePlanId;
+          final args = state.extra as MembershipPlanArgs?;
+          var mode = queryMode ?? args?.mode;
+          final bookingAmount = args?.bookingAmount;
+          final operativeName = args?.operativeName;
+          var activePlanId = args?.activePlanId;
 
-          if (extra is MembershipPlanMode) {
-            mode ??= extra;
-          } else if (extra is String) {
-            mode ??= MembershipPlanMode.tryFromApiValue(extra);
-          } else if (extra is MembershipPlanArgs) {
-            mode ??= extra.mode;
-            bookingAmount = extra.bookingAmount;
-            operativeName = extra.operativeName;
-            activePlanId = extra.activePlanId;
-          } else if (extra is Map) {
-            final rawMode = extra['mode'];
-            if (rawMode is MembershipPlanMode) {
-              mode ??= rawMode;
-            } else if (rawMode is String) {
-              mode ??= MembershipPlanMode.tryFromApiValue(rawMode);
-            }
-            bookingAmount = (extra['bookingAmount'] as num?)?.toDouble();
-            operativeName = extra['operativeName'] as String?;
-            activePlanId = extra['activePlanId'] as String?;
-          } else if (extra is Record) {
-            try {
-              final dynamic r = extra;
-              if (r.mode is MembershipPlanMode) {
-                mode ??= r.mode as MembershipPlanMode;
-              } else if (r.mode is String) {
-                mode ??= MembershipPlanMode.tryFromApiValue(r.mode as String);
-              }
-              if (r.bookingAmount is num) {
-                bookingAmount = (r.bookingAmount as num).toDouble();
-              }
-              if (r.operativeName is String) {
-                operativeName = r.operativeName as String;
-              }
-              if (r.activePlanId is String) {
-                activePlanId = r.activePlanId as String;
-              }
-            } catch (_) {}
-          }
-
-          final authState = sl.isRegistered<AuthBloc>()
-              ? sl<AuthBloc>().state
-              : null;
+          final authState = context.read<AuthBloc>().state;
 
           // If not specified, default to onboarding if no plan is active, else profile
-          final hasActivePlan = authState?.membershipPlanId != null &&
-              authState!.membershipPlanId!.trim().isNotEmpty;
+          final hasActivePlan =
+              authState.membershipPlanId != null &&
+              authState.membershipPlanId!.trim().isNotEmpty;
 
           mode ??= hasActivePlan
               ? MembershipPlanMode.profile
               : MembershipPlanMode.onboarding;
 
-          activePlanId ??= authState?.membershipPlanId;
+          activePlanId ??= authState.membershipPlanId;
 
           return MembershipPlansScreen(
             mode: mode,
@@ -581,20 +379,18 @@ final class AppRouter {
       GoRoute(
         path: LegalContentScreen.privacyPolicyRoute,
         builder: (context, state) {
-          final role = state.extra is UserRole ? state.extra as UserRole : null;
           return LegalContentScreen(
             type: ContentType.privacyPolicy,
-            role: role,
+            role: state.extra as UserRole?,
           );
         },
       ),
       GoRoute(
         path: LegalContentScreen.termsRoute,
         builder: (context, state) {
-          final role = state.extra is UserRole ? state.extra as UserRole : null;
           return LegalContentScreen(
             type: ContentType.terms,
-            role: role,
+            role: state.extra as UserRole?,
           );
         },
       ),
@@ -602,49 +398,17 @@ final class AppRouter {
         path: BookingScreen.route,
         builder: (context, state) {
           final extra = state.extra;
-          CompanyModel? company;
-          BodyGuardModel? guard;
-          if (extra is CompanyModel) {
-            company = extra;
-          } else if (extra is BodyGuardModel) {
-            guard = extra;
-          } else if (extra
-              is ({CompanyModel? company, BodyGuardModel? guard})) {
-            company = extra.company;
-            guard = extra.guard;
-          }
-          return BookingScreen(company: company, initialBodyguard: guard);
+          return BookingScreen(
+            company: extra is CompanyModel ? extra : null,
+            initialBodyguard: extra is BodyGuardModel ? extra : null,
+          );
         },
       ),
       GoRoute(
         path: CustomerBookingDetailsScreen.route,
         builder: (context, state) {
-          final extra = state.extra;
-          if (extra is Map<String, dynamic>) {
-            return CustomerBookingDetailsScreen(
-              bodyguard: extra['bodyguard'] as BodyGuardModel?,
-              startDate: extra['startDate'] as DateTime? ?? DateTime.now(),
-              startTime:
-                  extra['startTime'] as TimeOfDay? ??
-                  const TimeOfDay(hour: 10, minute: 0),
-              endDate: extra['endDate'] as DateTime? ?? DateTime.now(),
-              endTime:
-                  extra['endTime'] as TimeOfDay? ??
-                  const TimeOfDay(hour: 14, minute: 0),
-              durationHours: (extra['durationHours'] as num?)?.toInt() ?? 4,
-              hourlyRate: (extra['hourlyRate'] as num?)?.toDouble() ?? 60.0,
-            );
-          }
-          if (extra is BodyGuardModel) {
-            return CustomerBookingDetailsScreen(
-              bodyguard: extra,
-              startDate: DateTime.now(),
-              startTime: const TimeOfDay(hour: 10, minute: 0),
-              endDate: DateTime.now(),
-              endTime: const TimeOfDay(hour: 14, minute: 0),
-            );
-          }
           return CustomerBookingDetailsScreen(
+            bodyguard: state.extra as BodyGuardModel?,
             startDate: DateTime.now(),
             startTime: const TimeOfDay(hour: 10, minute: 0),
             endDate: DateTime.now(),
@@ -655,26 +419,18 @@ final class AppRouter {
       GoRoute(
         path: CustomerBookingConfirmedScreen.route,
         builder: (context, state) {
-          final extra = state.extra;
-          if (extra is Map<String, dynamic>) {
-            return CustomerBookingConfirmedScreen(
-              bodyguard: extra['bodyguard'] as BodyGuardModel?,
-              guardName: extra['guardName'] as String?,
-              guardPhoto: extra['guardPhoto'] as String?,
-              startDate: extra['startDate'] as DateTime?,
-              startTime: extra['startTime'] as TimeOfDay?,
-              endDate: extra['endDate'] as DateTime?,
-              endTime: extra['endTime'] as TimeOfDay?,
-              hourlyRate: (extra['hourlyRate'] as num?)?.toDouble(),
-              bookingId: extra['bookingId'] as String?,
-              onChatTap: extra['onChatTap'] as VoidCallback?,
-              onTrackLiveTap: extra['onTrackLiveTap'] as VoidCallback?,
-            );
-          }
-          if (extra is BodyGuardModel) {
-            return CustomerBookingConfirmedScreen(bodyguard: extra);
-          }
-          return const CustomerBookingConfirmedScreen();
+          final args = state.extra as CustomerBookingConfirmedArgs?;
+          return CustomerBookingConfirmedScreen(
+            bodyguard: args?.bodyguard,
+            guardName: args?.guardName,
+            guardPhoto: args?.guardPhoto,
+            startDate: args?.startDate,
+            startTime: args?.startTime,
+            endDate: args?.endDate,
+            endTime: args?.endTime,
+            hourlyRate: args?.hourlyRate,
+            bookingId: args?.bookingId,
+          );
         },
       ),
       GoRoute(

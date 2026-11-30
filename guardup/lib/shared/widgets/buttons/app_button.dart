@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
