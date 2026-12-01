@@ -55,10 +55,7 @@ class AddressSearchService {
       try {
         final response = await _dio.get<Map<String, dynamic>>(
           ApiEndpoints.googlePlacesAutocomplete,
-          queryParameters: {
-            'input': trimmed,
-            'key': _googleApiKey,
-          },
+          queryParameters: {'input': trimmed, 'key': _googleApiKey},
         );
 
         final data = response.data;
@@ -77,7 +74,10 @@ class AddressSearchService {
           }).toList();
         }
       } catch (e) {
-        AppLogger.w('Google Places autocomplete error: $e', tag: 'AddressSearch');
+        AppLogger.w(
+          'Google Places autocomplete error: $e',
+          tag: 'AddressSearch',
+        );
       }
     }
 
@@ -100,8 +100,9 @@ class AddressSearchService {
         final displayName = iMap['display_name'] as String? ?? '';
         final parts = displayName.split(',');
         final main = parts.isNotEmpty ? parts.first.trim() : displayName;
-        final secondary =
-            parts.length > 1 ? parts.sublist(1).join(',').trim() : null;
+        final secondary = parts.length > 1
+            ? parts.sublist(1).join(',').trim()
+            : null;
 
         return PlaceSuggestion(
           placeId: iMap['place_id']?.toString() ?? '',
@@ -118,9 +119,7 @@ class AddressSearchService {
     }
   }
 
-  Future<PlaceSuggestion?> getPlaceDetails(
-    PlaceSuggestion suggestion,
-  ) async {
+  Future<PlaceSuggestion?> getPlaceDetails(PlaceSuggestion suggestion) async {
     // If suggestion already contains coordinates (from Nominatim), return it directly
     if (suggestion.latitude != null && suggestion.longitude != null) {
       return suggestion;
@@ -158,4 +157,3 @@ class AddressSearchService {
     return suggestion;
   }
 }
-

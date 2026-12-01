@@ -59,6 +59,11 @@ abstract class BodyGuardModel with _$BodyGuardModel {
     DateTime? createdAt,
     DateTime? updatedAt,
 
+    /// Highlighted by an admin (`bodyguards.is_featured`). Listed first for
+    /// customers and shown with a "Featured" tag. Admin-only: never written
+    /// back from the app.
+    @JsonKey(includeToJson: false) @Default(false) bool isFeatured,
+
     /// Computed field `is_saved(public.bodyguards)`: the signed-in customer
     /// saved this bodyguard ("My Guards"). Read-only, never written back.
     @JsonKey(includeToJson: false) @Default(false) bool isSaved,

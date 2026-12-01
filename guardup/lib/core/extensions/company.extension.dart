@@ -10,8 +10,8 @@ extension CompanyModelX on CompanyModel {
 
   String get experienceYearsFormatted =>
       (experienceYears != null && experienceYears! > 0)
-          ? '$experienceYears+ Yrs Exp'
-          : '0 Yrs Exp';
+      ? '$experienceYears+ Yrs Exp'
+      : '0 Yrs Exp';
 
   String? get initials => companyName?.getInitials() ?? ''.getInitials();
 

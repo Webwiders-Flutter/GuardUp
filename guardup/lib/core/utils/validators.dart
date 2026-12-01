@@ -514,13 +514,14 @@ final class Validators {
   static int compareSemver(String a, String b) {
     final cleanA = a.split('+').first.split('-').first.trim();
     final cleanB = b.split('+').first.split('-').first.trim();
-    final aParts =
-        cleanA.split('.').map((p) => int.tryParse(p) ?? 0).toList();
-    final bParts =
-        cleanB.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final aParts = cleanA.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final bParts = cleanB.split('.').map((p) => int.tryParse(p) ?? 0).toList();
 
-    final maxLen = [aParts.length, bParts.length, 3]
-        .reduce((curr, next) => curr > next ? curr : next);
+    final maxLen = [
+      aParts.length,
+      bParts.length,
+      3,
+    ].reduce((curr, next) => curr > next ? curr : next);
 
     for (var i = 0; i < maxLen; i++) {
       final aVal = i < aParts.length ? aParts[i] : 0;

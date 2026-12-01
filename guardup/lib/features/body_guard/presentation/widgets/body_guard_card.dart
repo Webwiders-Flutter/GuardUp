@@ -19,6 +19,7 @@ import '../../data/enums/body_guard_status.enum.dart';
 import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '../../data/enums/guard_service.enum.dart';
 import '../../data/models/body_guard.model.dart';
+import 'featured_badge.widget.dart';
 import 'guard_save_button.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -326,30 +327,34 @@ class BodyGuardCard extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: _resolvedTags.map((tag) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.colors.surfaceDim,
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                      border: Border.all(
-                        color: context.colors.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                        width: 0.8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (bodyguard.isFeatured) const FeaturedBadge(compact: true),
+                  ..._resolvedTags.map((tag) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
                       ),
-                    ),
-                    child: Text(
-                      tag,
-                      style: context.textTheme.labelSmall
-                          ?.copyWith(fontSize: 9.5, height: 1)
-                          .colour(context.colors.onSurfaceVariant),
-                    ),
-                  );
-                }).toList(),
+                      decoration: BoxDecoration(
+                        color: context.colors.surfaceDim,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                        border: Border.all(
+                          color: context.colors.outlineVariant.withValues(
+                            alpha: 0.5,
+                          ),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: context.textTheme.labelSmall
+                            ?.copyWith(fontSize: 9.5, height: 1)
+                            .colour(context.colors.onSurfaceVariant),
+                      ),
+                    );
+                  }),
+                ],
               ),
               AppSpacing.ssm.h,
 
@@ -487,7 +492,18 @@ class BodyGuardCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildStatusBadge(context),
+                  Flexible(
+                    child: Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildStatusBadge(context),
+                        if (bodyguard.isFeatured)
+                          const FeaturedBadge(compact: true),
+                      ],
+                    ),
+                  ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,

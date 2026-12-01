@@ -15,10 +15,11 @@ import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
 import '/features/customer/presentation/screens/bodyguards_list.screen.dart';
 import '/features/services/services.dart';
+import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
-import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../widgets/customer_promo_banner.widget.dart';
+import '../widgets/service_area_search_field.widget.dart';
 import '../widgets/sheets/company_picker_sheet.dart';
 import '../widgets/sheets/services_picker_sheet.dart';
 
@@ -90,7 +91,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   static const double _minRate = 0;
   static const double _maxRate = 300;
 
-  late final TextEditingController _locationController;
+  late final ValueNotifier<GeoPlace?> _areaNotifier;
   final ValueNotifier<GenderType?> _genderFilterNotifier =
       ValueNotifier<GenderType?>(null);
   late final ValueNotifier<RangeValues> _rateRangeNotifier;
@@ -123,7 +124,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   void initState() {
     super.initState();
     final initial = widget.initialFilters;
-    _locationController = TextEditingController(text: initial?.address ?? '');
+    _areaNotifier = ValueNotifier<GeoPlace?>(initial?.area);
     _genderFilterNotifier.value = initial?.gender;
     _rateRangeNotifier = ValueNotifier<RangeValues>(
       RangeValues(
@@ -168,7 +169,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
 
   @override
   void dispose() {
-    _locationController.dispose();
+    _areaNotifier.dispose();
     _genderFilterNotifier.dispose();
     _rateRangeNotifier.dispose();
     _selectedRatingNotifier.dispose();
@@ -179,7 +180,6 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
   }
 
   BodyguardFilters _buildFilters() {
-    final addressText = _locationController.text.trim();
     final range = _rateRangeNotifier.value;
     final companyId = _selectedCompanyNotifier.value?.id ?? _selectedCompanyId;
     final selectedServices = _selectedServicesNotifier.value;
@@ -187,20 +187,23 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
         ? selectedServices.map((s) => s.id).toList()
         : (_selectedServiceIds.isNotEmpty ? _selectedServiceIds : null);
 
-    return BodyguardFilters(
-      statuses: const [UserStatus.active],
-      ownership: companyId != null
-          ? BodyguardOwnership.companyManaged
-          : BodyguardOwnership.solo,
-      companyId: companyId,
-      availability: _selectedAvailabilityNotifier.value,
-      minHourlyRate: range.start > _minRate ? range.start : null,
-      maxHourlyRate: range.end < _maxRate ? range.end : null,
-      minRating: _selectedRatingNotifier.value,
-      serviceIds: serviceIds,
-      address: addressText.isNotEmpty ? addressText : null,
-      gender: _genderFilterNotifier.value,
-    );
+    // A chosen service area sorts nearest-first from it; without one the list
+    // screen measures from the customer's location (featured → rating →
+    // nearest).
+    return BodyguardFilters.customerDefault
+        .copyWith(
+          ownership: companyId != null
+              ? BodyguardOwnership.companyManaged
+              : BodyguardOwnership.solo,
+          companyId: companyId,
+          availability: _selectedAvailabilityNotifier.value,
+          minHourlyRate: range.start > _minRate ? range.start : null,
+          maxHourlyRate: range.end < _maxRate ? range.end : null,
+          minRating: _selectedRatingNotifier.value,
+          serviceIds: serviceIds,
+          gender: _genderFilterNotifier.value,
+        )
+        .withArea(_areaNotifier.value);
   }
 
   void _onSearchPressed() {
@@ -269,44 +272,13 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                   children: [
                     AppSpacing.sm.h,
 
-                    // 1. Location Bar
-                    ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _locationController,
-                      builder: (context, value, _) {
-                        final hasAddress = value.text.trim().isNotEmpty;
-                        return AppTextField.search(
-                          controller: _locationController,
-                          size: AppInputSize.small,
-                          decoration: InputDecoration(
-                            hintText: context.l10n.searchByLocationOrAddress,
-                            prefixIcon: Icon(
-                              Icons.location_on,
-                              color: context.colors.primary,
-                              size: 19,
-                            ),
-                            suffixIcon: hasAddress
-                                ? Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: AppSpacing.md,
-                                    ),
-                                    child: _buildFilterDot(context),
-                                  )
-                                : null,
-                            suffixIconConstraints: const BoxConstraints(
-                              minWidth: 16,
-                              minHeight: 16,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: context.colors.borderColor,
-                              ),
-                            ),
-                            fillColor: context.colors.surface,
-                          ),
-                          style: TextStyle(color: context.colors.onSurface),
-                        );
-                      },
+                    // 1. Service area: nearest bodyguards first from it.
+                    ValueListenableBuilder<GeoPlace?>(
+                      valueListenable: _areaNotifier,
+                      builder: (context, area, _) => ServiceAreaSearchField(
+                        value: area,
+                        onChanged: (place) => _areaNotifier.value = place,
+                      ),
                     ),
                     AppSpacing.md.h,
 

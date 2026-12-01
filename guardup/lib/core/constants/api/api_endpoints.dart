@@ -6,4 +6,8 @@ final class ApiEndpoints {
       'https://maps.googleapis.com/maps/api/place/details/json';
   static const String nominatimSearch =
       'https://nominatim.openstreetmap.org/search';
+
+  /// Google Geolocation API (network / IP based position).
+  static const String googleGeolocate =
+      'https://www.googleapis.com/geolocation/v1/geolocate';
 }

@@ -9,10 +9,14 @@ import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
+import '/core/services/location/geolocator_location.service.dart';
+import '/core/services/location/location.service.dart';
+import '/core/services/location/network_location.service.dart';
 import '/features/auth/di/auth.di.dart';
 import '/features/body_guard/di/body_guard.di.dart';
 import '/features/booking/di/booking.di.dart';
 import '/features/company/di/company.di.dart';
+import '/features/customer/di/customer.di.dart';
 import '/features/documents/di/documents.di.dart';
 import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
@@ -38,6 +42,12 @@ Future<void> initDependencies() async {
     () => SupabaseFileStorageService(),
   );
   sl.registerLazySingleton<AddressSearchService>(() => AddressSearchService());
+  sl.registerLazySingleton<LocationService>(
+    () => const GeolocatorLocationService(),
+  );
+  sl.registerLazySingleton<NetworkLocationService>(
+    () => NetworkLocationService(),
+  );
 
   // ------------------------------------------------------------
   // Connectivity & Language
@@ -67,6 +77,7 @@ Future<void> initDependencies() async {
   registerBodyguardDependencies(sl);
   registerBookingDependencies(sl);
   registerCompanyDependencies(sl);
+  registerCustomerDependencies(sl);
   registerPaymentsDependencies(sl);
   registerLegalDependencies(sl);
   registerNotificationsDependencies(sl);

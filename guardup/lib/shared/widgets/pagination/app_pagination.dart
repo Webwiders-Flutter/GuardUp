@@ -343,8 +343,10 @@ class _AppPaginationState<T> extends State<AppPagination<T>> {
     return ValueListenableBuilder<PaginationState<T>>(
       valueListenable: _effectiveController,
       builder: (context, state, _) {
-        /// 1. Initial Loading (Empty List + Actively Loading)
-        if (state.items.isEmpty && state.isLoading) {
+        /// 1. Initial Loading (Empty List + loading, or not loaded yet:
+        /// a list may wait for input such as the customer's location)
+        if (state.items.isEmpty &&
+            (state.isLoading || state.status.isInitial)) {
           if (widget.shrinkWrap) {
             return widget.initialLoaderBuilder?.call(context) ??
                 Padding(

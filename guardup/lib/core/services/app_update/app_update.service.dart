@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:in_app_update/in_app_update.dart';
+
 import '/core/logger/app_logger.dart';
 import '/core/services/launcher/app_launcher.service.dart';
 
@@ -53,7 +54,8 @@ final class AppUpdateService {
       try {
         final updateInfo = await checkForInAppUpdate();
         if (updateInfo != null &&
-            updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
+            updateInfo.updateAvailability ==
+                UpdateAvailability.updateAvailable) {
           if (immediate && updateInfo.immediateUpdateAllowed) {
             final result = await InAppUpdate.performImmediateUpdate();
             return result == AppUpdateResult.success;

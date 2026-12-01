@@ -2,8 +2,10 @@ import 'package:equatable/equatable.dart';
 
 import '/features/auth/data/enums/gender_type.enum.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
+import '/shared/models/geo_point.model.dart';
 import '../enums/bodyguard_availability_status.enum.dart';
 import '../enums/bodyguard_ownership.enum.dart';
+import '../enums/bodyguard_sort.enum.dart';
 
 const _sentinel = Object();
 
@@ -21,18 +23,22 @@ class BodyguardFilters extends Equatable {
     this.maxHourlyRate,
     this.minRating,
     this.serviceIds,
-    this.address,
+    this.area,
+    this.origin,
+    this.sort = BodyguardSort.newest,
     this.gender,
     this.excludeExpiredDocuments = false,
     this.savedOnly = false,
   });
 
   /// What customers browse: ACTIVE solo guards (registered without a company)
-  /// with no expired documents.
+  /// with no expired documents, featured → rating → nearest (set [origin] to
+  /// the customer's location).
   /// Company-managed guards are reached through their company.
   static const customerDefault = BodyguardFilters(
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,
+    sort: BodyguardSort.recommended,
     // availability: BodyguardAvailabilityStatus.available,
   );
 
@@ -68,8 +74,17 @@ class BodyguardFilters extends Equatable {
   /// Bodyguards offering at least one of these services (`services.id`).
   final List<String>? serviceIds;
 
-  /// Bodyguards whose address contains this string (`bodyguards.address ILIKE %address%`).
-  final String? address;
+  /// Service area the customer searched around. Not a filter: sets
+  /// [origin] to its point and [sort] to [BodyguardSort.nearest]
+  /// (see [withArea]).
+  final GeoPlace? area;
+
+  /// Where distances (`distance_km`) are measured from: [area] when chosen,
+  /// otherwise the customer's current location. Sent as the
+  /// `x-search-origin` header, not as a filter.
+  final GeoPoint? origin;
+
+  final BodyguardSort sort;
 
   /// Bodyguards matching this gender (via `gender(public.bodyguards)` computed field).
   final GenderType? gender;
@@ -89,7 +104,7 @@ class BodyguardFilters extends Equatable {
       maxHourlyRate != null ||
       minRating != null ||
       (serviceIds?.isNotEmpty ?? false) ||
-      (address?.trim().isNotEmpty ?? false) ||
+      area != null ||
       gender != null ||
       excludeExpiredDocuments ||
       savedOnly;
@@ -106,8 +121,15 @@ class BodyguardFilters extends Equatable {
       maxHourlyRate != null ||
       minRating != null ||
       (serviceIds?.isNotEmpty ?? false) ||
-      (address?.trim().isNotEmpty ?? false) ||
+      area != null ||
       gender != null;
+
+  /// Searches around [place]: nearest service area first, measured from it.
+  /// `null` clears the area and goes back to [BodyguardSort.recommended]
+  /// (the caller sets [origin] back to the customer's location).
+  BodyguardFilters withArea(GeoPlace? place) => place == null
+      ? copyWith(area: null, origin: null, sort: BodyguardSort.recommended)
+      : copyWith(area: place, origin: place.point, sort: BodyguardSort.nearest);
 
   BodyguardFilters copyWith({
     Object? statuses = _sentinel,
@@ -118,7 +140,9 @@ class BodyguardFilters extends Equatable {
     Object? maxHourlyRate = _sentinel,
     Object? minRating = _sentinel,
     Object? serviceIds = _sentinel,
-    Object? address = _sentinel,
+    Object? area = _sentinel,
+    Object? origin = _sentinel,
+    BodyguardSort? sort,
     Object? gender = _sentinel,
     bool? excludeExpiredDocuments,
     bool? savedOnly,
@@ -148,9 +172,9 @@ class BodyguardFilters extends Equatable {
       serviceIds: identical(serviceIds, _sentinel)
           ? this.serviceIds
           : serviceIds as List<String>?,
-      address: identical(address, _sentinel)
-          ? this.address
-          : address as String?,
+      area: identical(area, _sentinel) ? this.area : area as GeoPlace?,
+      origin: identical(origin, _sentinel) ? this.origin : origin as GeoPoint?,
+      sort: sort ?? this.sort,
       gender: identical(gender, _sentinel)
           ? this.gender
           : gender as GenderType?,
@@ -170,7 +194,9 @@ class BodyguardFilters extends Equatable {
     maxHourlyRate,
     minRating,
     serviceIds,
-    address,
+    area,
+    origin,
+    sort,
     gender,
     excludeExpiredDocuments,
     savedOnly,

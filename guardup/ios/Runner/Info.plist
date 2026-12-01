@@ -30,6 +30,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app requires access to the camera to capture photos and videos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>GuardUp uses your location to show nearby bodyguards and to set booking and service addresses.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app requires access to your photo library to select and upload photos and videos.</string>
 	<key>UIApplicationSceneManifest</key>

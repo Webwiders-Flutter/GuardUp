@@ -27,6 +27,8 @@ import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/customer_services_row.widget.dart';
 import 'all_services.screen.dart';
 import 'bodyguards_list.screen.dart';
+import '../../bloc/customer_location/customer_location_cubit.dart';
+import '../widgets/customer_origin_listener.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Screen 1: Primary Customer Home Screen displaying greeting, search bar,
@@ -44,15 +46,20 @@ class CustomerHomeScreen extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              // Solo guards only (no company); company-managed guards are
-              // listed through their company.
-              sl<BodyguardsBloc>(
-                param1: BodyguardFilters.customerDefault.copyWith(
-                  ownership: BodyguardOwnership.solo,
-                ),
-                param2: AppConstants.homePreviewLimit,
-              )..add(const PaginationLoadRequested()),
+          create: (context) {
+            // Solo guards only (no company); company-managed guards are
+            // listed through their company. Featured → rating → nearest to
+            // the customer; waits for the location (CustomerOriginListener).
+            final location = context.read<CustomerLocationCubit>().state;
+            final bloc = sl<BodyguardsBloc>(
+              param1: BodyguardFilters.customerDefault
+                  .copyWith(ownership: BodyguardOwnership.solo)
+                  .withCustomerOrigin(location.point),
+              param2: AppConstants.homePreviewLimit,
+            );
+            if (location.isSettled) bloc.add(const PaginationLoadRequested());
+            return bloc;
+          },
         ),
         BlocProvider(
           create: (_) =>
@@ -92,6 +99,9 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
       length: _quickFilters.length,
       vsync: this,
     );
+
+    // Asks for location permission the first time (network fallback).
+    context.read<CustomerLocationCubit>().resolve();
 
     final bodyguardsBloc = context.read<BodyguardsBloc>();
     _bodyguardsPaginationController = PaginationController<BodyGuardModel>(
@@ -156,6 +166,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
               .updateState(_preview(state.pagination)),
         ),
         BodyguardsSaveErrorListener(),
+        CustomerOriginListener(),
         BlocListener<CompaniesBloc, CompaniesState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,

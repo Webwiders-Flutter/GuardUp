@@ -1681,5 +1681,13 @@
   "removeFromMyGuards": "Remove from My Guards",
   "noSavedGuardsYet": "No saved guards yet",
   "noSavedGuardsHint": "Tap the heart on a bodyguard to keep them here for quick booking.",
-  "browseBodyguards": "Browse bodyguards"
+  "browseBodyguards": "Browse bodyguards",
+  "locationServiceDisabled": "Location services are turned off. Turn on GPS to continue.",
+  "locationPermissionDenied": "Location permission is needed to get your current location.",
+  "locationPermissionDeniedForever": "Location permission is blocked. Allow it in the app settings.",
+  "locationRequestInProgress": "A location permission request is already open.",
+  "locationTimeout": "Couldn't get your location in time. Please try again.",
+  "locationUnavailable": "Couldn't get your location. Please try again.",
+  "placeHasNoCoordinates": "Couldn't find this place on the map. Try another address.",
+  "featured": "Featured"
 }

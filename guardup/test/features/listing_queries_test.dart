@@ -5,22 +5,25 @@ import 'package:guardup/features/auth/data/enums/gender_type.enum.dart';
 import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
 import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
 import 'package:guardup/features/body_guard/data/enums/bodyguard_ownership.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/bodyguard_sort.enum.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
 import 'package:guardup/features/company/data/models/company_filters.model.dart';
 import 'package:guardup/features/company/data/repositories/company.repository.dart';
+import 'package:guardup/shared/models/geo_point.model.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Builds the real PostgREST request through the repositories and captures
 /// its URL, so the tests check exactly what is sent to Supabase.
-({SupabaseClient client, List<Uri> requests}) _capturingClient(
-  List<Map<String, dynamic>> rows,
-) {
+({SupabaseClient client, List<Uri> requests, List<Map<String, String>> headers})
+_capturingClient(List<Map<String, dynamic>> rows) {
   final requests = <Uri>[];
+  final headers = <Map<String, String>>[];
   final httpClient = MockClient((request) async {
     requests.add(request.url);
+    headers.add(request.headers);
     return http.Response(
       jsonEncode(rows),
       200,
@@ -39,10 +42,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
     httpClient: httpClient,
     authOptions: const AuthClientOptions(autoRefreshToken: false),
   );
-  return (client: client, requests: requests);
+  return (client: client, requests: requests, headers: headers);
 }
 
 Map<String, String> _params(Uri uri) => uri.queryParameters;
+
+const _here = GeoPoint(28.6139, 77.209);
+const _area = GeoPlace(label: 'Mumbai', point: GeoPoint(19.076, 72.8777));
 
 String _select(Uri uri) =>
     _params(uri)['select']!.replaceAll(RegExp(r'\s+'), '');
@@ -264,7 +270,7 @@ void main() {
         minRating: 3,
         serviceIds: ['s1'],
         ownership: BodyguardOwnership.solo,
-        address: 'Mumbai',
+        area: _area,
       );
       expect(filters.copyWith(), filters);
       expect(filters.hasActiveFilters, isTrue);
@@ -275,26 +281,123 @@ void main() {
         minRating: null,
         serviceIds: null,
         ownership: null,
-        address: null,
+        area: null,
       );
       expect(cleared, const BodyguardFilters());
       expect(cleared.hasActiveFilters, isFalse);
       expect(const BodyguardFilters(serviceIds: []).hasActiveFilters, isFalse);
-      expect(const BodyguardFilters(address: '  ').hasActiveFilters, isFalse);
     });
 
-    test('BodyguardRepository.getPaginated filters by address using ilike', () async {
+    test('withArea sorts nearest-first from the area; null resets', () {
+      final searched = BodyguardFilters.customerDefault
+          .copyWith(origin: _here)
+          .withArea(_area);
+      expect(searched.area, _area);
+      expect(searched.origin, _area.point);
+      expect(searched.sort, BodyguardSort.nearest);
+      expect(searched.hasUserFilters(), isTrue);
+
+      final cleared = searched.withArea(null);
+      expect(cleared.area, isNull);
+      expect(cleared.origin, isNull);
+      expect(cleared.sort, BodyguardSort.recommended);
+    });
+
+    test('origin alone is not a user filter', () {
+      expect(
+        BodyguardFilters.customerDefault
+            .copyWith(origin: _here)
+            .hasUserFilters(),
+        isFalse,
+      );
+    });
+  });
+
+  group('BodyguardRepository.getPaginated ordering', () {
+    const recommendedOrder =
+        'is_featured.desc.nullslast,rating.desc.nullslast,'
+        'distance_km.asc.nullslast,created_at.desc.nullslast,'
+        'id.asc.nullslast';
+
+    test(
+      'customer default: featured, rating, nearest, with the origin header',
+      () async {
+        final c = _capturingClient([]);
+        await BodyguardRepository(c.client).getPaginated(
+          page: 1,
+          pageSize: 10,
+          filters: BodyguardFilters.customerDefault.copyWith(origin: _here),
+        );
+
+        expect(_params(c.requests.single)['order'], recommendedOrder);
+        expect(c.headers.single['x-search-origin'], '28.613900,77.209000');
+        expect(_select(c.requests.single), contains('is_saved'));
+      },
+    );
+
+    test('a search area orders nearest first from the area', () async {
       final c = _capturingClient([]);
       await BodyguardRepository(c.client).getPaginated(
         page: 1,
         pageSize: 10,
-        filters: const BodyguardFilters(address: ' Mumbai '),
+        filters: BodyguardFilters.customerDefault
+            .copyWith(origin: _here)
+            .withArea(_area),
       );
 
-      final params = _params(c.requests.single);
-      expect(params['address'], 'ilike.%Mumbai%');
+      expect(
+        _params(c.requests.single)['order'],
+        startsWith('distance_km.asc.nullslast,is_featured.desc'),
+      );
+      expect(c.headers.single['x-search-origin'], '19.076000,72.877700');
     });
 
+    test(
+      'without an origin the order still applies, without the header',
+      () async {
+        final c = _capturingClient([]);
+        await BodyguardRepository(c.client).getPaginated(
+          page: 1,
+          pageSize: 10,
+          filters: BodyguardFilters.customerDefault,
+        );
+
+        expect(_params(c.requests.single)['order'], recommendedOrder);
+        expect(c.headers.single.containsKey('x-search-origin'), isFalse);
+      },
+    );
+
+    test(
+      'newest (rosters) keeps created_at order and sends no origin',
+      () async {
+        final c = _capturingClient([]);
+        await BodyguardRepository(c.client).getPaginated(
+          page: 1,
+          pageSize: 10,
+          filters: const BodyguardFilters(origin: _here),
+        );
+
+        expect(
+          _params(c.requests.single)['order'],
+          startsWith('created_at.desc'),
+        );
+        expect(c.headers.single.containsKey('x-search-origin'), isFalse);
+      },
+    );
+
+    test('a search area is not an address filter', () async {
+      final c = _capturingClient([]);
+      await BodyguardRepository(c.client).getPaginated(
+        page: 1,
+        pageSize: 10,
+        filters: BodyguardFilters.customerDefault.withArea(_area),
+      );
+
+      expect(_params(c.requests.single).containsKey('address'), isFalse);
+    });
+  });
+
+  group('BodyguardFilters (gender)', () {
     test('BodyguardRepository.getPaginated filters by gender', () async {
       final c = _capturingClient([]);
       await BodyguardRepository(c.client).getPaginated(

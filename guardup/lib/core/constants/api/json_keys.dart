@@ -1,3 +1,5 @@
+import 'api_headers.dart';
+
 final class JsonKeys {
   JsonKeys._();
 
@@ -180,4 +182,10 @@ final class JsonKeys {
 
   /// Computed field `is_saved(public.bodyguards)`.
   static const String isSaved = 'is_saved';
+
+  static const String isFeatured = 'is_featured';
+
+  /// Computed field `distance_km(public.bodyguards)`; needs
+  /// [ApiHeaders.searchOrigin].
+  static const String distanceKm = 'distance_km';
 }

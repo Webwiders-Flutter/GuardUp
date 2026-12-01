@@ -335,6 +335,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             hourlyRate: hourlyRate,
                             imagePath: photoPath,
                             isVerified: isVerified,
+                            isFeatured: guard?.isFeatured ?? false,
                             isSaved: guard?.isSaved ?? false,
                             onSaveToggle: _canSave && !isSkeleton
                                 ? () => context

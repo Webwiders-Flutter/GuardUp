@@ -56,6 +56,7 @@ dependencies:
   material_ui: ^1.11.1
   in_app_update: ^5.0.0
   bloc_concurrency: ^0.3.1
+  geolocator: ^14.0.1
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,8 @@ dev_dependencies:
   bloc_test: ^10.0.1
   mocktail: ^1.0.5
   http: ^1.6.0
+  geolocator_platform_interface: ^4.4.1
+  plugin_platform_interface: ^2.1.8
 
 dependency_overrides:
   # Fixes flutter_html 3.0.0 breaking change: "Method not found: 'matches'" introduced in html >= 0.15.7

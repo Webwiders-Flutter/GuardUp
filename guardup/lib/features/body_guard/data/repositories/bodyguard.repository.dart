@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/api_headers.dart';
 import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
@@ -11,6 +12,7 @@ import '/features/auth/data/enums/user_status.enum.dart';
 import '/shared/models/record_owner.model.dart';
 import '../enums/bodyguard_availability_status.enum.dart';
 import '../enums/bodyguard_ownership.enum.dart';
+import '../enums/bodyguard_sort.enum.dart';
 import '../models/body_guard.model.dart';
 import '../models/bodyguard_filters.model.dart';
 import '../models/bodyguard_profile_request.model.dart';
@@ -136,7 +138,6 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       return Future.value((data: <BodyGuardModel>[], total: 0));
     }
 
-    final availability = filters.availability;
     final serviceIds = filters.serviceIds;
     final filterByServices = serviceIds != null && serviceIds.isNotEmpty;
 
@@ -147,84 +148,126 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
             '(${JsonKeys.serviceId})',
     ].join(',');
 
-    return super.getPaginated(
-      page: page,
-      pageSize: pageSize,
+    var query = buildListQuery(
+      select: selectQuery,
       isActive: isActive,
       search: search,
-      selectColumnsOverride: selectQuery,
-      customQuery: (query) {
-        query = switch (filters.ownership) {
-          BodyguardOwnership.solo => query.isFilter(JsonKeys.companyId, null),
-          BodyguardOwnership.companyManaged => query.isFilter(
-            JsonKeys.userId,
-            null,
-          ),
-          null => query,
-        };
+    );
 
-        if (companyId != null && companyId.isNotEmpty) {
-          query = query.eq(JsonKeys.companyId, companyId);
-        }
+    query = _applyFilters(query, filters);
+    if (customQuery != null) query = customQuery(query);
 
-        final statuses = filters.statuses;
-        if (statuses != null && statuses.isNotEmpty) {
-          query = query.inFilter(
-            JsonKeys.status,
-            statuses.map((s) => s.apiValue).toList(),
-          );
-        }
+    final origin = filters.origin;
+    if (origin != null && filters.sort.usesDistance) {
+      query = query.setHeader(ApiHeaders.searchOrigin, origin.toHeaderValue());
+    }
 
-        if (filters.minHourlyRate != null) {
-          query = query.gte(JsonKeys.hourlyRate, filters.minHourlyRate!);
-        }
-        if (filters.maxHourlyRate != null) {
-          query = query.lte(JsonKeys.hourlyRate, filters.maxHourlyRate!);
-        }
-        if (filters.minRating != null) {
-          query = query.gte(JsonKeys.rating, filters.minRating!);
-        }
-
-        final address = filters.address?.trim();
-        if (address != null && address.isNotEmpty) {
-          query = query.ilike(JsonKeys.address, '%$address%');
-        }
-
-        if (filters.gender != null) {
-          query = query.eq(JsonKeys.gender, filters.gender!.apiValue);
-        }
-
-        if (filters.excludeExpiredDocuments) {
-          query = query.eq(JsonKeys.hasExpiredDocuments, false);
-        }
-
-        if (filters.savedOnly) {
-          query = query.eq(JsonKeys.isSaved, true);
-        }
-
-        if (filterByServices) {
-          query = query.inFilter(
-            '$_serviceFilter.${JsonKeys.serviceId}',
-            serviceIds,
-          );
-        }
-
-        // Operational availability filter using computed `is_available_now` or today's inner join.
-        if (availability != null) {
-          switch (availability) {
-            case BodyguardAvailabilityStatus.available:
-              query = query.eq(JsonKeys.isAvailableNow, true);
-            case BodyguardAvailabilityStatus.notAvailable:
-              query = query.eq(JsonKeys.isAvailableNow, false);
-            case BodyguardAvailabilityStatus.notSet:
-              break;
-          }
-        }
-
-        return customQuery?.call(query) ?? query;
-      },
+    return fetchPage(
+      _ordered(query, filters.sort),
+      page: page,
+      pageSize: pageSize,
     );
   }
+
+  /// The [BodyguardFilters] conditions. `origin` and `sort` are not
+  /// conditions: they shape the order (see [_ordered]).
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> _applyFilters(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
+    BodyguardFilters filters,
+  ) {
+    final companyId = filters.companyId;
+    final availability = filters.availability;
+    final serviceIds = filters.serviceIds;
+    final filterByServices = serviceIds != null && serviceIds.isNotEmpty;
+
+    query = switch (filters.ownership) {
+      BodyguardOwnership.solo => query.isFilter(JsonKeys.companyId, null),
+      BodyguardOwnership.companyManaged => query.isFilter(
+        JsonKeys.userId,
+        null,
+      ),
+      null => query,
+    };
+
+    if (companyId != null && companyId.isNotEmpty) {
+      query = query.eq(JsonKeys.companyId, companyId);
+    }
+
+    final statuses = filters.statuses;
+    if (statuses != null && statuses.isNotEmpty) {
+      query = query.inFilter(
+        JsonKeys.status,
+        statuses.map((s) => s.apiValue).toList(),
+      );
+    }
+
+    if (filters.minHourlyRate != null) {
+      query = query.gte(JsonKeys.hourlyRate, filters.minHourlyRate!);
+    }
+    if (filters.maxHourlyRate != null) {
+      query = query.lte(JsonKeys.hourlyRate, filters.maxHourlyRate!);
+    }
+    if (filters.minRating != null) {
+      query = query.gte(JsonKeys.rating, filters.minRating!);
+    }
+
+    if (filters.gender != null) {
+      query = query.eq(JsonKeys.gender, filters.gender!.apiValue);
+    }
+
+    if (filters.excludeExpiredDocuments) {
+      query = query.eq(JsonKeys.hasExpiredDocuments, false);
+    }
+
+    if (filters.savedOnly) {
+      query = query.eq(JsonKeys.isSaved, true);
+    }
+
+    if (filterByServices) {
+      query = query.inFilter(
+        '$_serviceFilter.${JsonKeys.serviceId}',
+        serviceIds,
+      );
+    }
+
+    // Operational availability filter using computed `is_available_now` or today's inner join.
+    if (availability != null) {
+      switch (availability) {
+        case BodyguardAvailabilityStatus.available:
+          query = query.eq(JsonKeys.isAvailableNow, true);
+        case BodyguardAvailabilityStatus.notAvailable:
+          query = query.eq(JsonKeys.isAvailableNow, false);
+        case BodyguardAvailabilityStatus.notSet:
+          break;
+      }
+    }
+
+    return query;
+  }
+
+  /// PostgREST `order` for [sort]. `distance_km` is NULL without an origin
+  /// (sorted last), so those steps then have no effect. `id` last keeps pages
+  /// stable when ratings tie.
+  PostgrestTransformBuilder<List<Map<String, dynamic>>> _ordered(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
+    BodyguardSort sort,
+  ) => switch (sort) {
+    BodyguardSort.newest => applyDefaultOrder(query),
+    BodyguardSort.recommended =>
+      query
+          .order(JsonKeys.isFeatured)
+          .order(JsonKeys.rating)
+          .order(JsonKeys.distanceKm, ascending: true)
+          .order(JsonKeys.createdAt)
+          .order(JsonKeys.id, ascending: true),
+    BodyguardSort.nearest =>
+      query
+          .order(JsonKeys.distanceKm, ascending: true)
+          .order(JsonKeys.isFeatured)
+          .order(JsonKeys.rating)
+          .order(JsonKeys.createdAt)
+          .order(JsonKeys.id, ascending: true),
+  };
 
   /// One company-managed bodyguard with its company, services, documents,
   /// and availability.

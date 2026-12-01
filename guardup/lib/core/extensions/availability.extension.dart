@@ -36,7 +36,9 @@ extension UserAvailabilityModelX on UserAvailabilityModel {
     if (!isAvailable || dayOfWeek == null) return false;
     if (dateTime.weekday != dayOfWeek!.weekdayNumber) return false;
 
-    final fromMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(fromTime);
+    final fromMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(
+      fromTime,
+    );
     final toMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(toTime);
     if (fromMinutes == null || toMinutes == null) return false;
 

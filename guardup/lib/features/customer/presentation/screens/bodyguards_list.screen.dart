@@ -25,6 +25,7 @@ import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '../widgets/customer_origin_listener.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Route arguments for [BodyguardsListScreen].
@@ -67,11 +68,18 @@ class BodyguardsListScreen extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              // Solo guards only (no company) by default; custom filters can
-              // specify a companyId.
-              sl<BodyguardsBloc>(param1: effectiveFilters)
-                ..add(const PaginationLoadRequested()),
+          create: (context) {
+            // Solo guards only (no company) by default; custom filters can
+            // specify a companyId. Distances from the chosen search area, or
+            // else the customer's location (CustomerOriginListener).
+            final location = context.read<CustomerLocationCubit>().state;
+            final filters = effectiveFilters.withCustomerOrigin(location.point);
+            final bloc = sl<BodyguardsBloc>(param1: filters);
+            if (location.isSettled || filters.area != null) {
+              bloc.add(const PaginationLoadRequested());
+            }
+            return bloc;
+          },
         ),
         BlocProvider(
           create: (_) =>
@@ -119,6 +127,8 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
       vsync: this,
       initialIndex: widget.initialTabIndex.clamp(0, _quickFilters.length - 1),
     );
+
+    context.read<CustomerLocationCubit>().resolve();
 
     final guardsBloc = context.read<BodyguardsBloc>();
     _guardsPaginationController = PaginationController<BodyGuardModel>(
@@ -172,6 +182,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
               _guardsPaginationController.updateState(state.pagination),
         ),
         BodyguardsSaveErrorListener(),
+        CustomerOriginListener(),
         BlocListener<CompaniesBloc, CompaniesState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,
