@@ -34,6 +34,12 @@ enum NotificationType {
   @JsonValue('BOOKING_CANCELLED')
   bookingCancelled('BOOKING_CANCELLED'),
 
+  @JsonValue('DOCUMENT_EXPIRY')
+  documentExpiry('DOCUMENT_EXPIRY'),
+
+  @JsonValue('DOCUMENT_RESUBMIT_REJECTED')
+  documentResubmitRejected('DOCUMENT_RESUBMIT_REJECTED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -50,6 +56,8 @@ enum NotificationType {
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountDeleted:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
         return Assets.svg.profileUpdate;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
@@ -79,6 +87,8 @@ enum NotificationType {
       case NotificationType.accountUnblocked:
       case NotificationType.accountDeleted:
       case NotificationType.newUserRegistration:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
       case NotificationType.system:
         return NotificationCategory.account;
     }

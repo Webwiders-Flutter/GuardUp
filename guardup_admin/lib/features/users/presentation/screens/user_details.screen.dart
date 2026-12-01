@@ -14,8 +14,6 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
-import '/features/users/data/enums/user_role.enum.dart';
-import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/company.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/presentation/widgets/bodyguard_details.section.dart';
@@ -615,8 +613,12 @@ class _UserActionsBar extends ConsumerStatefulWidget {
 class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
   final ValueNotifier<bool> _isLoadingNotifier = ValueNotifier<bool>(false);
 
-  ({UserRoleType role, UserStatus status, bool featuredOnly}) get _params =>
-      (role: widget.user.role, status: widget.user.status, featuredOnly: false);
+  UsersListKey get _params => (
+    role: widget.user.role,
+    status: widget.user.status,
+    featuredOnly: false,
+    expiredRequestsOnly: false,
+  );
 
   bool get _canToggleFeatured =>
       (widget.user.role.isGuard && widget.user.bodyguard != null) ||
@@ -1079,12 +1081,17 @@ class _UserDocumentsSection extends ConsumerWidget {
     final userName = user.name.isNotEmpty
         ? user.name
         : (user.company?.companyName ?? user.email);
+    final isResubmit =
+        doc.verificationStatus.isResubmitted ||
+        doc.verificationStatus.isResubmitRejected ||
+        user.status.isApproved;
     final result = await AppPopup.showRejectWithReason(
       context,
       title: 'Reject $title',
-      message:
-          'The reason is saved on this document. Rejecting a document also '
-          'rejects $userName\'s profile.',
+      message: isResubmit
+          ? 'The reason is saved on this document and $userName will be notified. Their active profile status is not affected.'
+          : 'The reason is saved on this document. Rejecting a document also '
+                'rejects $userName\'s profile.',
       confirmLabel: 'Reject Document',
     );
     final reason = result?.data;
@@ -1096,7 +1103,7 @@ class _UserDocumentsSection extends ConsumerWidget {
 
     await ref
         .read(userReviewControllerProvider(user.id).notifier)
-        .rejectDocument(doc.id, reason);
+        .rejectDocument(doc.id, reason, isResubmit: isResubmit);
     if (context.mounted) {
       ref
           .read(userReviewControllerProvider(user.id))
@@ -1111,7 +1118,7 @@ class _UserDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return DocumentReviewList(
       documents: user.documents ?? const [],
-      canReview: user.status.isUnderReview,
+      canReview: !user.status.isBlocked && !user.status.isDeleted,
       isReviewing: ref.watch(userReviewControllerProvider(user.id)).isLoading,
       emptyMessage: 'User has not uploaded any verification credentials yet.',
       onApprove: (doc, title) => _onApproveDocument(context, ref, doc, title),

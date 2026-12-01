@@ -19,6 +19,7 @@ import '../../data/enums/body_guard_status.enum.dart';
 import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '../../data/enums/guard_service.enum.dart';
 import '../../data/models/body_guard.model.dart';
+import 'guard_save_button.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard operative in list feeds.
@@ -74,6 +75,10 @@ class BodyGuardCard extends StatelessWidget {
   /// Callback when the [Book Now] action is tapped in customer view.
   final VoidCallback? onBookNow;
 
+  /// Callback when the heart is tapped (customer view only). The heart is
+  /// hidden when null; its state is [BodyGuardModel.isSaved].
+  final VoidCallback? onSaveToggle;
+
   const BodyGuardCard({
     super.key,
     required this.bodyguard,
@@ -89,12 +94,16 @@ class BodyGuardCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.onBookNow,
+    this.onSaveToggle,
   });
 
   bool _isCustomer(BuildContext context) {
     final effectiveRole = role ?? context.read<AuthBloc>().state.sessionRole;
     return effectiveRole == UserRole.customer;
   }
+
+  bool _showSave(BuildContext context) =>
+      onSaveToggle != null && _isCustomer(context);
 
   List<String> get _resolvedTags {
     if (tags != null && tags!.isNotEmpty) return tags!;
@@ -289,6 +298,15 @@ class BodyGuardCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (_showSave(context)) ...[
+                    AppSpacing.xs.w,
+                    GuardSaveButton(
+                      isSaved: bodyguard.isSaved,
+                      onPressed: onSaveToggle,
+                      size: AppSizes.iconMdl,
+                      iconSize: AppSizes.iconSm,
+                    ),
+                  ],
                 ],
               ),
               AppSpacing.xxs.h,
@@ -730,6 +748,15 @@ class BodyGuardCard extends StatelessWidget {
             ),
             onPressed: onBookNow,
           ),
+          if (_showSave(context)) ...[
+            const Spacer(),
+            GuardSaveButton(
+              isSaved: bodyguard.isSaved,
+              onPressed: onSaveToggle,
+              size: AppSizes.buttonSm,
+              iconSize: AppSizes.iconMd,
+            ),
+          ],
         ],
       );
     }

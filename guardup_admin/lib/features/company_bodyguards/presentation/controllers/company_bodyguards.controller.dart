@@ -7,7 +7,6 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/helpers/pagination.helper.dart';
 import '/features/company_bodyguards/data/repositories/company_bodyguards.repository.dart';
 import '/features/company_bodyguards/di/company_bodyguards.providers.dart';
-import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/shared/states/pagination.state.dart';
 
@@ -19,7 +18,7 @@ class CompanyBodyguardsController
     extends AsyncNotifier<PaginationState<BodyguardModel>> {
   CompanyBodyguardsController(this.params);
 
-  final ({UserStatus status, bool featuredOnly}) params;
+  final CompanyBodyguardsListKey params;
 
   CompanyBodyguardsRepository get _repository =>
       ref.read(companyBodyguardsRepositoryProvider);
@@ -97,6 +96,7 @@ class CompanyBodyguardsController
       pageSize: pageSize,
       status: params.status,
       isFeatured: params.featuredOnly ? true : null,
+      expiredRequestsOnly: params.expiredRequestsOnly,
       search: _currentSearch,
       companyId: _companyId,
     );

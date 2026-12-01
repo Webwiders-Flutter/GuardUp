@@ -41,6 +41,8 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     @Default(1) int minimumBookingHours,
     @Default(10) int defaultStartHour,
     @Default(19) int defaultEndHour,
+    @Default(2) int remindExpiryBefore,
+    @Default(0) int extendedBufferDays,
     @Default(true) bool singletonGuard,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -76,6 +78,8 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     minimumBookingHours: 1,
     defaultStartHour: 10,
     defaultEndHour: 19,
+    remindExpiryBefore: 2,
+    extendedBufferDays: 0,
     singletonGuard: true,
   );
 }

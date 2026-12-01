@@ -97,6 +97,7 @@ final class JsonKeys {
   static const String targetRole = 'target_role';
   static const String isRequired = 'is_required';
   static const String validTill = 'valid_till';
+  static const String isLifetime = 'is_lifetime';
   static const String uploadedAt = 'uploaded_at';
 
   // Profile child tables
@@ -171,4 +172,12 @@ final class JsonKeys {
   static const String isCompleted = 'is_completed';
   static const String pBodyguardIds = 'p_bodyguard_ids';
   static const String pDate = 'p_date';
+  static const String hasExpiredDocuments = 'has_expired_documents';
+
+  // public.saved
+  static const String referenceId = 'reference_id';
+  static const String referenceType = 'reference_type';
+
+  /// Computed field `is_saved(public.bodyguards)`.
+  static const String isSaved = 'is_saved';
 }

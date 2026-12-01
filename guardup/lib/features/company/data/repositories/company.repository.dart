@@ -115,6 +115,9 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
             statuses.map((s) => s.apiValue).toList(),
           );
         }
+        if (filters.excludeExpiredDocuments) {
+          query = query.eq(JsonKeys.hasExpiredDocuments, false);
+        }
         return customQuery?.call(query) ?? query;
       },
     );

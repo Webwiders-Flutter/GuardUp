@@ -85,7 +85,7 @@ void main() {
       final pickedRequired = DocumentsState(
         types: const [idType, optType],
         uploaded: const {},
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
       );
       expect(pickedRequired.canSubmit, true);
 
@@ -157,7 +157,7 @@ void main() {
         ..add(DocumentPicked('type-id', pickedFile))
         ..add(const DocumentRemoved('type-id')),
       expect: () => [
-        DocumentsState(picked: {'type-id': pickedFile}),
+        DocumentsState(picked: {'type-id': PickedDocument(file: pickedFile)}),
         const DocumentsState(picked: {}),
       ],
     );
@@ -206,11 +206,14 @@ void main() {
         types: [logoType],
         loadStatus: ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       verify: (_) {
-        final req = verify(() => userRepo.updateAccount('comp-u1', captureAny()))
-            .captured
-            .single as UserAccountRequest;
+        final req =
+            verify(() => userRepo.updateAccount('comp-u1', captureAny()))
+                    .captured
+                    .single
+                as UserAccountRequest;
         expect(req.profileImageUrl, 'https://cdn/logo.png');
         expect(accountCallbackCalled, true);
         verifyNever(() => userRepo.submitForReview(any()));
@@ -244,12 +247,19 @@ void main() {
         },
         loadStatus: ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isSuccess, 'isSuccess', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isSuccess,
+          'isSuccess',
+          true,
+        ),
       ],
       verify: (_) {
         expect(accountCallbackCalled, true);
@@ -291,13 +301,17 @@ void main() {
       },
       seed: () => DocumentsState(
         types: const [idType],
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
         loadStatus: const ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<DocumentsState>()
             .having((s) => s.submitStatus.isSuccess, 'isSuccess', true)
             .having((s) => s.picked, 'picked', isEmpty)
@@ -333,13 +347,16 @@ void main() {
       },
       seed: () => DocumentsState(
         types: const [idType],
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
         loadStatus: const ApiState.success(null),
       ),
       act: (bloc) => bloc.add(const DocumentsSubmitted()),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<DocumentsState>().having(
           (s) => s.submitStatus,
           'submitStatus',

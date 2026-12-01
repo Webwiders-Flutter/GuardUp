@@ -150,14 +150,8 @@ final class AppRouter {
                         in UsersManagementScreen.listsByRole.entries)
                       GoRoute(
                         path: role.slug,
-                        redirect: (context, state) =>
-                            state.uri.path ==
-                                UsersManagementScreen.roleLocation(role)
-                            ? UsersManagementScreen.location(
-                                role,
-                                UsersManagementScreen.defaultStatus,
-                              )
-                            : null,
+                        builder: (context, state) =>
+                            UsersManagementScreen(role: role),
                         routes: [
                           for (final status in statuses)
                             GoRoute(
@@ -169,7 +163,7 @@ final class AppRouter {
                                   ),
                             ),
                           if (role == UserRoleType.guard ||
-                              role == UserRoleType.company)
+                              role == UserRoleType.company) ...[
                             GoRoute(
                               path: 'featured',
                               builder: (context, state) =>
@@ -179,15 +173,30 @@ final class AppRouter {
                                     featuredOnly: true,
                                   ),
                             ),
+                            GoRoute(
+                              path: 'expired-requests',
+                              builder: (context, state) =>
+                                  UsersManagementScreen(
+                                    role: role,
+                                    expiredRequestsOnly: true,
+                                  ),
+                            ),
+                          ],
                         ],
                       ),
                     GoRoute(
                       path: CompanyBodyguardsManagementScreen.path,
-                      redirect: (context, state) =>
-                          state.uri.path ==
-                              CompanyBodyguardsManagementScreen.route
-                          ? CompanyBodyguardsManagementScreen.defaultLocation
-                          : null,
+                      builder: (context, state) {
+                        final extra = state.extra;
+                        final companyFilter =
+                            extra is ({String companyId, String? companyName})
+                            ? extra
+                            : null;
+                        return CompanyBodyguardsManagementScreen(
+                          companyId: companyFilter?.companyId,
+                          companyName: companyFilter?.companyName,
+                        );
+                      },
                       routes: [
                         for (final status
                             in CompanyBodyguardsManagementScreen.statuses)
@@ -223,6 +232,22 @@ final class AppRouter {
                               status: CompanyBodyguardsManagementScreen
                                   .defaultStatus,
                               featuredOnly: true,
+                              companyId: companyFilter?.companyId,
+                              companyName: companyFilter?.companyName,
+                            );
+                          },
+                        ),
+                        GoRoute(
+                          path: 'expired-requests',
+                          builder: (context, state) {
+                            final extra = state.extra;
+                            final companyFilter =
+                                extra
+                                    is ({String companyId, String? companyName})
+                                ? extra
+                                : null;
+                            return CompanyBodyguardsManagementScreen(
+                              expiredRequestsOnly: true,
                               companyId: companyFilter?.companyId,
                               companyName: companyFilter?.companyName,
                             );

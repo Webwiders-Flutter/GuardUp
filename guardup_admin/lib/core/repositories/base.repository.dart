@@ -74,8 +74,25 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
     bool? isActive,
     String? search,
     CustomQueryBuilder? customQuery,
+  }) => fetchPaginated(
+    page: page,
+    pageSize: pageSize,
+    isActive: isActive,
+    search: search,
+    customQuery: customQuery,
+  );
+
+  /// Shared paginated query implementation, allowing subclasses to override
+  /// [selectOverride] (for example, to use an `!inner` embed on a filtered view).
+  Future<({List<T> data, int total})> fetchPaginated({
+    required int page,
+    required int pageSize,
+    bool? isActive,
+    String? search,
+    String? selectOverride,
+    CustomQueryBuilder? customQuery,
   }) async {
-    var query = client.from(tableName).select(selectColumns);
+    var query = client.from(tableName).select(selectOverride ?? selectColumns);
 
     if (isActive != null) {
       query = query.eq(JsonKeys.isActive, isActive);

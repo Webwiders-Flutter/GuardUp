@@ -8,6 +8,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
+import 'guard_save_button.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Top hero card featuring operative photo, verified officer badge, name,
@@ -20,6 +21,12 @@ class GuardProfileHeaderWidget extends StatelessWidget {
   final bool isVerified;
   final VoidCallback? onImageTap;
 
+  /// Heart state (`BodyGuardModel.isSaved`).
+  final bool isSaved;
+
+  /// Saves / unsaves the guard. The heart is hidden when null (non-customers).
+  final VoidCallback? onSaveToggle;
+
   const GuardProfileHeaderWidget({
     super.key,
     this.name = 'Vikram Singh',
@@ -28,6 +35,8 @@ class GuardProfileHeaderWidget extends StatelessWidget {
     required this.imagePath,
     this.isVerified = true,
     this.onImageTap,
+    this.isSaved = false,
+    this.onSaveToggle,
   });
 
   @override
@@ -97,6 +106,17 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                     ),
                   ),
                 ),
+
+                // Save to My Guards (customers)
+                if (onSaveToggle != null)
+                  Positioned(
+                    top: AppSpacing.md,
+                    left: AppSpacing.md,
+                    child: GuardSaveButton(
+                      isSaved: isSaved,
+                      onPressed: onSaveToggle,
+                    ),
+                  ),
 
                 // Verified Officer Badge
                 if (isVerified)

@@ -59,6 +59,10 @@ abstract class BodyGuardModel with _$BodyGuardModel {
     DateTime? createdAt,
     DateTime? updatedAt,
 
+    /// Computed field `is_saved(public.bodyguards)`: the signed-in customer
+    /// saved this bodyguard ("My Guards"). Read-only, never written back.
+    @JsonKey(includeToJson: false) @Default(false) bool isSaved,
+
     // Embedded relations (see BodyguardRepository select strings).
     @JsonKey(fromJson: _companyFromJson, includeToJson: false)
     CompanyModel? company,

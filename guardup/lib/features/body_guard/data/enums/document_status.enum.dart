@@ -12,7 +12,13 @@ enum DocumentStatus {
   rejected('REJECTED', 'Rejected'),
 
   @JsonValue('APPROVED')
-  approved('APPROVED', 'Verified');
+  approved('APPROVED', 'Verified'),
+
+  @JsonValue('RESUBMITTED')
+  resubmitted('RESUBMITTED', 'Resubmitted'),
+
+  @JsonValue('RESUBMIT_REJECTED')
+  resubmitRejected('RESUBMIT_REJECTED', 'Resubmit Rejected');
 
   final String apiValue;
   final String label;
@@ -22,14 +28,18 @@ enum DocumentStatus {
   bool get isApproved => this == DocumentStatus.approved;
   bool get isPending => this == DocumentStatus.pending;
   bool get isRejected => this == DocumentStatus.rejected;
+  bool get isResubmitted => this == DocumentStatus.resubmitted;
+  bool get isResubmitRejected => this == DocumentStatus.resubmitRejected;
 
   Color badgeColor(BuildContext context) {
     switch (this) {
       case DocumentStatus.approved:
         return context.colors.success;
       case DocumentStatus.pending:
+      case DocumentStatus.resubmitted:
         return context.colors.primary;
       case DocumentStatus.rejected:
+      case DocumentStatus.resubmitRejected:
         return context.colors.error;
     }
   }
@@ -39,8 +49,10 @@ enum DocumentStatus {
       case DocumentStatus.approved:
         return context.colors.success.withValues(alpha: 0.12);
       case DocumentStatus.pending:
+      case DocumentStatus.resubmitted:
         return context.colors.primary.withValues(alpha: 0.12);
       case DocumentStatus.rejected:
+      case DocumentStatus.resubmitRejected:
         return context.colors.error.withValues(alpha: 0.12);
     }
   }
@@ -50,8 +62,10 @@ enum DocumentStatus {
       case DocumentStatus.approved:
         return context.colors.success.withValues(alpha: 0.35);
       case DocumentStatus.pending:
+      case DocumentStatus.resubmitted:
         return context.colors.primary.withValues(alpha: 0.35);
       case DocumentStatus.rejected:
+      case DocumentStatus.resubmitRejected:
         return context.colors.error.withValues(alpha: 0.35);
     }
   }
@@ -62,7 +76,10 @@ enum DocumentStatus {
         return Icons.check_circle_rounded;
       case DocumentStatus.pending:
         return Icons.hourglass_top_rounded;
+      case DocumentStatus.resubmitted:
+        return Icons.upload_file_rounded;
       case DocumentStatus.rejected:
+      case DocumentStatus.resubmitRejected:
         return Icons.cancel_rounded;
     }
   }

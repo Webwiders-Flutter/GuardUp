@@ -25,10 +25,18 @@ import '/core/extensions/localization.extension.dart';
 /// underline tabs navigation, and modular tab widgets.
 class BodyGuardProfileScreen extends StatelessWidget {
   static const route = '/bodyguard-information';
+  static const int documentsTabIndex = 2;
+
+  static String get documentsLocation => '$route?tab=$documentsTabIndex';
 
   final BodyGuardModel? bodyguard;
+  final int initialTabIndex;
 
-  const BodyGuardProfileScreen({super.key, this.bodyguard});
+  const BodyGuardProfileScreen({
+    super.key,
+    this.bodyguard,
+    this.initialTabIndex = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -51,15 +59,19 @@ class BodyGuardProfileScreen extends StatelessWidget {
                 ..add(const GuardProfileStarted()),
         ),
       ],
-      child: _BodyGuardProfileView(bodyguard: bodyguard),
+      child: _BodyGuardProfileView(
+        bodyguard: bodyguard,
+        initialTabIndex: initialTabIndex,
+      ),
     );
   }
 }
 
 class _BodyGuardProfileView extends StatefulWidget {
   final BodyGuardModel? bodyguard;
+  final int initialTabIndex;
 
-  const _BodyGuardProfileView({this.bodyguard});
+  const _BodyGuardProfileView({this.bodyguard, this.initialTabIndex = 0});
 
   @override
   State<_BodyGuardProfileView> createState() => _BodyGuardProfileViewState();
@@ -79,7 +91,11 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabNames.length, vsync: this);
+    _tabController = TabController(
+      length: _tabNames.length,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, _tabNames.length - 1),
+    );
   }
 
   void _reloadBodyguard() {

@@ -252,6 +252,7 @@ class _NotificationsViewState extends State<_NotificationsView>
         appBar: _isSelectionMode
             ? AppAppBar.transparent(
                 alignTitle: .left,
+                showBackIcon: false,
                 leading: IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: _exitSelectionMode,

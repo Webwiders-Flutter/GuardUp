@@ -36,6 +36,7 @@ import '/features/legal/presentation/screens/legal_content.screen.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/payments/presentation/screens/my_bank_details.screen.dart';
 import '/features/payments/presentation/screens/my_wallet.screen.dart';
+import '/features/customer/presentation/screens/my_guards.screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   static const route = '/profile';
@@ -171,7 +172,12 @@ class ProfileScreen extends StatelessWidget {
                           context.push(CompanyDocumentsScreen.route);
                         },
                       ),
-                    ] else
+                    ] else ...[
+                      _ProfileMenuCard(
+                        title: context.l10n.myGuards.toUpperCase(),
+                        icon: Icons.favorite_border_rounded,
+                        onTap: () => context.push(MyGuardsScreen.route),
+                      ),
                       _ProfileMenuCard(
                         title: context.l10n.membershipPlanTitleCase
                             .toUpperCase(),
@@ -186,6 +192,7 @@ class ProfileScreen extends StatelessWidget {
                           );
                         },
                       ),
+                    ],
 
                     // _ProfileMenuCard(
                     //   title: context.l10n.notifications.toUpperCase(),

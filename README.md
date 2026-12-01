@@ -45,6 +45,8 @@ For customer membership plans (pricing, booking discount rules, admin management
 
 For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).
 
+For customers saving bodyguards to My Guards (the `saved` table, the `is_saved` computed field, the heart toggle), see [saved_guards.md](documentation/saved_guards.md).
+
 For the protection services catalogue (table, RLS, service icons and the `admin` storage bucket), see [services.md](documentation/services.md).
 
 For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).

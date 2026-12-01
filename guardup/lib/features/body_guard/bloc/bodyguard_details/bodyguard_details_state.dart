@@ -7,6 +7,7 @@ class BodyguardDetailsState extends Equatable {
   const BodyguardDetailsState({
     this.status = const ApiState.initial(),
     this.guard,
+    this.actionStatus = const ApiState.initial(),
   });
 
   final ApiState<BodyGuardModel> status;
@@ -15,6 +16,10 @@ class BodyguardDetailsState extends Equatable {
   /// while full joined details load in the background.
   final BodyGuardModel? guard;
 
+  /// Save / unsave (heart). Goes `loading → success | failure` on every tap
+  /// so listeners fire even for repeated identical failures.
+  final ApiState<void> actionStatus;
+
   bool get isLoading => status.isLoading && guard == null;
   bool get isRefreshing => status.isLoading && guard != null;
   bool get isFailure => status.isFailure && guard == null;
@@ -22,13 +27,15 @@ class BodyguardDetailsState extends Equatable {
   BodyguardDetailsState copyWith({
     ApiState<BodyGuardModel>? status,
     BodyGuardModel? guard,
+    ApiState<void>? actionStatus,
   }) {
     return BodyguardDetailsState(
       status: status ?? this.status,
       guard: guard ?? this.guard,
+      actionStatus: actionStatus ?? this.actionStatus,
     );
   }
 
   @override
-  List<Object?> get props => [status, guard];
+  List<Object?> get props => [status, guard, actionStatus];
 }

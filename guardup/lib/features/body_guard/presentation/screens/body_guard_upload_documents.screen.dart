@@ -13,13 +13,14 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
 import '/features/documents/documents.dart';
+import '/features/settings/bloc/admin_settings_cubit.dart';
 import '/features/payments/presentation/screens/registration_fee.screen.dart';
 import '/shared/models/record_owner.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
-import '/shared/widgets/inputs/app_media_picker_sheet.dart';
 import '/shared/widgets/inputs/document_upload_card.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_appbar.dart';
@@ -70,23 +71,7 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
     BuildContext context,
     DocumentTypeModel doc,
     DocumentsState state,
-  ) async {
-    final remoteDoc = state.uploaded[doc.docKey];
-    if (remoteDoc?.status == DocumentStatus.approved) {
-      AppSnackbar.info(context.l10n.thisDocumentIsAlreadyVerifiedAnd);
-      return;
-    }
-
-    final picked = await AppMediaPickerSheet.show(
-      context: context,
-      allowCrop: doc.allowCrop,
-      allowFile: doc.allowFile,
-    );
-
-    if (picked != null && context.mounted) {
-      context.read<DocumentsBloc>().add(DocumentPicked(doc.docKey, picked));
-    }
-  }
+  ) => DocumentValidityPicker.pickAndPrompt(context, doc: doc, state: state);
 
   void _handleSubmit(BuildContext context, DocumentsState state) {
     if (state.submitStatus.isLoading) return;
@@ -330,7 +315,8 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                             // Dynamic Document Types from Supabase
                             ...docTypes.map((doc) {
                               final key = doc.docKey;
-                              final localFile = docs[key];
+                              final pickedDoc = docs[key];
+                              final localFile = pickedDoc?.file;
                               final remote = uploadedDocs[key];
                               final remoteUrl = remote?.fileUrl;
                               final remoteName = remote?.fileName;
@@ -338,14 +324,33 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                               final rejectionReason = remote?.rejectionReason;
 
                               final wasRejected =
-                                  remoteStatus == DocumentStatus.rejected;
-                              final isVerified =
-                                  remoteStatus == DocumentStatus.approved;
+                                  remoteStatus == DocumentStatus.rejected ||
+                                  remoteStatus ==
+                                      DocumentStatus.resubmitRejected;
+                              final remindDays = context
+                                  .select<AdminSettingsCubit, int>(
+                                    (c) => c.settings.remindExpiryBefore,
+                                  );
+                              final isExpiringOrExpired =
+                                  remote?.isExpiringOrExpired(
+                                    remindBeforeDays: remindDays,
+                                  ) ??
+                                  false;
+                              final canResubmit =
+                                  remote == null ||
+                                  remote.canResubmit(
+                                    remindBeforeDays: remindDays,
+                                  );
                               final isResubmitted =
-                                  (wasRejected && localFile != null) ||
+                                  ((wasRejected ||
+                                          isExpiringOrExpired ||
+                                          remoteStatus ==
+                                              DocumentStatus.resubmitted) &&
+                                      localFile != null) ||
                                   (remoteStatus == DocumentStatus.pending &&
                                       rejectionReason != null &&
-                                      rejectionReason.isNotEmpty);
+                                      rejectionReason.isNotEmpty) ||
+                                  remoteStatus == DocumentStatus.resubmitted;
 
                               return Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -362,7 +367,8 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                     isRequired: doc.isRequired,
                                     isOptional: !doc.isRequired,
                                     isLoading: false,
-                                    isReadOnly: isVerified,
+                                    isReadOnly: !canResubmit,
+                                    showResubmit: isExpiringOrExpired,
                                     initialUrl: localFile == null
                                         ? remoteUrl
                                         : null,
@@ -370,20 +376,34 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                         ? localFile.name
                                         : remoteName,
                                     selectedFilePath: localFile?.path,
-                                    status: isResubmitted || localFile != null
-                                        ? DocumentStatus.pending
+                                    status: localFile != null
+                                        ? ((remoteStatus ==
+                                                      DocumentStatus.approved ||
+                                                  remoteStatus ==
+                                                      DocumentStatus
+                                                          .resubmitted ||
+                                                  remoteStatus ==
+                                                      DocumentStatus
+                                                          .resubmitRejected)
+                                              ? DocumentStatus.resubmitted
+                                              : DocumentStatus.pending)
                                         : remoteStatus,
                                     isResubmitted: isResubmitted,
                                     statusLabel: isResubmitted
                                         ? 'Resubmitted'
                                         : null,
-                                    expiryDate: remote?.validTill,
-                                    isLifetime: remote?.isLifetime ?? false,
+                                    expiryDate:
+                                        pickedDoc?.validTill ??
+                                        remote?.validTill,
+                                    isLifetime:
+                                        pickedDoc?.isLifetime ??
+                                        remote?.isLifetime ??
+                                        false,
                                     rejectionReason:
                                         (isResubmitted || localFile != null)
                                         ? null
                                         : rejectionReason,
-                                    onPick: isVerified
+                                    onPick: !canResubmit
                                         ? null
                                         : () => _pickDocument(
                                             context,

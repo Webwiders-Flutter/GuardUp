@@ -21,4 +21,7 @@ final class DatabaseTables {
   static const String userDevices = "user_devices";
   static const String bookings = "bookings";
   static const String bookingSlots = "booking_slots";
+
+  /// Customer saved bodyguards / companies ("My Guards").
+  static const String saved = "saved";
 }

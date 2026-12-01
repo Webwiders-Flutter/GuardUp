@@ -267,6 +267,10 @@ final class AppRouter {
         },
       ),
       GoRoute(
+        path: MyGuardsScreen.route,
+        builder: (context, state) => const MyGuardsScreen(),
+      ),
+      GoRoute(
         path: CompanyDetailsScreen.route,
         builder: (context, state) {
           return CompanyDetailsScreen(company: state.extra as CompanyModel?);
@@ -275,8 +279,11 @@ final class AppRouter {
       GoRoute(
         path: BodyGuardProfileScreen.route,
         builder: (context, state) {
+          final initialTabIndex =
+              int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
           return BodyGuardProfileScreen(
             bodyguard: state.extra as BodyGuardModel?,
+            initialTabIndex: initialTabIndex,
           );
         },
       ),
@@ -295,10 +302,13 @@ final class AppRouter {
         path: GuardDetailScreen.route,
         builder: (context, state) {
           final args = _guardDetailsArgs(state);
+          final initialTabIndex =
+              int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
           return GuardDetailScreen(
             id: args.bodyguardId,
             bodyguard: args.preview,
             isCompanyView: args.isCompanyView,
+            initialTabIndex: initialTabIndex,
           );
         },
       ),

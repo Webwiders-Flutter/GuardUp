@@ -31,9 +31,15 @@ class CompanyBodyguardReviewController extends AsyncNotifier<void> {
   Future<void> approveDocument(String documentId) =>
       _run(() => _documents.approveDocument(documentId));
 
-  /// Also moves the bodyguard to REJECTED (database trigger).
-  Future<void> rejectDocument(String documentId, String reason) =>
-      _run(() => _documents.rejectDocument(documentId, reason));
+  /// Moves the bodyguard to REJECTED unless [isResubmit] is true (in which
+  /// case the document becomes RESUBMIT_REJECTED and the profile stays ACTIVE).
+  Future<void> rejectDocument(
+    String documentId,
+    String reason, {
+    bool isResubmit = false,
+  }) => _run(
+    () => _documents.rejectDocument(documentId, reason, isResubmit: isResubmit),
+  );
 
   /// Fails unless every document is approved (database trigger).
   Future<void> approve() => _run(() => _bodyguards.approve(bodyguardId));

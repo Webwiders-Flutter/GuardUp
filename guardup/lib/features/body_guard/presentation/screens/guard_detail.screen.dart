@@ -14,19 +14,23 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
+import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/sections/document_expiry_banner.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/bodyguard_details/bodyguard_details_bloc.dart';
 import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '../../data/models/body_guard.model.dart';
 import '../widgets/guard_metrics_row.widget.dart';
 import '../widgets/guard_profile_header.widget.dart';
+import '../widgets/tabs/bodyguard_documents.widget.dart';
 import '../widgets/tabs/company_guard_bookings_tab.widget.dart';
-import '../widgets/tabs/company_guard_documents_tab.widget.dart';
 import '../widgets/tabs/company_guard_overview_tab.widget.dart';
 import '../widgets/tabs/customer_guard_about_tab.widget.dart';
 import '../widgets/tabs/customer_guard_experience_tab.widget.dart';
@@ -65,16 +69,21 @@ final class GuardDetailsArgs {
 /// and Customer (About, Experience, Reviews + Sticky Book Now CTA).
 class GuardDetailScreen extends StatelessWidget {
   static const route = '/guard-detail';
+  static const int documentsTabIndex = 1;
+
+  static String get documentsLocation => '$route?tab=$documentsTabIndex';
 
   final String id;
   final BodyGuardModel? bodyguard;
   final bool? isCompanyView;
+  final int initialTabIndex;
 
   const GuardDetailScreen({
     super.key,
     required this.id,
     this.bodyguard,
     this.isCompanyView,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -84,7 +93,11 @@ class GuardDetailScreen extends StatelessWidget {
       create: (_) =>
           sl<BodyguardDetailsBloc>(param1: targetId, param2: bodyguard)
             ..add(const BodyguardDetailsStarted()),
-      child: _GuardDetailView(id: id, isCompanyView: isCompanyView),
+      child: _GuardDetailView(
+        id: id,
+        isCompanyView: isCompanyView,
+        initialTabIndex: initialTabIndex,
+      ),
     );
   }
 }
@@ -92,8 +105,13 @@ class GuardDetailScreen extends StatelessWidget {
 class _GuardDetailView extends StatefulWidget {
   final String id;
   final bool? isCompanyView;
+  final int initialTabIndex;
 
-  const _GuardDetailView({required this.id, this.isCompanyView});
+  const _GuardDetailView({
+    required this.id,
+    this.isCompanyView,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<_GuardDetailView> createState() => _GuardDetailViewState();
@@ -118,6 +136,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   List<String> get _activeTabs => _isCompany ? _companyTabs : _customerTabs;
 
+  /// Only customers save guards to "My Guards".
+  bool get _canSave => !_isCompany && context.read<AuthBloc>().state.isCustomer;
+
   int get _durationHours =>
       _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
@@ -128,7 +149,11 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _activeTabs.length, vsync: this);
+    _tabController = TabController(
+      length: _activeTabs.length,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, _activeTabs.length - 1),
+    );
   }
 
   @override
@@ -179,7 +204,19 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<BodyguardDetailsBloc, BodyguardDetailsState>(
+    return BlocConsumer<BodyguardDetailsBloc, BodyguardDetailsState>(
+      listenWhen: (previous, current) =>
+          previous.actionStatus != current.actionStatus,
+      listener: (context, state) {
+        if (state.actionStatus.isFailure) {
+          AppSnackbar.error(
+            context.apiErrorText(
+              state.actionStatus.errorOrNull,
+              fallback: state.actionStatus.errorMessageOrNull,
+            ),
+          );
+        }
+      },
       builder: (context, state) {
         final isSkeleton = state.isLoading && state.guard == null;
         final guard = isSkeleton ? bodyguardPlaceholders.first : state.guard;
@@ -298,6 +335,12 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             hourlyRate: hourlyRate,
                             imagePath: photoPath,
                             isVerified: isVerified,
+                            isSaved: guard?.isSaved ?? false,
+                            onSaveToggle: _canSave && !isSkeleton
+                                ? () => context
+                                      .read<BodyguardDetailsBloc>()
+                                      .add(const BodyguardDetailsSaveToggled())
+                                : null,
                             onImageTap: () {
                               if (photoPath.isNotEmpty) {
                                 AppFilePreviewSheet.show(
@@ -308,6 +351,26 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                               }
                             },
                           ),
+                          if (_isCompany && !isSkeleton)
+                            Builder(
+                              builder: (context) {
+                                final remindDays = context
+                                    .select<AdminSettingsCubit, int>(
+                                      (c) => c.settings.remindExpiryBefore,
+                                    );
+                                final alert = (guard?.documents ?? const [])
+                                    .expiryAlert(remindBeforeDays: remindDays);
+                                if (alert.level ==
+                                    DocumentExpiryAlertLevel.none) {
+                                  return const SizedBox.shrink();
+                                }
+                                return DocumentExpiryBanner(
+                                  alert: alert,
+                                  padding: AppSpacing.md.tPadding,
+                                  onTap: () => _tabController.animateTo(1),
+                                );
+                              },
+                            ),
 
                           // 2. Affiliated Security Company Card (only if guard belongs to a company)
                           if (company != null) ...[
@@ -399,7 +462,15 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
     return [
       CompanyGuardOverviewTabWidget(bodyguard: currentGuard),
-      CompanyGuardDocumentsTabWidget(bodyguard: currentGuard),
+      SingleChildScrollView(
+        padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+        child: BodyguardDocumentsWidget(
+          bodyguard: currentGuard,
+          onDocumentsUpdated: () => context.read<BodyguardDetailsBloc>().add(
+            const BodyguardDetailsRefreshed(),
+          ),
+        ),
+      ),
       CompanyGuardBookingsTabWidget(bodyguard: currentGuard),
     ];
   }

@@ -45,6 +45,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       '''
     *,
     ${JsonKeys.isAvailableNow},
+    ${JsonKeys.isSaved},
     $_companySelect,
     services:${DatabaseFunctions.listingServices}(
       id,
@@ -191,6 +192,14 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
 
         if (filters.gender != null) {
           query = query.eq(JsonKeys.gender, filters.gender!.apiValue);
+        }
+
+        if (filters.excludeExpiredDocuments) {
+          query = query.eq(JsonKeys.hasExpiredDocuments, false);
+        }
+
+        if (filters.savedOnly) {
+          query = query.eq(JsonKeys.isSaved, true);
         }
 
         if (filterByServices) {

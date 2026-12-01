@@ -23,12 +23,18 @@ final class UserReviewRepository {
     {JsonKeys.status: VerificationStatus.verified.apiValue},
   );
 
-  /// Marks one document REJECTED with [reason]; the user becomes REJECTED.
-  Future<void> rejectDocument(String documentId, String reason) =>
-      _updateDocument(documentId, {
-        JsonKeys.status: VerificationStatus.rejected.apiValue,
-        JsonKeys.rejectionReason: reason,
-      });
+  /// Marks one document REJECTED (or RESUBMIT_REJECTED when [isResubmit] is
+  /// true) with [reason].
+  Future<void> rejectDocument(
+    String documentId,
+    String reason, {
+    bool isResubmit = false,
+  }) => _updateDocument(documentId, {
+    JsonKeys.status: isResubmit
+        ? VerificationStatus.resubmitRejected.apiValue
+        : VerificationStatus.rejected.apiValue,
+    JsonKeys.rejectionReason: reason,
+  });
 
   /// Approves the profile (status ACTIVE). Fails unless every document is
   /// approved.

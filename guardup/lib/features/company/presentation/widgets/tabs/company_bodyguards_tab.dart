@@ -92,11 +92,16 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<BodyguardsBloc, BodyguardsState>(
-      listenWhen: (previous, current) =>
-          previous.pagination != current.pagination,
-      listener: (context, state) =>
-          _paginationController.updateState(state.pagination),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BodyguardsBloc, BodyguardsState>(
+          listenWhen: (previous, current) =>
+              previous.pagination != current.pagination,
+          listener: (context, state) =>
+              _paginationController.updateState(state.pagination),
+        ),
+        BodyguardsSaveErrorListener(),
+      ],
       child: AppPagination<BodyGuardModel>.list(
         controller: _paginationController,
         header: Column(
@@ -211,6 +216,8 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
             bodyguard: guard,
             role: widget.role,
             onTap: () => context.push(GuardDetailScreen.route, extra: guard),
+            onSaveToggle: () =>
+                context.read<BodyguardsBloc>().add(BodyguardSaveToggled(guard)),
             onBookNow: () {
               context.push(GuardBookingScreen.route, extra: guard);
             },

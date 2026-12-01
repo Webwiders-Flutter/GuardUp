@@ -297,4 +297,5 @@ final class JsonKeys {
   static const String razorpayStatus = 'razorpay_status';
   static const String paymentDate = 'payment_date';
   static const String payments = 'payments';
+  static const String hasResubmittedDocuments = 'has_resubmitted_documents';
 }

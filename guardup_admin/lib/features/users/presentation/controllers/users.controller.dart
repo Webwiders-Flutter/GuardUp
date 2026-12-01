@@ -5,7 +5,6 @@ import 'package:guardup_admin/core/constants/api/json_keys.dart';
 import '/core/constants/app_constants.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/helpers/pagination.helper.dart';
-import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/data/repositories/users.repository.dart';
@@ -17,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
   UsersController(this.params);
 
-  final ({UserRoleType role, UserStatus status, bool featuredOnly}) params;
+  final UsersListKey params;
 
   UsersRepository get _repository => ref.read(usersRepositoryProvider);
 
@@ -33,6 +32,7 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
         pageSize: AppConstants.paginationLimit,
         role: params.role,
         isFeatured: params.featuredOnly ? true : null,
+        expiredRequestsOnly: params.expiredRequestsOnly,
         search: _currentSearch,
       );
       return PaginationState<UserModel>(
@@ -81,6 +81,7 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
           role: params.role,
           status: params.status,
           isFeatured: params.featuredOnly ? true : null,
+          expiredRequestsOnly: params.expiredRequestsOnly,
           search: _currentSearch,
         );
 

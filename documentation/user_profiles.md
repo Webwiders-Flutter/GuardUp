@@ -268,6 +268,7 @@ Bodyguards (`BodyguardRepository.getPaginated`, `BodyguardFilters`):
 | `minRating` | `rating=gte.…` |
 | `serviceIds` | `listing_services!inner(service_id)` with `service_id=in.(…)` (offers any of them) |
 | `availability` | today's row of `listing_availabilities!inner` (`day_of_week`, `is_available`) |
+| `savedOnly` | `is_saved=eq.true` (computed field; the signed-in customer's My Guards, see [saved_guards.md](saved_guards.md)) |
 
 Customer defaults: companies `[ACTIVE]`; bodyguards `[ACTIVE]` **solo** guards on both
 the home screen and the All Bodyguards "Solo" tab. Company-managed bodyguards are listed

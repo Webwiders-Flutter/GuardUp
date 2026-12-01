@@ -33,6 +33,8 @@ export 'bloc/guard_profile/guard_profile_bloc.dart';
 export 'presentation/widgets/body_guard_header_card.dart';
 export 'presentation/widgets/body_guard_card.dart';
 export 'presentation/widgets/body_guard_list_skeleton.dart';
+export 'presentation/widgets/bodyguards_save_error_listener.widget.dart';
+export 'presentation/widgets/guard_save_button.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_about.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_availability.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_documents.widget.dart';

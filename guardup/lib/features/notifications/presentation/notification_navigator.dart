@@ -113,6 +113,8 @@ abstract final class NotificationNavigator {
 
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
       case NotificationType.system:
         return null;
     }

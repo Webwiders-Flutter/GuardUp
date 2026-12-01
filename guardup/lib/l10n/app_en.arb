@@ -1639,5 +1639,47 @@
   "bookingRejectedSuccess": "Booking request rejected",
   "bookingCancelledSuccess": "Booking request cancelled",
   "liveTrackingComingSoon": "Live location tracking is coming soon.",
-  "liveSharingComingSoon": "Live location sharing is coming soon."
+  "liveSharingComingSoon": "Live location sharing is coming soon.",
+  "documentExpiringBannerTitle": "Document Expiring Soon",
+  "documentExpiringBannerMessage": "{count, plural, =1{1 document is about to expire. Tap to renew it before it expires.} other{{count} documents are about to expire. Tap to renew them before they expire.}}",
+  "@documentExpiringBannerMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentExpiredBannerTitle": "Document Expired",
+  "documentExpiredBannerMessage": "{count, plural, =1{1 document has expired. Please re-upload it to restore full visibility.} other{{count} documents have expired. Please re-upload them to restore full visibility.}}",
+  "@documentExpiredBannerMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentResubmittedBannerTitle": "Document Under Review",
+  "documentResubmittedBannerMessage": "{count, plural, =1{1 resubmitted document is currently under admin review.} other{{count} resubmitted documents are currently under admin review.}}",
+  "@documentResubmittedBannerMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentResubmitRejectedBannerTitle": "Resubmitted Document Rejected",
+  "documentResubmitRejectedBannerMessage": "{count, plural, =1{1 resubmitted document was rejected. Tap to check the reason and re-upload.} other{{count} resubmitted documents were rejected. Tap to check the reasons and re-upload.}}",
+  "@documentResubmitRejectedBannerMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myGuards": "My Guards",
+  "saveToMyGuards": "Save to My Guards",
+  "removeFromMyGuards": "Remove from My Guards",
+  "noSavedGuardsYet": "No saved guards yet",
+  "noSavedGuardsHint": "Tap the heart on a bodyguard to keep them here for quick booking.",
+  "browseBodyguards": "Browse bodyguards"
 }

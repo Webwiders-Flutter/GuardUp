@@ -171,6 +171,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
           listener: (context, state) =>
               _guardsPaginationController.updateState(state.pagination),
         ),
+        BodyguardsSaveErrorListener(),
         BlocListener<CompaniesBloc, CompaniesState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,
@@ -361,6 +362,8 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
           onTap: () {
             context.push(GuardDetailScreen.route, extra: guard);
           },
+          onSaveToggle: () =>
+              context.read<BodyguardsBloc>().add(BodyguardSaveToggled(guard)),
           onBookNow: () {
             context.push(GuardBookingScreen.route, extra: guard);
           },

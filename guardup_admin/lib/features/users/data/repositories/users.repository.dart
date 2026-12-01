@@ -151,68 +151,45 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
     UserRoleType? role,
     UserStatus? status,
     bool? isFeatured,
+    bool expiredRequestsOnly = false,
     String? search,
     bool? isActive,
     CustomQueryBuilder? customQuery,
-  }) async {
-    PostgrestFilterBuilder<PostgrestList> applyFilters(
-      PostgrestFilterBuilder<PostgrestList> query,
-    ) {
-      if (status != null) {
-        query = query.eq(JsonKeys.registrationStatus, status.apiValue);
-      } else {
-        query = query
-            .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue)
-            .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue);
-      }
-      if (role != null) {
-        query = query.eq(JsonKeys.role, role.apiValue);
-      }
-      if (isFeatured == true) {
-        final filterKey = role == UserRoleType.company
-            ? 'company.${JsonKeys.isFeatured}'
-            : 'bodyguard.${JsonKeys.isFeatured}';
-        query = query.eq(filterKey, true);
-      }
-      if (customQuery != null) {
-        query = customQuery(query);
-      }
-      return query;
-    }
+  }) {
+    final selectOverride = isFeatured == true
+        ? (role == UserRoleType.company
+              ? _featuredCompanyListSelect
+              : _featuredGuardListSelect)
+        : null;
 
-    if (isFeatured == true) {
-      final featuredSelect = role == UserRoleType.company
-          ? _featuredCompanyListSelect
-          : _featuredGuardListSelect;
-      var query = client.from(tableName).select(featuredSelect);
-      if (search != null && search.trim().isNotEmpty) {
-        final searchFilter = buildSearchFilter(search.trim());
-        if (searchFilter != null && searchFilter.isNotEmpty) {
-          query = query.or(searchFilter);
-        }
-      }
-      query = applyFilters(query);
-
-      final response = await query
-          .order(primarySortColumn, ascending: primarySortAscending)
-          .limit(pageSize)
-          .range((page - 1) * pageSize, page * pageSize - 1)
-          .count(CountOption.exact);
-
-      final data = response.data as List;
-      return (
-        data: data
-            .map((json) => fromJson(json as Map<String, dynamic>))
-            .toList(),
-        total: response.count,
-      );
-    }
-
-    return super.getPaginated(
+    return fetchPaginated(
       page: page,
       pageSize: pageSize,
       search: search,
-      customQuery: applyFilters,
+      isActive: isActive,
+      selectOverride: selectOverride,
+      customQuery: (query) {
+        if (status != null) {
+          query = query.eq(JsonKeys.registrationStatus, status.apiValue);
+        } else {
+          query = query
+              .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue)
+              .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue);
+        }
+        if (role != null) {
+          query = query.eq(JsonKeys.role, role.apiValue);
+        }
+        if (expiredRequestsOnly) {
+          query = query.eq(JsonKeys.hasResubmittedDocuments, true);
+        }
+        if (isFeatured == true) {
+          final filterKey = role == UserRoleType.company
+              ? 'company.${JsonKeys.isFeatured}'
+              : 'bodyguard.${JsonKeys.isFeatured}';
+          query = query.eq(filterKey, true);
+        }
+        return customQuery?.call(query) ?? query;
+      },
     );
   }
 

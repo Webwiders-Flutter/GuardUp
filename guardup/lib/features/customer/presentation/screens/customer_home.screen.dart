@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_constants.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -19,6 +20,7 @@ import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
+import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../widgets/customer_header.widget.dart';
 import '../widgets/customer_promo_banner.widget.dart';
@@ -49,11 +51,13 @@ class CustomerHomeScreen extends StatelessWidget {
                 param1: BodyguardFilters.customerDefault.copyWith(
                   ownership: BodyguardOwnership.solo,
                 ),
+                param2: AppConstants.homePreviewLimit,
               )..add(const PaginationLoadRequested()),
         ),
         BlocProvider(
           create: (_) =>
-              sl<CompaniesBloc>()..add(const PaginationLoadRequested()),
+              sl<CompaniesBloc>(param2: AppConstants.homePreviewLimit)
+                ..add(const PaginationLoadRequested()),
         ),
       ],
       child: const _CustomerHomeView(),
@@ -91,19 +95,22 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
 
     final bodyguardsBloc = context.read<BodyguardsBloc>();
     _bodyguardsPaginationController = PaginationController<BodyGuardModel>(
-      initialState: bodyguardsBloc.state.pagination,
+      initialState: _preview(bodyguardsBloc.state.pagination),
       onRefresh: () async =>
           bodyguardsBloc.add(const PaginationLoadRequested()),
-      onLoadMore: () async =>
-          bodyguardsBloc.add(const PaginationNextPageRequested()),
     );
 
     final companiesBloc = context.read<CompaniesBloc>();
     _companiesPaginationController = PaginationController<CompanyModel>(
-      initialState: companiesBloc.state.pagination,
+      initialState: _preview(companiesBloc.state.pagination),
       onRefresh: () async => companiesBloc.add(const PaginationLoadRequested()),
-      onLoadMore: () async =>
-          companiesBloc.add(const PaginationNextPageRequested()),
+    );
+  }
+
+  PaginationState<T> _preview<T>(PaginationState<T> state) {
+    return state.copyWith(
+      items: state.items.take(AppConstants.homePreviewLimit).toList(),
+      explicitIsLastPage: true,
     );
   }
 
@@ -145,14 +152,15 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
         BlocListener<BodyguardsBloc, BodyguardsState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,
-          listener: (context, state) =>
-              _bodyguardsPaginationController.updateState(state.pagination),
+          listener: (context, state) => _bodyguardsPaginationController
+              .updateState(_preview(state.pagination)),
         ),
+        BodyguardsSaveErrorListener(),
         BlocListener<CompaniesBloc, CompaniesState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,
-          listener: (context, state) =>
-              _companiesPaginationController.updateState(state.pagination),
+          listener: (context, state) => _companiesPaginationController
+              .updateState(_preview(state.pagination)),
         ),
       ],
       child: Scaffold(
@@ -361,6 +369,9 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                       onTap: () {
                         context.push(GuardDetailScreen.route, extra: guard);
                       },
+                      onSaveToggle: () => context.read<BodyguardsBloc>().add(
+                        BodyguardSaveToggled(guard),
+                      ),
                       onBookNow: () {
                         context.push(GuardDetailScreen.route, extra: guard);
                       },

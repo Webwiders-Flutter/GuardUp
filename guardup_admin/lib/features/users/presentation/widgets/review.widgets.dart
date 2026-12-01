@@ -127,7 +127,9 @@ class DocumentReviewList extends StatelessWidget {
               : doc.documentTypeId;
 
           final isApproved = doc.verificationStatus.isVerified;
-          final isRejected = doc.verificationStatus.isRejected;
+          final isRejected =
+              doc.verificationStatus.isRejected ||
+              doc.verificationStatus.isResubmitRejected;
 
           return Container(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -198,8 +200,8 @@ class DocumentReviewList extends StatelessWidget {
                 ),
                 AppSpacing.sm.w,
 
-                // Review Actions (only while the owner is under review)
-                if (canReview && !isRejected && !isApproved) ...[
+                // Review Actions (available for any non-matching status)
+                if (canReview && !isApproved) ...[
                   AppButton.outline(
                     size: .small,
                     type: .success,
@@ -208,6 +210,8 @@ class DocumentReviewList extends StatelessWidget {
                     onPressed: isReviewing ? null : () => onApprove(doc, title),
                   ),
                   AppSpacing.xs.w,
+                ],
+                if (canReview && !isApproved && !isRejected) ...[
                   AppButton.outline(
                     size: .small,
                     type: .danger,

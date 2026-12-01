@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '/core/extensions/localization.extension.dart';
 
 import 'package:flutter/material.dart';
@@ -5,6 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_constants.dart';
+import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -15,11 +19,18 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/booking/booking.dart';
+import '/features/booking/presentation/widgets/booking_action_helper.dart';
+import '/features/booking/presentation/widgets/booking_list_skeleton.dart';
+import '/features/company/presentation/screens/company_documents.screen.dart';
+import '/features/documents/documents.dart';
+import '/features/settings/settings.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/models/record_owner.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -29,6 +40,7 @@ import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
+import '/shared/widgets/sections/document_expiry_banner.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/chat/presentation/screens/chat.screen.dart';
 import '/core/extensions/company.extension.dart';
@@ -47,11 +59,32 @@ class CompanyHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userId = context.read<AuthBloc>().state.user?.id ?? '';
-    return BlocProvider(
-      create: (_) =>
-          sl<CompanyBodyguardsBloc>(param1: userId)
-            ..add(const PaginationLoadRequested()),
+    final user = context.read<AuthBloc>().state.user;
+    final userId = user?.id ?? '';
+    final companyId = user?.company?.id;
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<CompanyBodyguardsBloc>(
+            param1: userId,
+            param2: AppConstants.homePreviewLimit,
+          )..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(
+          create: (_) => sl<BookingsBloc>(
+            param1: BookingFilters(companyId: companyId),
+            param2: AppConstants.homePreviewLimit,
+          )..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(create: (_) => sl<BookingActionCubit>()),
+        BlocProvider(
+          create: (_) => sl<DocumentsBloc>(
+            param1: AccountOwner(userId),
+            param2: UserRole.company,
+          )..add(const DocumentsStarted()),
+        ),
+      ],
       child: const _CompanyHomeView(),
     );
   }
@@ -66,6 +99,7 @@ class _CompanyHomeView extends StatefulWidget {
 
 class _CompanyHomeViewState extends State<_CompanyHomeView> {
   final _bookingSearchController = TextEditingController();
+  Timer? _searchDebounce;
 
   late final PaginationController<BookingModel> _bookingsPaginationController;
   late final PaginationController<BodyGuardModel>
@@ -76,13 +110,12 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
   void initState() {
     super.initState();
 
+    final bookingsBloc = context.read<BookingsBloc>();
     _bookingsPaginationController = PaginationController<BookingModel>(
-      initialState: PaginationState<BookingModel>(
-        items: bookingFixtures.take(3).toList(),
-        total: 3,
-        status: const ApiState.success(null),
-      ),
+      initialState: _bookingPreview(bookingsBloc.state.pagination),
+      onRefresh: () async => bookingsBloc.add(const PaginationLoadRequested()),
     );
+    _bookingSearchController.addListener(_onBookingSearchChanged);
 
     final bloc = context.read<CompanyBodyguardsBloc>();
     _bodyguardsPaginationController = PaginationController<BodyGuardModel>(
@@ -91,20 +124,36 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
     );
   }
 
-  /// Number of bodyguards previewed on the home screen ("View All" for more).
-  static const _rosterPreviewCount = 3;
+  PaginationState<BookingModel> _bookingPreview(
+    PaginationState<BookingModel> state,
+  ) {
+    return state.copyWith(
+      items: state.items.take(AppConstants.homePreviewLimit).toList(),
+      explicitIsLastPage: true,
+    );
+  }
 
   PaginationState<BodyGuardModel> _rosterPreview(
     PaginationState<BodyGuardModel> state,
   ) {
     return state.copyWith(
-      items: state.items.take(_rosterPreviewCount).toList(),
+      items: state.items.take(AppConstants.homePreviewLimit).toList(),
       explicitIsLastPage: true,
     );
   }
 
+  void _onBookingSearchChanged() {
+    final term = _bookingSearchController.text.trim();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(AppDurations.slow, () {
+      if (!mounted) return;
+      context.read<BookingsBloc>().add(PaginationSearchChanged(term));
+    });
+  }
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _bookingSearchController.dispose();
     _bookingsPaginationController.dispose();
     _bodyguardsPaginationController.dispose();
@@ -113,15 +162,20 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
 
   // ── Clickflow Handlers ─────────────────────────────────────────────────────
 
-  void _handleAcceptBooking(BookingModel booking) {}
-
-  void _handleRejectBooking(BookingModel booking) {}
+  Future<void> _openBookingDetails(BookingModel booking) async {
+    await context.push(BookingDetailScreen.route, extra: booking);
+    if (mounted) {
+      context.read<BookingsBloc>().add(const PaginationLoadRequested());
+    }
+  }
 
   void _handleChatBooking(BookingModel booking) {
     context.push(ChatScreen.route);
   }
 
-  void _handleShareLocation(BookingModel booking) {}
+  void _handleShareLocation(BookingModel booking) {
+    AppSnackbar.info(context.l10n.liveSharingComingSoon);
+  }
 
   Future<void> _handleEditBodyguard(BodyGuardModel bodyguard) async {
     if (bodyguard.verificationStatus == UserStatus.active) {
@@ -165,6 +219,33 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
+        BlocListener<BookingsBloc, BookingsState>(
+          listenWhen: (previous, current) =>
+              previous.pagination != current.pagination,
+          listener: (context, state) => _bookingsPaginationController
+              .updateState(_bookingPreview(state.pagination)),
+        ),
+        BlocListener<BookingActionCubit, ApiState<BookingModel>>(
+          listener: (context, actionState) {
+            if (actionState.isSuccess) {
+              final updated = actionState.dataOrNull;
+              if (updated != null) {
+                BookingActionHelper.showStatusSuccessSnackbar(
+                  context,
+                  updated.status,
+                );
+              }
+              context.read<BookingsBloc>().add(const PaginationLoadRequested());
+            } else if (actionState.isFailure) {
+              AppSnackbar.error(
+                context.apiErrorText(
+                  actionState.errorOrNull,
+                  fallback: actionState.errorMessageOrNull,
+                ),
+              );
+            }
+          },
+        ),
         BlocListener<CompanyBodyguardsBloc, CompanyBodyguardsState>(
           listenWhen: (previous, current) =>
               previous.pagination != current.pagination,
@@ -211,6 +292,27 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppSpacing.xlg.h,
+
+                BlocBuilder<DocumentsBloc, DocumentsState>(
+                  builder: (context, docState) {
+                    final remindDays = context.select<AdminSettingsCubit, int>(
+                      (c) => c.settings.remindExpiryBefore,
+                    );
+                    final alert = docState.uploaded.values.expiryAlert(
+                      remindBeforeDays: remindDays,
+                    );
+                    if (alert.level == DocumentExpiryAlertLevel.none) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: AppSpacing.md.bPadding,
+                      child: DocumentExpiryBanner(
+                        alert: alert,
+                        onTap: () => context.push(CompanyDocumentsScreen.route),
+                      ),
+                    );
+                  },
+                ),
 
                 // ---------------------------------------------------------------
                 // 1. Upper Overview Cards (Bodyguard & Bookings) in WrapperCard
@@ -274,7 +376,12 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                   controller: _bookingsPaginationController,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
+                  enablePullToRefresh: false,
                   padding: context.horizontalEdgeInsets,
+                  initialLoaderBuilder: (_) => const BookingListSkeleton(
+                    itemCount: AppConstants.homePreviewLimit,
+                    role: UserRole.company,
+                  ),
                   separatorBuilder: (context, index) => AppSpacing.md.h,
                   emptyBuilder: (context) => Center(
                     child: Padding(
@@ -291,8 +398,11 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     return BookingCard(
                       booking: booking,
                       role: UserRole.company,
-                      onAccept: () => _handleAcceptBooking(booking),
-                      onReject: () => _handleRejectBooking(booking),
+                      onTap: () => _openBookingDetails(booking),
+                      onAccept: () =>
+                          BookingActionHelper.acceptBooking(context, booking),
+                      onReject: () =>
+                          BookingActionHelper.rejectBooking(context, booking),
                       onChat: () => _handleChatBooking(booking),
                       onShareLocation: () => _handleShareLocation(booking),
                     );
@@ -338,7 +448,7 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                   separatorBuilder: (context, index) => AppSpacing.md.h,
                   initialLoaderBuilder: (context) =>
                       const BodyGuardListSkeleton(
-                        itemCount: _rosterPreviewCount,
+                        itemCount: AppConstants.homePreviewLimit,
                       ),
                   emptyBuilder: (context) => Center(
                     child: Padding(

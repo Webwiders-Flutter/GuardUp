@@ -13,15 +13,22 @@ final class DocumentsStarted extends DocumentsEvent {
   const DocumentsStarted();
 }
 
-/// Attaches a local picked [file] for document type [typeId].
+/// Attaches a local picked [file] and its validity metadata for [typeId].
 final class DocumentPicked extends DocumentsEvent {
-  const DocumentPicked(this.typeId, this.file);
+  const DocumentPicked(
+    this.typeId,
+    this.file, {
+    this.validTill,
+    this.isLifetime = false,
+  });
 
   final String typeId;
   final XFile file;
+  final DateTime? validTill;
+  final bool isLifetime;
 
   @override
-  List<Object?> get props => [typeId, file];
+  List<Object?> get props => [typeId, file, validTill, isLifetime];
 }
 
 /// Removes an un-uploaded local file selection for [typeId].
@@ -43,4 +50,3 @@ final class DocumentsSubmitted extends DocumentsEvent {
   @override
   List<Object?> get props => [submitApplication];
 }
-

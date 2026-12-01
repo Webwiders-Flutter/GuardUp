@@ -95,6 +95,7 @@ final class CompanyBodyguardsRepository
     UserStatus? status,
     bool? isActive,
     bool? isFeatured,
+    bool expiredRequestsOnly = false,
     String? search,
     String? companyId,
     CustomQueryBuilder? customQuery,
@@ -103,6 +104,7 @@ final class CompanyBodyguardsRepository
       page: page,
       pageSize: pageSize,
       search: search,
+      isActive: isActive,
       customQuery: (query) {
         query = query.isFilter(JsonKeys.userId, null);
         if (status != null) {
@@ -110,6 +112,9 @@ final class CompanyBodyguardsRepository
         }
         if (isFeatured == true) {
           query = query.eq(JsonKeys.isFeatured, true);
+        }
+        if (expiredRequestsOnly) {
+          query = query.eq(JsonKeys.hasResubmittedDocuments, true);
         }
         if (companyId != null && companyId.isNotEmpty) {
           query = query.eq(JsonKeys.companyId, companyId);

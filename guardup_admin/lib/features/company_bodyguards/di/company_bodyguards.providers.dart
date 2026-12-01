@@ -8,6 +8,12 @@ import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/shared/states/pagination.state.dart';
 
+typedef CompanyBodyguardsListKey = ({
+  UserStatus? status,
+  bool featuredOnly,
+  bool expiredRequestsOnly,
+});
+
 final companyBodyguardsRepositoryProvider =
     Provider<CompanyBodyguardsRepository>((ref) {
       return CompanyBodyguardsRepository(ref.watch(supabaseClientProvider));
@@ -18,7 +24,7 @@ final companyBodyguardsControllerProvider =
     AsyncNotifierProvider.family<
       CompanyBodyguardsController,
       PaginationState<BodyguardModel>,
-      ({UserStatus status, bool featuredOnly})
+      CompanyBodyguardsListKey
     >(CompanyBodyguardsController.new);
 
 /// One company-managed bodyguard with its company, services, documents and

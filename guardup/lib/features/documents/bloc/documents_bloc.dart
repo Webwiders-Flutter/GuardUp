@@ -8,6 +8,7 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/models/user_account_request.model.dart';
 import '/features/auth/data/repositories/user.repository.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/body_guard/data/repositories/bodyguard.repository.dart';
 import '/shared/models/record_owner.model.dart';
 import '../data/models/user_document.model.dart';
@@ -73,26 +74,21 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
         ),
       );
     } on ApiException catch (e) {
-      emit(
-        state.copyWith(
-          loadStatus: ApiState.failure(e.message, error: e),
-        ),
-      );
+      emit(state.copyWith(loadStatus: ApiState.failure(e.message, error: e)));
     }
   }
 
-  void _onPicked(
-    DocumentPicked event,
-    Emitter<DocumentsState> emit,
-  ) {
-    final nextPicked = Map.of(state.picked)..[event.typeId] = event.file;
+  void _onPicked(DocumentPicked event, Emitter<DocumentsState> emit) {
+    final nextPicked = Map.of(state.picked)
+      ..[event.typeId] = PickedDocument(
+        file: event.file,
+        validTill: event.validTill,
+        isLifetime: event.isLifetime,
+      );
     emit(state.copyWith(picked: nextPicked));
   }
 
-  void _onRemoved(
-    DocumentRemoved event,
-    Emitter<DocumentsState> emit,
-  ) {
+  void _onRemoved(DocumentRemoved event, Emitter<DocumentsState> emit) {
     final nextPicked = Map.of(state.picked)..remove(event.typeId);
     emit(state.copyWith(picked: nextPicked));
   }
@@ -140,12 +136,23 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
           orElse: () => state.types.first,
         );
 
+        final existing =
+            state.uploaded[type.docKey] ?? state.uploaded[entry.key];
+        final isResubmit =
+            existing != null &&
+            (existing.status == DocumentStatus.approved ||
+                existing.status == DocumentStatus.resubmitted ||
+                existing.status == DocumentStatus.resubmitRejected);
+
         final uploadedDoc = await asyncHandler(
           () => documentsRepository.upload(
             storageUserId: storageUserId,
             owner: owner,
             type: type,
-            file: entry.value,
+            file: entry.value.file,
+            validTill: entry.value.validTill,
+            isLifetime: entry.value.isLifetime,
+            isResubmit: isResubmit,
           ),
         );
 

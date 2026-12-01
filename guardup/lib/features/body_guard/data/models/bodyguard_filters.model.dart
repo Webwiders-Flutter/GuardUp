@@ -23,13 +23,25 @@ class BodyguardFilters extends Equatable {
     this.serviceIds,
     this.address,
     this.gender,
+    this.excludeExpiredDocuments = false,
+    this.savedOnly = false,
   });
 
-  /// What customers browse: ACTIVE solo guards (registered without a company).
+  /// What customers browse: ACTIVE solo guards (registered without a company)
+  /// with no expired documents.
   /// Company-managed guards are reached through their company.
   static const customerDefault = BodyguardFilters(
     statuses: [UserStatus.active],
+    excludeExpiredDocuments: true,
     // availability: BodyguardAvailabilityStatus.available,
+  );
+
+  /// "My Guards": the bodyguards the signed-in customer saved, solo or
+  /// company-managed, among those customers can book.
+  static const myGuards = BodyguardFilters(
+    statuses: [UserStatus.active],
+    excludeExpiredDocuments: true,
+    savedOnly: true,
   );
 
   /// Only these verification statuses (`bodyguards.status`).
@@ -62,6 +74,12 @@ class BodyguardFilters extends Equatable {
   /// Bodyguards matching this gender (via `gender(public.bodyguards)` computed field).
   final GenderType? gender;
 
+  /// Excludes bodyguards with any already-expired document (`has_expired_documents = false`).
+  final bool excludeExpiredDocuments;
+
+  /// Only bodyguards the signed-in customer saved (`is_saved = true`).
+  final bool savedOnly;
+
   bool get hasActiveFilters =>
       (statuses?.isNotEmpty ?? false) ||
       ownership != null ||
@@ -72,7 +90,9 @@ class BodyguardFilters extends Equatable {
       minRating != null ||
       (serviceIds?.isNotEmpty ?? false) ||
       (address?.trim().isNotEmpty ?? false) ||
-      gender != null;
+      gender != null ||
+      excludeExpiredDocuments ||
+      savedOnly;
 
   /// Whether the user has applied any search/filter criteria beyond the
   /// screen's baseline defaults (used to show the active filter dot).
@@ -100,6 +120,8 @@ class BodyguardFilters extends Equatable {
     Object? serviceIds = _sentinel,
     Object? address = _sentinel,
     Object? gender = _sentinel,
+    bool? excludeExpiredDocuments,
+    bool? savedOnly,
   }) {
     return BodyguardFilters(
       statuses: identical(statuses, _sentinel)
@@ -132,6 +154,9 @@ class BodyguardFilters extends Equatable {
       gender: identical(gender, _sentinel)
           ? this.gender
           : gender as GenderType?,
+      excludeExpiredDocuments:
+          excludeExpiredDocuments ?? this.excludeExpiredDocuments,
+      savedOnly: savedOnly ?? this.savedOnly,
     );
   }
 
@@ -147,5 +172,7 @@ class BodyguardFilters extends Equatable {
     serviceIds,
     address,
     gender,
+    excludeExpiredDocuments,
+    savedOnly,
   ];
 }

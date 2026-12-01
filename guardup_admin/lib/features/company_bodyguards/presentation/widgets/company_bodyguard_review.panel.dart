@@ -181,12 +181,17 @@ class _ReviewBody extends ConsumerWidget {
     UserDocumentModel doc,
     String title,
   ) async {
+    final isResubmit =
+        doc.verificationStatus.isResubmitted ||
+        doc.verificationStatus.isResubmitRejected ||
+        bodyguard.status.isApproved;
     final result = await AppPopup.showRejectWithReason(
       context,
       title: 'Reject $title',
-      message:
-          'The reason is saved on this document. Rejecting a document also '
-          'rejects $_name.',
+      message: isResubmit
+          ? 'The reason is saved on this document and the company will be notified. The bodyguard\'s active status is not affected.'
+          : 'The reason is saved on this document. Rejecting a document also '
+                'rejects $_name.',
       confirmLabel: 'Reject Document',
     );
     final reason = result?.data;
@@ -195,7 +200,8 @@ class _ReviewBody extends ConsumerWidget {
         !context.mounted) {
       return;
     }
-    await _controller(ref).rejectDocument(doc.id, reason);
+    await _controller(ref)
+        .rejectDocument(doc.id, reason, isResubmit: isResubmit);
     if (context.mounted) {
       _report(ref, '$title rejected', 'Failed to reject document');
     }
@@ -328,10 +334,10 @@ class _ReviewBody extends ConsumerWidget {
         UserAvailabilitySection(availabilities: bodyguard.availabilities),
         AppSpacing.md.h,
 
-        // 4. Documents (reviewable while pending or rejected)
+        // 4. Documents (reviewable in any non-deleted/non-blocked status)
         DocumentReviewList(
           documents: bodyguard.documents ?? const [],
-          canReview: status.isUnderReview,
+          canReview: !status.isBlocked && !status.isDeleted,
           isReviewing: isBusy,
           emptyMessage: 'The company has not uploaded any documents yet.',
           onApprove: (doc, title) =>

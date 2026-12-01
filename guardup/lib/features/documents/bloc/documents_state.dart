@@ -6,6 +6,22 @@ import '/features/body_guard/data/enums/document_status.enum.dart';
 import '../data/models/document_type.model.dart';
 import '../data/models/user_document.model.dart';
 
+/// Locally picked document file along with its selected validity metadata.
+class PickedDocument extends Equatable {
+  const PickedDocument({
+    required this.file,
+    this.validTill,
+    this.isLifetime = false,
+  });
+
+  final XFile file;
+  final DateTime? validTill;
+  final bool isLifetime;
+
+  @override
+  List<Object?> get props => [file, validTill, isLifetime];
+}
+
 class DocumentsState extends Equatable {
   const DocumentsState({
     this.loadStatus = const ApiState.initial(),
@@ -19,7 +35,7 @@ class DocumentsState extends Equatable {
   final ApiState<void> submitStatus;
   final List<DocumentTypeModel> types;
   final Map<String, UserDocumentModel> uploaded;
-  final Map<String, XFile> picked;
+  final Map<String, PickedDocument> picked;
 
   bool get hasRejectedDoc =>
       uploaded.values.any((d) => d.status == DocumentStatus.rejected);
@@ -46,7 +62,7 @@ class DocumentsState extends Equatable {
     ApiState<void>? submitStatus,
     List<DocumentTypeModel>? types,
     Map<String, UserDocumentModel>? uploaded,
-    Map<String, XFile>? picked,
+    Map<String, PickedDocument>? picked,
   }) {
     return DocumentsState(
       loadStatus: loadStatus ?? this.loadStatus,
@@ -58,6 +74,11 @@ class DocumentsState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [loadStatus, submitStatus, types, uploaded, picked];
+  List<Object?> get props => [
+    loadStatus,
+    submitStatus,
+    types,
+    uploaded,
+    picked,
+  ];
 }
-

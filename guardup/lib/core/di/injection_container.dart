@@ -18,6 +18,7 @@ import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
 import '/features/notifications/notifications.dart';
 import '/features/payments/di/payments.di.dart';
+import '/features/saved/di/saved.di.dart';
 import '/features/services/di/services.di.dart';
 import '/shared/functionalities/connectivity/connectivity.dart';
 import '/shared/functionalities/language/language.dart';
@@ -62,6 +63,7 @@ Future<void> initDependencies() async {
   registerAuthDependencies(sl);
   registerServicesDependencies(sl);
   registerDocumentsDependencies(sl);
+  registerSavedDependencies(sl);
   registerBodyguardDependencies(sl);
   registerBookingDependencies(sl);
   registerCompanyDependencies(sl);
