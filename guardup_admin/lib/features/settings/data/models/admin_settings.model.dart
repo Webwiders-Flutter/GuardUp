@@ -40,6 +40,8 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     @Default(0.0) double adminCommissionPercentage,
     @Default(0.0) double taxPercentage,
     @Default(1) int minimumBookingHours,
+    @Default(10) int defaultStartHour,
+    @Default(19) int defaultEndHour,
     @Default(true) bool singletonGuard,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -74,6 +76,8 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     adminCommissionPercentage: 0.0,
     taxPercentage: 0.0,
     minimumBookingHours: 1,
+    defaultStartHour: 10,
+    defaultEndHour: 19,
     singletonGuard: true,
   );
 }

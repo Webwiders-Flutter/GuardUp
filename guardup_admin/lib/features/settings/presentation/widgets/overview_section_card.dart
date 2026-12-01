@@ -514,9 +514,17 @@ class OverviewSectionCard extends StatelessWidget {
 
               final minBookingCard = _buildFeeMetricCard(
                 context,
-                label: 'Min Booking',
+                label: 'Min Booking Hours',
                 value: '${settings.minimumBookingHours} hrs',
                 valueColor: colors.info,
+              );
+
+              final defaultShiftCard = _buildFeeMetricCard(
+                context,
+                label: 'Default Shift',
+                value:
+                    '${settings.defaultStartHour}:00 - ${settings.defaultEndHour}:00',
+                valueColor: colors.primary,
               );
 
               if (isCompact) {
@@ -542,24 +550,34 @@ class OverviewSectionCard extends StatelessWidget {
                       children: [
                         Expanded(child: minBookingCard),
                         AppSpacing.md.w,
-                        const Expanded(child: SizedBox.shrink()),
+                        Expanded(child: defaultShiftCard),
                       ],
                     ),
                   ],
                 );
               }
 
-              return Row(
+              return Column(
                 children: [
-                  Expanded(child: bodyguardCard),
-                  AppSpacing.md.w,
-                  Expanded(child: companyCard),
-                  AppSpacing.md.w,
-                  Expanded(child: commissionCard),
-                  AppSpacing.md.w,
-                  Expanded(child: taxCard),
-                  AppSpacing.md.w,
-                  Expanded(child: minBookingCard),
+                  Row(
+                    children: [
+                      Expanded(child: bodyguardCard),
+                      AppSpacing.md.w,
+                      Expanded(child: companyCard),
+                      AppSpacing.md.w,
+                      Expanded(child: commissionCard),
+                    ],
+                  ),
+                  AppSpacing.md.h,
+                  Row(
+                    children: [
+                      Expanded(child: taxCard),
+                      AppSpacing.md.w,
+                      Expanded(child: minBookingCard),
+                      AppSpacing.md.w,
+                      Expanded(child: defaultShiftCard),
+                    ],
+                  ),
                 ],
               );
             },

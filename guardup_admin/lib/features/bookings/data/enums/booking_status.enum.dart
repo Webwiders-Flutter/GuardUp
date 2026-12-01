@@ -18,6 +18,10 @@ enum BookingStatus {
 
   @JsonValue('CANCELLED')
   cancelled('CANCELLED');
+  cancelled('CANCELLED', 'Cancelled'),
+
+  @JsonValue('REJECTED')
+  rejected('REJECTED', 'Rejected');
 
   final String apiValue;
 
@@ -27,6 +31,7 @@ enum BookingStatus {
   bool get isConfirmed => this == BookingStatus.confirmed;
   bool get isRejected => this == BookingStatus.rejected;
   bool get isCancelled => this == BookingStatus.cancelled;
+  bool get isRejected => this == BookingStatus.rejected;
 
   String label([AppLocalizations? l10n]) {
     switch (this) {
@@ -37,6 +42,9 @@ enum BookingStatus {
       case BookingStatus.rejected:
         return 'Rejected';
       case BookingStatus.cancelled:
+        return 'cancelled';
+      case BookingStatus.rejected:
+        return 'rejected';
         return 'Cancelled';
     }
   }
@@ -51,6 +59,8 @@ enum BookingStatus {
         return Icons.block_rounded;
       case BookingStatus.cancelled:
         return Icons.cancel_outlined;
+      case BookingStatus.rejected:
+        return Icons.block_outlined;
     }
   }
 
@@ -63,6 +73,8 @@ enum BookingStatus {
         return colors.primary;
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+        return colors.error;
+      case BookingStatus.rejected:
         return colors.error;
     }
   }

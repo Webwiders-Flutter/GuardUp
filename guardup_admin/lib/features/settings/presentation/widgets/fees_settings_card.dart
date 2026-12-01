@@ -18,6 +18,8 @@ class FeesSettingsCard extends StatelessWidget {
   final TextEditingController adminCommissionPercentageController;
   final TextEditingController taxPercentageController;
   final TextEditingController minimumBookingHoursController;
+  final TextEditingController defaultStartHourController;
+  final TextEditingController defaultEndHourController;
   final VoidCallback onChanged;
 
   const FeesSettingsCard({
@@ -28,6 +30,8 @@ class FeesSettingsCard extends StatelessWidget {
     required this.adminCommissionPercentageController,
     required this.taxPercentageController,
     required this.minimumBookingHoursController,
+    required this.defaultStartHourController,
+    required this.defaultEndHourController,
     required this.onChanged,
   });
 
@@ -281,6 +285,78 @@ class FeesSettingsCard extends StatelessWidget {
                           ],
                         );
 
+                        final defaultStartHourField = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppFieldLabel(
+                              text: 'Default Shift Start Hour',
+                              isRequired: true,
+                            ),
+                            AppSpacing.xs.h,
+                            AppTextField(
+                              controller: defaultStartHourController,
+                              keyboardType: TextInputType.number,
+                              validator: (value) => Validators.number(
+                                context,
+                                value,
+                                min: 0,
+                                max: 23,
+                                integerOnly: true,
+                                fieldName: 'Default Shift Start Hour',
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '10',
+                                prefixIcon: Icon(Icons.wb_sunny_outlined),
+                                suffixText: ':00',
+                              ),
+                              onChanged: (_) => onChanged(),
+                            ),
+                            AppSpacing.xs.h,
+                            Text(
+                              'Default bodyguard shift start (0-23, e.g. 10 for 10:00 AM).',
+                              style: context.textTheme.bodySmall
+                                  ?.size(11.5)
+                                  .colour(colors.onSurfaceSecondary),
+                            ),
+                          ],
+                        );
+
+                        final defaultEndHourField = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppFieldLabel(
+                              text: 'Default Shift End Hour',
+                              isRequired: true,
+                            ),
+                            AppSpacing.xs.h,
+                            AppTextField(
+                              controller: defaultEndHourController,
+                              keyboardType: TextInputType.number,
+                              validator: (value) => Validators.number(
+                                context,
+                                value,
+                                min: 1,
+                                max: 24,
+                                integerOnly: true,
+                                fieldName: 'Default Shift End Hour',
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '19',
+                                prefixIcon: Icon(Icons.nightlight_outlined),
+                                suffixText: ':00',
+                              ),
+                              onChanged: (_) => onChanged(),
+                            ),
+                            AppSpacing.xs.h,
+                            Text(
+                              'Default bodyguard shift end (1-24, e.g. 19 for 7:00 PM). Must be after start hour.',
+                              style: context.textTheme.bodySmall
+                                  ?.size(11.5)
+                                  .colour(colors.onSurfaceSecondary),
+                            ),
+                          ],
+                        );
+
                         if (isCompact) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,6 +370,10 @@ class FeesSettingsCard extends StatelessWidget {
                               taxField,
                               AppSpacing.xl.h,
                               minBookingHoursField,
+                              AppSpacing.xl.h,
+                              defaultStartHourField,
+                              AppSpacing.lg.h,
+                              defaultEndHourField,
                             ],
                           );
                         }
@@ -325,6 +405,15 @@ class FeesSettingsCard extends StatelessWidget {
                                 Expanded(child: minBookingHoursField),
                                 AppSpacing.xl.w,
                                 const Expanded(child: SizedBox.shrink()),
+                              ],
+                            ),
+                            AppSpacing.xl.h,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: defaultStartHourField),
+                                AppSpacing.xl.w,
+                                Expanded(child: defaultEndHourField),
                               ],
                             ),
                           ],
@@ -497,6 +586,41 @@ class FeesSettingsCard extends StatelessWidget {
                     ),
                   );
 
+                  final defaultHoursSummary = Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: colors.backgroundLight,
+                      borderRadius: AppRadius.mdRadius,
+                      border: Border.all(color: colors.borderLight),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: AppSpacing.md + 2,
+                              color: colors.primary,
+                            ),
+                            AppSpacing.xs.w,
+                            Text(
+                              'Default Shift Hours',
+                              style: context.textTheme.bodyMedium?.semiBold(),
+                            ),
+                          ],
+                        ),
+                        AppSpacing.sm.h,
+                        Text(
+                          'Fallback operating shift applied when a bodyguard does not set custom availability. Applied across slot calculation & booking calendars.',
+                          style: context.textTheme.bodySmall?.colour(
+                            colors.onSurfaceSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+
                   if (isCompact) {
                     return Column(
                       children: [
@@ -505,17 +629,29 @@ class FeesSettingsCard extends StatelessWidget {
                         companySummary,
                         AppSpacing.md.h,
                         commissionTaxSummary,
+                        AppSpacing.md.h,
+                        defaultHoursSummary,
                       ],
                     );
                   }
 
-                  return Row(
+                  return Column(
                     children: [
-                      Expanded(child: bodyguardSummary),
-                      AppSpacing.lg.w,
-                      Expanded(child: companySummary),
-                      AppSpacing.lg.w,
-                      Expanded(child: commissionTaxSummary),
+                      Row(
+                        children: [
+                          Expanded(child: bodyguardSummary),
+                          AppSpacing.lg.w,
+                          Expanded(child: companySummary),
+                        ],
+                      ),
+                      AppSpacing.lg.h,
+                      Row(
+                        children: [
+                          Expanded(child: commissionTaxSummary),
+                          AppSpacing.lg.w,
+                          Expanded(child: defaultHoursSummary),
+                        ],
+                      ),
                     ],
                   );
                 },

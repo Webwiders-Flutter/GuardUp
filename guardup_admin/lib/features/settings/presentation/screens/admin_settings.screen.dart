@@ -76,6 +76,10 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       TextEditingController();
   final TextEditingController _minimumBookingHoursController =
       TextEditingController();
+  final TextEditingController _defaultStartHourController =
+      TextEditingController();
+  final TextEditingController _defaultEndHourController =
+      TextEditingController();
   final ValueNotifier<bool> _isUnderMaintenanceNotifier = ValueNotifier(false);
 
   // ── Mobile Apps Controllers ─────────────────────────────────────────────────
@@ -127,6 +131,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _adminCommissionPercentageController.dispose();
     _taxPercentageController.dispose();
     _minimumBookingHoursController.dispose();
+    _defaultStartHourController.dispose();
+    _defaultEndHourController.dispose();
 
     _latestIosVersionController.dispose();
     _minimumIosVersionController.dispose();
@@ -160,8 +166,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         .toStringAsFixed(2);
     _taxPercentageController.text = model.taxPercentage.toStringAsFixed(2);
     _minimumBookingHoursController.text = model.minimumBookingHours.toString();
-    _minimumBookingHoursController.text =
-        model.minimumBookingHours.toString();
+    _defaultStartHourController.text = model.defaultStartHour.toString();
+    _defaultEndHourController.text = model.defaultEndHour.toString();
     _isUnderMaintenanceNotifier.value = model.isUnderMaintenance;
 
     _latestIosVersionController.text = model.latestIosVersion;
@@ -334,6 +340,36 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       return false;
     }
 
+    final startHour =
+        int.tryParse(_defaultStartHourController.text.trim()) ?? 10;
+    final endHour = int.tryParse(_defaultEndHourController.text.trim()) ?? 19;
+
+    if (startHour < 0 || startHour > 23) {
+      AppSnackbar.show(
+        message:
+            'Default start hour must be between 0 (midnight) and 23 (11 PM).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    if (endHour < 1 || endHour > 24) {
+      AppSnackbar.show(
+        message: 'Default end hour must be between 1 and 24.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    if (endHour <= startHour) {
+      AppSnackbar.show(
+        message:
+            'Default end hour ($endHour:00) must be later than start hour ($startHour:00).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
     _isSavingNotifier.value = true;
 
     try {
@@ -352,6 +388,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             double.tryParse(_taxPercentageController.text.trim()) ?? 0.0,
         JsonKeys.minimumBookingHours:
             int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
+        JsonKeys.defaultStartHour: startHour,
+        JsonKeys.defaultEndHour: endHour,
         'latest_ios_version': _latestIosVersionController.text.trim(),
         'minimum_ios_version': _minimumIosVersionController.text.trim(),
         'update_message_ios': _iosUpdateMessageController.text.trim(),
@@ -516,6 +554,10 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _taxPercentageController,
                                   minimumBookingHoursController:
                                       _minimumBookingHoursController,
+                                  defaultStartHourController:
+                                      _defaultStartHourController,
+                                  defaultEndHourController:
+                                      _defaultEndHourController,
                                   onChanged: _markDirty,
                                 );
 

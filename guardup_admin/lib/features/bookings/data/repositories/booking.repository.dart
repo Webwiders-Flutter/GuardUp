@@ -31,7 +31,8 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
   static const String _selectColumns =
       '''
     *,
-    ${JsonKeys.isCompleted},
+    is_completed,
+    customer_info,
     customer:users!bookings_customer_id_fkey(id, name, email, phone_code, phone_number, role, profile_image_url),
     company:companies!bookings_company_id_fkey(id, user_id, company_name, company_phone_code, company_phone_number),
     booking_slots:booking_slots!booking_slots_booking_id_fkey(*, bodyguard:bodyguards(*))
@@ -45,49 +46,88 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
   Future<({List<BookingModel> data, int total})> getPaginated({
     required int page,
     required int pageSize,
-    bool? isActive,
-    String? search,
-    BookingFilters filters = const BookingFilters(),
-    CustomQueryBuilder? customQuery,
-  }) {
-    return super.getPaginated(
-      page: page,
-      pageSize: pageSize,
-      search: filters.search ?? search,
-      customQuery: (query) {
-        final status = filters.status;
-        if (status != null) {
-          query = query.eq(JsonKeys.status, status.apiValue);
+    BookingFilters? filters,
+  }) async {
+    return asyncHandler(() async {
+      var query = _client.from(DatabaseTables.bookings).select(_selectQuery);
+
+      // Status filter
+      if (filters?.status != null) {
+        query = query.eq(JsonKeys.status, filters!.status!.apiValue);
+      }
+
+      // Date range filter
+      if (filters?.startDate != null) {
+        query = query.gte(
+          JsonKeys.createdAt,
+          filters!.startDate!.toIso8601String(),
+        );
+      }
+      if (filters?.endDate != null) {
+        query = query.lte(
+          JsonKeys.createdAt,
+          filters!.endDate!.toIso8601String(),
+        );
+      }
+
+      // Search filter across booking number, address, and customer name/email
+      if (filters?.searchQuery != null &&
+          filters!.searchQuery!.trim().isNotEmpty) {
+        final term = filters.searchQuery!.trim();
+
+        // Search matching customer IDs from public.users by name or email
+        final matchingUsers = await _client
+            .from(DatabaseTables.users)
+            .select(JsonKeys.id)
+            .or('name.ilike.%$term%,email.ilike.%$term%')
+            .limit(50);
+
+        final matchingCustomerIds = (matchingUsers as List)
+            .map((u) => (u as Map<String, dynamic>)[JsonKeys.id] as String)
+            .toList();
+
+        if (matchingCustomerIds.isNotEmpty) {
+          final customerInList = matchingCustomerIds
+              .map((id) => '"$id"')
+              .join(',');
+          query = query.or(
+            'booking_number.ilike.%$term%,address.ilike.%$term%,customer_id.in.($customerInList)',
+          );
+        } else {
+          query = query.or(
+            'booking_number.ilike.%$term%,address.ilike.%$term%',
+          );
         }
-        final party = filters.party;
-        if (party != null) {
-          query = switch (party.party) {
-            BookingParty.customer => query.eq(JsonKeys.customerId, party.id),
-            BookingParty.company => query.eq(JsonKeys.companyId, party.id),
-            BookingParty.bodyguard => query.contains(JsonKeys.bodyguardIds, [
-              party.id,
-            ]),
-          };
-        }
-        return customQuery?.call(query) ?? query;
-      },
-    );
+      }
+
+      final from = (page - 1) * pageSize;
+      final to = from + pageSize - 1;
+
+      final response = await query
+          .order(JsonKeys.createdAt, ascending: false)
+          .range(from, to)
+          .count(CountOption.exact);
+
+      final records = (response.data as List)
+          .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+
+      return (data: records, total: response.count);
+    });
   }
 
-  /// One booking with its customer, company, slots (in date order) and the
-  /// assigned bodyguards (in [BookingModel.bodyguardIds] order).
-  @override
-  Future<BookingModel> getDetails(String id) async {
-    final row = await client
-        .from(tableName)
-        .select(selectColumns)
-        .eq(JsonKeys.id, id)
-        .order(JsonKeys.startDate, referencedTable: JsonKeys.bookingSlots)
-        .order(JsonKeys.startTime, referencedTable: JsonKeys.bookingSlots)
-        .maybeSingle();
-    if (row == null) {
-      throw ApiException('Booking not found. It may have been removed.');
-    }
+  /// Retrieves full booking details by ID. Returns null if deleted or not found.
+  Future<BookingModel?> getDetails(String id) async {
+    return asyncHandler(() async {
+      final response = await _client
+          .from(DatabaseTables.bookings)
+          .select(_selectQuery)
+          .eq(JsonKeys.id, id)
+          .maybeSingle();
+
+      if (response == null) {
+        return null;
+      }
 
     final booking = fromJson(row);
     if (booking.bodyguardIds.isEmpty) return booking;

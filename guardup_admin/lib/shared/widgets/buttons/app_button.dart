@@ -103,12 +103,8 @@ class AppButton extends StatelessWidget {
     this.width,
     this.height,
   }) : assert(
-         text != null || icon != null,
-         'Either text or icon must be provided',
-       ),
-       assert(
-         text == null || icon == null,
-         'Only one of text or icon can be provided',
+         text != null || icon != null || leading != null,
+         'Either text, icon, or leading must be provided',
        );
 
   const AppButton.fill({
@@ -136,12 +132,8 @@ class AppButton extends StatelessWidget {
     this.height,
   }) : variant = ButtonVariant.fill,
        assert(
-         text != null || icon != null,
-         'Either text or icon must be provided',
-       ),
-       assert(
-         text == null || icon == null,
-         'Only one of text or icon can be provided',
+         text != null || icon != null || leading != null,
+         'Either text, icon, or leading must be provided',
        );
 
   const AppButton.outline({
@@ -169,12 +161,8 @@ class AppButton extends StatelessWidget {
     this.height,
   }) : variant = ButtonVariant.outline,
        assert(
-         text != null || icon != null,
-         'Either text or icon must be provided',
-       ),
-       assert(
-         text == null || icon == null,
-         'Only one of text or icon can be provided',
+         text != null || icon != null || leading != null,
+         'Either text, icon, or leading must be provided',
        );
 
   bool get _isEnabled => enabled && !isLoading && onPressed != null;
@@ -572,6 +560,12 @@ class AppButton extends StatelessWidget {
     _ButtonSizeSpec sizeSpec,
   ) {
     final iconSize = _resolveIconSize();
+    final effectiveLeading =
+        leading ??
+        (icon != null && text != null
+            ? Icon(icon, color: foreground, size: iconSize)
+            : null);
+
     final mainWidget = text != null
         ? Text(
             text!,
@@ -580,7 +574,7 @@ class AppButton extends StatelessWidget {
           )
         : Icon(icon, color: foreground, size: iconSize);
 
-    if (leading == null && trailing == null) return mainWidget;
+    if (effectiveLeading == null && trailing == null) return mainWidget;
 
     return IconTheme.merge(
       data: IconThemeData(color: foreground, size: iconSize),
@@ -588,7 +582,7 @@ class AppButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (leading != null) ...[leading!, AppSpacing.sm.w],
+          if (effectiveLeading != null) ...[effectiveLeading, AppSpacing.sm.w],
           mainWidget,
           if (trailing != null) ...[AppSpacing.sm.w, trailing!],
         ],

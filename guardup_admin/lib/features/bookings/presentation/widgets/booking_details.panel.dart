@@ -59,115 +59,210 @@ class BookingDetailsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncBooking = ref.watch(bookingDetailsProvider(bookingId));
 
-    final body = asyncBooking.when(
-      skipLoadingOnReload: true,
-      loading: () => const AppStateView(type: AppViewType.loading),
-      error: (_, _) => AppStateView(
-        type: AppViewType.error,
-        message: 'Failed to load booking details',
-        subtitle: asyncBooking.errorMessage,
-        actionText: 'Retry',
-        onAction: () => ref.invalidate(bookingDetailsProvider(bookingId)),
+    return asyncBooking.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: CircularProgressIndicator.adaptive(),
+        ),
       ),
-      data: (booking) => _BookingDetailsBody(booking: booking),
-    );
-
-    return SizedBox(height: context.screenHeight, child: body);
-  }
-}
-
-class _BookingDetailsBody extends StatelessWidget {
-  const _BookingDetailsBody({required this.booking});
-
-  final BookingModel booking;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: [
-        _BookingHero(booking: booking),
-        AppSpacing.md.h,
-        _BookingQuickStats(booking: booking),
-        AppSpacing.lg.h,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _CustomerSection(booking: booking)),
-            AppSpacing.md.w,
-            Expanded(child: _CompanySection(booking: booking)),
-          ],
+      error: (error, _) => Center(
+        child: AppStateView.error(
+          message: 'Failed to load booking details',
+          subtitle: error.toString(),
+          actionText: 'Retry',
+          onAction: () => ref.invalidate(bookingDetailsProvider(bookingId)),
         ),
-        AppSpacing.md.h,
-        _BodyguardsSection(booking: booking),
-        AppSpacing.md.h,
-        _ScheduleSection(booking: booking),
-        AppSpacing.md.h,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _LocationSection(booking: booking)),
-            AppSpacing.md.w,
-            Expanded(child: _FinancialSection(booking: booking)),
-          ],
-        ),
-        if (booking.status.isCancelled) ...[
-          AppSpacing.md.h,
-          _CancellationSection(booking: booking),
-        ],
-        AppSpacing.xxxl.h,
-      ],
+      ),
+      data: (booking) {
+        if (booking == null) {
+          return const SizedBox.shrink();
+        }
+        return _buildContent(context, ref, booking, colors);
+      },
     );
   }
-}
 
-// ─── Hero & stats ─────────────────────────────────────────────────────────────
+  Widget _buildContent(
+    BuildContext context,
+    WidgetRef ref,
+    BookingModel booking,
+    dynamic colors,
+  ) {
+    final canCancel = !booking.isCompleted && !booking.status.isCancelled;
 
-class _BookingHero extends StatelessWidget {
-  const _BookingHero({required this.booking});
-
-  final BookingModel booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final createdAt = booking.createdAt;
-    final rejectionReason = booking.rejectionReason ?? '';
-    final cancellationReason = booking.cancellationReason ?? '';
-
-    return QuickContainer(
-      p: AppSpacing.lg,
-      radius: AppRadius.lg,
-      color: colors.surface,
-      border: Border.all(color: colors.borderLight.withValues(alpha: 0.7)),
-      shadows: [
-        BoxShadow(
-          color: colors.black.withValues(alpha: 0.04),
-          blurRadius: AppSpacing.lg,
-          offset: const Offset(0, AppSpacing.xs),
-        ),
-      ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Header Card ───────────────────────────────────────────────────
+          QuickContainer(
+            p: AppSpacing.lg,
+            radius: AppRadius.md,
+            color: colors.surface,
+            border: Border.all(color: colors.borderLight),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            booking.bookingNumber,
+                            style: context.textTheme.titleMedium?.bold(),
+                          ),
+                          AppSpacing.sm.w,
+                          InkWell(
+                            onTap: () {
+                              Clipboard.setData(
+                                ClipboardData(text: booking.bookingNumber),
+                              );
+                              AppSnackbar.show(
+                                message: 'Booking number copied to clipboard',
+                                type: SnackbarType.info,
+                              );
+                            },
+                            child: Icon(
+                              Icons.copy_rounded,
+                              size: AppSpacing.md,
+                              color: colors.onSurfaceSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.xs.h,
+                      Text(
+                        'Created on ${booking.createdAt != null ? '${booking.createdAt!.postDate} • ${booking.createdAt!.time12h}' : '-'}',
+                        style: context.textTheme.bodySmall?.colour(
+                          colors.onSurfaceSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppChip(
+                  color: booking.displayBadgeColor(context),
+                  title: booking.displayStatusLabel,
+                  icon: booking.displayBadgeIcon,
+                  size: AppChipSize.medium,
+                ),
+              ],
+            ),
+          ),
+
+          AppSpacing.lg.h,
+
+          // ── Parties (Customer & Company) ──────────────────────────────────
+          Text('Parties Involved', style: context.textTheme.titleSmall?.bold()),
+          AppSpacing.sm.h,
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              QuickContainer(
-                w: AppSpacing.xxxl + AppSpacing.md,
-                h: AppSpacing.xxxl + AppSpacing.md,
-                shape: QuickContainerShape.circle,
-                color: colors.primary.withValues(alpha: 0.08),
-                border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.25),
-                  width: 2,
-                ),
-                child: Icon(
-                  Icons.calendar_month_outlined,
-                  size: AppSpacing.xl,
-                  color: colors.primary,
+              // Customer
+              Expanded(
+                child: QuickContainer(
+                  p: AppSpacing.md,
+                  radius: AppRadius.md,
+                  color: colors.surface,
+                  border: Border.all(color: colors.borderLight),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.person_outline_rounded,
+                                size: AppSpacing.md,
+                                color: colors.primary,
+                              ),
+                              AppSpacing.xs.w,
+                              Text(
+                                'Customer',
+                                style: context.textTheme.labelMedium
+                                    ?.semiBold(),
+                              ),
+                            ],
+                          ),
+                          Tooltip(
+                            message: 'Open user profile',
+                            child: InkWell(
+                              onTap: () => UserDetailsScreen.showAsSidebar(
+                                context: context,
+                                userId: booking.customerId,
+                              ),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                              child: Padding(
+                                padding: const EdgeInsets.all(
+                                  AppSpacing.xs / 2,
+                                ),
+                                child: Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: AppSpacing.md,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.sm.h,
+                      InkWell(
+                        onTap: () => UserDetailsScreen.showAsSidebar(
+                          context: context,
+                          userId: booking.customerId,
+                        ),
+                        child: Text(
+                          booking.customerDisplayName,
+                          style: context.textTheme.bodyMedium
+                              ?.semiBold()
+                              .colour(colors.primary),
+                        ),
+                      ),
+                      if (booking.customer?.email != null) ...[
+                        AppSpacing.xs.h,
+                        Text(
+                          booking.customer!.email,
+                          style: context.textTheme.bodySmall?.colour(
+                            colors.onSurfaceSecondary,
+                          ),
+                        ),
+                      ],
+                      if (booking.customer?.phoneNumber != null) ...[
+                        AppSpacing.xs.h,
+                        Text(
+                          '${booking.customer!.phoneCode} ${booking.customer!.phoneNumber}',
+                          style: context.textTheme.bodySmall?.colour(
+                            colors.onSurfaceSecondary,
+                          ),
+                        ),
+                      ],
+                      AppSpacing.sm.h,
+                      InkWell(
+                        onTap: () => UserDetailsScreen.showAsSidebar(
+                          context: context,
+                          userId: booking.customerId,
+                        ),
+                        child: Text(
+                          'View User Details →',
+                          style: context.textTheme.bodySmall?.semiBold().colour(
+                            colors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+
               AppSpacing.md.w,
               Expanded(
                 child: Column(
@@ -758,28 +853,68 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            for (final widget in trailing) ...[AppSpacing.sm.w, widget],
           ],
-        ),
-      ),
-    );
-  }
-}
 
-class _EmptyNote extends StatelessWidget {
-  const _EmptyNote(this.text);
+          // ── Rejection Audit ────────────────────────────────────────────────
+          if (booking.status.isRejected ||
+              (booking.rejectionReason ?? '').isNotEmpty) ...[
+            AppSpacing.lg.h,
+            Text(
+              'Rejection Audit',
+              style: context.textTheme.titleSmall?.bold().colour(colors.error),
+            ),
+            AppSpacing.sm.h,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: colors.error.withValues(alpha: 0.05),
+                borderRadius: AppRadius.mdRadius,
+                border: Border.all(color: colors.error.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                'Reason: ${booking.rejectionReason ?? 'No reason recorded'}',
+                style: context.textTheme.bodyMedium?.medium().colour(
+                  colors.error,
+                ),
+              ),
+            ),
+          ],
 
-  final String text;
+          // ── Actions Footer ─────────────────────────────────────────────────
+          AppSpacing.xxl.h,
+          Row(
+            children: [
+              if (canCancel) ...[
+                Expanded(
+                  child: AppButton(
+                    text: 'Cancel Booking',
+                    type: ButtonType.warning,
+                    leading: const Icon(
+                      Icons.cancel_outlined,
+                      size: AppSpacing.md,
+                    ),
+                    onPressed: () => _showCancelDialog(context, ref, booking),
+                  ),
+                ),
+                AppSpacing.md.w,
+              ],
+              Expanded(
+                child: AppButton(
+                  text: 'Delete Booking',
+                  type: ButtonType.danger,
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: AppSpacing.md,
+                  ),
+                  onPressed: () => _confirmDelete(context, ref, booking),
+                ),
+              ),
+            ],
+          ),
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Text(
-        text,
-        style: context.textTheme.bodyMedium?.colour(
-          context.colors.onSurfaceSecondary,
-        ),
+          AppSpacing.xxl.h,
+        ],
       ),
     );
   }

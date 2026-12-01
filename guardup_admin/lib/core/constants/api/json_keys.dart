@@ -118,6 +118,8 @@ final class JsonKeys {
   static const String adminCommissionPercentage = 'admin_commission_percentage';
   static const String taxPercentage = 'tax_percentage';
   static const String minimumBookingHours = 'minimum_booking_hours';
+  static const String defaultStartHour = 'default_start_hour';
+  static const String defaultEndHour = 'default_end_hour';
   static const String singletonGuard = 'singleton_guard';
 
   // Bookings & Slots Keys
