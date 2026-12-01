@@ -17,7 +17,7 @@ final usersControllerProvider =
     AsyncNotifierProvider.family<
       UsersController,
       PaginationState<UserModel>,
-      ({UserRoleType role, UserStatus status})
+      ({UserRoleType role, UserStatus status, bool featuredOnly})
     >(UsersController.new);
 
 /// Fetches a single user's detailed profile by their [userId].

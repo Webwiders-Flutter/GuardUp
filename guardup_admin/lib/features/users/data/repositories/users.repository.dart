@@ -41,7 +41,16 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
   ///   for COMPANY accounts; all other company fields are loaded via [getDetails].
   /// - `bodyguard`: not needed on the list — guards are shown by their `users.name`.
   static const String _listSelect =
-      '*, company:companies!companies_user_id_fkey(id, user_id, company_name)';
+      '*, company:companies!companies_user_id_fkey(id, user_id, company_name, is_featured), '
+      'bodyguard:bodyguards!bodyguards_user_id_fkey(id, is_featured)';
+
+  static const String _featuredGuardListSelect =
+      '*, company:companies!companies_user_id_fkey(id, user_id, company_name, is_featured), '
+      'bodyguard:bodyguards!bodyguards_user_id_fkey!inner(id, is_featured)';
+
+  static const String _featuredCompanyListSelect =
+      '*, company:companies!companies_user_id_fkey!inner(id, user_id, company_name, is_featured), '
+      'bodyguard:bodyguards!bodyguards_user_id_fkey(id, is_featured)';
 
   @override
   String? buildSearchFilter(String queryStr) {
@@ -141,30 +150,69 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
     required int pageSize,
     UserRoleType? role,
     UserStatus? status,
+    bool? isFeatured,
     String? search,
     bool? isActive,
     CustomQueryBuilder? customQuery,
-  }) {
+  }) async {
+    PostgrestFilterBuilder<PostgrestList> applyFilters(
+      PostgrestFilterBuilder<PostgrestList> query,
+    ) {
+      if (status != null) {
+        query = query.eq(JsonKeys.registrationStatus, status.apiValue);
+      } else {
+        query = query
+            .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue)
+            .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue);
+      }
+      if (role != null) {
+        query = query.eq(JsonKeys.role, role.apiValue);
+      }
+      if (isFeatured == true) {
+        final filterKey = role == UserRoleType.company
+            ? 'company.${JsonKeys.isFeatured}'
+            : 'bodyguard.${JsonKeys.isFeatured}';
+        query = query.eq(filterKey, true);
+      }
+      if (customQuery != null) {
+        query = customQuery(query);
+      }
+      return query;
+    }
+
+    if (isFeatured == true) {
+      final featuredSelect = role == UserRoleType.company
+          ? _featuredCompanyListSelect
+          : _featuredGuardListSelect;
+      var query = client.from(tableName).select(featuredSelect);
+      if (search != null && search.trim().isNotEmpty) {
+        final searchFilter = buildSearchFilter(search.trim());
+        if (searchFilter != null && searchFilter.isNotEmpty) {
+          query = query.or(searchFilter);
+        }
+      }
+      query = applyFilters(query);
+
+      final response = await query
+          .order(primarySortColumn, ascending: primarySortAscending)
+          .limit(pageSize)
+          .range((page - 1) * pageSize, page * pageSize - 1)
+          .count(CountOption.exact);
+
+      final data = response.data as List;
+      return (
+        data: data
+            .map((json) => fromJson(json as Map<String, dynamic>))
+            .toList(),
+        total: response.count,
+      );
+    }
+
     return super.getPaginated(
       page: page,
       pageSize: pageSize,
       search: search,
-      customQuery: (query) {
-        if (status != null) {
-          query = query.eq(JsonKeys.registrationStatus, status.apiValue);
-        } else {
-          query = query
-              .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue)
-              .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue);
-        }
-        if (role != null) {
-          query = query.eq(JsonKeys.role, role.apiValue);
-        }
-        if (customQuery != null) {
-          query = customQuery(query);
-        }
-        return query;
-      },
+      customQuery: applyFilters,
     );
   }
 
@@ -176,13 +224,13 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
     company:companies!companies_user_id_fkey(
       id, user_id, company_name, business_email, company_type,
       company_phone_code, company_phone_number, experience_years, bio,
-      created_at, updated_at
+      is_featured, created_at, updated_at
     ),
     bodyguard:bodyguards!bodyguards_user_id_fkey(
       id, user_id, company_id, name, profile_image_url, address,
       latitude, longitude, hourly_rate, rating, experience_years,
-      bio, languages, certifications, qualifications, is_active, status,
-      rejection_reason, created_at, updated_at
+      bio, languages, certifications, qualifications, is_active, is_featured,
+      status, rejection_reason, created_at, updated_at
     ),
     user_services(
       id,
@@ -197,6 +245,7 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
       status,
       rejection_reason,
       valid_till,
+      is_lifetime,
       uploaded_at,
       updated_at,
       document_type:document_types(
@@ -275,6 +324,30 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
       list.first as Map<String, dynamic>,
     _ => null,
   };
+
+  /// Toggles `is_featured` on the role profile (`public.bodyguards` or
+  /// `public.companies`) for [profileId].
+  Future<void> toggleFeatured({
+    required UserRoleType role,
+    required String profileId,
+    required bool isFeatured,
+  }) async {
+    final targetTable = switch (role) {
+      UserRoleType.guard => DatabaseTables.bodyguards,
+      UserRoleType.company => DatabaseTables.companies,
+      _ => throw ApiException('Only bodyguards and companies can be featured.'),
+    };
+
+    final rows = await client
+        .from(targetTable)
+        .update({JsonKeys.isFeatured: isFeatured})
+        .eq(JsonKeys.id, profileId)
+        .select(JsonKeys.id);
+
+    if (rows.isEmpty) {
+      throw ApiException('Profile not found. It may have been removed.');
+    }
+  }
 
   /// Admins only change account fields (e.g. status) here: they are written
   /// to `users`, then the merged row is read back via the embedded select.

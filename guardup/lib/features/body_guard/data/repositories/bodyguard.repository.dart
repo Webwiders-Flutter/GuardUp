@@ -60,6 +60,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       status,
       rejection_reason,
       valid_till,
+      is_lifetime,
       uploaded_at,
       updated_at,
       document_type:document_types(

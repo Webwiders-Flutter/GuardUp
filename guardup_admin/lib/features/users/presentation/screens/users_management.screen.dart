@@ -65,6 +65,10 @@ class UsersManagementScreen extends ConsumerStatefulWidget {
   static String location(UserRoleType role, UserStatus status) =>
       '${roleLocation(role)}/${status.slug}';
 
+  /// `/users/<role>/featured`, e.g. `/users/bodyguard/featured`.
+  static String featuredLocation(UserRoleType role) =>
+      '${roleLocation(role)}/featured';
+
   static String get defaultLocation =>
       location(UserRoleType.customer, defaultStatus);
 
@@ -72,10 +76,12 @@ class UsersManagementScreen extends ConsumerStatefulWidget {
     super.key,
     required this.role,
     required this.status,
+    this.featuredOnly = false,
   });
 
   final UserRoleType role;
   final UserStatus status;
+  final bool featuredOnly;
 
   @override
   ConsumerState<UsersManagementScreen> createState() =>
@@ -86,10 +92,17 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
   late final TextEditingController _searchController;
 
   ProviderListenable<AsyncValue<PaginationState<UserModel>>> get provider =>
-      usersControllerProvider((role: widget.role, status: widget.status));
+      usersControllerProvider((
+        role: widget.role,
+        status: widget.status,
+        featuredOnly: widget.featuredOnly,
+      ));
   UsersController get controller => ref.read(
-    usersControllerProvider((role: widget.role, status: widget.status))
-        .notifier,
+    usersControllerProvider((
+      role: widget.role,
+      status: widget.status,
+      featuredOnly: widget.featuredOnly,
+    )).notifier,
   );
 
   @override
@@ -269,11 +282,29 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
           final displayName = item.name.isNotEmpty
               ? item.name
               : (item.company?.companyName ?? item.email);
-          return Text(
-            displayName,
-            style: context.textTheme.bodyMedium?.decreaseSize(1).semiBold(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          final isFeatured =
+              (item.role.isGuard && item.bodyguard?.isFeatured == true) ||
+              (item.role.isCompany && item.company?.isFeatured == true);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                displayName,
+                style: context.textTheme.bodyMedium?.decreaseSize(1).semiBold(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (isFeatured) ...[
+                (AppSpacing.xs / 2).h,
+                AppChip(
+                  color: colors.primary,
+                  title: 'Featured',
+                  icon: Icons.star_rounded,
+                  size: AppChipSize.small,
+                ),
+              ],
+            ],
           );
         },
       ),

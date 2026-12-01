@@ -377,6 +377,8 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
                                     statusLabel: isResubmitted
                                         ? 'Resubmitted'
                                         : null,
+                                    expiryDate: remote?.validTill,
+                                    isLifetime: remote?.isLifetime ?? false,
                                     rejectionReason:
                                         (isResubmitted || localFile != null)
                                         ? null

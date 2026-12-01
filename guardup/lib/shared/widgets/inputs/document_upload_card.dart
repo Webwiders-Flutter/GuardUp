@@ -7,6 +7,7 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/body_guard/data/enums/document_status.enum.dart';
@@ -72,6 +73,12 @@ class DocumentUploadCard extends StatelessWidget {
   /// Optional rejection reason provided by administrator when [status] is rejected.
   final String? rejectionReason;
 
+  /// Optional expiry date of the document.
+  final DateTime? expiryDate;
+
+  /// Whether the document has lifetime validity and does not expire.
+  final bool isLifetime;
+
   /// Whether this document was previously rejected and has now been resubmitted.
   final bool isResubmitted;
 
@@ -124,6 +131,8 @@ class DocumentUploadCard extends StatelessWidget {
     this.showPreview = true,
     this.status,
     this.rejectionReason,
+    this.expiryDate,
+    this.isLifetime = false,
     this.isResubmitted = false,
     this.statusLabel,
     this.showUploadButton,
@@ -210,11 +219,7 @@ class DocumentUploadCard extends StatelessWidget {
 
     final VoidCallback? tapCallback = _hasFile && showPreview
         ? () => _handlePreview(context)
-        : (!_hasFile &&
-                  !_isVerified &&
-                  (!isReadOnly || status == DocumentStatus.rejected)
-              ? onPick
-              : null);
+        : (!_hasFile && !isReadOnly ? onPick : null);
 
     return IgnorePointer(
       ignoring: isLoading,
@@ -279,6 +284,10 @@ class DocumentUploadCard extends StatelessWidget {
                           ],
                         ],
                       ),
+                      if (isLifetime || expiryDate != null) ...[
+                        AppSpacing.xs.h,
+                        _buildValidityRow(context),
+                      ],
                     ],
                   ),
                 ),
@@ -558,10 +567,57 @@ class DocumentUploadCard extends StatelessWidget {
     );
   }
 
+  bool get _isExpired {
+    if (isLifetime || expiryDate == null) return false;
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    return expiryDate!.isBefore(todayStart);
+  }
+
+  Widget _buildValidityRow(BuildContext context) {
+    if (isLifetime) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.all_inclusive_rounded,
+            size: 13,
+            color: context.colors.success,
+          ),
+          AppSpacing.xxs.w,
+          Text(
+            'Lifetime validity',
+            style: context.textTheme.labelSmall?.semiBold().colour(
+              context.colors.success,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final expired = _isExpired;
+    final color = expired
+        ? context.colors.error
+        : context.colors.onSurfaceVariant;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.event_outlined, size: 13, color: color),
+        AppSpacing.xxs.w,
+        Text(
+          expired
+              ? 'Expired ${expiryDate!.readableDate}'
+              : 'Expires ${expiryDate!.readableDate}',
+          style: context.textTheme.labelSmall?.semiBold().colour(color),
+        ),
+      ],
+    );
+  }
+
   /// Compact inline actions for uploaded files: "View  •  Change / Re-upload".
   Widget _buildCompactFileActions(BuildContext context) {
-    final canChange =
-        !_isVerified && (!isReadOnly || status == DocumentStatus.rejected);
+    final canChange = !isReadOnly && onPick != null;
     final isActionRejected =
         status == DocumentStatus.rejected && !isResubmitted;
 

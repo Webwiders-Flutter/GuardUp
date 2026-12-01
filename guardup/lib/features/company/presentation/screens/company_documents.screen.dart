@@ -182,6 +182,8 @@ class _CompanyDocumentsView extends StatelessWidget {
                                 : status,
                             isResubmitted: isResubmitted,
                             statusLabel: isResubmitted ? 'Resubmitted' : null,
+                            expiryDate: remote.validTill,
+                            isLifetime: remote.isLifetime,
                             rejectionReason:
                                 (isResubmitted || localFile != null)
                                 ? null

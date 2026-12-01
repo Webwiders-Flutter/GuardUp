@@ -22,6 +22,7 @@ abstract class CompanyModel with _$CompanyModel {
     /// Years in operation.
     int? experienceYears,
     String? bio,
+    @Default(false) bool isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _CompanyModel;

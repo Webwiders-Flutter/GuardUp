@@ -3,6 +3,7 @@ import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
@@ -208,6 +209,10 @@ class CompanyGuardDocumentsTabWidget extends StatelessWidget {
                         color: context.colors.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
+                    if (doc.isLifetime || doc.validTill != null) ...[
+                      4.h,
+                      _buildValidityLabel(context, doc),
+                    ],
                   ],
                 ),
               ),
@@ -287,6 +292,57 @@ class CompanyGuardDocumentsTabWidget extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildValidityLabel(BuildContext context, UserDocumentModel doc) {
+    if (doc.isLifetime) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.all_inclusive_rounded,
+            size: 12,
+            color: context.colors.success,
+          ),
+          4.w,
+          Text(
+            'Lifetime validity',
+            style: context.textTheme.labelSmall?.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: context.colors.success,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final expiry = doc.validTill!;
+    final today = DateTime.now();
+    final isExpired = expiry.isBefore(
+      DateTime(today.year, today.month, today.day),
+    );
+    final color = isExpired
+        ? context.colors.error
+        : context.colors.onSurfaceVariant;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.event_outlined, size: 12, color: color),
+        4.w,
+        Text(
+          isExpired
+              ? 'Expired ${expiry.readableDate}'
+              : 'Expires ${expiry.readableDate}',
+          style: context.textTheme.labelSmall?.copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

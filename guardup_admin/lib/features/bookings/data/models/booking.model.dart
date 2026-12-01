@@ -28,34 +28,30 @@ abstract class BookingModel with _$BookingModel {
     @Default(BookingStatus.pending)
     @JsonKey(unknownEnumValue: BookingStatus.pending)
     BookingStatus status,
-    required double calculatedDuration,
-    required List<double> hourlyRates,
-    @Default(0.0) double subtotalAmount,
-    @Default(0.0) double discountAmount,
-    @Default(0.0) double taxPercent,
-    @Default(0.0) double taxAmount,
-    @Default(0.0) double platformCommission,
-    @Default(0.0) double platformCommissionAmount,
-    required double totalAmount,
+
+    /// `is_completed` computed field: CONFIRMED and every slot has ended.
+    @Default(false) bool isCompleted,
+    @DoubleConverter() @Default(0.0) double calculatedDuration,
+    @Default(<double>[]) List<double> hourlyRates,
+    @DoubleConverter() @Default(0.0) double subtotalAmount,
+    @DoubleConverter() @Default(0.0) double discountAmount,
+    @DoubleConverter() @Default(0.0) double taxPercent,
+    @DoubleConverter() @Default(0.0) double taxAmount,
+    @DoubleConverter() @Default(0.0) double platformCommission,
+    @DoubleConverter() @Default(0.0) double platformCommissionAmount,
+    @DoubleConverter() @Default(0.0) double totalAmount,
     String? address,
     double? latitude,
     double? longitude,
     String? specialInstructions,
     String? rejectionReason,
     String? cancellationReason,
-    String? rejectionReason,
     String? cancelledBy,
     DateTime? cancelledAt,
     DateTime? createdAt,
     DateTime? updatedAt,
 
-    /// Computed field: true when a CONFIRMED booking has all slots ended (migration 20261130000004).
-    @Default(false) bool isCompleted,
-
-    /// Computed field: basic customer display info without requiring public.users access (migration 20261130000006).
-    Map<String, dynamic>? customerInfo,
-
-    // Embedded relation joins from Supabase
+    // Embeds (see BookingRepository)
     UserModel? customer,
     CompanyModel? company,
     @Default(<BookingSlotModel>[]) List<BookingSlotModel> bookingSlots,
@@ -66,27 +62,4 @@ abstract class BookingModel with _$BookingModel {
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>
       _$BookingModelFromJson(json);
-
-  int get guardCount => bodyguardIds.length;
-
-  bool get isCompanyBooking => companyId != null && companyId!.isNotEmpty;
-
-  String get customerDisplayName {
-    if (customer != null && customer!.name.trim().isNotEmpty) {
-      return customer!.name.trim();
-    }
-    final infoName = customerInfo?['name'] as String?;
-    if (infoName != null && infoName.trim().isNotEmpty) {
-      return infoName.trim();
-    }
-    return customer?.email ?? 'Unknown Customer';
-  }
-
-  String get companyDisplayName {
-    if (company?.companyName != null &&
-        company!.companyName!.trim().isNotEmpty) {
-      return company!.companyName!.trim();
-    }
-    return 'Independent';
-  }
 }

@@ -13,12 +13,12 @@ final companyBodyguardsRepositoryProvider =
       return CompanyBodyguardsRepository(ref.watch(supabaseClientProvider));
     });
 
-/// Admin listing of company-managed bodyguards with the given status.
+/// Admin listing of company-managed bodyguards with the given status / filter.
 final companyBodyguardsControllerProvider =
     AsyncNotifierProvider.family<
       CompanyBodyguardsController,
       PaginationState<BodyguardModel>,
-      UserStatus
+      ({UserStatus status, bool featuredOnly})
     >(CompanyBodyguardsController.new);
 
 /// One company-managed bodyguard with its company, services, documents and

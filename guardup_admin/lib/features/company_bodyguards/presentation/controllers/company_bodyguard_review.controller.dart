@@ -41,6 +41,9 @@ class CompanyBodyguardReviewController extends AsyncNotifier<void> {
   Future<void> reject(String reason) =>
       _run(() => _bodyguards.reject(bodyguardId, reason));
 
+  Future<void> toggleFeatured(bool isFeatured) =>
+      _run(() => _bodyguards.toggleFeatured(bodyguardId, isFeatured));
+
   Future<void> delete() =>
       _run(() => _bodyguards.delete(bodyguardId), deleted: true);
 
@@ -52,7 +55,9 @@ class CompanyBodyguardReviewController extends AsyncNotifier<void> {
     state = await AsyncValue.guard(() => asyncHandler(action));
 
     if (!state.hasError && ref.mounted) {
-      if (!deleted) ref.invalidate(companyBodyguardDetailsProvider(bodyguardId));
+      if (!deleted) {
+        ref.invalidate(companyBodyguardDetailsProvider(bodyguardId));
+      }
       ref.invalidate(companyBodyguardsControllerProvider);
       ref.invalidate(companyBodyguardsProvider);
     }

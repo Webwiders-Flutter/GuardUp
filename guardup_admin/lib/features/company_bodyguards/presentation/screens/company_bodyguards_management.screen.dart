@@ -54,16 +54,21 @@ class CompanyBodyguardsManagementScreen extends ConsumerStatefulWidget {
   /// `/users/company-bodyguards/<status>`, e.g. `.../pending`.
   static String location(UserStatus status) => '$route/${status.slug}';
 
+  /// `/users/company-bodyguards/featured`.
+  static String get featuredLocation => '$route/featured';
+
   static String get defaultLocation => location(defaultStatus);
 
   const CompanyBodyguardsManagementScreen({
     super.key,
     required this.status,
+    this.featuredOnly = false,
     this.companyId,
     this.companyName,
   });
 
   final UserStatus status;
+  final bool featuredOnly;
 
   /// When non-null, the table is pre-filtered to this company's guards.
   final String? companyId;
@@ -85,10 +90,12 @@ class _CompanyBodyguardsManagementScreenState
     CompanyBodyguardsController,
     PaginationState<BodyguardModel>
   >
-  get _provider => companyBodyguardsControllerProvider(widget.status);
+  get _provider => companyBodyguardsControllerProvider((
+    status: widget.status,
+    featuredOnly: widget.featuredOnly,
+  ));
 
-  CompanyBodyguardsController get _controller =>
-      ref.read(_provider.notifier);
+  CompanyBodyguardsController get _controller => ref.read(_provider.notifier);
 
   @override
   void initState() {
@@ -207,6 +214,15 @@ class _CompanyBodyguardsManagementScreenState
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            if (item.isFeatured) ...[
+              (AppSpacing.xs / 2).h,
+              AppChip(
+                color: colors.primary,
+                title: 'Featured',
+                icon: Icons.star_rounded,
+                size: AppChipSize.small,
+              ),
+            ],
             if (!item.isActive) ...[
               (AppSpacing.xs / 2).h,
               Text(
@@ -337,18 +353,20 @@ class _CompanyBodyguardsManagementScreenState
         onRowTap: _onView,
         // Active company filter chip: shown when navigated from a company page.
         activeFilters: [
-          if (_controller.companyId != null) (
-            label: 'Company: ${widget.companyName ?? _controller.companyId!.substring(0, 8)}',
-            icon: Icons.business_outlined,
-            key: 'companyId',
-            onRemove: () {
-              _controller.getPaginatedRecords(
-                forceRefresh: true,
-                companyId: '',
-                search: _searchController.text,
-              );
-            },
-          ),
+          if (_controller.companyId != null)
+            (
+              label:
+                  'Company: ${widget.companyName ?? _controller.companyId!.substring(0, 8)}',
+              icon: Icons.business_outlined,
+              key: 'companyId',
+              onRemove: () {
+                _controller.getPaginatedRecords(
+                  forceRefresh: true,
+                  companyId: '',
+                  search: _searchController.text,
+                );
+              },
+            ),
         ],
         onClearAllFilters: _controller.companyId != null
             ? () {

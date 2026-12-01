@@ -42,6 +42,7 @@ abstract class UserDocumentModel with _$UserDocumentModel {
     DocumentStatus status,
     @JsonKey(name: 'rejection_reason') String? rejectionReason,
     @JsonKey(name: 'valid_till') DateTime? validTill,
+    @JsonKey(name: 'is_lifetime') @Default(false) bool isLifetime,
     @JsonKey(name: 'uploaded_at') DateTime? uploadedAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
   }) = _UserDocumentModel;

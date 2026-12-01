@@ -98,6 +98,12 @@ final class AdminNavigation {
               description: 'Approved bodyguard operatives',
             ),
             AdminNavItem(
+              icon: Icons.star_outline_rounded,
+              label: 'Featured',
+              route: UsersManagementScreen.featuredLocation(UserRoleType.guard),
+              description: 'Featured bodyguard operatives',
+            ),
+            AdminNavItem(
               icon: Icons.cancel_outlined,
               label: 'Rejected',
               route: UsersManagementScreen.location(
@@ -142,6 +148,14 @@ final class AdminNavigation {
               description: 'Approved security companies',
             ),
             AdminNavItem(
+              icon: Icons.star_outline_rounded,
+              label: 'Featured',
+              route: UsersManagementScreen.featuredLocation(
+                UserRoleType.company,
+              ),
+              description: 'Featured security companies',
+            ),
+            AdminNavItem(
               icon: Icons.cancel_outlined,
               label: 'Rejected',
               route: UsersManagementScreen.location(
@@ -179,6 +193,12 @@ final class AdminNavigation {
                   _ => 'Rejected company bodyguards',
                 },
               ),
+            AdminNavItem(
+              icon: Icons.star_outline_rounded,
+              label: 'Featured',
+              route: CompanyBodyguardsManagementScreen.featuredLocation,
+              description: 'Featured company bodyguards',
+            ),
           ],
         ),
       ],

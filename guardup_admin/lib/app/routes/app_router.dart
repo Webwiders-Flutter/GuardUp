@@ -168,6 +168,17 @@ final class AppRouter {
                                     status: status,
                                   ),
                             ),
+                          if (role == UserRoleType.guard ||
+                              role == UserRoleType.company)
+                            GoRoute(
+                              path: 'featured',
+                              builder: (context, state) =>
+                                  UsersManagementScreen(
+                                    role: role,
+                                    status: UsersManagementScreen.defaultStatus,
+                                    featuredOnly: true,
+                                  ),
+                            ),
                         ],
                       ),
                     GoRoute(
@@ -199,6 +210,24 @@ final class AppRouter {
                               );
                             },
                           ),
+                        GoRoute(
+                          path: 'featured',
+                          builder: (context, state) {
+                            final extra = state.extra;
+                            final companyFilter =
+                                extra
+                                    is ({String companyId, String? companyName})
+                                ? extra
+                                : null;
+                            return CompanyBodyguardsManagementScreen(
+                              status: CompanyBodyguardsManagementScreen
+                                  .defaultStatus,
+                              featuredOnly: true,
+                              companyId: companyFilter?.companyId,
+                              companyName: companyFilter?.companyName,
+                            );
+                          },
+                        ),
                       ],
                     ),
                     GoRoute(

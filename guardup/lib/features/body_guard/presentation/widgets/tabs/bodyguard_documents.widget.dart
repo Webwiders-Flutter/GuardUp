@@ -180,6 +180,8 @@ class _BodyguardDocumentsView extends StatelessWidget {
                         : status,
                     isResubmitted: isResubmitted,
                     statusLabel: isResubmitted ? 'Resubmitted' : null,
+                    expiryDate: remote.validTill,
+                    isLifetime: remote.isLifetime,
                     rejectionReason: (isResubmitted || localFile != null)
                         ? null
                         : rejectionReason,

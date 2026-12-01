@@ -18,6 +18,7 @@ final class JsonKeys {
   static const String discountType = 'discount_type';
   static const String discountUpto = 'discount_upto';
   static const String isActive = 'is_active';
+  static const String isFeatured = 'is_featured';
   static const String isPrimary = 'is_primary';
   static const String bankAccounts = 'bank_accounts';
   static const String status = 'status';
@@ -120,6 +121,8 @@ final class JsonKeys {
   static const String minimumBookingHours = 'minimum_booking_hours';
   static const String defaultStartHour = 'default_start_hour';
   static const String defaultEndHour = 'default_end_hour';
+  static const String remindExpiryBefore = 'remind_expiry_before';
+  static const String extendedBufferDays = 'extended_buffer_days';
   static const String singletonGuard = 'singleton_guard';
 
   // Bookings & Slots Keys

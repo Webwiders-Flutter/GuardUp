@@ -6,7 +6,6 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/booking.extension.dart';
-import '/core/extensions/booking.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
@@ -130,262 +129,215 @@ class _BookingsManagementScreenState
     PaginationState<BookingModel> paginationState,
   ) {
     final colors = context.colors;
+    final secondaryText = context.textTheme.bodySmall?.colour(
+      colors.onSurfaceSecondary,
+    );
 
-    return ValueListenableBuilder<BookingStatus?>(
-      valueListenable: _activeStatusNotifier,
-      builder: (context, activeStatus, _) {
-        final asyncState = ref.watch(bookingControllerProvider(activeStatus));
-        final paginationState =
-            asyncState.value ??
-            PaginationState<BookingModel>(
-              items: [],
-              page: 1,
-              pageSize: 20,
-              total: 0,
-            );
-
-        final columns = <TableColumn<BookingModel>>[
-          TableColumn<BookingModel>(
-            title: '#',
-            width: AppSpacing.xxxl + AppSpacing.lg,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) {
-              return Text(
-                (paginationState.pageSize * (paginationState.page - 1) +
-                        index +
-                        1)
-                    .toString(),
-                style: context.textTheme.bodyMedium
-                    ?.decreaseSize(1)
-                    .medium()
-                    .colour(colors.onSurfaceSecondary),
-                textAlign: TextAlign.center,
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Booking Number',
-            width: AppSpacing.xxxl * 5,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs / 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Text(
-                      item.bookingNumber,
-                      style: context.textTheme.bodySmall?.semiBold().colour(
-                        colors.primary,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.xs.w,
-                  IconButton(
-                    icon: Icon(
-                      Icons.copy_rounded,
-                      size: AppSpacing.md,
-                      color: colors.onSurfaceSecondary,
-                    ),
-                    tooltip: 'Copy Booking #',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () {
-                      Clipboard.setData(
-                        ClipboardData(text: item.bookingNumber),
-                      );
-                      AppSnackbar.show(
-                        message: 'Booking number copied',
-                        type: SnackbarType.info,
-                      );
-                    },
-                  ),
-                ],
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Customer',
-            flex: 1,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Tooltip(
-                    message: 'View customer details',
-                    child: InkWell(
-                      onTap: () => UserDetailsScreen.showAsSidebar(
-                        context: context,
-                        userId: item.customerId,
-                      ),
-                      child: Text(
-                        item.customerDisplayName,
-                        style: context.textTheme.bodyMedium
-                            ?.decreaseSize(1)
-                            .semiBold()
-                            .colour(colors.primary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  if (item.customer?.email != null) ...[
-                    (AppSpacing.xs / 2).h,
-                    Text(
-                      item.customer!.email,
-                      style: context.textTheme.bodySmall?.colour(
-                        colors.onSurfaceSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Assignment',
-            width: AppSpacing.xxxl * 4,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        size: AppSpacing.md,
-                        color: colors.primary,
-                      ),
-                      AppSpacing.xs.w,
-                      Text(
-                        '${item.guardCount} Guard${item.guardCount > 1 ? 's' : ''}',
-                        style: context.textTheme.bodyMedium?.medium(),
-                      ),
-                    ],
-                  ),
-                  (AppSpacing.xs / 2).h,
-                  Text(
-                    item.isCompanyBooking
-                        ? item.companyDisplayName
-                        : 'Independent',
-                    style: context.textTheme.bodySmall?.colour(
-                      colors.onSurfaceSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Duration & Slots',
-            width: AppSpacing.xxxl * 5,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${item.calculatedDuration.toStringAsFixed(1)} hrs total',
-                    style: context.textTheme.bodyMedium?.semiBold(),
-                  ),
-                  (AppSpacing.xs / 2).h,
-                  Text(
-                    '${item.bookingSlots.length} schedule slot${item.bookingSlots.length != 1 ? 's' : ''}',
-                    style: context.textTheme.bodySmall?.colour(
-                      colors.onSurfaceSecondary,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Total Amount',
-            width: AppSpacing.xxxl * 3,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Text(
-                item.totalAmount.toUsdAmount,
-                style: context.textTheme.bodyMedium?.bold().colour(
+    return [
+      TableColumn<BookingModel>(
+        title: '#',
+        width: AppSpacing.xxxl + AppSpacing.lg,
+        alignment: Alignment.center,
+        cellBuilder: (item, index) => Text(
+          (paginationState.pageSize * (paginationState.page - 1) + index + 1)
+              .toString(),
+          style: context.textTheme.bodyMedium
+              ?.decreaseSize(1)
+              .medium()
+              .colour(colors.onSurfaceSecondary),
+          textAlign: TextAlign.center,
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Booking Number',
+        width: AppSpacing.xxxl * 5,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Row(
+          children: [
+            QuickContainer(
+              px: AppSpacing.sm,
+              py: AppSpacing.xs / 2,
+              radius: AppRadius.xs,
+              color: colors.primary.withValues(alpha: 0.08),
+              border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
+              child: Text(
+                item.bookingNumber,
+                style: context.textTheme.bodySmall?.semiBold().colour(
                   colors.primary,
                 ),
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Status',
-            width: AppSpacing.xxxl * 4,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) {
-              return AppChip(
-                color: item.displayBadgeColor(context),
-                title: item.displayStatusLabel,
-                icon: item.displayBadgeIcon,
-                size: AppChipSize.small,
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Created Date',
-            width: AppSpacing.xxxl * 4.5,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              return Text(
-                item.createdAt != null
-                    ? '${item.createdAt!.postDate} • ${item.createdAt!.time12h}'
-                    : '—',
-                style: context.textTheme.bodySmall?.colour(
-                  colors.onSurfaceSecondary,
+              ),
+            ),
+            AppSpacing.xs.w,
+            IconButton(
+              icon: Icon(
+                Icons.copy_rounded,
+                size: AppSpacing.md,
+                color: colors.onSurfaceSecondary,
+              ),
+              tooltip: 'Copy Booking #',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: () => _copyBookingNumber(item),
+            ),
+          ],
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Customer',
+        flex: 1,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Tooltip(
+              message: 'View customer details',
+              child: InkWell(
+                onTap: () => UserDetailsScreen.showAsSidebar(
+                  context: context,
+                  userId: item.customerId,
                 ),
-              );
-            },
-          ),
-          TableColumn<BookingModel>(
-            title: 'Actions',
-            width: AppSpacing.xxxl * 4,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) {
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AppButton.outline(
-                    size: .small,
-                    type: .danger,
-                    tooltip: 'Delete Booking',
-                    icon: Icons.delete_outline_rounded,
-                    onPressed: () => _confirmDelete(item),
-                  ),
-                  AppSpacing.xs.w,
-                  AppButton.outline(
-                    size: .small,
-                    type: .primary,
-                    tooltip: 'View Details',
-                    icon: Icons.visibility_outlined,
-                    onPressed: () => _openDetails(item),
-                  ),
-                ],
-              );
-            },
-          ),
-        ];
+                child: Text(
+                  item.customerDisplayName,
+                  style: context.textTheme.bodyMedium
+                      ?.decreaseSize(1)
+                      .semiBold()
+                      .colour(colors.primary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (item.customer?.email case final email?) ...[
+              (AppSpacing.xs / 2).h,
+              Text(
+                email,
+                style: secondaryText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Assignment',
+        width: AppSpacing.xxxl * 4,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.shield_outlined,
+                  size: AppSpacing.md,
+                  color: colors.primary,
+                ),
+                AppSpacing.xs.w,
+                Text(
+                  item.guardsLabel,
+                  style: context.textTheme.bodyMedium?.medium(),
+                ),
+              ],
+            ),
+            (AppSpacing.xs / 2).h,
+            Text(
+              item.companyDisplayName,
+              style: secondaryText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Duration & Slots',
+        width: AppSpacing.xxxl * 5,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) {
+          final slots = item.bookingSlots.length;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${item.calculatedDuration.toStringAsFixed(1)} hrs total',
+                style: context.textTheme.bodyMedium?.semiBold(),
+              ),
+              (AppSpacing.xs / 2).h,
+              Text(
+                '$slots schedule slot${slots == 1 ? '' : 's'}',
+                style: secondaryText,
+              ),
+            ],
+          );
+        },
+      ),
+      TableColumn<BookingModel>(
+        title: 'Total Amount',
+        width: AppSpacing.xxxl * 3,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Text(
+          item.totalAmount.toUsdAmount,
+          style: context.textTheme.bodyMedium?.bold().colour(colors.primary),
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Status',
+        width: AppSpacing.xxxl * 4,
+        alignment: Alignment.center,
+        cellBuilder: (item, index) => BookingStatusChip(booking: item),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Created Date',
+        width: AppSpacing.xxxl * 4.5,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Text(
+          item.createdAt == null
+              ? '—'
+              : '${item.createdAt!.postDate} • ${item.createdAt!.time12h}',
+          style: secondaryText,
+        ),
+      ),
+      TableColumn<BookingModel>(
+        title: 'Actions',
+        width: AppSpacing.xxxl * 4,
+        alignment: Alignment.center,
+        cellBuilder: (item, index) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppButton.outline(
+              size: .small,
+              type: .danger,
+              tooltip: 'Delete Booking',
+              icon: Icons.delete_outline_rounded,
+              onPressed: () => _confirmDelete(item),
+            ),
+            AppSpacing.xs.w,
+            AppButton.outline(
+              size: .small,
+              type: .primary,
+              tooltip: 'View Details',
+              icon: Icons.visibility_outlined,
+              onPressed: () => _openDetails(item),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<BookingListKey>(
+      valueListenable: _listKeyNotifier,
+      builder: (context, listKey, _) {
+        final asyncState = ref.watch(bookingControllerProvider(listKey));
+        final paginationState =
+            asyncState.value ?? const PaginationState<BookingModel>();
+        final party = listKey.party;
 
         return AdminPageBody(
           child: AdminTableBuilder<BookingModel>(
@@ -402,13 +354,21 @@ class _BookingsManagementScreenState
             rowsPerPage: paginationState.pageSize,
             onRowTap: _openDetails,
             load: asyncState.isLoading,
-            activeFilter: activeStatus,
-            filterChips: const [
-              (label: 'All', value: null),
-              (label: 'Pending', value: BookingStatus.pending),
-              (label: 'Confirmed', value: BookingStatus.confirmed),
-              (label: 'Cancelled', value: BookingStatus.cancelled),
-              (label: 'Rejected', value: BookingStatus.rejected),
+            activeFilter: listKey.status,
+            filterChips: [
+              for (final status in BookingsManagementScreen.statuses)
+                (label: status?.label() ?? 'All', value: status),
+            ],
+            // Party filter chip: shown when opened from a user's details.
+            activeFilters: [
+              if (party != null)
+                (
+                  label: '${party.party.label()}: ${party.name}',
+                  icon: party.party.icon,
+                  key: 'party',
+                  onRemove: () =>
+                      _showList((status: listKey.status, party: null)),
+                ),
             ],
             onClearAllFilters: party != null
                 ? () => _showList((status: listKey.status, party: null))

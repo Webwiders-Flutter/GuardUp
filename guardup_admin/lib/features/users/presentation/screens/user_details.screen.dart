@@ -336,6 +336,16 @@ class _UserProfileHero extends StatelessWidget {
                           icon: user.status.icon,
                           size: AppChipSize.small,
                         ),
+                        if ((user.role.isGuard &&
+                                user.bodyguard?.isFeatured == true) ||
+                            (user.role.isCompany &&
+                                user.company?.isFeatured == true))
+                          AppChip(
+                            color: colors.primary,
+                            title: 'Featured',
+                            icon: Icons.star_rounded,
+                            size: AppChipSize.small,
+                          ),
                         // ID Copy Chip
                         InkWell(
                           onTap: () {
@@ -605,8 +615,18 @@ class _UserActionsBar extends ConsumerStatefulWidget {
 class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
   final ValueNotifier<bool> _isLoadingNotifier = ValueNotifier<bool>(false);
 
-  ({UserRoleType role, UserStatus status}) get _params =>
-      (role: widget.user.role, status: widget.user.status);
+  ({UserRoleType role, UserStatus status, bool featuredOnly}) get _params =>
+      (role: widget.user.role, status: widget.user.status, featuredOnly: false);
+
+  bool get _canToggleFeatured =>
+      (widget.user.role.isGuard && widget.user.bodyguard != null) ||
+      (widget.user.role.isCompany && widget.user.company != null);
+
+  bool get _isFeatured => widget.user.role.isGuard
+      ? widget.user.bodyguard?.isFeatured == true
+      : widget.user.role.isCompany
+      ? widget.user.company?.isFeatured == true
+      : false;
 
   UsersController get _controller =>
       ref.read(usersControllerProvider(_params).notifier);
@@ -692,6 +712,31 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       } finally {
         _isLoadingNotifier.value = false;
       }
+    }
+  }
+
+  Future<void> _onToggleFeatured() async {
+    final next = !_isFeatured;
+    _isLoadingNotifier.value = true;
+    try {
+      await _controller.toggleFeatured(user: widget.user, isFeatured: next);
+      if (mounted) {
+        AppSnackbar.show(
+          message: next
+              ? '$_userName marked as featured'
+              : '$_userName removed from featured',
+          type: SnackbarType.success,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.show(
+          message: 'Failed to update featured status: $e',
+          type: SnackbarType.error,
+        );
+      }
+    } finally {
+      _isLoadingNotifier.value = false;
     }
   }
 
@@ -825,6 +870,19 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
                 fullWidth: false,
                 onPressed: () =>
                     _navigateToBookings(context, bookingPartyFilter),
+              ),
+
+            if (_canToggleFeatured)
+              AppButton.outline(
+                text: _isFeatured ? 'Remove Featured' : 'Mark as Featured',
+                type: ButtonType.primary,
+                size: ButtonSize.small,
+                fullWidth: false,
+                onPressed: isBusy ? null : _onToggleFeatured,
+                trailing: Icon(
+                  _isFeatured ? Icons.star_rounded : Icons.star_outline_rounded,
+                  size: 16,
+                ),
               ),
 
             if (isApproved || isBlocked) ...[

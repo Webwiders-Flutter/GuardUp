@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
   UsersController(this.params);
 
-  final ({UserRoleType role, UserStatus status}) params;
+  final ({UserRoleType role, UserStatus status, bool featuredOnly}) params;
 
   UsersRepository get _repository => ref.read(usersRepositoryProvider);
 
@@ -32,6 +32,7 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
         status: params.status,
         pageSize: AppConstants.paginationLimit,
         role: params.role,
+        isFeatured: params.featuredOnly ? true : null,
         search: _currentSearch,
       );
       return PaginationState<UserModel>(
@@ -79,6 +80,7 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
           pageSize: pageSize,
           role: params.role,
           status: params.status,
+          isFeatured: params.featuredOnly ? true : null,
           search: _currentSearch,
         );
 
@@ -144,6 +146,32 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
       id,
       loading: false,
     );
+  }
+
+  /// Toggles the featured status of a bodyguard or company profile.
+  Future<void> toggleFeatured({
+    required UserModel user,
+    required bool isFeatured,
+  }) async {
+    final profileId = user.role.isGuard
+        ? user.bodyguard?.id
+        : user.role.isCompany
+        ? user.company?.id
+        : null;
+    if (profileId == null || profileId.isEmpty) return;
+
+    await asyncHandler(
+      () => _repository.toggleFeatured(
+        role: user.role,
+        profileId: profileId,
+        isFeatured: isFeatured,
+      ),
+    );
+
+    if (ref.mounted) {
+      ref.invalidate(userDetailsProvider(user.id));
+      ref.invalidate(usersControllerProvider);
+    }
   }
 
   Future<void> deleteRecord(String id) async {

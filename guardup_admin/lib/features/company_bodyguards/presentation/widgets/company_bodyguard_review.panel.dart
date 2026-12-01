@@ -80,10 +80,8 @@ class CompanyBodyguardReviewPanel extends ConsumerWidget {
           actionText: 'Retry',
           onAction: () => ref.invalidate(provider),
         ),
-        data: (bodyguard) => _ReviewBody(
-          bodyguard: bodyguard,
-          showCompanyLink: showCompanyLink,
-        ),
+        data: (bodyguard) =>
+            _ReviewBody(bodyguard: bodyguard, showCompanyLink: showCompanyLink),
       ),
     );
   }
@@ -97,9 +95,8 @@ class _ReviewBody extends ConsumerWidget {
 
   String get _name => bodyguard.name.isNotEmpty ? bodyguard.name : 'Bodyguard';
 
-  CompanyBodyguardReviewController _controller(WidgetRef ref) => ref.read(
-    companyBodyguardReviewControllerProvider(bodyguard.id).notifier,
-  );
+  CompanyBodyguardReviewController _controller(WidgetRef ref) =>
+      ref.read(companyBodyguardReviewControllerProvider(bodyguard.id).notifier);
 
   bool _report(WidgetRef ref, String success, String failure) {
     return ref
@@ -131,6 +128,18 @@ class _ReviewBody extends ConsumerWidget {
     await _controller(ref).reject(reason);
     if (context.mounted) {
       _report(ref, '$_name has been rejected', 'Failed to reject bodyguard');
+    }
+  }
+
+  Future<void> _onToggleFeatured(BuildContext context, WidgetRef ref) async {
+    final next = !bodyguard.isFeatured;
+    await _controller(ref).toggleFeatured(next);
+    if (context.mounted) {
+      _report(
+        ref,
+        next ? '$_name marked as featured' : '$_name removed from featured',
+        'Failed to update featured status',
+      );
     }
   }
 
@@ -254,6 +263,13 @@ class _ReviewBody extends ConsumerWidget {
                               icon: status.icon,
                               size: AppChipSize.small,
                             ),
+                            if (bodyguard.isFeatured)
+                              AppChip(
+                                title: 'Featured',
+                                color: colors.primary,
+                                icon: Icons.star_rounded,
+                                size: AppChipSize.small,
+                              ),
                             if (!bodyguard.isActive)
                               AppChip(
                                 title: 'Switched off by company',
@@ -296,6 +312,7 @@ class _ReviewBody extends ConsumerWidget {
                 isBusy: isBusy,
                 onApprove: () => _onApprove(context, ref),
                 onReject: () => _onReject(context, ref),
+                onToggleFeatured: () => _onToggleFeatured(context, ref),
                 onDelete: () => _onDelete(context, ref),
               ),
             ],
@@ -335,6 +352,7 @@ class _ActionsBar extends StatelessWidget {
     required this.isBusy,
     required this.onApprove,
     required this.onReject,
+    required this.onToggleFeatured,
     required this.onDelete,
   });
 
@@ -342,6 +360,7 @@ class _ActionsBar extends StatelessWidget {
   final bool isBusy;
   final VoidCallback onApprove;
   final VoidCallback onReject;
+  final VoidCallback onToggleFeatured;
   final VoidCallback onDelete;
 
   @override
@@ -366,6 +385,19 @@ class _ActionsBar extends StatelessWidget {
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        AppButton.outline(
+          text: bodyguard.isFeatured ? 'Remove Featured' : 'Mark as Featured',
+          type: .primary,
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy ? null : onToggleFeatured,
+          trailing: Icon(
+            bodyguard.isFeatured
+                ? Icons.star_rounded
+                : Icons.star_outline_rounded,
+            size: 16,
+          ),
+        ),
         // BLOCKED only exists on rows blocked before blocking was removed.
         if (status.isApproved || status.isBlocked) ...[
           AppButton.outline(
@@ -379,9 +411,7 @@ class _ActionsBar extends StatelessWidget {
         ] else if (status.isPendingApproval) ...[
           AppButton.outline(
             text: 'Approve Bodyguard',
-            tooltip: allDocumentsApproved
-                ? 'Approve bodyguard'
-                : 'All documents must be approved before approving the bodyguard',
+            tooltip: allDocumentsApproved ? 'Approve bodyguard' : 'All documents must be approved before approving the bodyguard',
             type: .success,
             size: .small,
             fullWidth: false,
