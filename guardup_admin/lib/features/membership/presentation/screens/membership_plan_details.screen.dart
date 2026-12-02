@@ -54,7 +54,7 @@ class MembershipPlanDetailsScreen extends ConsumerStatefulWidget {
       context: context,
       title: 'Membership Plan Details',
       subtitle: 'Pricing, booking discount, benefits and status',
-      width: 65.wPercent(context),
+      size: AppSidePanelSize.details,
       showFooter: false,
       body: MembershipPlanDetailsScreen(planId: planId, asSidebar: true),
     );

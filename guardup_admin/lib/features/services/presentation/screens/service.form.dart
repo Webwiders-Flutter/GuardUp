@@ -42,7 +42,6 @@ class ServiceFormScreen extends ConsumerStatefulWidget {
       subtitle: isEditing
           ? 'Update service specifications and active status'
           : 'Configure new executive security offering in the master catalog',
-      width: 520,
       body: ServiceFormScreen(key: formKey, service: service),
       saveLabel: isEditing ? 'Save Changes' : 'Create Service',
       onSave: (panelContext) async {

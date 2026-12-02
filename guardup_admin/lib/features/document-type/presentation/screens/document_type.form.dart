@@ -48,7 +48,6 @@ class DocumentTypeFormScreen extends ConsumerStatefulWidget {
       subtitle: isEditing
           ? 'Update document requirements, target role and active status'
           : 'Configure a new verification document for platform onboarding',
-      width: 520,
       body: DocumentTypeFormScreen(
         key: formKey,
         documentType: documentType,

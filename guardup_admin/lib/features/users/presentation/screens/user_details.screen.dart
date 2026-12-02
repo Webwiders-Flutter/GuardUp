@@ -68,7 +68,7 @@ class UserDetailsScreen extends ConsumerStatefulWidget {
       context: context,
       title: 'User Details',
       subtitle: 'Full profile information, credentials and verification status',
-      width: 75.wPercent(context),
+      size: AppSidePanelSize.details,
       showFooter: false,
       body: UserDetailsScreen(userId: userId, asSidebar: true),
     );

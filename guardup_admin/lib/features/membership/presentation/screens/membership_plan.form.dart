@@ -46,7 +46,6 @@ class MembershipPlanFormScreen extends ConsumerStatefulWidget {
       subtitle: isEditing
           ? 'Update pricing, booking discount and benefits'
           : 'Create a new membership tier for customers',
-      width: 560,
       body: MembershipPlanFormScreen(key: formKey, plan: plan),
       saveLabel: isEditing ? 'Save Changes' : 'Create Plan',
       onSave: (panelContext) async {

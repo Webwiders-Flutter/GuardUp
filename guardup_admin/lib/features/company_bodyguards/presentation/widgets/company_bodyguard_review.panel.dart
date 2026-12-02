@@ -54,7 +54,7 @@ class CompanyBodyguardReviewPanel extends ConsumerWidget {
       context: context,
       title: 'Bodyguard Review',
       subtitle: 'Profile, documents and verification of a company bodyguard',
-      width: 60.wPercent(context),
+      size: AppSidePanelSize.details,
       showFooter: false,
       body: CompanyBodyguardReviewPanel(
         bodyguardId: bodyguardId,

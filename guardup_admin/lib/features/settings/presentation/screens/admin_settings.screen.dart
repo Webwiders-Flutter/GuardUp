@@ -20,8 +20,10 @@ import '../../data/models/admin_settings.model.dart';
 import '../../di/admin_settings.providers.dart';
 import '../controllers/admin_settings.controller.dart';
 import '../models/settings_section.enum.dart';
-import '../widgets/core_settings_card.dart';
+import '../widgets/booking_settings_card.dart';
+import '../widgets/document_settings_card.dart';
 import '../widgets/fees_settings_card.dart';
+import '../widgets/maintenance_settings_card.dart';
 import '../widgets/mobile_apps_settings_card.dart';
 import '../widgets/overview_section_card.dart';
 import '../widgets/settings_header.dart';
@@ -58,33 +60,41 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final ValueNotifier<bool> _isSavingNotifier = ValueNotifier(false);
 
   // ── Form Keys for Validation ────────────────────────────────────────────────
-  final GlobalKey<FormState> _coreFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _feesFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _bookingsFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _documentsFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _maintenanceFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _mobileAppsFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _supportFormKey = GlobalKey<FormState>();
 
-  // ── Core & Maintenance Controllers ──────────────────────────────────────────
-  final TextEditingController _maintenanceTitleController =
-      TextEditingController();
-  final TextEditingController _maintenanceMessageController =
-      TextEditingController();
+  // ── Fees & Taxes Controllers ────────────────────────────────────────────────
   final TextEditingController _bodyguardFeeController = TextEditingController();
   final TextEditingController _companyFeeController = TextEditingController();
   final TextEditingController _adminCommissionPercentageController =
       TextEditingController();
   final TextEditingController _taxPercentageController =
       TextEditingController();
+
+  // ── Bookings Controllers ────────────────────────────────────────────────────
   final TextEditingController _minimumBookingHoursController =
       TextEditingController();
   final TextEditingController _defaultStartHourController =
       TextEditingController();
   final TextEditingController _defaultEndHourController =
       TextEditingController();
+  final TextEditingController _bookingExpiryReminderHoursController =
+      TextEditingController();
+
+  // ── Documents Controllers ───────────────────────────────────────────────────
   final TextEditingController _remindExpiryBeforeController =
       TextEditingController();
   final TextEditingController _extendedBufferDaysController =
       TextEditingController();
-  final TextEditingController _bookingExpiryReminderHoursController =
+
+  // ── Maintenance Controllers ─────────────────────────────────────────────────
+  final TextEditingController _maintenanceTitleController =
+      TextEditingController();
+  final TextEditingController _maintenanceMessageController =
       TextEditingController();
   final ValueNotifier<bool> _isUnderMaintenanceNotifier = ValueNotifier(false);
 
@@ -319,12 +329,17 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
 
   Future<bool> _handleSave() async {
     // ── Form & Field Validations ──
-    final isCoreValid = _coreFormKey.currentState?.validate() ?? true;
-    final isFeesValid = _feesFormKey.currentState?.validate() ?? true;
-    final isMobileValid = _mobileAppsFormKey.currentState?.validate() ?? true;
-    final isSupportValid = _supportFormKey.currentState?.validate() ?? true;
+    // Only the open section's form is mounted; the others return null.
+    final formsValid = [
+      _feesFormKey,
+      _bookingsFormKey,
+      _documentsFormKey,
+      _maintenanceFormKey,
+      _mobileAppsFormKey,
+      _supportFormKey,
+    ].every((key) => key.currentState?.validate() ?? true);
 
-    if (!isCoreValid || !isFeesValid || !isMobileValid || !isSupportValid) {
+    if (!formsValid) {
       AppSnackbar.show(
         message: 'Please correct the validation errors before saving.',
         type: SnackbarType.error,
@@ -395,21 +410,21 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     );
     if (remindExpiryBefore == null || remindExpiryBefore < 0) {
       AppSnackbar.show(
-        message: 'Remind Expiry Before must be an integer of 0 or greater.',
+        message: 'Remind Before Expiry must be a whole number, 0 or more.',
         type: SnackbarType.error,
       );
       return false;
     }
     if (extendedBufferDays == null || extendedBufferDays < 0) {
       AppSnackbar.show(
-        message: 'Extended Buffer Days must be an integer of 0 or greater.',
+        message: 'Buffer Days After Expiry must be a whole number, 0 or more.',
         type: SnackbarType.error,
       );
       return false;
     }
     if (bookingExpiryReminderHours == null || bookingExpiryReminderHours < 0) {
       AppSnackbar.show(
-        message: 'Booking Expiry Reminder (Hours) must be an integer of 0 or greater.',
+        message: 'Pending booking reminder must be a whole number of hours, 0 or more.',
         type: SnackbarType.error,
       );
       return false;
@@ -600,27 +615,39 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _adminCommissionPercentageController,
                                   taxPercentageController:
                                       _taxPercentageController,
+                                  onChanged: _markDirty,
+                                );
+
+                              case SettingsSection.bookings:
+                                return BookingSettingsCard(
+                                  formKey: _bookingsFormKey,
                                   minimumBookingHoursController:
                                       _minimumBookingHoursController,
                                   defaultStartHourController:
                                       _defaultStartHourController,
                                   defaultEndHourController:
                                       _defaultEndHourController,
+                                  bookingExpiryReminderHoursController:
+                                      _bookingExpiryReminderHoursController,
                                   onChanged: _markDirty,
                                 );
 
-                              case SettingsSection.core:
-                                return CoreSettingsCard(
-                                  formKey: _coreFormKey,
-                                  titleController: _maintenanceTitleController,
-                                  messageController:
-                                      _maintenanceMessageController,
+                              case SettingsSection.documents:
+                                return DocumentSettingsCard(
+                                  formKey: _documentsFormKey,
                                   remindExpiryBeforeController:
                                       _remindExpiryBeforeController,
                                   extendedBufferDaysController:
                                       _extendedBufferDaysController,
-                                  bookingExpiryReminderHoursController:
-                                      _bookingExpiryReminderHoursController,
+                                  onChanged: _markDirty,
+                                );
+
+                              case SettingsSection.maintenance:
+                                return MaintenanceSettingsCard(
+                                  formKey: _maintenanceFormKey,
+                                  titleController: _maintenanceTitleController,
+                                  messageController:
+                                      _maintenanceMessageController,
                                   isUnderMaintenanceNotifier:
                                       _isUnderMaintenanceNotifier,
                                   onChanged: _markDirty,

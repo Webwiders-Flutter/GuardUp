@@ -48,7 +48,7 @@ class BookingDetailsPanel extends ConsumerWidget {
       context: context,
       title: 'Booking Details',
       subtitle: 'Parties, schedule, location and financial breakdown',
-      width: 75.wPercent(context),
+      size: AppSidePanelSize.details,
       showFooter: false,
       body: BookingDetailsPanel(bookingId: bookingId),
     );
