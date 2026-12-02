@@ -513,9 +513,43 @@ class _ScheduleSection extends StatelessWidget {
 
   final BookingModel booking;
 
+  List<List<BookingSlotModel>> _groupSlotsByDate(List<BookingSlotModel> slots) {
+    final sorted = [...slots]
+      ..sort((a, b) {
+        final dateCmp =
+            DateTime(
+              a.startDate.year,
+              a.startDate.month,
+              a.startDate.day,
+            ).compareTo(
+              DateTime(b.startDate.year, b.startDate.month, b.startDate.day),
+            );
+        if (dateCmp != 0) return dateCmp;
+        final startCmp = (a.startTime.hour * 60 + a.startTime.minute).compareTo(
+          b.startTime.hour * 60 + b.startTime.minute,
+        );
+        if (startCmp != 0) return startCmp;
+        return (a.endTime.hour * 60 + a.endTime.minute).compareTo(
+          b.endTime.hour * 60 + b.endTime.minute,
+        );
+      });
+
+    final grouped = <DateTime, List<BookingSlotModel>>{};
+    for (final slot in sorted) {
+      final key = DateTime(
+        slot.startDate.year,
+        slot.startDate.month,
+        slot.startDate.day,
+      );
+      (grouped[key] ??= []).add(slot);
+    }
+    return grouped.values.toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final slots = booking.bookingSlots;
+    final groups = _groupSlotsByDate(slots);
 
     return AppDetailSection(
       title: 'Schedule',
@@ -523,48 +557,95 @@ class _ScheduleSection extends StatelessWidget {
           '${slots.length} slot${slots.length == 1 ? '' : 's'} • '
           '${booking.calculatedDuration.toStringAsFixed(1)} hrs total',
       icon: Icons.event_note_outlined,
-      child: slots.isEmpty
+      child: groups.isEmpty
           ? const _EmptyNote('No slots recorded for this booking.')
           : _RowList(
-              children: [for (final slot in slots) _SlotRow(slot: slot)],
+              children: [
+                for (final daySlots in groups) _DateSlotsCard(slots: daySlots),
+              ],
             ),
     );
   }
 }
 
-class _SlotRow extends StatelessWidget {
-  const _SlotRow({required this.slot});
+class _DateSlotsCard extends StatelessWidget {
+  const _DateSlotsCard({required this.slots});
 
-  final BookingSlotModel slot;
+  final List<BookingSlotModel> slots;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final guard = slot.bodyguard;
+    final first = slots.first;
+    final totalHours = slots.fold<double>(0, (sum, s) => sum + s.hours);
 
-    return _Row(
-      leading: QuickContainer(
-        p: AppSpacing.sm,
-        radius: AppRadius.sm,
-        color: colors.primary.withValues(alpha: 0.1),
-        child: Icon(
-          Icons.calendar_today_rounded,
-          size: AppSpacing.md,
-          color: colors.primary,
-        ),
+    return QuickContainer(
+      p: AppSpacing.md,
+      radius: AppRadius.sm,
+      color: colors.backgroundLight,
+      border: Border.all(color: colors.borderLight),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              QuickContainer(
+                p: AppSpacing.sm,
+                radius: AppRadius.sm,
+                color: colors.primary.withValues(alpha: 0.1),
+                child: Icon(
+                  Icons.calendar_today_rounded,
+                  size: AppSpacing.md,
+                  color: colors.primary,
+                ),
+              ),
+              AppSpacing.md.w,
+              Expanded(
+                child: Text(
+                  first.dateRangeLabel,
+                  style: context.textTheme.bodyMedium?.bold(),
+                ),
+              ),
+              Text(
+                '${totalHours.toStringAsFixed(1)} hrs',
+                style: context.textTheme.bodyMedium?.bold(),
+              ),
+            ],
+          ),
+          AppSpacing.sm.h,
+          for (int i = 0; i < slots.length; i++) ...[
+            if (i > 0) AppSpacing.xs.h,
+            Padding(
+              padding: EdgeInsets.only(left: AppSpacing.md * 2 + AppSpacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      [
+                        slots[i].timeRangeLabel,
+                        if (slots[i].bodyguard != null)
+                          slots[i].bodyguard!.name.isNotBlank
+                              ? slots[i].bodyguard!.name
+                              : 'Assigned guard',
+                      ].join(' • '),
+                      style: context.textTheme.bodySmall?.colour(
+                        colors.onSurfaceSecondary,
+                      ),
+                    ),
+                  ),
+                  if (slots.length > 1)
+                    Text(
+                      '${slots[i].hours.toStringAsFixed(1)} hrs',
+                      style: context.textTheme.bodySmall?.colour(
+                        colors.onSurfaceSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
-      title: slot.dateRangeLabel,
-      subtitle: [
-        slot.timeRangeLabel,
-        if (guard != null)
-          guard.name.isNotBlank ? guard.name : 'Assigned guard',
-      ].join(' • '),
-      trailing: [
-        Text(
-          '${slot.hours.toStringAsFixed(1)} hrs',
-          style: context.textTheme.bodyMedium?.bold(),
-        ),
-      ],
     );
   }
 }

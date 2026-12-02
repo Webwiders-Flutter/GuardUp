@@ -18,6 +18,7 @@ import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_dropdown.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/app_appbar.dart';
@@ -58,7 +59,10 @@ class _CompanyCompleteProfileViewState
   final _companyNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _addressController = TextEditingController();
   String _companyPhoneCode = '+91';
+  double? _latitude;
+  double? _longitude;
   final _businessTypeController = SelectionController<BusinessType>.single(
     allowDeselect: false,
   );
@@ -83,6 +87,11 @@ class _CompanyCompleteProfileViewState
       if (company.companyType != null) {
         _businessTypeController.select(company.companyType!);
       }
+      if ((company.address ?? '').isNotEmpty) {
+        _addressController.text = company.address!;
+      }
+      _latitude = company.latitude;
+      _longitude = company.longitude;
     }
   }
 
@@ -91,8 +100,18 @@ class _CompanyCompleteProfileViewState
     _companyNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _addressController.dispose();
     _businessTypeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAddress() async {
+    final place = await AppAddressPickerSheet.show(context);
+    if (place != null && mounted) {
+      _addressController.text = place.description;
+      _latitude = place.latitude;
+      _longitude = place.longitude;
+    }
   }
 
   void _handleNext(CompanyProfileState state) {
@@ -115,6 +134,9 @@ class _CompanyCompleteProfileViewState
           companyType: _businessTypeController.selectedItem,
           companyPhoneCode: _companyPhoneCode,
           companyPhoneNumber: _phoneController.text.trim(),
+          address: _addressController.text.trim(),
+          latitude: _latitude,
+          longitude: _longitude,
         ),
         resubmitForReview: resubmitForReview,
       ),
@@ -148,6 +170,12 @@ class _CompanyCompleteProfileViewState
           if (_businessTypeController.selectedItem == null &&
               company.companyType != null) {
             _businessTypeController.select(company.companyType!);
+          }
+          if (_addressController.text.isEmpty &&
+              (company.address ?? '').isNotEmpty) {
+            _addressController.text = company.address!;
+            _latitude ??= company.latitude;
+            _longitude ??= company.longitude;
           }
         }
 
@@ -370,6 +398,23 @@ class _CompanyCompleteProfileViewState
                                   _businessTypeController.selectedItem == null
                                   ? context.l10n.selectCompanyType
                                   : null,
+                            ),
+                            AppSpacing.lg.h,
+
+                            // 7. Company Address / Service Area
+                            AppTextField(
+                              controller: _addressController,
+                              readOnly: true,
+                              onTap: _pickAddress,
+                              decoration: InputDecoration(
+                                hintText:
+                                    context.l10n.searchPreferredServiceArea,
+                                suffixIcon: Icon(
+                                  Icons.location_searching_rounded,
+                                  color: context.colors.primary,
+                                  size: AppSizes.iconSm,
+                                ),
+                              ),
                             ),
 
                             AppSpacing.huge.h,

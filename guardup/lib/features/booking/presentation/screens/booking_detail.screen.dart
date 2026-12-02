@@ -697,11 +697,52 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
     );
   }
 
+  List<({DateTime date, List<BookingSlotModel> slots})> _groupSlotsByDate(
+    List<BookingSlotModel> slots,
+  ) {
+    final sorted = [...slots]
+      ..sort((a, b) {
+        final dateCmp =
+            DateTime(
+              a.startDate.year,
+              a.startDate.month,
+              a.startDate.day,
+            ).compareTo(
+              DateTime(b.startDate.year, b.startDate.month, b.startDate.day),
+            );
+        if (dateCmp != 0) return dateCmp;
+        final startCmp = (a.startTime.hour * 60 + a.startTime.minute).compareTo(
+          b.startTime.hour * 60 + b.startTime.minute,
+        );
+        if (startCmp != 0) return startCmp;
+        return (a.endTime.hour * 60 + a.endTime.minute).compareTo(
+          b.endTime.hour * 60 + b.endTime.minute,
+        );
+      });
+
+    final grouped = <DateTime, List<BookingSlotModel>>{};
+    for (final slot in sorted) {
+      final key = DateTime(
+        slot.startDate.year,
+        slot.startDate.month,
+        slot.startDate.day,
+      );
+      (grouped[key] ??= []).add(slot);
+    }
+
+    return [
+      for (final entry in grouped.entries)
+        (date: entry.key, slots: entry.value),
+    ];
+  }
+
   Widget _buildSlotsCard(
     BuildContext context,
     BookingModel booking,
     List<BookingSlotModel> slots,
   ) {
+    final groups = _groupSlotsByDate(slots);
+
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -722,7 +763,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             ],
           ),
           AppSpacing.md.h,
-          if (slots.isEmpty)
+          if (groups.isEmpty)
             Text(
               context.l10n.noSlotsSelectedYet,
               style: context.textTheme.bodySmall?.colour(
@@ -730,65 +771,98 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               ),
             )
           else
-            for (int i = 0; i < slots.length; i++) ...[
+            for (int i = 0; i < groups.length; i++) ...[
               if (i > 0) AppSpacing.sm.h,
-              QuickContainer(
-                w: double.infinity,
-                p: AppSpacing.smd,
-                radius: AppRadius.md,
-                color: context.colors.primary.withValues(alpha: 0.08),
-                borderColor: context.colors.primary.withValues(alpha: 0.35),
-                borderWidth: 1,
-                child: Row(
-                  children: [
-                    QuickContainer(
-                      w: 24,
-                      h: 24,
-                      shape: .circle,
-                      color: context.colors.primary,
-                      alignment: Alignment.center,
-                      child: Text(
-                        '${i + 1}',
-                        style: context.textTheme.labelSmall?.bold().colour(
-                          context.colors.onPrimary,
-                        ),
-                      ),
-                    ),
-                    AppSpacing.smd.w,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            slots[i].startDate.shortDayMonth,
-                            style: context.textTheme.labelMedium?.bold().colour(
-                              context.colors.onSurface,
+              Builder(
+                builder: (context) {
+                  final group = groups[i];
+                  final dayHours = group.slots.fold<double>(
+                    0,
+                    (sum, s) => sum + s.hours,
+                  );
+
+                  return QuickContainer(
+                    w: double.infinity,
+                    p: AppSpacing.smd,
+                    radius: AppRadius.md,
+                    color: context.colors.primary.withValues(alpha: 0.08),
+                    borderColor: context.colors.primary.withValues(alpha: 0.35),
+                    borderWidth: 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            QuickContainer(
+                              w: 24,
+                              h: 24,
+                              shape: .circle,
+                              color: context.colors.primary,
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${i + 1}',
+                                style: context.textTheme.labelSmall
+                                    ?.bold()
+                                    .colour(context.colors.onPrimary),
+                              ),
                             ),
-                          ),
-                          AppSpacing.xxs.h,
-                          Text(
-                            '${slots[i].startTime.format(context)} – ${slots[i].endTime.format(context)}',
-                            style: context.textTheme.bodySmall?.colour(
-                              context.colors.onSurfaceVariant,
+                            AppSpacing.smd.w,
+                            Expanded(
+                              child: Text(
+                                group.date.shortDayMonth,
+                                style: context.textTheme.labelMedium
+                                    ?.bold()
+                                    .colour(context.colors.onSurface),
+                              ),
+                            ),
+                            QuickContainer(
+                              px: AppSpacing.sm,
+                              py: AppSpacing.xs,
+                              radius: AppRadius.sm,
+                              color: context.colors.surfaceContainer,
+                              child: Text(
+                                context.l10n.hrsCount(dayHours.round()),
+                                style: context.textTheme.labelSmall
+                                    ?.bold()
+                                    .colour(context.colors.primary),
+                              ),
+                            ),
+                          ],
+                        ),
+                        AppSpacing.xs.h,
+                        for (int j = 0; j < group.slots.length; j++) ...[
+                          if (j > 0) AppSpacing.xxs.h,
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              left: 24 + AppSpacing.smd,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${group.slots[j].startTime.format(context)} – ${group.slots[j].endTime.format(context)}',
+                                    style: context.textTheme.bodySmall?.colour(
+                                      context.colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                if (group.slots.length > 1)
+                                  Text(
+                                    context.l10n.hrsCount(
+                                      group.slots[j].hours.round(),
+                                    ),
+                                    style: context.textTheme.labelSmall?.colour(
+                                      context.colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    QuickContainer(
-                      px: AppSpacing.sm,
-                      py: AppSpacing.xs,
-                      radius: AppRadius.sm,
-                      color: context.colors.surfaceContainer,
-                      child: Text(
-                        context.l10n.hrsCount(slots[i].hours.round()),
-                        style: context.textTheme.labelSmall?.bold().colour(
-                          context.colors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ],
         ],

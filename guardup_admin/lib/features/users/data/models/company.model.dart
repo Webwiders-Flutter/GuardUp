@@ -22,6 +22,10 @@ abstract class CompanyModel with _$CompanyModel {
     /// Years in operation.
     int? experienceYears,
     String? bio,
+    String? address,
+    double? latitude,
+    double? longitude,
+    @Default(0.0) double rating,
     @Default(false) bool isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,

@@ -82,8 +82,16 @@ class BodyguardsListScreen extends StatelessWidget {
           },
         ),
         BlocProvider(
-          create: (_) =>
-              sl<CompaniesBloc>()..add(const PaginationLoadRequested()),
+          create: (context) {
+            final location = context.read<CustomerLocationCubit>().state;
+            final bloc = sl<CompaniesBloc>(
+              param1: CompanyFilters.customerDefault.copyWith(
+                origin: location.point,
+              ),
+            );
+            if (location.isSettled) bloc.add(const PaginationLoadRequested());
+            return bloc;
+          },
         ),
       ],
       child: _BodyguardsListView(

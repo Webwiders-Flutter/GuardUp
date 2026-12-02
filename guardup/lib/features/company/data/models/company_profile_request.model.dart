@@ -13,6 +13,9 @@ class CompanyProfileRequest {
     required this.companyPhoneNumber,
     this.experienceYears,
     this.bio,
+    this.address,
+    this.latitude,
+    this.longitude,
   });
 
   final String companyName;
@@ -22,6 +25,9 @@ class CompanyProfileRequest {
   final String companyPhoneNumber;
   final int? experienceYears;
   final String? bio;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -32,6 +38,10 @@ class CompanyProfileRequest {
       JsonKeys.companyPhoneNumber: companyPhoneNumber.trim(),
       JsonKeys.experienceYears: ?experienceYears,
       if (bio != null) JsonKeys.bio: bio!.trim(),
+      if (address != null && address!.trim().isNotEmpty)
+        JsonKeys.address: address!.trim(),
+      if (latitude != null) JsonKeys.latitude: latitude,
+      if (longitude != null) JsonKeys.longitude: longitude,
     };
   }
 }

@@ -25,9 +25,6 @@ extension CompanyModelX on CompanyModel {
   String? get logoUrl => user?.profileImageUrl;
 
   // TODO(migration): no reviews table.
-  double get rating => 0.0;
-
-  // TODO(migration): no reviews table.
   int get reviewCount => 0;
 
   // TODO(migration): no bookings table.

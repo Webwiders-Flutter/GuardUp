@@ -143,8 +143,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
       _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
-  double _totalAmount(BodyGuardModel? guard) =>
-      _hourlyRate(guard) * _durationHours;
 
   @override
   void initState() {
@@ -524,7 +522,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    context.l10n.grandTotal,
+                    context.l10n.hourlyRate,
                     style: context.textTheme.labelSmall
                         ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
                         .colour(context.colors.onSurfaceVariant),
@@ -535,14 +533,14 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '\$${_totalAmount(guard).toStringAsFixed(2)}',
+                        '\$${_hourlyRate(guard).toStringAsFixed(2)}',
                         style: context.textTheme.titleLarge?.bold().colour(
                           context.colors.primary,
                         ),
                       ),
                       AppSpacing.xxs.w,
                       Text(
-                        ' / $_durationHours hrs',
+                        ' / hrs',
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant.withValues(
                             alpha: 0.6,

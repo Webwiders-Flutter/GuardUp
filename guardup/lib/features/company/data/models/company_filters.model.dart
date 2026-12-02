@@ -1,18 +1,26 @@
 import 'package:equatable/equatable.dart';
 
 import '/features/auth/data/enums/user_status.enum.dart';
+import '/features/body_guard/data/enums/bodyguard_sort.enum.dart';
+import '/shared/models/geo_point.model.dart';
 
 const _sentinel = Object();
 
 /// Filters for company listings (`CompanyRepository.getPaginated`).
 class CompanyFilters extends Equatable {
-  const CompanyFilters({this.statuses, this.excludeExpiredDocuments = false});
+  const CompanyFilters({
+    this.statuses,
+    this.excludeExpiredDocuments = false,
+    this.origin,
+    this.sort = BodyguardSort.newest,
+  });
 
   /// Customers only see companies whose account is ACTIVE and whose documents
-  /// are not expired.
+  /// are not expired, sorted by featured → rating → distance.
   static const customerDefault = CompanyFilters(
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,
+    sort: BodyguardSort.recommended,
   );
 
   /// Only companies whose account (`users.status`) has one of these statuses.
@@ -23,12 +31,20 @@ class CompanyFilters extends Equatable {
   /// Excludes companies with any already-expired document (`has_expired_documents = false`).
   final bool excludeExpiredDocuments;
 
+  /// Where distances (`distance_km`) are measured from.
+  final GeoPoint? origin;
+
+  /// Order applied by `CompanyRepository.getPaginated`.
+  final BodyguardSort sort;
+
   bool get hasActiveFilters =>
       (statuses?.isNotEmpty ?? false) || excludeExpiredDocuments;
 
   CompanyFilters copyWith({
     Object? statuses = _sentinel,
     bool? excludeExpiredDocuments,
+    Object? origin = _sentinel,
+    BodyguardSort? sort,
   }) {
     return CompanyFilters(
       statuses: identical(statuses, _sentinel)
@@ -36,9 +52,11 @@ class CompanyFilters extends Equatable {
           : statuses as List<UserStatus>?,
       excludeExpiredDocuments:
           excludeExpiredDocuments ?? this.excludeExpiredDocuments,
+      origin: identical(origin, _sentinel) ? this.origin : origin as GeoPoint?,
+      sort: sort ?? this.sort,
     );
   }
 
   @override
-  List<Object?> get props => [statuses, excludeExpiredDocuments];
+  List<Object?> get props => [statuses, excludeExpiredDocuments, origin, sort];
 }

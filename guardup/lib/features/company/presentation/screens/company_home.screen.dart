@@ -163,8 +163,10 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
   // ── Clickflow Handlers ─────────────────────────────────────────────────────
 
   Future<void> _openBookingDetails(BookingModel booking) async {
-    await context.push(BookingDetailScreen.route, extra: booking);
-    if (mounted) {
+    final didMutate = await context.push<bool>(
+      BookingDetailScreen.routeFor(booking.id),
+    );
+    if (didMutate == true && mounted) {
       context.read<BookingsBloc>().add(const PaginationLoadRequested());
     }
   }

@@ -18,6 +18,7 @@ import '/core/utils/validators.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_dropdown.dart';
 import '/shared/widgets/inputs/app_media_picker_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
@@ -61,6 +62,7 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
   final _phoneController = TextEditingController();
   final _experienceController = TextEditingController();
   final _bioController = TextEditingController();
+  final _addressController = TextEditingController();
   final _businessTypeController = SelectionController<BusinessType>.single(
     initial: BusinessType.pvtLtd,
     allowDeselect: false,
@@ -68,6 +70,8 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
 
   String? _existingLogoUrl;
   String _phoneCode = '+91';
+  double? _latitude;
+  double? _longitude;
 
   @override
   void initState() {
@@ -89,6 +93,9 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
         ? company!.experienceYears.toString()
         : '';
     _bioController.text = company?.bio ?? '';
+    _addressController.text = company?.address ?? '';
+    _latitude = company?.latitude;
+    _longitude = company?.longitude;
     _existingLogoUrl = user?.profileImageUrl;
 
     if (company?.companyType != null) {
@@ -103,6 +110,7 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
     _phoneController.dispose();
     _experienceController.dispose();
     _bioController.dispose();
+    _addressController.dispose();
     _businessTypeController.dispose();
     super.dispose();
   }
@@ -143,6 +151,9 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
           companyPhoneNumber: _phoneController.text.trim(),
           experienceYears: expYears,
           bio: _bioController.text.trim(),
+          address: _addressController.text.trim(),
+          latitude: _latitude,
+          longitude: _longitude,
         ),
         refreshAccount: true,
       ),
@@ -440,6 +451,34 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
                                           null
                                       ? context.l10n.selectCompanyType
                                       : null,
+                                ),
+                                AppSpacing.md.h,
+
+                                // Address / Location Field
+                                AppTextField(
+                                  controller: _addressController,
+                                  readOnly: true,
+                                  onTap: () async {
+                                    final place =
+                                        await AppAddressPickerSheet.show(
+                                          context,
+                                        );
+                                    if (place != null && mounted) {
+                                      _addressController.text =
+                                          place.description;
+                                      _latitude = place.latitude;
+                                      _longitude = place.longitude;
+                                    }
+                                  },
+                                  decoration: InputDecoration(
+                                    hintText:
+                                        context.l10n.searchPreferredServiceArea,
+                                    suffixIcon: Icon(
+                                      Icons.location_searching_rounded,
+                                      color: context.colors.primary,
+                                      size: AppSizes.iconSm,
+                                    ),
+                                  ),
                                 ),
                                 AppSpacing.md.h,
 

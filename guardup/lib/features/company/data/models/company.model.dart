@@ -38,6 +38,11 @@ abstract class CompanyModel with _$CompanyModel {
     /// Years in operation.
     @NullableIntConverter() int? experienceYears,
     String? bio,
+    String? address,
+    @NullableDoubleConverter() double? latitude,
+    @NullableDoubleConverter() double? longitude,
+    @DoubleConverter() @Default(0.0) double rating,
+    @Default(false) bool isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,
 
@@ -50,10 +55,7 @@ abstract class CompanyModel with _$CompanyModel {
     UserStatus? accountStatus,
 
     /// Computed field `active_guards`: count of ACTIVE company-managed bodyguards.
-    @IntConverter()
-    @Default(0)
-    @JsonKey(includeToJson: false)
-    int activeGuards,
+    @IntConverter() @Default(0) @JsonKey(includeToJson: false) int activeGuards,
 
     /// `user:users!companies_user_id_fkey(...)` embed (see CompanyRepository).
     @JsonKey(fromJson: _userFromJson, includeToJson: false)

@@ -79,6 +79,29 @@ class CompanyCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (company.address?.trim().isNotEmpty == true) ...[
+                  AppSpacing.xxs.h,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: AppSizes.iconXs,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                      AppSpacing.xxs.w,
+                      Expanded(
+                        child: Text(
+                          company.address!.trim(),
+                          style: context.textTheme.labelSmall?.regular().colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 AppSpacing.xxs.h,
 
                 // Bottom Meta: Rating, Total Bookings, Experience

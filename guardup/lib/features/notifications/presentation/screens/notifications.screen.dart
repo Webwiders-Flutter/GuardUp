@@ -284,6 +284,7 @@ class _NotificationsViewState extends State<_NotificationsView>
               )
             : AppAppBar.transparent(
                 alignTitle: .left,
+                showBackIcon: false,
                 titleWidget: _buildAppBarTitle(context),
                 actions: [
                   if (_paginationController.value.items.isNotEmpty)

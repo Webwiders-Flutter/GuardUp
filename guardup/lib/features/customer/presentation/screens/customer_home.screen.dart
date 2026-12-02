@@ -62,9 +62,17 @@ class CustomerHomeScreen extends StatelessWidget {
           },
         ),
         BlocProvider(
-          create: (_) =>
-              sl<CompaniesBloc>(param2: AppConstants.homePreviewLimit)
-                ..add(const PaginationLoadRequested()),
+          create: (context) {
+            final location = context.read<CustomerLocationCubit>().state;
+            final bloc = sl<CompaniesBloc>(
+              param1: CompanyFilters.customerDefault.copyWith(
+                origin: location.point,
+              ),
+              param2: AppConstants.homePreviewLimit,
+            );
+            if (location.isSettled) bloc.add(const PaginationLoadRequested());
+            return bloc;
+          },
         ),
       ],
       child: const _CustomerHomeView(),

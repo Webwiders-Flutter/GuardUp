@@ -198,6 +198,7 @@ class _BookingListingViewState extends State<_BookingListingView>
         appBar: AppAppBar.transparent(
           title: context.l10n.bookingTab,
           alignTitle: .left,
+          showBackIcon: false,
         ),
         body: SafeArea(
           child: Column(

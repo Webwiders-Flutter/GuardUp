@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/api_headers.dart';
 import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
 import '/core/repositories/base.repository.dart';
+import '/features/body_guard/data/enums/bodyguard_sort.enum.dart';
 import '../models/company.model.dart';
 import '../models/company_filters.model.dart';
 import '../models/company_profile_request.model.dart';
@@ -101,27 +103,59 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
     CompanyFilters filters = const CompanyFilters(),
     CustomQueryBuilder? customQuery,
   }) {
-    return super.getPaginated(
-      page: page,
-      pageSize: pageSize,
+    var query = buildListQuery(
+      select: selectColumnsOverride ?? selectColumns,
       isActive: isActive,
       search: search,
-      selectColumnsOverride: selectColumnsOverride,
-      customQuery: (query) {
-        final statuses = filters.statuses;
-        if (statuses != null && statuses.isNotEmpty) {
-          query = query.inFilter(
-            JsonKeys.accountStatus,
-            statuses.map((s) => s.apiValue).toList(),
-          );
-        }
-        if (filters.excludeExpiredDocuments) {
-          query = query.eq(JsonKeys.hasExpiredDocuments, false);
-        }
-        return customQuery?.call(query) ?? query;
-      },
+    );
+
+    final statuses = filters.statuses;
+    if (statuses != null && statuses.isNotEmpty) {
+      query = query.inFilter(
+        JsonKeys.accountStatus,
+        statuses.map((s) => s.apiValue).toList(),
+      );
+    }
+    if (filters.excludeExpiredDocuments) {
+      query = query.eq(JsonKeys.hasExpiredDocuments, false);
+    }
+    if (customQuery != null) {
+      query = customQuery(query);
+    }
+
+    final origin = filters.origin;
+    if (origin != null && filters.sort.usesDistance) {
+      query = query.setHeader(ApiHeaders.searchOrigin, origin.toHeaderValue());
+    }
+
+    return fetchPage(
+      _ordered(query, filters.sort),
+      page: page,
+      pageSize: pageSize,
     );
   }
+
+  /// PostgREST `order` for [sort]. Mirrors [BodyguardRepository._ordered].
+  PostgrestTransformBuilder<List<Map<String, dynamic>>> _ordered(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
+    BodyguardSort sort,
+  ) => switch (sort) {
+    BodyguardSort.newest => applyDefaultOrder(query),
+    BodyguardSort.recommended =>
+      query
+          .order(JsonKeys.isFeatured)
+          .order(JsonKeys.rating)
+          .order(JsonKeys.distanceKm, ascending: true)
+          .order(JsonKeys.createdAt)
+          .order(JsonKeys.id, ascending: true),
+    BodyguardSort.nearest =>
+      query
+          .order(JsonKeys.distanceKm, ascending: true)
+          .order(JsonKeys.isFeatured)
+          .order(JsonKeys.rating)
+          .order(JsonKeys.createdAt)
+          .order(JsonKeys.id, ascending: true),
+  };
 
   /// Upserts company details on `user_id`.
   Future<void> upsertForAccount(
