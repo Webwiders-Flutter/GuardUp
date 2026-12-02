@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/features/auth/auth.dart';
+
+import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/features/booking/booking.dart';
+import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/company_details/company_details_bloc.dart';
@@ -73,12 +79,15 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
     _tabController.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CompanyDetailsBloc, CompanyDetailsState>(
       builder: (context, state) {
         final effectiveCompany =
             state.company ?? widget.preview ?? companyPlaceholders.first;
+        final role = context.read<AuthBloc>().state.sessionRole;
+        final showBookNow = role == UserRole.customer && state.company != null;
 
         return Scaffold(
           appBar: AppAppBar.transparent(
@@ -86,6 +95,31 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
             showBackIcon: true,
             alignTitle: AlignTitle.right,
           ),
+          bottomNavigationBar: showBookNow
+              ? SafeArea(
+                  child: Padding(
+                    padding:
+                        context.horizontalEdgeInsets +
+                        const EdgeInsets.only(
+                          top: AppSpacing.sm,
+                          bottom: AppSpacing.md,
+                        ),
+                    child: AppButton(
+                      text: context.l10n.bookNowTitleCase,
+                      type: ButtonType.primary,
+                      trailing: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: AppSizes.iconSm,
+                        color: context.colors.onPrimary,
+                      ),
+                      onPressed: () => context.push(
+                        CompanyBookingScreen.route,
+                        extra: effectiveCompany,
+                      ),
+                    ),
+                  ),
+                )
+              : null,
           body: SafeArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

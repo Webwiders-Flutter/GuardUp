@@ -43,6 +43,7 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     @Default(19) int defaultEndHour,
     @Default(2) int remindExpiryBefore,
     @Default(0) int extendedBufferDays,
+    @Default(2) int bookingExpiryReminderHours,
     @Default(true) bool singletonGuard,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -80,6 +81,7 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     defaultEndHour: 19,
     remindExpiryBefore: 2,
     extendedBufferDays: 0,
+    bookingExpiryReminderHours: 2,
     singletonGuard: true,
   );
 }

@@ -84,6 +84,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       TextEditingController();
   final TextEditingController _extendedBufferDaysController =
       TextEditingController();
+  final TextEditingController _bookingExpiryReminderHoursController =
+      TextEditingController();
   final ValueNotifier<bool> _isUnderMaintenanceNotifier = ValueNotifier(false);
 
   // ── Mobile Apps Controllers ─────────────────────────────────────────────────
@@ -139,6 +141,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _defaultEndHourController.dispose();
     _remindExpiryBeforeController.dispose();
     _extendedBufferDaysController.dispose();
+    _bookingExpiryReminderHoursController.dispose();
 
     _latestIosVersionController.dispose();
     _minimumIosVersionController.dispose();
@@ -176,6 +179,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _defaultEndHourController.text = model.defaultEndHour.toString();
     _remindExpiryBeforeController.text = model.remindExpiryBefore.toString();
     _extendedBufferDaysController.text = model.extendedBufferDays.toString();
+    _bookingExpiryReminderHoursController.text = model
+        .bookingExpiryReminderHours
+        .toString();
     _isUnderMaintenanceNotifier.value = model.isUnderMaintenance;
 
     _latestIosVersionController.text = model.latestIosVersion;
@@ -384,6 +390,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     final extendedBufferDays = int.tryParse(
       _extendedBufferDaysController.text.trim(),
     );
+    final bookingExpiryReminderHours = int.tryParse(
+      _bookingExpiryReminderHoursController.text.trim(),
+    );
     if (remindExpiryBefore == null || remindExpiryBefore < 0) {
       AppSnackbar.show(
         message: 'Remind Expiry Before must be an integer of 0 or greater.',
@@ -398,6 +407,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       );
       return false;
     }
+    if (bookingExpiryReminderHours == null || bookingExpiryReminderHours < 0) {
+      AppSnackbar.show(
+        message: 'Booking Expiry Reminder (Hours) must be an integer of 0 or greater.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
 
     _isSavingNotifier.value = true;
 
@@ -408,6 +424,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         'maintenance_message': _maintenanceMessageController.text.trim(),
         JsonKeys.remindExpiryBefore: remindExpiryBefore,
         JsonKeys.extendedBufferDays: extendedBufferDays,
+        JsonKeys.bookingExpiryReminderHours: bookingExpiryReminderHours,
         'bodyguard_fee':
             double.tryParse(_bodyguardFeeController.text.trim()) ?? 0.0,
         'company_fee':
@@ -602,6 +619,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _remindExpiryBeforeController,
                                   extendedBufferDaysController:
                                       _extendedBufferDaysController,
+                                  bookingExpiryReminderHoursController:
+                                      _bookingExpiryReminderHoursController,
                                   isUnderMaintenanceNotifier:
                                       _isUnderMaintenanceNotifier,
                                   onChanged: _markDirty,

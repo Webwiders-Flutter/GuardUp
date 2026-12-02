@@ -419,9 +419,24 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
 
     emit(state.copyWith(editStatus: const ApiState.loading()));
     try {
+      final trimmedName = event.name?.trim();
+      final hasName = trimmedName != null && trimmedName.isNotEmpty;
+      if (target is AccountOwner && (hasName || event.gender != null)) {
+        await asyncHandler(
+          () => userRepository.updateAccount(
+            target.id,
+            UserAccountRequest(
+              name: hasName ? trimmedName : null,
+              gender: event.gender,
+            ),
+          ),
+        );
+      }
       await asyncHandler(
         () => bodyguardRepository.updateKeyDetails(
           target,
+          name: target is ManagedBodyguardOwner && hasName ? trimmedName : null,
+          gender: target is ManagedBodyguardOwner ? event.gender : null,
           experienceYears: event.experienceYears,
           hourlyRate: event.hourlyRate,
           address: event.address,
@@ -437,7 +452,12 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
       }
       emit(
         state.copyWith(
+          initialAccountName: target is AccountOwner && hasName
+              ? trimmedName
+              : state.initialAccountName,
           profile: state.profile?.copyWith(
+            name: hasName ? trimmedName : state.profile!.name,
+            gender: event.gender ?? state.profile?.gender,
             experienceYears: event.experienceYears,
             hourlyRate: event.hourlyRate.toDouble(),
             address: event.address.trim(),

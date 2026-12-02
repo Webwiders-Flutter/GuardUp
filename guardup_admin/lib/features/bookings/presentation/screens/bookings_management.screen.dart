@@ -9,14 +9,12 @@ import '/core/extensions/booking.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
-import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/shared/states/pagination.state.dart';
 import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
-import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
@@ -44,6 +42,7 @@ class BookingsManagementScreen extends ConsumerStatefulWidget {
     BookingStatus.confirmed,
     BookingStatus.rejected,
     BookingStatus.cancelled,
+    BookingStatus.expired,
   ];
 
   const BookingsManagementScreen({super.key, this.partyFilter});
@@ -103,21 +102,6 @@ class _BookingsManagementScreenState
 
   void _openDetails(BookingModel booking) {
     BookingDetailsPanel.show(context: context, bookingId: booking.id);
-  }
-
-  Future<void> _confirmDelete(BookingModel item) async {
-    final confirmation = await AppPopup.showDeleteConfirmation(
-      context,
-      deleteItemName: 'Booking ${item.bookingNumber}',
-    );
-    if (confirmation?.action != PopupAction.confirm || !mounted) return;
-
-    final result = await _controller.deleteBooking(item.id);
-    if (!mounted) return;
-    result.handleResult(
-      successMessage: 'Booking ${item.bookingNumber} deleted successfully',
-      fallbackErrorMessage: 'Failed to delete booking',
-    );
   }
 
   void _copyBookingNumber(BookingModel item) {
@@ -303,19 +287,11 @@ class _BookingsManagementScreenState
       ),
       TableColumn<BookingModel>(
         title: 'Actions',
-        width: AppSpacing.xxxl * 4,
+        width: AppSpacing.xxxl * 2,
         alignment: Alignment.center,
         cellBuilder: (item, index) => Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppButton.outline(
-              size: .small,
-              type: .danger,
-              tooltip: 'Delete Booking',
-              icon: Icons.delete_outline_rounded,
-              onPressed: () => _confirmDelete(item),
-            ),
-            AppSpacing.xs.w,
             AppButton.outline(
               size: .small,
               type: .primary,

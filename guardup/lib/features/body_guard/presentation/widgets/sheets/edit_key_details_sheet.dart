@@ -8,14 +8,18 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/shared/widgets/selection/selection.dart';
 import '../../../bloc/guard_profile/guard_profile_bloc.dart';
 import '/core/extensions/localization.extension.dart';
 
 typedef KeyDetailsUpdatedCallback = void Function({
+  String? name,
+  GenderType? gender,
   int? experienceYears,
   num? hourlyRate,
   String? languages,
@@ -28,6 +32,8 @@ typedef KeyDetailsUpdatedCallback = void Function({
 
 /// Modal bottom sheet for viewing and updating key bodyguard operational details.
 class EditKeyDetailsSheet extends StatefulWidget {
+  final String name;
+  final GenderType? gender;
   final int experienceYears;
   final num hourlyRate;
   final String address;
@@ -40,6 +46,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
 
   const EditKeyDetailsSheet({
     super.key,
+    this.name = '',
+    this.gender,
     required this.experienceYears,
     required this.hourlyRate,
     required this.address,
@@ -54,6 +62,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     GuardProfileBloc? bloc,
+    String name = '',
+    GenderType? gender,
     required int experienceYears,
     required num hourlyRate,
     required String address,
@@ -75,6 +85,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
       builder: (_) => BlocProvider.value(
         value: profileBloc,
         child: EditKeyDetailsSheet(
+          name: name,
+          gender: gender,
           experienceYears: experienceYears,
           hourlyRate: hourlyRate,
           address: address,
@@ -94,6 +106,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
 }
 
 class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
+  late final TextEditingController _nameController;
+  late final SelectionController<GenderType> _genderController;
   late final TextEditingController _expController;
   late final TextEditingController _rateController;
   late final TextEditingController _addressController;
@@ -107,6 +121,10 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
   @override
   void initState() {
     super.initState();
+    _nameController = TextEditingController(text: widget.name);
+    _genderController = SelectionController<GenderType>.single(
+      initial: widget.gender,
+    );
     _expController = TextEditingController(
       text: widget.experienceYears > 0 ? widget.experienceYears.toString() : '',
     );
@@ -127,6 +145,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _genderController.dispose();
     _expController.dispose();
     _rateController.dispose();
     _addressController.dispose();
@@ -141,6 +161,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
     final rate = num.tryParse(_rateController.text.trim()) ?? 0;
     context.read<GuardProfileBloc>().add(
       GuardProfileKeyDetailsSaved(
+        name: _nameController.text.trim(),
+        gender: _genderController.selectedItem,
         experienceYears: exp,
         hourlyRate: rate,
         address: _addressController.text.trim(),
@@ -161,6 +183,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
         if (state.editStatus.isSuccess &&
             state.editStatus.dataOrNull == GuardProfileEditKind.keyDetails) {
           widget.onKeyDetailsUpdated?.call(
+            name: _nameController.text.trim(),
+            gender: _genderController.selectedItem,
             experienceYears: int.tryParse(_expController.text.trim()) ?? 0,
             hourlyRate: num.tryParse(_rateController.text.trim()) ?? 0,
             languages: _languagesController.text.trim(),
@@ -221,6 +245,43 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                   ),
                 ),
                 AppSpacing.lg.h,
+
+                // Name
+                Text(
+                  context.l10n.fullName,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(hintText: context.l10n.fullName),
+                ),
+                AppSpacing.md.h,
+
+                // Gender
+                Text(
+                  context.l10n.genderLabel,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                Row(
+                  children: GenderType.values.map((gender) {
+                    return Expanded(
+                      child: Padding(
+                        padding: gender == GenderType.values.first
+                            ? EdgeInsets.zero
+                            : AppSpacing.sm.lPadding,
+                        child: AppSelectableChip<GenderType>(
+                          controller: _genderController,
+                          value: gender,
+                          label: gender.label(context.l10n),
+                          icon: gender.icon,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                AppSpacing.md.h,
 
                 // 1. Experience Years
                 Text(

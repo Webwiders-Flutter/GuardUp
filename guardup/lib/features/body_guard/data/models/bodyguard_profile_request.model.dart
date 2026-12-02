@@ -1,4 +1,5 @@
 import '/core/constants/api/json_keys.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
 
 /// Payload for a `bodyguards` row, used both for a self-registered guard
 /// (row keyed by `user_id`) and a company-managed bodyguard (keyed by `id`).
@@ -18,6 +19,7 @@ class BodyguardProfileRequest {
     this.latitude,
     this.longitude,
     this.profileImageUrl,
+    this.gender,
   });
 
   final String name;
@@ -31,12 +33,14 @@ class BodyguardProfileRequest {
   final double? latitude;
   final double? longitude;
   final String? profileImageUrl;
+  final GenderType? gender;
 
   /// Columns for the `bodyguards` row.
   ///
-  /// [includeIdentity] writes `name` / `profile_image_url`. Pass `false` for
-  /// a self-registered guard: `users` is the source of truth for those and
-  /// `sync_bodyguard_identity()` copies them (documentation/user_profiles.md).
+  /// [includeIdentity] writes `name` / `profile_image_url` / `gender`. Pass
+  /// `false` for a self-registered guard: `users` is the source of truth for
+  /// those and `sync_bodyguard_identity()` copies them
+  /// (documentation/user_profiles.md).
   Map<String, dynamic> toJson({bool includeIdentity = true}) {
     return <String, dynamic>{
       if (includeIdentity) JsonKeys.name: name.trim(),
@@ -53,6 +57,7 @@ class BodyguardProfileRequest {
       JsonKeys.longitude: ?longitude,
       if (includeIdentity && profileImageUrl != null)
         JsonKeys.profileImageUrl: _nullIfEmpty(profileImageUrl),
+      if (includeIdentity && gender != null) JsonKeys.gender: gender!.apiValue,
     };
   }
 }

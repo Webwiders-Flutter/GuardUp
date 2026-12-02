@@ -269,6 +269,7 @@ Bodyguards (`BodyguardRepository.getPaginated`, `BodyguardFilters`):
 | `serviceIds` | `listing_services!inner(service_id)` with `service_id=in.(…)` (offers any of them) |
 | `availability` | today's row of `listing_availabilities!inner` (`day_of_week`, `is_available`) |
 | `savedOnly` | `is_saved=eq.true` (computed field; the signed-in customer's My Guards, see [saved_guards.md](saved_guards.md)) |
+| `slots` | `bodyguards_available_for_slots(p_slots)` RPC (`20261202000001`): guards whose weekly schedule covers every slot and who have no overlapping `CONFIRMED` booking |
 
 Order (`BodyguardFilters.sort`, `BodyguardSort`), with `id` as the last tie-breaker so
 pages stay stable:

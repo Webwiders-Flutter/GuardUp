@@ -388,7 +388,7 @@ class BookingConfirmedScreen extends StatelessWidget {
 
                 // 6. Button 2: "Track Live ->"
                 AppButton(
-                  text: context.l10n.trackLive,
+                  text: context.l10n.goBack,
                   height: 48,
                   size: ButtonSize.large,
                   trailing: Icon(

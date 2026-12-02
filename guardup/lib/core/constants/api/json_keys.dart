@@ -166,6 +166,7 @@ final class JsonKeys {
   static const String cancelledBy = 'cancelled_by';
   static const String cancelledAt = 'cancelled_at';
   static const String bookingId = 'booking_id';
+  static const String pBookingId = 'p_booking_id';
   static const String startDate = 'start_date';
   static const String endDate = 'end_date';
   static const String startTime = 'start_time';
@@ -174,6 +175,9 @@ final class JsonKeys {
   static const String isCompleted = 'is_completed';
   static const String pBodyguardIds = 'p_bodyguard_ids';
   static const String pDate = 'p_date';
+  static const String pSlots = 'p_slots';
+  static const String pExcludeExpiredDocuments = 'p_exclude_expired_documents';
+  static const String date = 'date';
   static const String hasExpiredDocuments = 'has_expired_documents';
 
   // public.saved

@@ -415,6 +415,14 @@ final class AppRouter {
         },
       ),
       GoRoute(
+        path: CompanyGuardSelectionScreen.route,
+        builder: (context, state) {
+          return CompanyGuardSelectionScreen(
+            args: state.extra as CompanyGuardSelectionArgs,
+          );
+        },
+      ),
+      GoRoute(
         path: GuardBookingScreen.route,
         builder: (context, state) {
           return GuardBookingScreen(

@@ -18,6 +18,7 @@ class CoreSettingsCard extends StatelessWidget {
   final TextEditingController messageController;
   final TextEditingController remindExpiryBeforeController;
   final TextEditingController extendedBufferDaysController;
+  final TextEditingController bookingExpiryReminderHoursController;
   final ValueNotifier<bool> isUnderMaintenanceNotifier;
   final VoidCallback onChanged;
 
@@ -28,6 +29,7 @@ class CoreSettingsCard extends StatelessWidget {
     required this.messageController,
     required this.remindExpiryBeforeController,
     required this.extendedBufferDaysController,
+    required this.bookingExpiryReminderHoursController,
     required this.isUnderMaintenanceNotifier,
     required this.onChanged,
   });
@@ -308,6 +310,39 @@ class CoreSettingsCard extends StatelessWidget {
                       ],
                     );
                   },
+                ),
+                AppSpacing.xl.h,
+
+                // Booking Expiry Reminder (Hours)
+                const AppFieldLabel(
+                  text: 'Booking Expiry Reminder (Hours)',
+                  isRequired: true,
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: bookingExpiryReminderHoursController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  validator: (value) => Validators.number(
+                    context,
+                    value,
+                    min: 0,
+                    integerOnly: true,
+                    fieldName: 'Booking Expiry Reminder (Hours)',
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: '2',
+                    prefixIcon: Icon(Icons.schedule_rounded),
+                    suffixText: 'hrs',
+                  ),
+                  onChanged: (_) => onChanged(),
+                ),
+                AppSpacing.xs.h,
+                Text(
+                  'Hours before a pending booking\'s earliest slot to remind the provider before it expires (0 to disable).',
+                  style: context.textTheme.bodySmall
+                      ?.size(11.5)
+                      .colour(colors.onSurfaceSecondary),
                 ),
               ],
             ),

@@ -644,7 +644,7 @@
   "@fullName": {
     "description": "Full name input field hint"
   },
-  "genderLabel": "GENDER",
+  "genderLabel": "Gender",
   "@genderLabel": {
     "description": "Gender label"
   },
@@ -1689,5 +1689,60 @@
   "locationTimeout": "Couldn't get your location in time. Please try again.",
   "locationUnavailable": "Couldn't get your location. Please try again.",
   "placeHasNoCoordinates": "Couldn't find this place on the map. Try another address.",
-  "featured": "Featured"
+  "featured": "Featured",
+  "selectGuards": "Select Guards",
+  "slotSummary": "{slotCount, plural, =1{1 slot} other{{slotCount} slots}} · {hours, plural, =1{1 hr} other{{hours} hrs}}",
+  "@slotSummary": {
+    "placeholders": {
+      "slotCount": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "noGuardsAvailableForSlots": "No guards are free for all selected slots",
+  "noGuardsAvailableForSlotsHint": "Guards may not have their weekly schedule open for these times. Try editing your slots.",
+  "editSlots": "Edit slots",
+  "guardUnavailableForSlots": "{name} isn't available for these slots",
+  "@guardUnavailableForSlots": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guardsSelectedCount": "{count, plural, =0{0 guards selected} =1{1 guard selected} other{{count} guards selected}}",
+  "@guardsSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "book": "Book",
+  "confirmAndBook": "Confirm & Book",
+  "operativeRateSummary": "Operative Rate ({rate} x {hours} hrs)",
+  "@operativeRateSummary": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "taxSummary": "Tax ({percent})",
+  "@taxSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "useCurrentLocation": "Use current location",
+  "acceptBookingConflictTitle": "Conflicting Pending Bookings",
+  "acceptBookingConflictMessage": "Accepting this request will automatically reject the following conflicting pending bookings:"
 }

@@ -52,5 +52,9 @@ class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
     }
   }
 
+  /// Returns PENDING bookings sharing a guard and overlapping slot with [bookingId].
+  Future<List<BookingModel>> getConflictingPendingBookings(String bookingId) =>
+      asyncHandler(() => _repository.getConflictingPendingBookings(bookingId));
+
   void reset() => emit(const ApiState.initial());
 }

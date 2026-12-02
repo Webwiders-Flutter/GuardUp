@@ -20,7 +20,7 @@ class BookingStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     if (booking.isCompleted) {
       return AppChip(
-        color: context.colors.success,
+        color: context.colors.onSurfaceSecondary,
         title: 'Completed',
         icon: Icons.task_alt_rounded,
         size: size,

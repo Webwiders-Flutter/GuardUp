@@ -119,6 +119,8 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
 
   void _showEditKeyDetailsSheet(
     BuildContext context, {
+    required String name,
+    required GenderType? gender,
     required int experienceYears,
     required num hourlyRate,
     required String address,
@@ -131,6 +133,8 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
     EditKeyDetailsSheet.show(
       context,
       bloc: context.read<GuardProfileBloc>(),
+      name: name,
+      gender: gender,
       experienceYears: experienceYears,
       hourlyRate: hourlyRate,
       address: address,
@@ -140,6 +144,8 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
       certifications: certifications,
       qualifications: qualifications,
       onKeyDetailsUpdated: ({
+        name,
+        gender,
         experienceYears,
         hourlyRate,
         languages,
@@ -271,6 +277,8 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                                   onEditKeyDetails: () =>
                                       _showEditKeyDetailsSheet(
                                         context,
+                                        name: guard?.name ?? '',
+                                        gender: guard?.gender,
                                         experienceYears: experienceYears,
                                         hourlyRate: hourlyRate,
                                         address:

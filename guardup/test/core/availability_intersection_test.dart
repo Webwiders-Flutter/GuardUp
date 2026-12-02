@@ -129,5 +129,29 @@ void main() {
         AvailabilityHourRange(startHour: 14, endHour: 18),
       ]);
     });
+    test('caps endTime at 23:59 and does not wrap past midnight', () {
+      final atMidnight = BookingSlotDraft(
+        date: monday,
+        startTime: const TimeOfDay(hour: 22, minute: 0),
+        durationHours: 2,
+      );
+      expect(atMidnight.endTime, const TimeOfDay(hour: 23, minute: 59));
+      expect(atMidnight.endTimeSql, '23:59:59');
+
+      final pastMidnight = BookingSlotDraft(
+        date: monday,
+        startTime: const TimeOfDay(hour: 23, minute: 0),
+        durationHours: 2,
+      );
+      expect(pastMidnight.endTime, const TimeOfDay(hour: 23, minute: 59));
+      expect(pastMidnight.endTimeSql, '23:59:59');
+
+      final window = atMidnight.toWindow();
+      expect(window.toJson(), {
+        'date': '2026-11-30',
+        'start_time': '22:00:00',
+        'end_time': '23:59:59',
+      });
+    });
   });
 }

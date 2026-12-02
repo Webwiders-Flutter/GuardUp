@@ -46,6 +46,14 @@ final class DatabaseFunctions {
   /// Returns confirmed booking_slots for bodyguards on a given date.
   static const String getConfirmedBookedSlots = 'get_confirmed_booked_slots';
 
+  /// Returns PENDING bookings sharing a guard and overlapping slot with `p_booking_id`.
+  static const String getConflictingPendingBookings =
+      'get_conflicting_pending_bookings';
+
+  /// Returns bodyguards available for every slot in `p_slots`.
+  static const String bodyguardsAvailableForSlots =
+      'bodyguards_available_for_slots';
+
   /// Computed field on `bookings` returning customer display info.
   static const String customerInfo = 'customer_info';
 

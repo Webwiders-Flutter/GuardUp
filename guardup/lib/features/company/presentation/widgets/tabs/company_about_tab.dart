@@ -6,7 +6,6 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/documents/data/models/user_document.model.dart';
 import '/shared/widgets/inputs/document_upload_card.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
@@ -31,31 +30,6 @@ class CompanyAboutTab extends StatelessWidget {
         : '';
 
     final docs = company?.documents;
-    final effectiveDocs =
-        docs ??
-        const [
-          UserDocumentModel(
-            id: 'doc_1',
-            documentTypeId: 'incorporation',
-            fileUrl: '',
-            fileName: 'Certificate of Incorporation.pdf',
-            status: DocumentStatus.approved,
-          ),
-          UserDocumentModel(
-            id: 'doc_2',
-            documentTypeId: 'agency_license',
-            fileUrl: '',
-            fileName: 'Private Security Agency License.pdf',
-            status: DocumentStatus.approved,
-          ),
-          UserDocumentModel(
-            id: 'doc_3',
-            documentTypeId: 'insurance',
-            fileUrl: '',
-            fileName: 'Liability Insurance Coverage.pdf',
-            status: DocumentStatus.approved,
-          ),
-        ];
 
     return SingleChildScrollView(
       padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
@@ -99,22 +73,9 @@ class CompanyAboutTab extends StatelessWidget {
             AppSpacing.xxxl.h,
           ],
 
-          // -------------------------------------------------------------------
-          // 3. Verified Documentation Section Header
-          // -------------------------------------------------------------------
-          Text(
-            context.l10n.verifiedDoc,
-            style: context.textTheme.labelMedium
-                ?.bold()
-                .copyWith(letterSpacing: 1.2)
-                .colour(context.colors.onSurfaceVariant),
-          ),
-          AppSpacing.md.h,
-
-          // -------------------------------------------------------------------
-          // 4. Read-Only Document Upload Cards
-          // -------------------------------------------------------------------
-          if (docs != null && docs.isEmpty)
+          if (docs == null)
+            SizedBox.shrink()
+          else if (docs.isEmpty)
             Padding(
               padding: AppSpacing.lg.yPadding,
               child: Center(
@@ -126,11 +87,27 @@ class CompanyAboutTab extends StatelessWidget {
                 ),
               ),
             )
-          else
-            for (int i = 0; i < effectiveDocs.length; i++) ...[
-              _buildDocumentCard(context: context, doc: effectiveDocs[i]),
-              if (i < effectiveDocs.length - 1) AppSpacing.md.h,
+          else ...[
+            // -------------------------------------------------------------------
+            // 3. Verified Documentation Section Header
+            // -------------------------------------------------------------------
+            Text(
+              context.l10n.verifiedDoc,
+              style: context.textTheme.labelMedium
+                  ?.bold()
+                  .copyWith(letterSpacing: 1.2)
+                  .colour(context.colors.onSurfaceVariant),
+            ),
+            AppSpacing.md.h,
+
+            // -------------------------------------------------------------------
+            // 4. Read-Only Document Upload Cards
+            // -------------------------------------------------------------------
+            for (int i = 0; i < docs.length; i++) ...[
+              _buildDocumentCard(context: context, doc: docs[i]),
+              if (i < docs.length - 1) AppSpacing.md.h,
             ],
+          ],
           AppSpacing.xl.h,
         ],
       ),

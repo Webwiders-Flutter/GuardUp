@@ -3,6 +3,7 @@ import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
 import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_profile_request.model.dart';
+import 'package:guardup/features/booking/data/models/booking_slot_window.model.dart';
 import 'package:guardup/features/company/data/models/company_filters.model.dart';
 
 void main() {
@@ -66,6 +67,28 @@ void main() {
         CompanyFilters.customerDefault.copyWith(statuses: null).statuses,
         isNull,
       );
+    });
+  });
+
+  group('BodyguardFilters.slots', () {
+    final slot = BookingSlotWindow(
+      date: DateTime(2026, 12, 5),
+      startTime: '10:00:00',
+      endTime: '14:00:00',
+    );
+
+    test('supports copyWith, sentinel clearing, props, and active flags', () {
+      final base = BodyguardFilters(slots: [slot]);
+      expect(base.hasActiveFilters, isTrue);
+      expect(base.hasUserFilters(), isFalse);
+      expect(base.props.last, [slot]);
+
+      final unchanged = base.copyWith(companyId: 'c1');
+      expect(unchanged.slots, [slot]);
+
+      final cleared = base.copyWith(slots: null);
+      expect(cleared.slots, isNull);
+      expect(cleared.hasActiveFilters, isFalse);
     });
   });
 }

@@ -93,12 +93,6 @@ class ServiceAreaSearchField extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-              )
-            else
-              Icon(
-                Icons.location_searching_rounded,
-                size: AppSizes.iconSm,
-                color: colors.primary,
               ),
           ],
         ),

@@ -21,7 +21,6 @@ import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
-import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
@@ -233,11 +232,6 @@ class _BookingHero extends StatelessWidget {
                   : 'No reason recorded',
             ),
           ],
-          // TODO(bookings): will remove this (temporary admin actions).
-          AppSpacing.md.h,
-          Divider(color: colors.borderLight.withValues(alpha: 0.6), height: 1),
-          AppSpacing.md.h,
-          _BookingActionsBar(booking: booking),
         ],
       ),
     );
@@ -546,9 +540,25 @@ class _ScheduleSection extends StatelessWidget {
     return grouped.values.toList();
   }
 
+  List<BookingSlotModel> _uniqueSlots(List<BookingSlotModel> slots) {
+    final seen = <String>{};
+    final unique = <BookingSlotModel>[];
+    for (final slot in slots) {
+      final key =
+          '${slot.startDate.year}-${slot.startDate.month}-${slot.startDate.day}|'
+          '${slot.endDate.year}-${slot.endDate.month}-${slot.endDate.day}|'
+          '${slot.startTime.hour}:${slot.startTime.minute}|'
+          '${slot.endTime.hour}:${slot.endTime.minute}';
+      if (seen.add(key)) {
+        unique.add(slot);
+      }
+    }
+    return unique;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final slots = booking.bookingSlots;
+    final slots = _uniqueSlots(booking.bookingSlots);
     final groups = _groupSlotsByDate(slots);
 
     return AppDetailSection(
@@ -862,116 +872,6 @@ class _EmptyNote extends StatelessWidget {
           context.colors.onSurfaceSecondary,
         ),
       ),
-    );
-  }
-}
-
-// ─── Temporary actions ────────────────────────────────────────────────────────
-
-// TODO(bookings): will remove this. Admin cancel / delete is temporary; the
-// admin will only view bookings.
-/// Cancel (pending or confirmed, not yet completed) and delete, styled like
-/// the user details actions bar.
-class _BookingActionsBar extends ConsumerWidget {
-  const _BookingActionsBar({required this.booking});
-
-  final BookingModel booking;
-
-  bool get _canCancel =>
-      (booking.status.isPending || booking.status.isConfirmed) &&
-      !booking.isCompleted;
-
-  Future<void> _onCancel(BuildContext context, WidgetRef ref) async {
-    final result = await AppPopup.showRejectWithReason(
-      context,
-      title: 'Cancel Booking',
-      message:
-          'Cancel booking ${booking.bookingNumber}? The reason is kept '
-          'on the booking.',
-      confirmLabel: 'Cancel Booking',
-      hintText: 'Enter reason for cancellation...',
-    );
-    final reason = result?.data;
-    if (result?.action != PopupAction.confirm ||
-        reason == null ||
-        reason.isBlank ||
-        !context.mounted) {
-      return;
-    }
-
-    final provider = bookingActionControllerProvider(booking.id);
-    final subscription = ref.listenManual(provider, (_, _) {});
-    try {
-      await ref.read(provider.notifier).cancel(reason);
-      if (context.mounted) {
-        ref
-            .read(provider)
-            .handleResult(
-              successMessage: 'Booking ${booking.bookingNumber} cancelled',
-              fallbackErrorMessage: 'Failed to cancel booking',
-            );
-      }
-    } finally {
-      subscription.close();
-    }
-  }
-
-  Future<void> _onDelete(BuildContext context, WidgetRef ref) async {
-    final result = await AppPopup.showDeleteConfirmation(
-      context,
-      deleteItemName: 'Booking ${booking.bookingNumber}',
-    );
-    if (result?.action != PopupAction.confirm || !context.mounted) return;
-
-    final provider = bookingActionControllerProvider(booking.id);
-    final subscription = ref.listenManual(provider, (_, _) {});
-    try {
-      await ref.read(provider.notifier).delete();
-      final deleted = ref
-          .read(provider)
-          .handleResult(
-            successMessage: 'Booking ${booking.bookingNumber} deleted',
-            fallbackErrorMessage: 'Failed to delete booking',
-          );
-      if (deleted && context.mounted) Navigator.of(context).pop();
-    } finally {
-      subscription.close();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isBusy = ref
-        .watch(bookingActionControllerProvider(booking.id))
-        .isLoading;
-
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      alignment: WrapAlignment.end,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (_canCancel)
-          AppButton.outline(
-            text: 'Cancel Booking',
-            type: .warning,
-            size: .small,
-            fullWidth: false,
-            onPressed: isBusy ? null : () => _onCancel(context, ref),
-            trailing: const Icon(Icons.cancel_outlined, size: AppSpacing.md),
-          ),
-        AppButton.outline(
-          text: 'Delete Booking',
-          type: .danger,
-          size: .small,
-          fullWidth: false,
-          onPressed: isBusy ? null : () => _onDelete(context, ref),
-          trailing: const Icon(
-            Icons.delete_outline_rounded,
-            size: AppSpacing.md,
-          ),
-        ),
-      ],
     );
   }
 }

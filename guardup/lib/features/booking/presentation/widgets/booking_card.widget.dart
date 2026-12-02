@@ -98,7 +98,8 @@ class BookingCard extends StatelessWidget {
     if (customBottomAction != null) return true;
     if (_isCustomer) {
       return booking.status != BookingStatus.rejected &&
-          booking.status != BookingStatus.cancelled;
+          booking.status != BookingStatus.cancelled &&
+          booking.status != BookingStatus.expired;
     }
     // Guard has actions on Pending and Running
     switch (booking.status) {
@@ -107,6 +108,7 @@ class BookingCard extends StatelessWidget {
         return true;
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return false;
     }
   }
@@ -303,7 +305,7 @@ class BookingCard extends StatelessWidget {
         AppSpacing.xs.w,
 
         // Hourly Rate (e.g. "$60 /hr")
-        _buildHourlyRate(context),
+        _buildBookingAmount(context),
       ],
     );
   }
@@ -377,7 +379,7 @@ class BookingCard extends StatelessWidget {
                 mainAxisAlignment: .spaceBetween,
                 children: [
                   _buildStatusBadge(context),
-                  _buildHourlyRate(context),
+                  _buildBookingAmount(context),
                 ],
               ),
               AppSpacing.xs.h,
@@ -443,25 +445,19 @@ class BookingCard extends StatelessWidget {
   // COMMON SHARED SUBCOMPONENTS
   // ===========================================================================
 
-  Widget _buildHourlyRate(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          (booking.hourlyRates.firstOrNull ?? _primaryGuard.hourlyRate).toUsd,
-          style: context.textTheme.titleMedium?.bold().colour(
-            context.colors.primary,
-          ),
-        ),
-        Text(
-          context.l10n.perHourSlashSpaced,
-          style: context.textTheme.labelSmall?.colour(
-            context.colors.onSurfaceVariant,
-          ),
-        ),
-      ],
+  Widget _buildBookingAmount(BuildContext context) {
+    final amount = role == UserRole.customer
+        ? booking.totalAmount
+        : (booking.totalAmount -
+                  booking.taxAmount -
+                  booking.platformCommissionAmount)
+              .clamp(0.0, double.infinity);
+
+    return Text(
+      amount.toUsd,
+      style: context.textTheme.titleMedium?.bold().colour(
+        context.colors.primary,
+      ),
     );
   }
 
@@ -628,6 +624,7 @@ class BookingCard extends StatelessWidget {
 
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return const SizedBox.shrink();
     }
   }
@@ -698,6 +695,7 @@ class BookingCard extends StatelessWidget {
       // 3. Cancelled State -> No action buttons
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return const SizedBox.shrink();
     }
   }

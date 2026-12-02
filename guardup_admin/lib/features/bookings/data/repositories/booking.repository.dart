@@ -6,14 +6,13 @@ import '/core/error/api_exception.dart';
 import '/core/repositories/base.repository.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '../enums/booking_party.enum.dart';
-import '../enums/booking_status.enum.dart';
 import '../models/booking.model.dart';
 import '../models/booking_filters.model.dart';
 
 /// Admin access to `public.bookings` (admins pass RLS through `is_admin()`).
 /// Customers, bodyguards and companies create, confirm, reject and cancel
-/// bookings in the app; the admin only views them and can delete one
-/// ([delete], slots cascade). See documentation/bookings.md.
+/// bookings in the app; the admin only views them. See
+/// documentation/bookings.md.
 final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
   BookingRepository(SupabaseClient client)
     : super(
@@ -108,28 +107,25 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     );
   }
 
-  // TODO(bookings): will remove this. Admin cancel is temporary; bookings are
-  // cancelled by their parties in the app.
-  /// Cancels the booking with [reason], recording the signed-in admin as
-  /// `cancelled_by`.
-  Future<void> cancel(String id, {required String reason}) async {
-    final rows = await client
-        .from(tableName)
-        .update({
-          JsonKeys.status: BookingStatus.cancelled.apiValue,
-          JsonKeys.cancellationReason: reason.trim(),
-          JsonKeys.cancelledBy: client.auth.currentUser?.id,
-          JsonKeys.cancelledAt: DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq(JsonKeys.id, id)
-        .select(JsonKeys.id);
-    if (rows.isEmpty) {
-      throw ApiException('Booking not found. It may have been removed.');
-    }
-  }
-
-  /// Bookings are created and edited in the app, never by an admin.
+  /// Bookings are created and changed only in the app, never by an admin.
   @override
   Future<BookingModel> addOrUpdate(Map<String, dynamic> data, {String? id}) =>
       throw UnsupportedError('Bookings are managed in the app.');
+
+  /// Admins cannot delete bookings.
+  @override
+  Future<void> delete(String id) =>
+      throw UnsupportedError('Bookings are managed in the app.');
+
+  /// Admins cannot delete bookings.
+  @override
+  Future<void> deleteMany(List<String> ids) =>
+      throw UnsupportedError('Bookings are managed in the app.');
+
+  /// Admins cannot change bookings.
+  @override
+  Future<List<BookingModel>> updateMany(
+    Map<String, dynamic> data,
+    List<String> ids,
+  ) => throw UnsupportedError('Bookings are managed in the app.');
 }

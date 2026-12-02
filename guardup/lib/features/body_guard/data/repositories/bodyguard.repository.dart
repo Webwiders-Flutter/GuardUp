@@ -8,6 +8,7 @@ import '/core/constants/app_regx.dart';
 import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
 import '/shared/models/record_owner.model.dart';
 import '../enums/bodyguard_availability_status.enum.dart';
@@ -115,6 +116,11 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   /// One page of bodyguards matching [filters], in a single query so the
   /// exact count stays in sync with the filters.
   ///
+  /// When [BodyguardFilters.slots] is non-empty, queries
+  /// `bodyguards_available_for_slots` so only guards whose weekly schedule
+  /// covers every slot and who have no overlapping `CONFIRMED` booking are
+  /// returned.
+  ///
   /// Services and availability use the `listing_*` computed relationships,
   /// which cover both company-managed (`bodyguard_id`) and self-registered
   /// (`user_id`) bodyguards.
@@ -148,22 +154,42 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
             '(${JsonKeys.serviceId})',
     ].join(',');
 
-    var query = buildListQuery(
-      select: selectQuery,
-      isActive: isActive,
-      search: search,
-    );
+    final slots = filters.slots;
+    final useSlotsRpc = slots != null && slots.isNotEmpty;
+    var query = useSlotsRpc
+        ? applyListQueryFilters(
+            client.rpc<List<Map<String, dynamic>>>(
+              DatabaseFunctions.bodyguardsAvailableForSlots,
+              params: {
+                JsonKeys.pSlots: slots.map((s) => s.toJson()).toList(),
+                JsonKeys.pExcludeExpiredDocuments:
+                    filters.excludeExpiredDocuments,
+              },
+            ),
+            isActive: isActive,
+            search: search,
+          )
+        : buildListQuery(
+            select: selectQuery,
+            isActive: isActive,
+            search: search,
+          );
 
-    query = _applyFilters(query, filters);
+    query = _applyFilters(query, filters, isSlotsRpc: useSlotsRpc);
     if (customQuery != null) query = customQuery(query);
 
     final origin = filters.origin;
-    if (origin != null && filters.sort.usesDistance) {
+    if (!useSlotsRpc && origin != null && filters.sort.usesDistance) {
       query = query.setHeader(ApiHeaders.searchOrigin, origin.toHeaderValue());
     }
 
+    final ordered = _ordered(
+      query,
+      filters.sort,
+      includeDistance: !useSlotsRpc,
+    );
     return fetchPage(
-      _ordered(query, filters.sort),
+      useSlotsRpc ? ordered.select(selectQuery) : ordered,
       page: page,
       pageSize: pageSize,
     );
@@ -173,8 +199,9 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   /// conditions: they shape the order (see [_ordered]).
   PostgrestFilterBuilder<List<Map<String, dynamic>>> _applyFilters(
     PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
-    BodyguardFilters filters,
-  ) {
+    BodyguardFilters filters, {
+    bool isSlotsRpc = false,
+  }) {
     final companyId = filters.companyId;
     final availability = filters.availability;
     final serviceIds = filters.serviceIds;
@@ -215,7 +242,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       query = query.eq(JsonKeys.gender, filters.gender!.apiValue);
     }
 
-    if (filters.excludeExpiredDocuments) {
+    if (filters.excludeExpiredDocuments && !isSlotsRpc) {
       query = query.eq(JsonKeys.hasExpiredDocuments, false);
     }
 
@@ -230,8 +257,9 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       );
     }
 
-    // Operational availability filter using computed `is_available_now` or today's inner join.
-    if (availability != null) {
+    // Operational availability filter using computed `is_available_now`.
+    // Skipped on the slots RPC, which already checks availability for `slots`.
+    if (!isSlotsRpc && availability != null) {
       switch (availability) {
         case BodyguardAvailabilityStatus.available:
           query = query.eq(JsonKeys.isAvailableNow, true);
@@ -250,23 +278,29 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   /// stable when ratings tie.
   PostgrestTransformBuilder<List<Map<String, dynamic>>> _ordered(
     PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
-    BodyguardSort sort,
-  ) => switch (sort) {
+    BodyguardSort sort, {
+    bool includeDistance = true,
+  }) => switch (sort) {
     BodyguardSort.newest => applyDefaultOrder(query),
-    BodyguardSort.recommended =>
-      query
+    BodyguardSort.recommended => () {
+      var ordered = query.order(JsonKeys.isFeatured).order(JsonKeys.rating);
+      if (includeDistance) {
+        ordered = ordered.order(JsonKeys.distanceKm, ascending: true);
+      }
+      return ordered
+          .order(JsonKeys.createdAt)
+          .order(JsonKeys.id, ascending: true);
+    }(),
+    BodyguardSort.nearest => () {
+      var ordered = includeDistance
+          ? query.order(JsonKeys.distanceKm, ascending: true)
+          : query;
+      return ordered
           .order(JsonKeys.isFeatured)
           .order(JsonKeys.rating)
-          .order(JsonKeys.distanceKm, ascending: true)
           .order(JsonKeys.createdAt)
-          .order(JsonKeys.id, ascending: true),
-    BodyguardSort.nearest =>
-      query
-          .order(JsonKeys.distanceKm, ascending: true)
-          .order(JsonKeys.isFeatured)
-          .order(JsonKeys.rating)
-          .order(JsonKeys.createdAt)
-          .order(JsonKeys.id, ascending: true),
+          .order(JsonKeys.id, ascending: true);
+    }(),
   };
 
   /// One company-managed bodyguard with its company, services, documents,
@@ -329,6 +363,8 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   /// Updates operational key details for [owner]'s `bodyguards` row.
   Future<void> updateKeyDetails(
     RecordOwner owner, {
+    String? name,
+    GenderType? gender,
     required int experienceYears,
     required num hourlyRate,
     required String address,
@@ -338,6 +374,8 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
     required String certifications,
     required String qualifications,
   }) => updateForOwner(owner, {
+    if (name != null && name.trim().isNotEmpty) JsonKeys.name: name.trim(),
+    if (gender != null) JsonKeys.gender: gender.apiValue,
     JsonKeys.experienceYears: experienceYears,
     JsonKeys.hourlyRate: hourlyRate,
     JsonKeys.languages: languages.trim(),

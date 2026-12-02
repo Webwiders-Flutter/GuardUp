@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/json_converters.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
 import '/features/company/data/models/company.model.dart';
 import '/features/services/data/models/service.model.dart';
@@ -37,6 +38,7 @@ abstract class BodyGuardModel with _$BodyGuardModel {
     String? companyId,
     @Default('') String name,
     String? profileImageUrl,
+    GenderType? gender,
     @DoubleConverter() @Default(0.0) double hourlyRate,
     @DoubleConverter() @Default(0.0) double rating,
     @IntConverter() @Default(0) int experienceYears,

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '/features/auth/data/enums/gender_type.enum.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
+import '/features/booking/booking.dart';
 import '/shared/models/geo_point.model.dart';
 import '../enums/bodyguard_availability_status.enum.dart';
 import '../enums/bodyguard_ownership.enum.dart';
@@ -29,6 +30,7 @@ class BodyguardFilters extends Equatable {
     this.gender,
     this.excludeExpiredDocuments = false,
     this.savedOnly = false,
+    this.slots,
   });
 
   /// What customers browse: ACTIVE solo guards (registered without a company)
@@ -86,7 +88,7 @@ class BodyguardFilters extends Equatable {
 
   final BodyguardSort sort;
 
-  /// Bodyguards matching this gender (via `gender(public.bodyguards)` computed field).
+  /// Bodyguards matching this gender (`bodyguards.gender`).
   final GenderType? gender;
 
   /// Excludes bodyguards with any already-expired document (`has_expired_documents = false`).
@@ -94,6 +96,9 @@ class BodyguardFilters extends Equatable {
 
   /// Only bodyguards the signed-in customer saved (`is_saved = true`).
   final bool savedOnly;
+
+  /// Only bodyguards available for every scheduled slot in this list.
+  final List<BookingSlotWindow>? slots;
 
   bool get hasActiveFilters =>
       (statuses?.isNotEmpty ?? false) ||
@@ -107,7 +112,8 @@ class BodyguardFilters extends Equatable {
       area != null ||
       gender != null ||
       excludeExpiredDocuments ||
-      savedOnly;
+      savedOnly ||
+      (slots?.isNotEmpty ?? false);
 
   /// Whether the user has applied any search/filter criteria beyond the
   /// screen's baseline defaults (used to show the active filter dot).
@@ -146,6 +152,7 @@ class BodyguardFilters extends Equatable {
     Object? gender = _sentinel,
     bool? excludeExpiredDocuments,
     bool? savedOnly,
+    Object? slots = _sentinel,
   }) {
     return BodyguardFilters(
       statuses: identical(statuses, _sentinel)
@@ -181,6 +188,9 @@ class BodyguardFilters extends Equatable {
       excludeExpiredDocuments:
           excludeExpiredDocuments ?? this.excludeExpiredDocuments,
       savedOnly: savedOnly ?? this.savedOnly,
+      slots: identical(slots, _sentinel)
+          ? this.slots
+          : slots as List<BookingSlotWindow>?,
     );
   }
 
@@ -200,5 +210,6 @@ class BodyguardFilters extends Equatable {
     gender,
     excludeExpiredDocuments,
     savedOnly,
+    slots,
   ];
 }

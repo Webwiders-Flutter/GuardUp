@@ -25,6 +25,10 @@ import 'booking_slot_draft.dart';
 /// Computes intersecting open shift windows from [bodyguards] availability,
 /// existing [bookedSlots], and current draft slots, while enforcing
 /// [AdminSettingsCubit]'s `minimumBookingHours`.
+///
+/// When [openSchedule] is `true`, uses the full `00:00–24:00` day window and
+/// skips guard availability intersection and booked-slot subtraction (used when
+/// picking slots before selecting guards).
 class BookingSlotSelector extends StatefulWidget {
   final List<BodyGuardModel> bodyguards;
   final List<BookingSlotModel> bookedSlots;
@@ -32,15 +36,17 @@ class BookingSlotSelector extends StatefulWidget {
   final ValueChanged<DateTime>? onDateChanged;
   final DateTime? initialDate;
   final int dateCount;
+  final bool openSchedule;
 
   const BookingSlotSelector({
     super.key,
-    required this.bodyguards,
+    this.bodyguards = const [],
     this.bookedSlots = const [],
     this.slotsNotifier,
     this.onDateChanged,
     this.initialDate,
     this.dateCount = 14,
+    this.openSchedule = false,
   });
 
   @override
@@ -103,6 +109,11 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  static const AvailabilityHourRange _openDayRange = AvailabilityHourRange(
+    startHour: 0,
+    endHour: 24,
+  );
+
   /// Computes remaining open windows for [date] across [widget.bodyguards]
   /// after subtracting [widget.bookedSlots] and [draftSlots].
   List<AvailabilityHourRange> _openWindowsForDate(
@@ -110,6 +121,16 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
     AvailabilityHourRange fallbackShiftRange,
     List<BookingSlotDraft> draftSlots,
   ) {
+    if (widget.openSchedule) {
+      return AvailabilityIntersectionUtil.openHourWindows(
+        availabilities: const [],
+        date: date,
+        bookedSlots: const [],
+        draftSlots: draftSlots,
+        fallbackRange: _openDayRange,
+      );
+    }
+
     final guardsWithAvailability = widget.bodyguards
         .where((g) => g.availabilities != null && g.availabilities!.isNotEmpty)
         .toList();
@@ -246,16 +267,20 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
     final start = _formatCompactTime(
       TimeOfDay(hour: range.startHour, minute: 0),
     );
-    final end = _formatCompactTime(TimeOfDay(hour: range.endHour, minute: 0));
+    final end = _formatCompactTime(
+      range.endHour >= 24
+          ? const TimeOfDay(hour: 23, minute: 59)
+          : TimeOfDay(hour: range.endHour, minute: 0),
+    );
     return '$start–$end';
   }
 
   TimeOfDay _computeEndTime(TimeOfDay start, int hours) {
     final totalMinutes = start.hour * 60 + start.minute + hours * 60;
-    return TimeOfDay(
-      hour: (totalMinutes ~/ 60) % 24,
-      minute: totalMinutes % 60,
-    );
+    if (totalMinutes >= 24 * 60) {
+      return const TimeOfDay(hour: 23, minute: 59);
+    }
+    return TimeOfDay(hour: totalMinutes ~/ 60, minute: totalMinutes % 60);
   }
 
   @override

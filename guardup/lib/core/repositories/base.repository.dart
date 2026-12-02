@@ -95,9 +95,19 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
     required String select,
     bool? isActive,
     String? search,
-  }) {
-    var query = client.from(tableName).select(select);
+  }) => applyListQueryFilters(
+    client.from(tableName).select(select),
+    isActive: isActive,
+    search: search,
+  );
 
+  /// Applies the shared `is_active` and [search] filters to any list query.
+  @protected
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> applyListQueryFilters(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query, {
+    bool? isActive,
+    String? search,
+  }) {
     if (isActive != null) {
       query = query.eq(JsonKeys.isActive, isActive);
     }

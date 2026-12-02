@@ -99,23 +99,4 @@ class BookingController extends AsyncNotifier<PaginationState<BookingModel>> {
       total: result.total,
     );
   }
-
-  /// Deletes the booking (its slots cascade) and drops it from this listing;
-  /// other listings reload when their tab is opened. The result carries the
-  /// [ApiException] on failure.
-  Future<AsyncValue<void>> deleteBooking(String id) async {
-    final result = await AsyncValue.guard(
-      () => asyncHandler(() => _repository.delete(id)),
-    );
-    final current = state.value;
-    if (!result.hasError && current != null) {
-      state = AsyncData(
-        current.copyWith(
-          items: current.items.where((item) => item.id != id).toList(),
-          total: current.total > 0 ? current.total - 1 : 0,
-        ),
-      );
-    }
-    return result;
-  }
 }

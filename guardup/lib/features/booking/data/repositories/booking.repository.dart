@@ -214,4 +214,21 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
         .map((e) => BookingSlotModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  /// Returns PENDING bookings sharing at least one guard and one overlapping
+  /// slot with [bookingId].
+  Future<List<BookingModel>> getConflictingPendingBookings(
+    String bookingId,
+  ) async {
+    final rows = await client
+        .rpc<List<Map<String, dynamic>>>(
+          DatabaseFunctions.getConflictingPendingBookings,
+          params: {JsonKeys.pBookingId: bookingId},
+        )
+        .select(_selectColumns);
+
+    return (rows as List<dynamic>)
+        .map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 }

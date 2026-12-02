@@ -123,6 +123,8 @@ final class JsonKeys {
   static const String defaultEndHour = 'default_end_hour';
   static const String remindExpiryBefore = 'remind_expiry_before';
   static const String extendedBufferDays = 'extended_buffer_days';
+  static const String bookingExpiryReminderHours =
+      'booking_expiry_reminder_hours';
   static const String singletonGuard = 'singleton_guard';
 
   // Bookings & Slots Keys

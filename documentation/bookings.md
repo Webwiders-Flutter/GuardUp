@@ -4,7 +4,7 @@ A customer books one or more bodyguards, either independent guards or a company'
 
 ## Schema
 
-Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`.
+Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`.
 
 | Object | Notes |
 |---|---|
@@ -13,17 +13,25 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 | `public.booking_status` | `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`. There is no ongoing or completed status. |
 | `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
+| `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` whose weekly schedule (`listing_availabilities`) covers every slot in `p_slots` and who have no overlapping `CONFIRMED` booking. |
+| `trg_bookings_confirmed_conflicts` | Trigger on `bookings` status → `CONFIRMED`: raises an error (`23P01`) if any slot overlaps an already-`CONFIRMED` booking for the same guard, and sets other overlapping `PENDING` bookings for those guards to `REJECTED`. |
 
-RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see and delete all.
+RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see all. The RLS policies still let admins update and delete bookings, but the admin panel does neither.
+
+## Mobile app company booking flow (`guardup/lib/features/booking/`)
+
+Company bookings are split into two screens:
+
+1. `CompanyBookingScreen` (`/company-booking`): shows the company card, `BookingSlotSelector(openSchedule: true)` (00:00–24:00 without guard intersection, disabling start hours that cannot fit `minimumBookingHours` before midnight), and `BookingLocationField`.
+2. `CompanyGuardSelectionScreen` (`/company-guard-selection`): receives `CompanyGuardSelectionArgs` (company, slots, address/coordinates, optional `initialBodyguard`), loads `BodyguardsBloc` with `BodyguardFilters(slots: ...)` backed by `bodyguards_available_for_slots`, pre-selects `initialBodyguard` when available (or shows a note if unavailable for those slots), and shows a sticky bar + payment summary sheet before proceeding to `PaymentSuccessScreen`.
 
 ## Admin panel (`guardup_admin/lib/features/bookings/`)
 
-The admin only **views** bookings. The customer, guard or company creates, confirms, rejects and cancels them in the app. The only write the admin can make is deleting a booking from the listing.
+The admin only **views** bookings. The customer, guard or company creates, confirms, rejects and cancels them in the app. The admin panel makes no writes to bookings: `BookingRepository` throws on `addOrUpdate`, `updateMany`, `delete` and `deleteMany`.
 
 - `BookingRepository` extends `BaseSupabaseRepository<BookingModel>`. `getPaginated` takes `BookingFilters` (status, party, search on `booking_number` / `address`). `getDetails` orders the slots and loads the assigned bodyguards from `bodyguard_ids`.
 - `BookingsManagementScreen` (`/bookings`) has one tab per status. Each listing is a `bookingControllerProvider(BookingListKey)` instance, where the key is `(status, party)`.
 - `BookingDetailsPanel` has no actions on the booking. It links to the customer, the company, each bodyguard (user details for a self-registered guard, the company-bodyguard panel otherwise) and, for a cancelled booking, the user who cancelled it.
-- **Temporary:** the panel also has **Cancel Booking** (pending or confirmed and not completed; asks for a reason and stores the admin as `cancelled_by`) and **Delete Booking**, through `BookingActionController`. Every piece of this is marked `TODO(bookings): will remove this`.
 - A confirmed booking with `is_completed = true` is shown as **Completed** (`BookingStatusChip`).
 
 ### "See Bookings" from a user's details

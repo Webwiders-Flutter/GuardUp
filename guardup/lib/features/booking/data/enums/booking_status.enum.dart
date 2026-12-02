@@ -15,7 +15,10 @@ enum BookingStatus {
   rejected('REJECTED', 'Rejected', hasDot: true),
 
   @JsonValue('CANCELLED')
-  cancelled('CANCELLED', 'Cancelled', hasDot: true);
+  cancelled('CANCELLED', 'Cancelled', hasDot: true),
+
+  @JsonValue('EXPIRED')
+  expired('EXPIRED', 'Expired', hasDot: true);
 
   final String apiValue;
   final String label;
@@ -27,6 +30,7 @@ enum BookingStatus {
   bool get isConfirmed => this == BookingStatus.confirmed;
   bool get isRejected => this == BookingStatus.rejected;
   bool get isCancelled => this == BookingStatus.cancelled;
+  bool get isExpired => this == BookingStatus.expired;
 
   Color badgeColor(BuildContext context) {
     switch (this) {
@@ -35,6 +39,7 @@ enum BookingStatus {
         return context.colors.primary;
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return context.colors.error;
     }
   }
@@ -46,6 +51,7 @@ enum BookingStatus {
         return context.colors.primary.withValues(alpha: 0.15);
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return context.colors.error.withValues(alpha: 0.15);
     }
   }
@@ -57,6 +63,7 @@ enum BookingStatus {
         return context.colors.primary.withValues(alpha: 0.4);
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return context.colors.error.withValues(alpha: 0.4);
     }
   }
@@ -71,6 +78,8 @@ enum BookingStatus {
         return Icons.block_rounded;
       case BookingStatus.cancelled:
         return Icons.cancel_outlined;
+      case BookingStatus.expired:
+        return Icons.timer_off_outlined;
     }
   }
 }

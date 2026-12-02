@@ -165,9 +165,36 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
     );
   }
 
+  bool _isCustomer(BuildContext context) =>
+      context.read<AuthBloc>().state.sessionRole == UserRole.customer;
+
+  double _displayTotal(BuildContext context, BookingModel booking) =>
+      _isCustomer(context)
+      ? booking.totalAmount
+      : (booking.totalAmount -
+                booking.taxAmount -
+                booking.platformCommissionAmount)
+            .clamp(0.0, double.infinity);
+
+  List<BookingSlotModel> _uniqueSlots(List<BookingSlotModel> slots) {
+    final seen = <String>{};
+    final unique = <BookingSlotModel>[];
+    for (final slot in slots) {
+      final key =
+          '${slot.startDate.year}-${slot.startDate.month}-${slot.startDate.day}|'
+          '${slot.endDate.year}-${slot.endDate.month}-${slot.endDate.day}|'
+          '${slot.startTime.hour}:${slot.startTime.minute}|'
+          '${slot.endTime.hour}:${slot.endTime.minute}';
+      if (seen.add(key)) {
+        unique.add(slot);
+      }
+    }
+    return unique;
+  }
+
   Widget _buildDetailBody(BuildContext context, BookingModel booking) {
     final guards = booking.bodyguards ?? const <BodyGuardModel>[];
-    final slots = booking.slots ?? const <BookingSlotModel>[];
+    final slots = _uniqueSlots(booking.slots ?? const <BookingSlotModel>[]);
 
     return SingleChildScrollView(
       padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
@@ -347,6 +374,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
         );
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return null;
     }
   }
@@ -406,6 +434,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
         );
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return null;
     }
   }
@@ -558,7 +587,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                   ),
                   AppSpacing.xxs.h,
                   Text(
-                    booking.totalAmount.toUsd,
+                    _displayTotal(context, booking).toUsd,
                     style: context.textTheme.titleMedium?.bold().colour(
                       context.colors.onSurface,
                     ),
@@ -1050,7 +1079,18 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             AppSpacing.sm.h,
             _SummaryRow(
               label: 'Tax (${booking.taxPercent.toPercentageText})',
-              value: booking.taxAmount.toUsd,
+              value: _isCustomer(context)
+                  ? booking.taxAmount.toUsd
+                  : '-${booking.taxAmount.toUsd}',
+            ),
+          ],
+          if (!_isCustomer(context) &&
+              booking.platformCommissionAmount > 0) ...[
+            AppSpacing.sm.h,
+            _SummaryRow(
+              label:
+                  'Platform Commission (${booking.platformCommission.toPercentageText})',
+              value: '-${booking.platformCommissionAmount.toUsd}',
             ),
           ],
           Divider(
@@ -1067,7 +1107,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                 ),
               ),
               Text(
-                booking.totalAmount.toUsd,
+                _displayTotal(context, booking).toUsd,
                 style: context.textTheme.titleLarge?.bold().colour(
                   context.colors.primary,
                 ),

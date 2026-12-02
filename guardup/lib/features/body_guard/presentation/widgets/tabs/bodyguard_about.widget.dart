@@ -248,6 +248,25 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           padding: AppSpacing.lg.allPadding,
           child: Column(
             children: [
+              if (widget.bodyguard != null &&
+                  widget.bodyguard!.name.isNotEmpty) ...[
+                _buildDetailRow(
+                  context: context,
+                  icon: Assets.svg.person,
+                  label: context.l10n.fullName,
+                  value: widget.bodyguard!.name,
+                ),
+                AppSpacing.md.h,
+              ],
+              if (widget.bodyguard?.gender != null) ...[
+                _buildDetailRow(
+                  context: context,
+                  icon: Assets.svg.person,
+                  label: context.l10n.genderLabel,
+                  value: widget.bodyguard!.gender!.label(context.l10n),
+                ),
+                AppSpacing.md.h,
+              ],
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.work,
