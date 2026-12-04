@@ -50,6 +50,7 @@ abstract class BodyguardModel with _$BodyguardModel {
     double? latitude,
     double? longitude,
     @Default(true) bool isActive,
+    @Default(false) bool isFeatured,
     @Default(UserStatus.incomplete)
     @JsonKey(unknownEnumValue: UserStatus.incomplete)
     UserStatus status,

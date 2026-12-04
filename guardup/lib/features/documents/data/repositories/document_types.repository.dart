@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '../models/document_type.model.dart';
 
 /// `public.document_types`: Admin-configured document definitions.

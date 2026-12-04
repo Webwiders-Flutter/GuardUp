@@ -12,12 +12,13 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/company/company.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Result wrapper so callers can distinguish between "cancelled" (`null`)
 /// and "cleared / Any company" (`CompanyPickerResult(company: null)`).
@@ -138,7 +139,7 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Select Company',
+                        context.l10n.selectCompany,
                         style: context.textTheme.titleMedium?.bold().colour(
                           context.colors.onSurface,
                         ),
@@ -151,7 +152,7 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                           const CompanyPickerResult(null),
                         ),
                         child: Text(
-                          'All Companies',
+                          context.l10n.allCompanies,
                           style: context.textTheme.labelMedium?.colour(
                             context.colors.primary,
                           ),
@@ -167,7 +168,7 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                   controller: _searchController,
                   size: AppInputSize.small,
                   decoration: InputDecoration(
-                    hintText: 'Search companies...',
+                    hintText: context.l10n.searchCompanies,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: AppRadius.xl.toBorderRadius,
                       borderSide: BorderSide(
@@ -182,13 +183,14 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
               Expanded(
                 child: AppPagination<CompanyModel>.list(
                   controller: _paginationController,
-                  padding: context.horizontalEdgeInsets + AppSpacing.sm.yPadding,
+                  padding:
+                      context.horizontalEdgeInsets + AppSpacing.sm.yPadding,
                   separatorBuilder: (_, _) => AppSpacing.xs.h,
                   emptyBuilder: (context) => Center(
                     child: Padding(
                       padding: AppSpacing.xl.allPadding,
                       child: Text(
-                        'No companies found.',
+                        context.l10n.noCompaniesFound,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),

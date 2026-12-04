@@ -4,13 +4,14 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/booking.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Company View "Booking" Tab: Displays the operative's bookings feed powered by [AppPagination].
 class CompanyGuardBookingsTabWidget extends StatelessWidget {
@@ -20,7 +21,7 @@ class CompanyGuardBookingsTabWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Generate bookings using standard mock data mapped to the current operative
+    // Generate bookings from the prototype fixtures mapped to the current operative
     final bookings = const <BookingModel>[];
 
     return AppPagination<BookingModel>.list(
@@ -44,12 +45,12 @@ class CompanyGuardBookingsTabWidget extends StatelessWidget {
               ),
               AppSpacing.md.h,
               Text(
-                'No bookings found',
+                context.l10n.noBookingsFound,
                 style: context.textTheme.titleSmall?.semiBold(),
               ),
               AppSpacing.xs.h,
               Text(
-                'There are no active or past bookings for this bodyguard.',
+                context.l10n.thereAreNoActiveOrPast,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),

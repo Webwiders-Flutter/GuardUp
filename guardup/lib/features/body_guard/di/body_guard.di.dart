@@ -1,11 +1,14 @@
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/app_constants.dart';
 import '/core/services/file_storage/file_storage.service.dart';
+import '/core/services/location/current_place.service.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
-import '/features/auth/data/repositories/auth_repository.dart';
-import '/features/auth/data/repositories/user_repository.dart';
+import '/features/auth/data/repositories/auth.repository.dart';
+import '/features/auth/data/repositories/user.repository.dart';
+import '/features/saved/saved.dart';
 import '/features/services/data/repositories/services.repository.dart';
 import '/shared/models/record_owner.model.dart';
 import '../bloc/availability/availability_bloc.dart';
@@ -13,8 +16,8 @@ import '../bloc/bodyguard_details/bodyguard_details_bloc.dart';
 import '../bloc/bodyguards/bodyguards_bloc.dart';
 import '../bloc/company_bodyguards/company_bodyguards_bloc.dart';
 import '../bloc/guard_profile/guard_profile_bloc.dart';
-import '../data/model/body_guard.model.dart';
-import '../data/model/bodyguard_filters.model.dart';
+import '../data/models/body_guard.model.dart';
+import '../data/models/bodyguard_filters.model.dart';
 import '../data/repositories/availability.repository.dart';
 import '../data/repositories/bodyguard.repository.dart';
 
@@ -25,22 +28,27 @@ void registerBodyguardDependencies(GetIt sl) {
   sl.registerLazySingleton<AvailabilityRepository>(
     () => AvailabilityRepository(sl<SupabaseClient>()),
   );
-  sl.registerFactoryParam<CompanyBodyguardsBloc, String, void>(
-    (companyUserId, _) => CompanyBodyguardsBloc(
+  sl.registerFactoryParam<CompanyBodyguardsBloc, String, int?>(
+    (companyUserId, pageSize) => CompanyBodyguardsBloc(
       sl<BodyguardRepository>(),
       companyUserId: companyUserId,
+      pageSize: pageSize ?? AppConstants.paginationLimit,
     ),
   );
-  sl.registerFactoryParam<BodyguardsBloc, BodyguardFilters?, void>(
-    (initialFilters, _) => BodyguardsBloc(
+  sl.registerFactoryParam<BodyguardsBloc, BodyguardFilters?, int?>(
+    (initialFilters, pageSize) => BodyguardsBloc(
       sl<BodyguardRepository>(),
-      initialFilters:
-          initialFilters ?? BodyguardFilters.customerDefault,
+      savedRepository: sl<SavedRepository>(),
+      getCurrentUserId: () => sl<AuthRepository>().currentUserId,
+      initialFilters: initialFilters ?? BodyguardFilters.customerDefault,
+      pageSize: pageSize ?? AppConstants.paginationLimit,
     ),
   );
   sl.registerFactoryParam<BodyguardDetailsBloc, String, BodyGuardModel?>(
     (bodyguardId, preview) => BodyguardDetailsBloc(
       sl<BodyguardRepository>(),
+      savedRepository: sl<SavedRepository>(),
+      getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       bodyguardId: bodyguardId,
       preview: preview,
     ),
@@ -55,6 +63,7 @@ void registerBodyguardDependencies(GetIt sl) {
       servicesRepository: sl<ServicesRepository>(),
       availabilityRepository: sl<AvailabilityRepository>(),
       fileStorageService: sl<FileStorageService>(),
+      currentPlaceService: sl<CurrentPlaceService>(),
       owner: owner,
       preview: preview,
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,

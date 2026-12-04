@@ -1,14 +1,14 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
-import '/features/body_guard/data/model/user_document.model.dart';
-import '/features/company/data/model/company.model.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
+import '/features/body_guard/data/models/user_document.model.dart';
+import '/features/company/data/models/company.model.dart';
 import '/features/services/data/models/service.model.dart';
-import '../data/enum/user_role.enum.dart';
-import '../data/enum/user_status.enum.dart';
-import '../data/model/user.model.dart';
+import '../data/enums/user_role.enum.dart';
+import '../data/enums/user_status.enum.dart';
+import '../data/models/user.model.dart';
 
 /// The single source of truth for global session authentication.
 enum AuthSessionStatus { unknown, authenticated, unauthenticated }

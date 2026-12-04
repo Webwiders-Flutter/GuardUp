@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '../../../../../shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
@@ -14,14 +13,16 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
-import '/features/customer/presentation/screens/search_bodyguards_screen.dart';
+import '/features/booking/booking.dart';
+import '/features/customer/presentation/screens/search_bodyguards.screen.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content rendering the paginated list of active bodyguard operatives deployed by the company.
 class CompanyBodyguardsTab extends StatelessWidget {
@@ -91,11 +92,16 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<BodyguardsBloc, BodyguardsState>(
-      listenWhen: (previous, current) =>
-          previous.pagination != current.pagination,
-      listener: (context, state) =>
-          _paginationController.updateState(state.pagination),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BodyguardsBloc, BodyguardsState>(
+          listenWhen: (previous, current) =>
+              previous.pagination != current.pagination,
+          listener: (context, state) =>
+              _paginationController.updateState(state.pagination),
+        ),
+        BodyguardsSaveErrorListener(),
+      ],
       child: AppPagination<BodyGuardModel>.list(
         controller: _paginationController,
         header: Column(
@@ -106,7 +112,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
               controller: _searchController,
               size: AppInputSize.small,
               decoration: InputDecoration(
-                hintText: 'Search by name, clearance, or skill...',
+                hintText: context.l10n.searchByNameClearanceOrSkill,
                 suffixIcon: Builder(
                   builder: (context) {
                     final hasFilters = context.select<BodyguardsBloc, bool>(
@@ -130,11 +136,11 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
                               final updatedFilters = await context
                                   .push<BodyguardFilters>(
                                     SearchBodyguardsScreen.route,
-                                    extra: <String, dynamic>{
-                                      'initialFilters': currentFilters,
-                                      'returnResult': true,
-                                      'lockCompany': true,
-                                    },
+                                    extra: SearchBodyguardsArgs(
+                                      initialFilters: currentFilters,
+                                      returnResult: true,
+                                      lockCompany: true,
+                                    ),
                                   );
                               if (updatedFilters != null && context.mounted) {
                                 context.read<BodyguardsBloc>().add(
@@ -198,7 +204,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
           padding: AppSpacing.xxl.allPadding,
           child: Center(
             child: Text(
-              'No available bodyguards found for this company.',
+              context.l10n.noAvailableBodyguardsFoundForThis,
               style: context.textTheme.bodyMedium?.colour(
                 context.colors.onSurfaceVariant,
               ),
@@ -210,10 +216,10 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
             bodyguard: guard,
             role: widget.role,
             onTap: () => context.push(GuardDetailScreen.route, extra: guard),
+            onSaveToggle: () =>
+                context.read<BodyguardsBloc>().add(BodyguardSaveToggled(guard)),
             onBookNow: () {
-              AppSnackbar.show(message: "Coming soon");
-              return;
-              context.push(CustomerBookingDetailsScreen.route, extra: guard);
+              context.push(GuardBookingScreen.route, extra: guard);
             },
           );
         },

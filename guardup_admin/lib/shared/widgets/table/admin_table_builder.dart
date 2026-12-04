@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_layout.dart';
@@ -191,6 +192,39 @@ class _AdminTableBuilderState<T> extends State<AdminTableBuilder<T>> {
       _effectiveSelectedNotifier.value.isNotEmpty ||
           widget.selectedItems.isNotEmpty,
     );
+    HardwareKeyboard.instance.addHandler(_handleRefreshShortcut);
+  }
+
+  /// Refreshes the table when `R` is pressed on its own.
+  ///
+  /// Listens globally so it works without the table holding focus. It is
+  /// ignored while typing in a text field, with any modifier held (so the
+  /// browser's Cmd/Ctrl+R reload still works), while a dialog or another
+  /// route is on top, and while the table is already loading.
+  bool _handleRefreshShortcut(KeyEvent event) {
+    final onRefresh = widget.onRefresh;
+    if (onRefresh == null || widget.load) return false;
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyR) {
+      return false;
+    }
+
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isMetaPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isShiftPressed) {
+      return false;
+    }
+
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    final isTyping =
+        focusContext?.findAncestorStateOfType<EditableTextState>() != null;
+    if (isTyping || !mounted || ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+
+    onRefresh();
+    return true;
   }
 
   @override
@@ -208,6 +242,7 @@ class _AdminTableBuilderState<T> extends State<AdminTableBuilder<T>> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleRefreshShortcut);
     _searchDebounceTimer?.cancel();
     _hCtrl.dispose();
     _vCtrl.dispose();

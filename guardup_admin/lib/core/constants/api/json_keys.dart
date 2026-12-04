@@ -18,6 +18,7 @@ final class JsonKeys {
   static const String discountType = 'discount_type';
   static const String discountUpto = 'discount_upto';
   static const String isActive = 'is_active';
+  static const String isFeatured = 'is_featured';
   static const String isPrimary = 'is_primary';
   static const String bankAccounts = 'bank_accounts';
   static const String status = 'status';
@@ -113,7 +114,47 @@ final class JsonKeys {
   static const String isUnderMaintenance = 'is_under_maintenance';
   static const String maintenanceTitle = 'maintenance_title';
   static const String maintenanceMessage = 'maintenance_message';
+  static const String bodyguardFee = 'bodyguard_fee';
+  static const String companyFee = 'company_fee';
+  static const String adminCommissionPercentage = 'admin_commission_percentage';
+  static const String taxPercentage = 'tax_percentage';
+  static const String minimumBookingHours = 'minimum_booking_hours';
+  static const String defaultStartHour = 'default_start_hour';
+  static const String defaultEndHour = 'default_end_hour';
+  static const String remindExpiryBefore = 'remind_expiry_before';
+  static const String extendedBufferDays = 'extended_buffer_days';
+  static const String bookingExpiryReminderHours =
+      'booking_expiry_reminder_hours';
   static const String singletonGuard = 'singleton_guard';
+
+  // Bookings & Slots Keys
+  static const String bookingNumber = 'booking_number';
+  static const String customerId = 'customer_id';
+  static const String bodyguardIds = 'bodyguard_ids';
+  static const String appliedOfferId = 'applied_offer_id';
+  static const String calculatedDuration = 'calculated_duration';
+  static const String hourlyRates = 'hourly_rates';
+  static const String subtotalAmount = 'subtotal_amount';
+  static const String discountAmount = 'discount_amount';
+  static const String taxPercent = 'tax_percent';
+  static const String taxAmount = 'tax_amount';
+  static const String platformCommission = 'platform_commission';
+  static const String platformCommissionAmount = 'platform_commission_amount';
+  static const String totalAmount = 'total_amount';
+  static const String specialInstructions = 'special_instructions';
+  static const String cancellationReason = 'cancellation_reason';
+  static const String cancelledBy = 'cancelled_by';
+  static const String cancelledAt = 'cancelled_at';
+  static const String bookingId = 'booking_id';
+  static const String startDate = 'start_date';
+  static const String endDate = 'end_date';
+  static const String startTime = 'start_time';
+  static const String endTime = 'end_time';
+  static const String hours = 'hours';
+  static const String bookingSlots = 'booking_slots';
+
+  /// `is_completed(public.bookings)` computed field: select it by name.
+  static const String isCompleted = 'is_completed';
 
   // Orders & Logistics Keys
   static const String orderNumber = 'order_number';
@@ -258,4 +299,5 @@ final class JsonKeys {
   static const String razorpayStatus = 'razorpay_status';
   static const String paymentDate = 'payment_date';
   static const String payments = 'payments';
+  static const String hasResubmittedDocuments = 'has_resubmitted_documents';
 }

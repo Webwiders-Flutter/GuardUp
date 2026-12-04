@@ -14,7 +14,7 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '../../data/models/notification.model.dart';
 import '../../data/models/notification_filters.model.dart';
-import '../../data/repositories/notification_repository.dart';
+import '../../data/repositories/notification.repository.dart';
 import '../unread_count/unread_notification_count_cubit.dart';
 import 'notifications_event.dart';
 import 'notifications_state.dart';

@@ -82,10 +82,10 @@ class _NotificationManagementScreenState
     super.dispose();
   }
 
-  /// Marks [item] read and opens what it is about (user / bodyguard).
+  /// Marks [item] read and opens what it is about (user / bodyguard / booking).
   void _onOpenNotification(NotificationModel item) {
     if (!item.isRead) controller.markAsRead(item.id);
-    NotificationNavigator.open(context, item.data);
+    NotificationNavigator.open(context, item.data, type: item.type);
   }
 
   Future<void> _onDeleteNotification(NotificationModel item) async {
@@ -258,7 +258,10 @@ class _NotificationManagementScreenState
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (NotificationNavigator.canOpen(item.data)) ...[
+              if (NotificationNavigator.canOpen(
+                item.data,
+                type: item.type,
+              )) ...[
                 AppButton.outline(
                   size: .small,
                   type: .primary,

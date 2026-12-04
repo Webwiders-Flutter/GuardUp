@@ -55,10 +55,7 @@ class AddressSearchService {
       try {
         final response = await _dio.get<Map<String, dynamic>>(
           ApiEndpoints.googlePlacesAutocomplete,
-          queryParameters: {
-            'input': trimmed,
-            'key': _googleApiKey,
-          },
+          queryParameters: {'input': trimmed, 'key': _googleApiKey},
         );
 
         final data = response.data;
@@ -77,7 +74,10 @@ class AddressSearchService {
           }).toList();
         }
       } catch (e) {
-        AppLogger.w('Google Places autocomplete error: $e', tag: 'AddressSearch');
+        AppLogger.w(
+          'Google Places autocomplete error: $e',
+          tag: 'AddressSearch',
+        );
       }
     }
 
@@ -100,8 +100,9 @@ class AddressSearchService {
         final displayName = iMap['display_name'] as String? ?? '';
         final parts = displayName.split(',');
         final main = parts.isNotEmpty ? parts.first.trim() : displayName;
-        final secondary =
-            parts.length > 1 ? parts.sublist(1).join(',').trim() : null;
+        final secondary = parts.length > 1
+            ? parts.sublist(1).join(',').trim()
+            : null;
 
         return PlaceSuggestion(
           placeId: iMap['place_id']?.toString() ?? '',
@@ -118,9 +119,7 @@ class AddressSearchService {
     }
   }
 
-  Future<PlaceSuggestion?> getPlaceDetails(
-    PlaceSuggestion suggestion,
-  ) async {
+  Future<PlaceSuggestion?> getPlaceDetails(PlaceSuggestion suggestion) async {
     // If suggestion already contains coordinates (from Nominatim), return it directly
     if (suggestion.latitude != null && suggestion.longitude != null) {
       return suggestion;
@@ -157,5 +156,88 @@ class AddressSearchService {
 
     return suggestion;
   }
-}
 
+  Future<PlaceSuggestion?> reverseGeocode(
+    double latitude,
+    double longitude,
+  ) async {
+    if (_googleApiKey.isNotEmpty) {
+      try {
+        final response = await _dio.get<Map<String, dynamic>>(
+          ApiEndpoints.googleGeocode,
+          queryParameters: {
+            'latlng': '$latitude,$longitude',
+            'key': _googleApiKey,
+          },
+        );
+
+        final data = response.data;
+        if (data != null && data['status'] == 'OK') {
+          final results = data['results'] as List<dynamic>? ?? [];
+          if (results.isNotEmpty) {
+            final first = results.first as Map<String, dynamic>;
+            final formatted = first['formatted_address'] as String? ?? '';
+            if (formatted.isNotEmpty) {
+              final parts = formatted.split(',');
+              return PlaceSuggestion(
+                placeId: first['place_id'] as String? ?? '',
+                description: formatted,
+                mainText: parts.isNotEmpty ? parts.first.trim() : formatted,
+                secondaryText: parts.length > 1
+                    ? parts.sublist(1).join(',').trim()
+                    : null,
+                latitude: latitude,
+                longitude: longitude,
+              );
+            }
+          }
+        }
+      } catch (e) {
+        AppLogger.w('Google reverse geocode error: $e', tag: 'AddressSearch');
+      }
+    }
+
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.nominatimReverse,
+        queryParameters: {
+          'lat': latitude.toString(),
+          'lon': longitude.toString(),
+          'format': 'json',
+          'addressdetails': '1',
+        },
+        options: Options(headers: {'User-Agent': 'GuardUp/1.0'}),
+      );
+
+      final data = response.data;
+      if (data != null) {
+        final displayName = data['display_name'] as String? ?? '';
+        if (displayName.isNotEmpty) {
+          final parts = displayName.split(',');
+          return PlaceSuggestion(
+            placeId: data['place_id']?.toString() ?? '',
+            description: displayName,
+            mainText: parts.isNotEmpty ? parts.first.trim() : displayName,
+            secondaryText: parts.length > 1
+                ? parts.sublist(1).join(',').trim()
+                : null,
+            latitude: latitude,
+            longitude: longitude,
+          );
+        }
+      }
+    } catch (e) {
+      AppLogger.w('Nominatim reverse geocode error: $e', tag: 'AddressSearch');
+    }
+
+    final coords =
+        '${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)}';
+    return PlaceSuggestion(
+      placeId: '',
+      description: coords,
+      mainText: coords,
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+}

@@ -1,8 +1,8 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import '/shared/bloc/pagination/paginated_bloc.dart';
-import '../../data/model/company.model.dart';
-import '../../data/model/company_filters.model.dart';
+import '../../data/models/company.model.dart';
+import '../../data/models/company_filters.model.dart';
 import '../../data/repositories/company.repository.dart';
 
 typedef CompaniesState = PaginatedState<CompanyModel, CompanyFilters>;

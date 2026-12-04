@@ -3,8 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
-import '../model/bank_account_request.model.dart';
-import '../model/user_bank_account.model.dart';
+import '../models/bank_account_request.model.dart';
+import '../models/user_bank_account.model.dart';
 
 /// `public.user_bank_accounts`: Saved payout bank accounts for users and guards.
 class BankAccountRepository

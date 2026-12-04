@@ -1,0 +1,552 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:quick_container/quick_container.dart';
+
+import '/core/constants/app_constants.dart';
+import '/core/constants/app_radius.dart';
+import '/core/constants/app_sizes.dart';
+import '/core/constants/app_spacing.dart';
+import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
+import '/core/extensions/context.extension.dart';
+import '/core/extensions/number.extension.dart';
+import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
+import '/core/state/api_state.dart';
+import '/features/auth/auth.dart';
+import '/features/booking/booking.dart';
+import '/features/booking/presentation/widgets/booking_action_helper.dart';
+import '/features/booking/presentation/widgets/booking_list_skeleton.dart';
+import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
+import '/features/documents/documents.dart';
+import '/features/payments/payments.dart';
+import '/features/settings/settings.dart';
+import '/gen/assets.gen.dart';
+import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/models/record_owner.model.dart';
+import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/pagination/app_pagination.dart';
+import '/shared/widgets/pagination/pagination.controller.dart';
+import '/shared/widgets/pagination/pagination.state.dart';
+import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/sections/app_image.dart';
+import '/shared/widgets/sections/document_expiry_banner.dart';
+import '/shared/widgets/sections/wrapper_card.dart';
+import '/features/chat/presentation/screens/chat.screen.dart';
+import '/core/extensions/localization.extension.dart';
+
+/// Operative dashboard / home screen presenting:
+/// - Header profile in [AppAppBar] with online status badge and notifications
+/// - Metric overview cards (Earnings, Bookings, Rating) using [WrapperCard]
+/// - Latest bookings feed powered by [AppPagination] and [BookingCard] (guard perspective)
+/// - Transaction history feed powered by [AppPagination] and [TransactionCard.card]
+class BodyGuardHomeScreen extends StatelessWidget {
+  /// Shared `/home` route: one shell tab whose builder in `app_router.dart`
+  /// shows the customer, company or bodyguard home based on the session role.
+  static const route = '/home';
+
+  const BodyGuardHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.read<AuthBloc>().state.user;
+    final userId = user?.id ?? '';
+    final bodyguardId = user?.bodyguard?.id;
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<DocumentsBloc>(
+            param1: AccountOwner(userId),
+            param2: UserRole.guard,
+          )..add(const DocumentsStarted()),
+        ),
+        BlocProvider(
+          create: (_) => sl<BookingsBloc>(
+            param1: BookingFilters(bodyguardId: bodyguardId),
+            param2: AppConstants.homePreviewLimit,
+          )..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(create: (_) => sl<BookingActionCubit>()),
+      ],
+      child: const _BodyGuardHomeView(),
+    );
+  }
+}
+
+class _BodyGuardHomeView extends StatefulWidget {
+  const _BodyGuardHomeView();
+
+  @override
+  State<_BodyGuardHomeView> createState() => _BodyGuardHomeViewState();
+}
+
+class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
+  late final PaginationController<BookingModel> _bookingsPaginationController;
+  late final PaginationController<TransactionModel>
+  _transactionsPaginationController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final bookingsBloc = context.read<BookingsBloc>();
+    _bookingsPaginationController = PaginationController<BookingModel>(
+      initialState: _bookingPreview(bookingsBloc.state.pagination),
+      onRefresh: () async => bookingsBloc.add(const PaginationLoadRequested()),
+    );
+
+    _transactionsPaginationController = PaginationController<TransactionModel>(
+      initialState: PaginationState<TransactionModel>(
+        items: transactionFixtures.take(5).toList(),
+        total: 3,
+        status: const ApiState.success(null),
+      ),
+    );
+  }
+
+  PaginationState<BookingModel> _bookingPreview(
+    PaginationState<BookingModel> state,
+  ) {
+    return state.copyWith(
+      items: state.items.take(AppConstants.homePreviewLimit).toList(),
+      explicitIsLastPage: true,
+    );
+  }
+
+  @override
+  void dispose() {
+    _bookingsPaginationController.dispose();
+    _transactionsPaginationController.dispose();
+    super.dispose();
+  }
+
+  // ── Guard Clickflow Handlers ───────────────────────────────────────────────
+
+  Future<void> _openBookingDetails(BookingModel booking) async {
+    final didMutate = await context.push<bool>(
+      BookingDetailScreen.routeFor(booking.id),
+    );
+    if (didMutate == true && mounted) {
+      context.read<BookingsBloc>().add(const PaginationLoadRequested());
+    }
+  }
+
+  void _handleChatBooking(BookingModel booking) {
+    context.push(ChatScreen.route);
+  }
+
+  void _handleShareLocation(BookingModel booking) {
+    AppSnackbar.info(context.l10n.liveSharingComingSoon);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BookingsBloc, BookingsState>(
+          listenWhen: (previous, current) =>
+              previous.pagination != current.pagination,
+          listener: (context, state) => _bookingsPaginationController
+              .updateState(_bookingPreview(state.pagination)),
+        ),
+        BlocListener<BookingActionCubit, ApiState<BookingModel>>(
+          listener: (context, actionState) {
+            if (actionState.isSuccess) {
+              final updated = actionState.dataOrNull;
+              if (updated != null) {
+                BookingActionHelper.showStatusSuccessSnackbar(
+                  context,
+                  updated.status,
+                );
+              }
+              context.read<BookingsBloc>().add(const PaginationLoadRequested());
+            } else if (actionState.isFailure) {
+              AppSnackbar.error(
+                context.apiErrorText(
+                  actionState.errorOrNull,
+                  fallback: actionState.errorMessageOrNull,
+                ),
+              );
+            }
+          },
+        ),
+      ],
+      child: Scaffold(
+        appBar: AppAppBar.transparent(
+          automaticallyImplyLeading: false,
+          alignTitle: .left,
+          titleWidget: _buildAppBarTitle(context),
+          showNotificationIcon: true,
+          bottom: PreferredSize(
+            preferredSize: Size(double.infinity, 2),
+            child: QuickContainer(color: context.colors.outlineVariant, h: 0.5),
+          ),
+          actions: [_buildOnlineStatusBadge(context)],
+        ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              context.read<BookingsBloc>().add(const PaginationLoadRequested());
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppSpacing.lg.h,
+
+                  BlocListener<AuthBloc, AuthState>(
+                    listenWhen: (prev, curr) =>
+                        prev.user?.documents != curr.user?.documents,
+                    listener: (context, auth) {
+                      final docs = auth.user?.documents;
+                      if (docs != null) {
+                        context.read<DocumentsBloc>().add(
+                          DocumentsSynced(docs),
+                        );
+                      }
+                    },
+                    child: BlocBuilder<DocumentsBloc, DocumentsState>(
+                      builder: (context, docState) {
+                        final remindDays = context
+                            .select<AdminSettingsCubit, int>(
+                              (c) => c.settings.remindExpiryBefore,
+                            );
+                        final alert = docState.uploaded.values.expiryAlert(
+                          remindBeforeDays: remindDays,
+                        );
+                        if (alert.level == DocumentExpiryAlertLevel.none) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: AppSpacing.md.bPadding,
+                          child: DocumentExpiryBanner(
+                            alert: alert,
+                            onTap: () => context.push(
+                              BodyGuardProfileScreen.documentsLocation,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  // ---------------------------------------------------------------
+                  // 1. Overview Metric Cards (Earnings, Bookings, Rating)
+                  // ---------------------------------------------------------------
+                  _buildMetricCards(context),
+                  AppSpacing.xl.h,
+
+                  // ---------------------------------------------------------------
+                  // 2. Latest Bookings Section Header
+                  // ---------------------------------------------------------------
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          context.l10n.latestBookings,
+                          style: context.textTheme.labelMedium
+                              ?.bold()
+                              .copyWith(letterSpacing: 1.2)
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
+                        AppButton(
+                          text: context.l10n.viewAll,
+                          type: ButtonType.text,
+                          size: ButtonSize.small,
+                          onPressed: () => context.jumpToNavTab(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+
+                  // ---------------------------------------------------------------
+                  // 3. Latest Bookings Feed using AppPagination.list
+                  // ---------------------------------------------------------------
+                  AppPagination<BookingModel>.list(
+                    controller: _bookingsPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    enablePullToRefresh: false,
+                    padding: context.horizontalEdgeInsets,
+                    initialLoaderBuilder: (_) => const BookingListSkeleton(
+                      itemCount: AppConstants.homePreviewLimit,
+                      role: UserRole.guard,
+                    ),
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    emptyBuilder: (context) => Center(
+                      child: Padding(
+                        padding: AppSpacing.lg.allPadding,
+                        child: Text(
+                          context.l10n.noBookingsAvailable,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    itemBuilder: (context, booking, index) {
+                      return BookingCard(
+                        booking: booking,
+                        role: UserRole.guard,
+                        onTap: () => _openBookingDetails(booking),
+                        onAccept: () =>
+                            BookingActionHelper.acceptBooking(context, booking),
+                        onReject: () =>
+                            BookingActionHelper.rejectBooking(context, booking),
+                        onChat: () => _handleChatBooking(booking),
+                        onShareLocation: () => _handleShareLocation(booking),
+                      );
+                    },
+                  ),
+                  AppSpacing.xl.h,
+
+                  // ---------------------------------------------------------------
+                  // 4. Transaction History Section Header
+                  // ---------------------------------------------------------------
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          context.l10n.transactionHistoryCaps,
+                          style: context.textTheme.labelMedium
+                              ?.bold()
+                              .copyWith(letterSpacing: 1.2)
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
+                        AppButton(
+                          text: context.l10n.viewAll,
+                          type: ButtonType.text,
+                          size: ButtonSize.small,
+                          onPressed: () => context.push(MyWalletScreen.route),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+
+                  // ---------------------------------------------------------------
+                  // 5. Transaction History Feed using AppPagination.list
+                  // ---------------------------------------------------------------
+                  AppPagination<TransactionModel>.list(
+                    controller: _transactionsPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding:
+                        context.horizontalEdgeInsets + AppSpacing.xxl.bPadding,
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    emptyBuilder: (context) => Center(
+                      child: Padding(
+                        padding: AppSpacing.lg.allPadding,
+                        child: Text(
+                          context.l10n.noRecentTransactions,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    itemBuilder: (context, transaction, index) {
+                      return TransactionCard.card(
+                        transaction: transaction,
+                        onTap: () => context.push(MyWalletScreen.route),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // SUBCOMPONENTS
+  // ===========================================================================
+
+  Widget _buildAppBarTitle(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        final guardName = state.user?.name.isNotEmpty == true
+            ? state.user!.name
+            : (state.user?.bodyguard?.name.isNotEmpty == true
+                  ? state.user!.bodyguard!.name
+                  : 'Bodyguard');
+        final avatar =
+            state.user?.profileImageUrl ??
+            state.user?.bodyguard?.profileImageUrl ??
+            '';
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () => context.go(ProfileScreen.route),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.colors.primary, width: 1.5),
+                ),
+                child: AppImage.auto(
+                  source: avatar.isNotEmpty
+                      ? avatar
+                      : Assets.images.profilePicture2.path,
+                  width: 36,
+                  height: 36,
+                  shape: BoxShape.circle,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            AppSpacing.sm.w,
+            Flexible(
+              child: Text(
+                guardName.isNotEmpty ? 'Hello, $guardName' : 'Dashboard',
+                style: context.textTheme.titleLarge?.bold(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildOnlineStatusBadge(BuildContext context) {
+    return QuickContainer(
+      radius: AppRadius.full,
+      color: context.colors.surface,
+      border: Border.all(
+        color: context.colors.success.withValues(alpha: 0.4),
+        width: 1.0,
+      ),
+      px: AppSpacing.sm,
+      py: 6.0,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          QuickContainer(
+            shape: QuickContainerShape.circle,
+            color: context.colors.success,
+            w: 6,
+            h: 6,
+          ),
+          AppSpacing.xs.w,
+          Text(
+            context.l10n.online,
+            style: context.textTheme.labelSmall
+                ?.bold()
+                .copyWith(fontSize: 10, letterSpacing: 0.8)
+                .colour(context.colors.success),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricCards(BuildContext context) {
+    return Padding(
+      padding: context.horizontalEdgeInsets,
+      child: Row(
+        children: [
+          // Earnings Card ($2,480)
+          Expanded(
+            child: WrapperCard(
+              onTap: () => context.push(MyWalletScreen.route),
+              padding: AppSpacing.lg.allPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    context.l10n.earnings,
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+                  Text(
+                    0.toUsd,
+                    style: context.textTheme.titleMedium?.bold().colour(
+                      context.colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AppSpacing.sm.w,
+
+          // Bookings Card (12)
+          Expanded(
+            child: WrapperCard(
+              onTap: () => context.go(BookingListingScreen.route),
+              padding: AppSpacing.lg.allPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    context.l10n.navBookings,
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+                  Text('0', style: context.textTheme.titleMedium?.bold()),
+                ],
+              ),
+            ),
+          ),
+          AppSpacing.sm.w,
+
+          // Rating Card (4.8 ★)
+          Expanded(
+            child: WrapperCard(
+              padding: AppSpacing.lg.allPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    context.l10n.rating,
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text('0', style: context.textTheme.titleMedium?.bold()),
+                      AppSpacing.xxs.w,
+                      Icon(
+                        Icons.star_rounded,
+                        size: AppSizes.iconSm,
+                        color: context.colors.primary,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -127,7 +127,9 @@ class DocumentReviewList extends StatelessWidget {
               : doc.documentTypeId;
 
           final isApproved = doc.verificationStatus.isVerified;
-          final isRejected = doc.verificationStatus.isRejected;
+          final isRejected =
+              doc.verificationStatus.isRejected ||
+              doc.verificationStatus.isResubmitRejected;
 
           return Container(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -172,7 +174,9 @@ class DocumentReviewList extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      if (doc.uploadedAt != null || doc.validTill != null) ...[
+                      if (doc.uploadedAt != null ||
+                          doc.isLifetime ||
+                          doc.validTill != null) ...[
                         AppSpacing.xs.h,
                         DocumentDates(doc: doc),
                       ],
@@ -196,8 +200,8 @@ class DocumentReviewList extends StatelessWidget {
                 ),
                 AppSpacing.sm.w,
 
-                // Review Actions (only while the owner is under review)
-                if (canReview && !isRejected && !isApproved) ...[
+                // Review Actions (available for any non-matching status)
+                if (canReview && !isApproved) ...[
                   AppButton.outline(
                     size: .small,
                     type: .success,
@@ -206,6 +210,8 @@ class DocumentReviewList extends StatelessWidget {
                     onPressed: isReviewing ? null : () => onApprove(doc, title),
                   ),
                   AppSpacing.xs.w,
+                ],
+                if (canReview && !isApproved && !isRejected) ...[
                   AppButton.outline(
                     size: .small,
                     type: .danger,
@@ -241,8 +247,8 @@ class DocumentReviewList extends StatelessWidget {
   }
 }
 
-/// Upload date and expiry (`valid_till`) of a document; expired ones are
-/// flagged in red.
+/// Upload date and validity (`valid_till` or `is_lifetime`)
+/// of a document; expired ones are flagged in red.
 class DocumentDates extends StatelessWidget {
   const DocumentDates({super.key, required this.doc});
 
@@ -257,7 +263,9 @@ class DocumentDates extends StatelessWidget {
     final uploadedAt = doc.uploadedAt;
     final validTill = doc.validTill;
     final isExpired =
-        validTill != null && validTill.isBefore(DateTime.now().startOfDay);
+        !doc.isLifetime &&
+        validTill != null &&
+        validTill.isBefore(DateTime.now().startOfDay);
 
     return Wrap(
       spacing: AppSpacing.md,
@@ -277,7 +285,24 @@ class DocumentDates extends StatelessWidget {
               Text('Uploaded ${uploadedAt.readableDate}', style: metaStyle),
             ],
           ),
-        if (validTill != null)
+        if (doc.isLifetime)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.all_inclusive_rounded,
+                size: AppSpacing.md - 2,
+                color: colors.success,
+              ),
+              (AppSpacing.xs / 2).w,
+              AppChip(
+                title: 'Lifetime Validity',
+                color: colors.success,
+                size: AppChipSize.small,
+              ),
+            ],
+          )
+        else if (validTill != null)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -288,7 +313,7 @@ class DocumentDates extends StatelessWidget {
               ),
               (AppSpacing.xs / 2).w,
               Text(
-                'Valid till ${validTill.readableDate}',
+                'Expires ${validTill.readableDate}',
                 style: isExpired
                     ? context.textTheme.bodySmall?.semiBold().colour(
                         colors.error,

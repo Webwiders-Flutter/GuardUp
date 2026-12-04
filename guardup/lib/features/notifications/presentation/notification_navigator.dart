@@ -2,15 +2,13 @@ import 'dart:async';
 
 import '/app/routes/app_router.dart';
 import '/core/constants/api/json_keys.dart';
-import '/core/di/injection_container.dart';
-import '/core/logger/app_logger.dart';
-import '/features/auth/presentation/screens/splash_screen.dart';
-import '/features/body_guard/presentation/screens/company_bodyguards_screen.dart';
+import '/features/auth/presentation/screens/splash.screen.dart';
+import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart';
 import '/features/body_guard/presentation/screens/guard_detail.screen.dart';
+import '/features/booking/presentation/screens/booking_detail.screen.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
-import '/features/notifications/data/repositories/notification_repository.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
 /// Opens what a notification is about. Used by the notifications list, the
@@ -47,10 +45,16 @@ abstract final class NotificationNavigator {
 
   /// Opens a tapped push / foreground banner ([data] is the FCM payload:
   /// `type`, `notification_id` and the notification's data). Marks the
-  /// notification read, then opens its target or the notifications list.
-  static void openPush(Map<String, dynamic> data) {
+  /// notification read through [unreadCount], then opens its target or the
+  /// notifications list.
+  static void openPush(
+    Map<String, dynamic> data, {
+    required UnreadNotificationCountCubit unreadCount,
+  }) {
     final notificationId = _string(data, JsonKeys.notificationId);
-    if (notificationId != null) unawaited(_markRead(notificationId));
+    if (notificationId != null) {
+      unawaited(unreadCount.markAsRead(notificationId));
+    }
 
     final type =
         NotificationType.values.fromValue(_string(data, JsonKeys.type)) ??
@@ -79,7 +83,7 @@ abstract final class NotificationNavigator {
             )
           : (
               location: GuardDetailScreen.route,
-              extra: bodyguardId,
+              extra: GuardDetailsArgs(bodyguardId: bodyguardId),
               replace: false,
             );
     }
@@ -95,24 +99,24 @@ abstract final class NotificationNavigator {
       case NotificationType.accountDeleted:
         return (location: SplashScreen.route, extra: null, replace: true);
 
+      case NotificationType.bookingCreated:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        final bookingId = _string(data, JsonKeys.bookingId);
+        if (bookingId == null) return null;
+        return (
+          location: BookingDetailScreen.routeFor(bookingId),
+          extra: null,
+          replace: false,
+        );
+
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
       case NotificationType.system:
         return null;
-    }
-  }
-
-  static Future<void> _markRead(String notificationId) async {
-    try {
-      await sl<NotificationRepository>().markAsRead(
-        notificationId: notificationId,
-      );
-      await sl<UnreadNotificationCountCubit>().refreshCount();
-    } catch (e) {
-      AppLogger.w(
-        'Failed to mark notification $notificationId as read: $e',
-        tag: 'NotificationNavigator',
-      );
     }
   }
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '/core/config/config.dart';
+import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
 import '/firebase_options.dart';
 
@@ -211,7 +212,9 @@ final class PushNotificationService {
               'Failed to parse local notification payload: $e',
               tag: 'PushNotificationService',
             );
-            _handleNotificationTap({'payload': payload}, onNotificationTapped);
+            _handleNotificationTap({
+              JsonKeys.payload: payload,
+            }, onNotificationTapped);
           }
         }
       },

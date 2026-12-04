@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_durations.dart';
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '../../../core/extensions/context.extension.dart';
@@ -24,6 +26,35 @@ typedef AppSidePanelAction = ({
   VoidCallback onTap,
   Color? foregroundColor,
 });
+
+/// Width of an [AppSidePanel]. Every panel of the same kind opens at the same
+/// width; the values live in [AppLayout].
+enum AppSidePanelSize {
+  /// Add / edit forms: [AppLayout.sidePanelFormWidthFactor] of the screen.
+  form,
+
+  /// Read-only details: [AppLayout.sidePanelDetailsWidthFactor] of the screen.
+  details;
+
+  /// The panel width for [screenWidth]: the size's share of the screen, at
+  /// least its minimum width, and never more than
+  /// [AppLayout.sidePanelMaxWidthFactor] of the screen (the cap wins on very
+  /// small screens).
+  double resolve(double screenWidth) {
+    final (factor, minWidth) = switch (this) {
+      AppSidePanelSize.form => (
+        AppLayout.sidePanelFormWidthFactor,
+        AppLayout.sidePanelFormMinWidth,
+      ),
+      AppSidePanelSize.details => (
+        AppLayout.sidePanelDetailsWidthFactor,
+        AppLayout.sidePanelDetailsMinWidth,
+      ),
+    };
+    final width = max(screenWidth * factor, minWidth);
+    return min(width, screenWidth * AppLayout.sidePanelMaxWidthFactor);
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AppSidePanel – public API
@@ -70,8 +101,9 @@ final class AppSidePanel {
   /// - [saveLabel]      Save button label (default `'Save'`).
   /// - [cancelLabel]    Cancel button label (default `'Cancel'`).
   /// - [showFooter]     Whether to render the footer (default `true`).
-  /// - [width]          Panel width in logical pixels (default `480`).
-  ///                    Automatically capped at 90% of screen width.
+  /// - [size]           [AppSidePanelSize.form] (default) or
+  ///                    [AppSidePanelSize.details]. Capped at 90% of the
+  ///                    screen width.
   /// - [isDismissible]  Scrim tap closes the panel (default `true`).
   /// - [padding]        Body content padding override.
   /// - [backgroundColor] Panel background (defaults to `colors.surface`).
@@ -87,7 +119,7 @@ final class AppSidePanel {
     String saveLabel = 'Save',
     String cancelLabel = 'Cancel',
     bool showFooter = true,
-    double width = 480,
+    AppSidePanelSize size = AppSidePanelSize.form,
     bool isDismissible = true,
     EdgeInsetsGeometry? padding,
     Color? backgroundColor,
@@ -103,7 +135,7 @@ final class AppSidePanel {
         transitionDuration: AppDurations.medium,
         pageBuilder: (_, _, _) => const SizedBox.shrink(),
         transitionBuilder: (dialogContext, animation, _, _) {
-          final resolvedWidth = width.clamp(0.0, dialogContext.width * 0.9);
+          final resolvedWidth = size.resolve(dialogContext.width);
 
           return Scaffold(
             backgroundColor: dialogContext.colors.transparent,

@@ -4,10 +4,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/constants/api/storage_buckets.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/shared/models/record_owner.model.dart';
 import '../models/document_type.model.dart';
 import '../models/user_document.model.dart';
@@ -28,11 +29,15 @@ class UserDocumentsRepository
         primarySortAscending: false,
       );
 
+  /// Document row with its embedded document type.
+  static const String _select =
+      '*, ${JsonKeys.documentType}:${DatabaseTables.documentTypes}(*)';
+
   /// Fetches all documents submitted by [owner] with embedded document types.
   Future<List<UserDocumentModel>> getFor(RecordOwner owner) async {
     final rows = await client
         .from(tableName)
-        .select('*, document_type:document_types(*)')
+        .select(_select)
         .eq(owner.column, owner.id);
     return (rows as List<dynamic>)
         .map((r) => UserDocumentModel.fromJson(r as Map<String, dynamic>))
@@ -45,6 +50,9 @@ class UserDocumentsRepository
     required RecordOwner owner,
     required DocumentTypeModel type,
     required XFile file,
+    DateTime? validTill,
+    bool isLifetime = false,
+    bool isResubmit = false,
   }) async {
     final ext = file.name.split('.').last;
     final storageFolder = switch (owner) {
@@ -85,10 +93,14 @@ class UserDocumentsRepository
           JsonKeys.documentTypeId: type.id,
           JsonKeys.fileUrl: fileUrl,
           JsonKeys.fileName: file.name,
-          JsonKeys.status: DocumentStatus.pending.apiValue,
+          JsonKeys.status: isResubmit
+              ? DocumentStatus.resubmitted.apiValue
+              : DocumentStatus.pending.apiValue,
+          JsonKeys.validTill: isLifetime ? null : validTill?.yyyyMMdd,
+          JsonKeys.isLifetime: isLifetime,
           JsonKeys.updatedAt: DateTime.now().toIso8601String(),
         }, onConflict: '${owner.column},${JsonKeys.documentTypeId}')
-        .select('*, document_type:document_types(*)')
+        .select(_select)
         .single();
 
     return UserDocumentModel.fromJson(row);

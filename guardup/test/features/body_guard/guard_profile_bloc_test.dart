@@ -8,12 +8,12 @@ import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
 import 'package:guardup/core/state/api_state.dart';
-import 'package:guardup/features/auth/data/model/user.model.dart';
-import 'package:guardup/features/auth/data/model/user_account_request.model.dart';
-import 'package:guardup/features/auth/data/repositories/user_repository.dart';
+import 'package:guardup/features/auth/data/models/user.model.dart';
+import 'package:guardup/features/auth/data/models/user_account_request.model.dart';
+import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 import 'package:guardup/features/body_guard/bloc/guard_profile/guard_profile_bloc.dart';
-import 'package:guardup/features/body_guard/data/model/body_guard.model.dart';
-import 'package:guardup/features/body_guard/data/model/bodyguard_profile_request.model.dart';
+import 'package:guardup/features/body_guard/data/models/body_guard.model.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_profile_request.model.dart';
 import 'package:guardup/features/body_guard/data/repositories/availability.repository.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
 import 'package:guardup/features/services/data/models/service.model.dart';
@@ -96,9 +96,8 @@ void main() {
     blocTest<GuardProfileBloc, GuardProfileState>(
       'Started loads active services, user profile and filters assigned ids to active services',
       build: () {
-        when(() => servicesRepository.getActive()).thenAnswer(
-          (_) async => activeServices,
-        );
+        when(() => servicesRepository.getActive())
+            .thenAnswer((_) async => activeServices);
         when(() => userRepository.getProfile('user-1')).thenAnswer(
           (_) async => UserModel(
             id: 'user-1',
@@ -126,97 +125,95 @@ void main() {
       ],
     );
 
-    test(
-      'Submitted uploads avatar, writes bodyguards row before users account, assigns services, and submits for review when requested',
-      () async {
-        final eventsOrder = <String>[];
-        var refreshedCount = 0;
+    test('Submitted uploads avatar, writes bodyguards row before users account, assigns services, and submits for review when requested', () async {
+      final eventsOrder = <String>[];
+      var refreshedCount = 0;
 
-        when(
-          () => fileStorageService.uploadSingleFile(any()),
-        ).thenAnswer((_) async {
-          eventsOrder.add('upload');
-          return 'https://cdn.example.com/avatar.jpg';
-        });
-        when(
-          () => bodyguardRepository.upsertForAccount('user-1', any()),
-        ).thenAnswer((_) async {
-          eventsOrder.add('upsertForAccount');
-        });
-        when(
-          () => userRepository.updateAccount('user-1', any()),
-        ).thenAnswer((inv) async {
-          eventsOrder.add('updateAccount');
-          return const UserModel(id: 'user-1', name: 'Alex Updated');
-        });
-        when(
-          () => servicesRepository.assign(const AccountOwner('user-1'), ['svc-2']),
-        ).thenAnswer((_) async {
-          eventsOrder.add('assignServices');
-        });
-        when(() => userRepository.submitForReview('user-1')).thenAnswer((_) async {
-          eventsOrder.add('submitForReview');
-        });
+      when(() => fileStorageService.uploadSingleFile(any()))
+          .thenAnswer((_) async {
+            eventsOrder.add('upload');
+            return 'https://cdn.example.com/avatar.jpg';
+          });
+      when(() => bodyguardRepository.upsertForAccount('user-1', any()))
+          .thenAnswer((_) async {
+            eventsOrder.add('upsertForAccount');
+          });
+      when(() => userRepository.updateAccount('user-1', any()))
+          .thenAnswer((inv) async {
+            eventsOrder.add('updateAccount');
+            return const UserModel(id: 'user-1', name: 'Alex Updated');
+          });
+      when(
+        () =>
+            servicesRepository.assign(const AccountOwner('user-1'), ['svc-2']),
+      ).thenAnswer((_) async {
+        eventsOrder.add('assignServices');
+      });
+      when(() => userRepository.submitForReview('user-1'))
+          .thenAnswer((_) async {
+            eventsOrder.add('submitForReview');
+          });
 
-        final bloc = buildBloc(
-          owner: const AccountOwner('user-1'),
-          onAccountUpdated: () => refreshedCount++,
-        );
+      final bloc = buildBloc(
+        owner: const AccountOwner('user-1'),
+        onAccountUpdated: () => refreshedCount++,
+      );
 
-        bloc.add(GuardProfileAvatarPicked(XFile('/tmp/pic.jpg')));
-        bloc.add(const GuardProfileServicesChanged(['svc-2']));
-        bloc.add(
-          const GuardProfileSubmitted(
-            BodyguardProfileRequest(
-              name: 'Alex Updated',
-              hourlyRate: 80,
-              bio: 'Veteran close protection',
-            ),
-            resubmitForReview: true,
+      bloc.add(GuardProfileAvatarPicked(XFile('/tmp/pic.jpg')));
+      bloc.add(const GuardProfileServicesChanged(['svc-2']));
+      bloc.add(
+        const GuardProfileSubmitted(
+          BodyguardProfileRequest(
+            name: 'Alex Updated',
+            hourlyRate: 80,
+            bio: 'Veteran close protection',
           ),
-        );
+          resubmitForReview: true,
+        ),
+      );
 
-        await expectLater(
-          bloc.stream,
-          emitsThrough(
-            predicate<GuardProfileState>(
-              (s) =>
-                  s.submitStatus.isSuccess &&
-                  s.submitStatus.dataOrNull == 'user-1' &&
-                  s.resubmittedForReview,
-            ),
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<GuardProfileState>(
+            (s) =>
+                s.submitStatus.isSuccess &&
+                s.submitStatus.dataOrNull == 'user-1' &&
+                s.resubmittedForReview,
           ),
-        );
+        ),
+      );
 
-        expect(eventsOrder, [
-          'upload',
-          'upsertForAccount',
-          'updateAccount',
-          'assignServices',
-          'submitForReview',
-        ]);
-        expect(refreshedCount, 1);
+      expect(eventsOrder, [
+        'upload',
+        'upsertForAccount',
+        'updateAccount',
+        'assignServices',
+        'submitForReview',
+      ]);
+      expect(refreshedCount, 1);
 
-        final capturedUpload =
-            verify(() => fileStorageService.uploadSingleFile(captureAny()))
-                .captured
-                .single as FileUploadRequest;
-        expect(capturedUpload.bucket, StorageBuckets.avatars);
-        expect(capturedUpload.path, startsWith('user-1/avatar_'));
+      final capturedUpload =
+          verify(() => fileStorageService.uploadSingleFile(captureAny()))
+                  .captured
+                  .single
+              as FileUploadRequest;
+      expect(capturedUpload.bucket, StorageBuckets.avatars);
+      expect(capturedUpload.path, startsWith('user-1/avatar_'));
 
-        final capturedAccount =
-            verify(() => userRepository.updateAccount('user-1', captureAny()))
-                .captured
-                .single as UserAccountRequest;
-        expect(capturedAccount.name, 'Alex Updated');
-        expect(
-          capturedAccount.profileImageUrl,
-          'https://cdn.example.com/avatar.jpg',
-        );
+      final capturedAccount =
+          verify(() => userRepository.updateAccount('user-1', captureAny()))
+                  .captured
+                  .single
+              as UserAccountRequest;
+      expect(capturedAccount.name, 'Alex Updated');
+      expect(
+        capturedAccount.profileImageUrl,
+        'https://cdn.example.com/avatar.jpg',
+      );
 
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
 
     blocTest<GuardProfileBloc, GuardProfileState>(
       'BioSaved updates bodyguards bio and triggers onAccountUpdated',
@@ -288,89 +285,80 @@ void main() {
   });
 
   group('GuardProfileBloc (ManagedBodyguardOwner)', () {
-    test(
-      'Submitted creates managed bodyguard, uploads under company user folder, assigns services, and seeds default availability',
-      () async {
-        final createdGuard = BodyGuardModel(
-          id: 'bg-new',
+    test('Submitted creates managed bodyguard, uploads under company user folder, and assigns services without seeding availability', () async {
+      final createdGuard = BodyGuardModel(
+        id: 'bg-new',
+        companyId: 'comp-1',
+        name: 'Sam',
+        hourlyRate: 65,
+        bio: 'Executive protection officer',
+        profileImageUrl: 'https://cdn.example.com/managed.jpg',
+      );
+
+      when(() => fileStorageService.uploadSingleFile(any()))
+          .thenAnswer((_) async => 'https://cdn.example.com/managed.jpg');
+      when(() => bodyguardRepository.getMyCompanyId('company-user-1'))
+          .thenAnswer((_) async => 'comp-1');
+      when(
+        () => bodyguardRepository.saveManaged(
+          id: null,
           companyId: 'comp-1',
-          name: 'Sam',
-          hourlyRate: 65,
-          bio: 'Executive protection officer',
-          profileImageUrl: 'https://cdn.example.com/managed.jpg',
-        );
+          request: any(named: 'request'),
+        ),
+      ).thenAnswer((_) async => createdGuard);
+      when(
+        () => servicesRepository.assign(const ManagedBodyguardOwner('bg-new'), [
+          'svc-1',
+        ]),
+      ).thenAnswer((_) async {});
+      when(
+        () => availabilityRepository.seedDefaults(
+          const ManagedBodyguardOwner('bg-new'),
+        ),
+      ).thenAnswer((_) async {});
 
-        when(
-          () => fileStorageService.uploadSingleFile(any()),
-        ).thenAnswer((_) async => 'https://cdn.example.com/managed.jpg');
-        when(
-          () => bodyguardRepository.getMyCompanyId('company-user-1'),
-        ).thenAnswer((_) async => 'comp-1');
-        when(
-          () => bodyguardRepository.saveManaged(
-            id: null,
-            companyId: 'comp-1',
-            request: any(named: 'request'),
+      final bloc = buildBloc(
+        owner: const ManagedBodyguardOwner(''),
+        currentUserId: 'company-user-1',
+      );
+
+      bloc.add(GuardProfileAvatarPicked(XFile('/tmp/sam.jpg')));
+      bloc.add(const GuardProfileServicesChanged(['svc-1']));
+      bloc.add(
+        const GuardProfileSubmitted(
+          BodyguardProfileRequest(
+            name: 'Sam',
+            hourlyRate: 65,
+            bio: 'Executive protection officer',
           ),
-        ).thenAnswer((_) async => createdGuard);
-        when(
-          () => servicesRepository.assign(
-            const ManagedBodyguardOwner('bg-new'),
-            ['svc-1'],
+        ),
+      );
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<GuardProfileState>(
+            (s) =>
+                s.submitStatus.isSuccess &&
+                s.submitStatus.dataOrNull == 'bg-new' &&
+                s.profile?.id == 'bg-new',
           ),
-        ).thenAnswer((_) async {});
-        when(
-          () => availabilityRepository.seedDefaults(
-            const ManagedBodyguardOwner('bg-new'),
-          ),
-        ).thenAnswer((_) async {});
+        ),
+      );
 
-        final bloc = buildBloc(
-          owner: const ManagedBodyguardOwner(''),
-          currentUserId: 'company-user-1',
-        );
+      final capturedUpload =
+          verify(() => fileStorageService.uploadSingleFile(captureAny()))
+                  .captured
+                  .single
+              as FileUploadRequest;
+      expect(
+        capturedUpload.path,
+        startsWith('company-user-1/bodyguards/avatar_'),
+      );
 
-        bloc.add(GuardProfileAvatarPicked(XFile('/tmp/sam.jpg')));
-        bloc.add(const GuardProfileServicesChanged(['svc-1']));
-        bloc.add(
-          const GuardProfileSubmitted(
-            BodyguardProfileRequest(
-              name: 'Sam',
-              hourlyRate: 65,
-              bio: 'Executive protection officer',
-            ),
-          ),
-        );
+      verifyNever(() => availabilityRepository.seedDefaults(any()));
 
-        await expectLater(
-          bloc.stream,
-          emitsThrough(
-            predicate<GuardProfileState>(
-              (s) =>
-                  s.submitStatus.isSuccess &&
-                  s.submitStatus.dataOrNull == 'bg-new' &&
-                  s.profile?.id == 'bg-new',
-            ),
-          ),
-        );
-
-        final capturedUpload =
-            verify(() => fileStorageService.uploadSingleFile(captureAny()))
-                .captured
-                .single as FileUploadRequest;
-        expect(
-          capturedUpload.path,
-          startsWith('company-user-1/bodyguards/avatar_'),
-        );
-
-        verify(
-          () => availabilityRepository.seedDefaults(
-            const ManagedBodyguardOwner('bg-new'),
-          ),
-        ).called(1);
-
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
   });
 }

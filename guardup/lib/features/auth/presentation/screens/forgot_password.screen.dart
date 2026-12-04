@@ -8,7 +8,7 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
 import '/gen/assets.gen.dart';
@@ -70,8 +70,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback:
-                  'Failed to send password reset code. Please try again.',
+              fallback: context.l10n.failedToSendPasswordResetCode,
             ),
           );
         } else if (state.status.isSuccess &&
@@ -81,10 +80,10 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           AppSnackbar.info('A verification code has been sent to $email');
           context.push(
             '${EmailVerificationScreen.route}?email=${Uri.encodeComponent(email)}&type=RECOVERY',
-            extra: <String, dynamic>{
-              'email': email,
-              'otpType': OtpType.recovery,
-            },
+            extra: EmailVerificationArgs(
+              email: email,
+              otpType: OtpType.recovery,
+            ),
           );
         }
       },

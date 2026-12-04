@@ -1,4 +1,4 @@
-import '../model/company.model.dart';
+import '../models/company.model.dart';
 
 /// Placeholder companies for skeleton loaders and preview fallbacks only.
 /// Never shown as real data.

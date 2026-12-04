@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget rendering the client feedback and review cards for a bodyguard profile.
 class BodyguardReviewsWidget extends StatelessWidget {
@@ -31,7 +32,7 @@ class BodyguardReviewsWidget extends StatelessWidget {
         padding: AppSpacing.xxl.allPadding,
         child: Center(
           child: Text(
-            'No reviews yet',
+            context.l10n.noReviewsYet,
             style: context.textTheme.bodyMedium?.colour(
               context.colors.onSurfaceVariant,
             ),

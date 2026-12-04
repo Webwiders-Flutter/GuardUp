@@ -8,7 +8,7 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
 import '/gen/assets.gen.dart';
@@ -79,7 +79,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Failed to reset password. Please try again.',
+              fallback: context.l10n.failedToResetPasswordPleaseTry,
             ),
           );
         } else if (state.status.isSuccess &&

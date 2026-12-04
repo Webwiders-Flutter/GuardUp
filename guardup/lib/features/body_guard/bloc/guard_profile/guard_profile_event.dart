@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/model/bodyguard_profile_request.model.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
+import '../../data/models/bodyguard_profile_request.model.dart';
 
 /// Events dispatched to [GuardProfileBloc].
 sealed class GuardProfileEvent extends Equatable {
@@ -65,6 +66,8 @@ final class GuardProfileBioSaved extends GuardProfileEvent {
 /// Updates the operational key details from the profile edit sheet.
 final class GuardProfileKeyDetailsSaved extends GuardProfileEvent {
   const GuardProfileKeyDetailsSaved({
+    this.name,
+    this.gender,
     required this.experienceYears,
     required this.hourlyRate,
     required this.address,
@@ -75,6 +78,8 @@ final class GuardProfileKeyDetailsSaved extends GuardProfileEvent {
     required this.qualifications,
   });
 
+  final String? name;
+  final GenderType? gender;
   final int experienceYears;
   final num hourlyRate;
   final String address;
@@ -86,6 +91,8 @@ final class GuardProfileKeyDetailsSaved extends GuardProfileEvent {
 
   @override
   List<Object?> get props => [
+    name,
+    gender,
     experienceYears,
     hourlyRate,
     address,

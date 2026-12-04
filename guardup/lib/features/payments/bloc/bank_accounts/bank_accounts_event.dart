@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/model/bank_account_request.model.dart';
+import '../../data/models/bank_account_request.model.dart';
 
 abstract class BankAccountsEvent extends Equatable {
   const BankAccountsEvent();

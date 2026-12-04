@@ -19,6 +19,23 @@ final class AppLayout {
   /// Below this width (of the table itself) rows render as cards.
   static const double tableCardBreakpoint = 640;
 
+  // ── Side panels (AppSidePanel) ─────────────────────────────────────────────
+
+  /// Share of the screen width taken by every add / edit form side panel.
+  static const double sidePanelFormWidthFactor = 0.45;
+
+  /// Form side panels are never narrower than this.
+  static const double sidePanelFormMinWidth = 520;
+
+  /// Details side panels are never narrower than this.
+  static const double sidePanelDetailsMinWidth = 720;
+
+  /// Share of the screen width taken by every details side panel.
+  static const double sidePanelDetailsWidthFactor = 0.75;
+
+  /// No side panel is wider than this share of the screen.
+  static const double sidePanelMaxWidthFactor = 0.9;
+
   // ── Shell chrome ───────────────────────────────────────────────────────────
 
   static const double topBarHeight = 64;

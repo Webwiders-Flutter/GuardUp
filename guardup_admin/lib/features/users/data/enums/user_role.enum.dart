@@ -110,7 +110,9 @@ enum UserRoleType {
       case UserRoleType.customer:
       case UserRoleType.guard:
       case UserRoleType.company:
-        return status!=null? UsersManagementScreen.location(this, status): UsersManagementScreen.roleLocation(this);
+        return status != null
+            ? UsersManagementScreen.location(this, status)
+            : UsersManagementScreen.roleLocation(this);
     }
   }
 

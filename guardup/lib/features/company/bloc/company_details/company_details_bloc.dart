@@ -1,9 +1,10 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
 import '../../data/repositories/company.repository.dart';
 import 'company_details_event.dart';
 import 'company_details_state.dart';
@@ -34,13 +35,10 @@ class CompanyDetailsBloc
   final String companyId;
 
   Future<void> _load(Emitter<CompanyDetailsState> emit) async {
-    if (companyId.isEmpty ||
-        companyId.startsWith('00000000-0000-0000-0000-')) {
+    if (companyId.isEmpty || companyId.startsWith('00000000-0000-0000-0000-')) {
       if (state.company == null) {
         emit(
-          state.copyWith(
-            status: const ApiState.failure('Company not found.'),
-          ),
+          state.copyWith(status: const ApiState.failure('Company not found.')),
         );
       } else {
         emit(state.copyWith(status: ApiState.success(state.company!)));
@@ -60,11 +58,11 @@ class CompanyDetailsBloc
           status: ApiState.success(detailed),
         ),
       );
-    } catch (e) {
+    } on ApiException catch (e) {
       if (state.company != null) {
         emit(state.copyWith(status: ApiState.success(state.company!)));
       } else {
-        emit(state.copyWith(status: ApiState.failure(e.toString())));
+        emit(state.copyWith(status: ApiState.failure(e.message, error: e)));
       }
     }
   }

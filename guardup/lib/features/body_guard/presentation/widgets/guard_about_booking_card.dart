@@ -6,8 +6,9 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// "About" tab content displaying operative biography and the interactive booking configuration card.
 class GuardAboutBookingCard extends StatelessWidget {
@@ -125,7 +126,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                         ),
                         AppSpacing.xs.w,
                         Text(
-                          'BOOKING DETAILS',
+                          context.l10n.bookingDetailsCaps,
                           style: context.textTheme.titleSmall?.bold().copyWith(
                             letterSpacing: 0.8,
                           ),
@@ -148,7 +149,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'Instant Confirmation',
+                        context.l10n.instantConfirmation,
                         style: context.textTheme.labelSmall
                             ?.copyWith(fontSize: 10)
                             .colour(context.colors.primary),
@@ -173,7 +174,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                     width: 1,
                   ),
                   child: Text(
-                    'Bodyguard bookings require a minimum duration of 2 hours.',
+                    context.l10n.bodyguardBookingsRequireAMinimumDuration,
                     style: context.textTheme.bodySmall
                         ?.copyWith(fontSize: 10.5)
                         .colour(context.colors.error),
@@ -187,7 +188,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                     Expanded(
                       child: _buildSelectorTile(
                         context,
-                        label: 'START DATE',
+                        label: context.l10n.startDate,
                         value: formattedStartDate,
                         icon: Assets.svg.calender.path,
                         onTap: onPickStartDate,
@@ -197,7 +198,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                     Expanded(
                       child: _buildSelectorTile(
                         context,
-                        label: 'START TIME',
+                        label: context.l10n.startTime,
                         value: formattedStartTime,
                         icon: Assets.svg.clock.path,
                         onTap: onPickStartTime,
@@ -211,7 +212,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                     Expanded(
                       child: _buildSelectorTile(
                         context,
-                        label: 'END DATE',
+                        label: context.l10n.endDate,
                         value: formattedEndDate,
                         icon: Assets.svg.calender.path,
                         onTap: onPickEndDate,
@@ -221,7 +222,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                     Expanded(
                       child: _buildSelectorTile(
                         context,
-                        label: 'END TIME',
+                        label: context.l10n.endTime,
                         value: formattedEndTime,
                         icon: Assets.svg.clock.path,
                         onTap: onPickEndTime,
@@ -268,13 +269,13 @@ class GuardAboutBookingCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Executive Protection Fee',
+                            context.l10n.executiveProtectionFee,
                             style: context.textTheme.bodySmall?.colour(
                               context.colors.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            'Included',
+                            context.l10n.included,
                             style: context.textTheme.bodySmall?.colour(
                               context.colors.success,
                             ),
@@ -295,7 +296,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Total Amount',
+                            context.l10n.totalAmountTitleCase,
                             style: context.textTheme.titleSmall?.bold().colour(
                               context.colors.onSurface,
                             ),

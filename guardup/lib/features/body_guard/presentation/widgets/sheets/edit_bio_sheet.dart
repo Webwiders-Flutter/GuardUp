@@ -6,11 +6,12 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../../bloc/guard_profile/guard_profile_bloc.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Modal bottom sheet for viewing and updating the bodyguard bio.
 class EditBioSheet extends StatefulWidget {
@@ -74,12 +75,12 @@ class _EditBioSheetState extends State<EditBioSheet> {
             state.editStatus.dataOrNull == GuardProfileEditKind.bio) {
           widget.onBioUpdated?.call(_controller.text.trim());
           Navigator.pop(context);
-          AppSnackbar.success('Bio updated successfully');
+          AppSnackbar.success(context.l10n.bioUpdatedSuccessfully);
         } else if (state.editStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.editStatus.errorOrNull,
-              fallback: 'Failed to update bio',
+              fallback: context.l10n.failedToUpdateBio,
             ),
           );
         }
@@ -110,14 +111,14 @@ class _EditBioSheetState extends State<EditBioSheet> {
               ),
               AppSpacing.md.h,
               Text(
-                'Edit Bio',
+                context.l10n.editBio,
                 style: context.textTheme.titleMedium?.bold().colour(
                   context.colors.onSurface,
                 ),
               ),
               AppSpacing.xs.h,
               Text(
-                'Provide details about your background, clearances, and security specialties.',
+                context.l10n.provideDetailsAboutYourBackgroundClearances,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -126,13 +127,13 @@ class _EditBioSheetState extends State<EditBioSheet> {
               AppTextField(
                 controller: _controller,
                 maxLines: 5,
-                decoration: const InputDecoration(
-                  hintText: 'Enter your professional bio...',
+                decoration: InputDecoration(
+                  hintText: context.l10n.enterYourProfessionalBio,
                 ),
               ),
               AppSpacing.lg.h,
               AppButton(
-                text: isSaving ? 'Saving...' : 'Save Bio',
+                text: isSaving ? context.l10n.saving : context.l10n.saveBio,
                 isLoading: isSaving,
                 onPressed: isSaving ? null : _handleSave,
               ),

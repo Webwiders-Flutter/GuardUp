@@ -20,7 +20,10 @@ class SupabaseFileStorageService implements FileStorageService {
 
   @override
   Future<String> uploadSingleFile(FileUploadRequest req) async {
-    AppLogger.d('uploadSingleFile: bucket=${req.bucket}, path=${req.path}', tag: 'Storage');
+    AppLogger.d(
+      'uploadSingleFile: bucket=${req.bucket}, path=${req.path}',
+      tag: 'Storage',
+    );
     final storage = _supabase.storage.from(req.bucket);
     final fileOptions = FileOptions(
       upsert: req.upsert,
@@ -29,7 +32,11 @@ class SupabaseFileStorageService implements FileStorageService {
 
     try {
       if (req.bytes != null) {
-        await storage.uploadBinary(req.path, req.bytes!, fileOptions: fileOptions);
+        await storage.uploadBinary(
+          req.path,
+          req.bytes!,
+          fileOptions: fileOptions,
+        );
       } else if (req.localPath != null) {
         final file = File(req.localPath!);
         await storage.upload(req.path, file, fileOptions: fileOptions);
@@ -42,13 +49,20 @@ class SupabaseFileStorageService implements FileStorageService {
       AppLogger.d('uploadSingleFile success: $url', tag: 'Storage');
       return url;
     } catch (e, st) {
-      AppLogger.e('uploadSingleFile failed', tag: 'Storage', error: e, stackTrace: st);
+      AppLogger.e(
+        'uploadSingleFile failed',
+        tag: 'Storage',
+        error: e,
+        stackTrace: st,
+      );
       rethrow;
     }
   }
 
   @override
-  Future<List<String>> uploadMultipleFiles(List<FileUploadRequest> requests) async {
+  Future<List<String>> uploadMultipleFiles(
+    List<FileUploadRequest> requests,
+  ) async {
     return await Future.wait(requests.map(uploadSingleFile));
   }
 
@@ -78,11 +92,26 @@ class SupabaseFileStorageService implements FileStorageService {
     if (oldPath != null && oldBucket != null) {
       try {
         await deleteSingleFile(bucket: oldBucket, path: oldPath);
-      } catch (_) {}
+      } catch (e, st) {
+        // The new file is uploaded; a leftover old file is not fatal.
+        AppLogger.w(
+          'insertAndDeleteFile: old file not deleted',
+          tag: 'Storage',
+          error: e,
+          stackTrace: st,
+        );
+      }
     } else if (oldUrl != null) {
       try {
         await deleteFileFromUrl(oldUrl);
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.w(
+          'insertAndDeleteFile: old file not deleted',
+          tag: 'Storage',
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
     return newUrl;
   }
@@ -101,7 +130,10 @@ class SupabaseFileStorageService implements FileStorageService {
   );
 
   @override
-  Future<void> deleteSingleFile({required String bucket, required String path}) async {
+  Future<void> deleteSingleFile({
+    required String bucket,
+    required String path,
+  }) async {
     await _supabase.storage.from(bucket).remove([path]);
   }
 
@@ -157,13 +189,22 @@ class SupabaseFileStorageService implements FileStorageService {
     required String path,
     int expiresIn = 3600,
   }) async {
-    return await _supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+    return await _supabase.storage
+        .from(bucket)
+        .createSignedUrl(path, expiresIn);
   }
 
   @override
-  Future<bool> isFileExists({required String bucket, required String path}) async {
-    final dir = path.contains('/') ? path.substring(0, path.lastIndexOf('/')) : '';
-    final name = path.contains('/') ? path.substring(path.lastIndexOf('/') + 1) : path;
+  Future<bool> isFileExists({
+    required String bucket,
+    required String path,
+  }) async {
+    final dir = path.contains('/')
+        ? path.substring(0, path.lastIndexOf('/'))
+        : '';
+    final name = path.contains('/')
+        ? path.substring(path.lastIndexOf('/') + 1)
+        : path;
     final files = await _supabase.storage.from(bucket).list(path: dir);
     return files.any((f) => f.name == name);
   }
@@ -177,7 +218,10 @@ class SupabaseFileStorageService implements FileStorageService {
   }
 
   @override
-  Future<int?> getFileSize({required String bucket, required String path}) async {
+  Future<int?> getFileSize({
+    required String bucket,
+    required String path,
+  }) async {
     return null;
   }
 
@@ -189,21 +233,27 @@ class SupabaseFileStorageService implements FileStorageService {
     int offset = 0,
     String? search,
   }) async {
-    final objects = await _supabase.storage.from(bucket).list(
-      path: folderPath ?? '',
-      searchOptions: SearchOptions(
-        limit: limit,
-        offset: offset,
-        search: search,
-      ),
-    );
+    final objects = await _supabase.storage
+        .from(bucket)
+        .list(
+          path: folderPath ?? '',
+          searchOptions: SearchOptions(
+            limit: limit,
+            offset: offset,
+            search: search,
+          ),
+        );
     return objects
         .map(
           (obj) => StorageItem(
             name: obj.name,
             id: obj.id,
-            updatedAt: obj.updatedAt != null ? DateTime.tryParse(obj.updatedAt!) : null,
-            createdAt: obj.createdAt != null ? DateTime.tryParse(obj.createdAt!) : null,
+            updatedAt: obj.updatedAt != null
+                ? DateTime.tryParse(obj.updatedAt!)
+                : null,
+            createdAt: obj.createdAt != null
+                ? DateTime.tryParse(obj.createdAt!)
+                : null,
           ),
         )
         .toList();
@@ -239,4 +289,3 @@ class SupabaseFileStorageService implements FileStorageService {
     return getPublicUrl(bucket: toBucket ?? fromBucket, path: toPath);
   }
 }
-

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:guardup/features/auth/auth.dart';
-import 'package:guardup/features/body_guard/data/enum/document_status.enum.dart';
-import 'package:guardup/features/body_guard/data/model/user_document.model.dart';
+import 'package:guardup/features/body_guard/data/enums/document_status.enum.dart';
+import 'package:guardup/features/body_guard/data/models/user_document.model.dart';
 import 'package:guardup/features/services/data/models/service.model.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}

@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/enum.jsonconverter.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import 'document_type.model.dart';
 
 part 'user_document.model.freezed.dart';
@@ -42,6 +42,7 @@ abstract class UserDocumentModel with _$UserDocumentModel {
     DocumentStatus status,
     @JsonKey(name: 'rejection_reason') String? rejectionReason,
     @JsonKey(name: 'valid_till') DateTime? validTill,
+    @JsonKey(name: 'is_lifetime') @Default(false) bool isLifetime,
     @JsonKey(name: 'uploaded_at') DateTime? uploadedAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
   }) = _UserDocumentModel;

@@ -100,11 +100,7 @@ class PublicDownloadScreen extends ConsumerWidget {
                   AppSpacing.md.h,
 
                   if (isIOS)
-                    _buildPlayStoreButton(
-                      context,
-                      androidUrl,
-                      isPrimary: false,
-                    )
+                    _buildPlayStoreButton(context, androidUrl, isPrimary: false)
                   else
                     _buildAppStoreButton(context, iosUrl, isPrimary: false),
 

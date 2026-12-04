@@ -2,11 +2,11 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/state/api_state.dart';
-import 'package:guardup/features/auth/data/enum/user_role.enum.dart';
-import 'package:guardup/features/auth/data/model/user.model.dart';
-import 'package:guardup/features/auth/data/model/user_account_request.model.dart';
-import 'package:guardup/features/auth/data/repositories/user_repository.dart';
-import 'package:guardup/features/body_guard/data/enum/document_status.enum.dart';
+import 'package:guardup/features/auth/data/enums/user_role.enum.dart';
+import 'package:guardup/features/auth/data/models/user.model.dart';
+import 'package:guardup/features/auth/data/models/user_account_request.model.dart';
+import 'package:guardup/features/auth/data/repositories/user.repository.dart';
+import 'package:guardup/features/body_guard/data/enums/document_status.enum.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
 import 'package:guardup/features/documents/bloc/documents_bloc.dart';
 import 'package:guardup/features/documents/data/models/document_type.model.dart';
@@ -85,7 +85,7 @@ void main() {
       final pickedRequired = DocumentsState(
         types: const [idType, optType],
         uploaded: const {},
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
       );
       expect(pickedRequired.canSubmit, true);
 
@@ -104,6 +104,44 @@ void main() {
       expect(rejectedNotReplaced.canSubmit, false);
       expect(rejectedNotReplaced.hasRejectedDoc, true);
     });
+
+    DocumentsBloc buildSyncBloc() => DocumentsBloc(
+      typesRepository: typesRepo,
+      documentsRepository: docsRepo,
+      userRepository: userRepo,
+      bodyguardRepository: bodyguardRepo,
+      owner: const AccountOwner('u1'),
+      role: UserRole.guard,
+      getCurrentUserId: () => 'u1',
+    );
+
+    const syncedDoc = UserDocumentModel(
+      id: 'doc-1',
+      userId: 'u1',
+      documentTypeId: 'type-id',
+      fileUrl: 'https://x/id.jpg',
+      status: DocumentStatus.approved,
+    );
+
+    blocTest<DocumentsBloc, DocumentsState>(
+      'Synced replaces uploaded documents once loaded',
+      build: buildSyncBloc,
+      seed: () => const DocumentsState(loadStatus: ApiState.success(null)),
+      act: (bloc) => bloc.add(const DocumentsSynced([syncedDoc])),
+      expect: () => [
+        const DocumentsState(
+          loadStatus: ApiState.success(null),
+          uploaded: {'type-id': syncedDoc},
+        ),
+      ],
+    );
+
+    blocTest<DocumentsBloc, DocumentsState>(
+      'Synced is ignored before the initial load completes',
+      build: buildSyncBloc,
+      act: (bloc) => bloc.add(const DocumentsSynced([syncedDoc])),
+      expect: () => <DocumentsState>[],
+    );
 
     blocTest<DocumentsBloc, DocumentsState>(
       'Started loads active types and existing documents for owner',
@@ -157,7 +195,7 @@ void main() {
         ..add(DocumentPicked('type-id', pickedFile))
         ..add(const DocumentRemoved('type-id')),
       expect: () => [
-        DocumentsState(picked: {'type-id': pickedFile}),
+        DocumentsState(picked: {'type-id': PickedDocument(file: pickedFile)}),
         const DocumentsState(picked: {}),
       ],
     );
@@ -206,11 +244,14 @@ void main() {
         types: [logoType],
         loadStatus: ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       verify: (_) {
-        final req = verify(() => userRepo.updateAccount('comp-u1', captureAny()))
-            .captured
-            .single as UserAccountRequest;
+        final req =
+            verify(() => userRepo.updateAccount('comp-u1', captureAny()))
+                    .captured
+                    .single
+                as UserAccountRequest;
         expect(req.profileImageUrl, 'https://cdn/logo.png');
         expect(accountCallbackCalled, true);
         verifyNever(() => userRepo.submitForReview(any()));
@@ -244,12 +285,19 @@ void main() {
         },
         loadStatus: ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isSuccess, 'isSuccess', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isSuccess,
+          'isSuccess',
+          true,
+        ),
       ],
       verify: (_) {
         expect(accountCallbackCalled, true);
@@ -291,13 +339,17 @@ void main() {
       },
       seed: () => DocumentsState(
         types: const [idType],
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
         loadStatus: const ApiState.success(null),
       ),
-      act: (bloc) => bloc.add(const DocumentsSubmitted(submitApplication: true)),
+      act: (bloc) =>
+          bloc.add(const DocumentsSubmitted(submitApplication: true)),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<DocumentsState>()
             .having((s) => s.submitStatus.isSuccess, 'isSuccess', true)
             .having((s) => s.picked, 'picked', isEmpty)
@@ -333,13 +385,16 @@ void main() {
       },
       seed: () => DocumentsState(
         types: const [idType],
-        picked: {'type-id': pickedFile},
+        picked: {'type-id': PickedDocument(file: pickedFile)},
         loadStatus: const ApiState.success(null),
       ),
       act: (bloc) => bloc.add(const DocumentsSubmitted()),
       expect: () => [
-        isA<DocumentsState>()
-            .having((s) => s.submitStatus.isLoading, 'isLoading', true),
+        isA<DocumentsState>().having(
+          (s) => s.submitStatus.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<DocumentsState>().having(
           (s) => s.submitStatus,
           'submitStatus',

@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '../../../bloc/availability/availability_bloc.dart';
-import '../../../data/enum/week_day.enum.dart';
+import '../../../data/enums/week_day.enum.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -11,15 +11,16 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/shared/models/record_owner.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget allowing bodyguards to manage their active weekly
 /// availability hours and designated days off dynamically via [AvailabilityBloc].
@@ -207,7 +208,7 @@ class _BodyguardAvailabilityViewState
         px: AppSpacing.lg,
         py: AppSpacing.sm,
         child: Text(
-          'Day Off',
+          context.l10n.dayOff,
           style: context.textTheme.labelSmall?.colour(
             context.colors.onPrimaryContainer,
           ),
@@ -266,7 +267,7 @@ class _BodyguardAvailabilityViewState
                   const AuthProfileRefreshRequested(),
                 );
               }
-              AppSnackbar.success('Availability updated successfully.');
+              AppSnackbar.success(context.l10n.availabilityUpdatedSuccessfully);
             } else if (state.saveStatus.isFailure) {
               AppSnackbar.error(
                 context.apiErrorText(
@@ -297,12 +298,12 @@ class _BodyguardAvailabilityViewState
               AppSpacing.md.h,
               // Header Section
               Text(
-                'Select your Availability',
+                context.l10n.selectYourAvailability,
                 style: context.textTheme.titleMedium?.semiBold(),
               ),
               AppSpacing.xxs.h,
               Text(
-                'Select Week day and Set time for each selected day',
+                context.l10n.selectWeekDayAndSetTime,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -395,7 +396,7 @@ class _BodyguardAvailabilityViewState
 
               // Save Availability Button
               AppButton(
-                text: 'Save Availability',
+                text: context.l10n.saveAvailability,
                 isLoading: isSaving,
                 onPressed: isSaving
                     ? null

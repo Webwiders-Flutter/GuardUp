@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
 import '/features/dashboard/di/dashboard.providers.dart';
+import '/features/dashboard/presentation/controllers/dashboard_booking_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_stats.controller.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -37,9 +40,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         status: null,
       ));
 
+  final ValueNotifier<DashboardBookingFilterParam> _bookingFilterNotifier =
+      ValueNotifier<DashboardBookingFilterParam>((
+        option: DateFilterOption.last30Days,
+        customRange: null,
+      ));
+
   @override
   void dispose() {
     _roleFilterNotifier.dispose();
+    _bookingFilterNotifier.dispose();
     super.dispose();
   }
 
@@ -47,6 +57,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref
         .read(
           dashboardStatsControllerProvider(_roleFilterNotifier.value).notifier,
+        )
+        .refresh();
+    ref
+        .read(
+          dashboardBookingStatsControllerProvider(_bookingFilterNotifier.value)
+              .notifier,
         )
         .refresh();
   }
@@ -64,8 +80,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _buildTopHeader(context),
             AppSpacing.xl.h,
 
-            // ── Users by Platform Role ──
-            _buildRoleCard(context),
+            // ── Users by Platform Role / Bookings by Status ──
+            // Two cards per row at most; stacked on narrow content widths.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final roleCard = _buildRoleCard(context);
+                final bookingCard = _buildBookingCard(context);
+
+                if (constraints.maxWidth < AppLayout.compactBreakpoint) {
+                  return Column(
+                    children: [roleCard, AppSpacing.xl.h, bookingCard],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: roleCard),
+                    AppSpacing.xl.w,
+                    Expanded(child: bookingCard),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -197,6 +233,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
           onRefresh: () => ref
               .read(dashboardStatsControllerProvider(roleParam).notifier)
+              .refresh(),
+        );
+      },
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Bookings by Status Card (each status opens the bookings list on its chip)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  Widget _buildBookingCard(BuildContext context) {
+    return ValueListenableBuilder<DashboardBookingFilterParam>(
+      valueListenable: _bookingFilterNotifier,
+      builder: (context, param, _) {
+        final bookingAsync = ref.watch(
+          dashboardBookingStatsControllerProvider(param),
+        );
+        final stats = bookingAsync.value ?? const DashboardBookingStats.zero();
+
+        return DashboardStatsCard(
+          chartData: stats.toStatusChartData(context),
+          heading: 'Bookings',
+          height: 350,
+          initialChartType: ChartDisplayType.bar,
+          initialDateFilter: param.option,
+          initialCustomRange: param.customRange,
+          isLoading: bookingAsync.isLoading,
+          onDateFilterChanged: (option, customRange) {
+            _bookingFilterNotifier.value = (
+              option: option,
+              customRange: customRange,
+            );
+          },
+          onRefresh: () => ref
+              .read(dashboardBookingStatsControllerProvider(param).notifier)
               .refresh(),
         );
       },

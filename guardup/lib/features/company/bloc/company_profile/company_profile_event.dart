@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/model/company_profile_request.model.dart';
+import '../../data/models/company_profile_request.model.dart';
 
 /// Events dispatched to [CompanyProfileBloc].
 sealed class CompanyProfileEvent extends Equatable {

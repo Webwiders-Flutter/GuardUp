@@ -1,8 +1,8 @@
-import '/features/auth/data/enum/user_status.enum.dart';
+import '/features/auth/data/enums/user_status.enum.dart';
 import '/features/company/data/fixtures/company.fixtures.dart';
-import '../enum/week_day.enum.dart';
-import '../model/body_guard.model.dart';
-import '../model/user_availability.model.dart';
+import '../enums/week_day.enum.dart';
+import '../models/body_guard.model.dart';
+import '../models/user_availability.model.dart';
 
 /// Placeholder 7-day schedule used by [bodyguardPlaceholders].
 final List<UserAvailabilityModel> placeholderAvailabilities = [

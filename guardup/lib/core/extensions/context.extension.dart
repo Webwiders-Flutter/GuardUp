@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '/app/theme/colors/color_accessor.dart';
-import '/features/booking/presentation/screens/bookings_screen.dart';
-import '/features/chat/presentation/screens/conversations_screen.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
-import '/features/auth/presentation/screens/profile_screen.dart';
+import '../../features/booking/presentation/screens/booking_listing.screen.dart';
+import '/features/chat/presentation/screens/conversations.screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
+import '/features/auth/presentation/screens/profile.screen.dart';
 
 extension ContextExtension on BuildContext {
   double get height => MediaQuery.of(this).size.height;
@@ -31,7 +31,7 @@ extension ContextExtension on BuildContext {
       case 0:
         go(CustomerHomeScreen.route);
       case 1:
-        go(BookingsScreen.route);
+        go(BookingListingScreen.route);
       case 2:
         go(ConversationsScreen.route);
       case 3:

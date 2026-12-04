@@ -22,6 +22,24 @@ enum NotificationType {
   @JsonValue('NEW_USER_REGISTRATION')
   newUserRegistration('NEW_USER_REGISTRATION'),
 
+  @JsonValue('BOOKING_CREATED')
+  bookingCreated('BOOKING_CREATED'),
+
+  @JsonValue('BOOKING_CONFIRMED')
+  bookingConfirmed('BOOKING_CONFIRMED'),
+
+  @JsonValue('BOOKING_REJECTED')
+  bookingRejected('BOOKING_REJECTED'),
+
+  @JsonValue('BOOKING_CANCELLED')
+  bookingCancelled('BOOKING_CANCELLED'),
+
+  @JsonValue('DOCUMENT_EXPIRY')
+  documentExpiry('DOCUMENT_EXPIRY'),
+
+  @JsonValue('DOCUMENT_RESUBMIT_REJECTED')
+  documentResubmitRejected('DOCUMENT_RESUBMIT_REJECTED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -38,9 +56,18 @@ enum NotificationType {
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountDeleted:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
         return Assets.svg.profileUpdate;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
+      case NotificationType.bookingCreated:
+        return Assets.svg.calenderPlus;
+      case NotificationType.bookingConfirmed:
+        return Assets.svg.checked;
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        return Assets.svg.calender;
       case NotificationType.system:
         return Assets.svg.notificationBell;
     }
@@ -49,12 +76,19 @@ enum NotificationType {
   /// Filter category mapping: All, Booking, Payment, Account.
   NotificationCategory get category {
     switch (this) {
+      case NotificationType.bookingCreated:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        return NotificationCategory.booking;
       case NotificationType.accountApproved:
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountUnblocked:
       case NotificationType.accountDeleted:
       case NotificationType.newUserRegistration:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
       case NotificationType.system:
         return NotificationCategory.account;
     }

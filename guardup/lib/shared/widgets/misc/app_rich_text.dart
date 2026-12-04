@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/extensions/textstyle_extension.dart';
+import '../../../core/extensions/textstyle.extension.dart';
 
 import '../../../core/extensions/context.extension.dart';
 

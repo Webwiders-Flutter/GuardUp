@@ -9,12 +9,12 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
-import '/features/company/presentation/screens/company_complete_profile_screen.dart';
-import '/features/customer/presentation/screens/customer_home_screen.dart';
+import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
+import '/features/company/presentation/screens/company_complete_profile.screen.dart';
+import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
@@ -71,8 +71,8 @@ class _LoginViewState extends State<_LoginView> {
   void _showDebugAutofillPicker() {
     AppSheet.show<void>(
       context: context,
-      title: 'Debug Autofill',
-      subtitle: 'Select role to autofill test credentials',
+      title: context.l10n.debugAutofill,
+      subtitle: context.l10n.selectRoleToAutofillTestCredentials,
       action: AppSheetHeaderAction.close,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -116,10 +116,7 @@ class _LoginViewState extends State<_LoginView> {
         foregroundColor: context.colors.primary,
         child: Icon(icon, size: 20),
       ),
-      title: Text(
-        role,
-        style: context.textTheme.titleSmall?.bold(),
-      ),
+      title: Text(role, style: context.textTheme.titleSmall?.bold()),
       subtitle: Text(
         email,
         style: context.textTheme.bodySmall?.colour(
@@ -148,15 +145,10 @@ class _LoginViewState extends State<_LoginView> {
           if (result == AuthFormResult.emailNotConfirmed) {
             final email =
                 state.email ?? _emailController.text.trim().toLowerCase();
-            AppSnackbar.info(
-              'Please verify your email address. A 6-digit verification code has been sent.',
-            );
+            AppSnackbar.info(context.l10n.pleaseVerifyYourEmailAddressA);
             context.push(
               '${EmailVerificationScreen.route}?email=${Uri.encodeComponent(email)}&type=EMAIL',
-              extra: <String, dynamic>{
-                'email': email,
-                'otpType': OtpType.email,
-              },
+              extra: EmailVerificationArgs(email: email),
             );
             return;
           }
@@ -165,13 +157,11 @@ class _LoginViewState extends State<_LoginView> {
             final user = state.authenticatedUser;
             final status = state.effectiveStatus;
             if (status == UserStatus.blocked) {
-              AppSnackbar.error(
-                'Your account is blocked. Please contact support.',
-              );
+              AppSnackbar.error(context.l10n.yourAccountIsBlockedPleaseContact);
               context.go(AccountStatusScreen.blockedRoute);
               return;
             }
-            AppSnackbar.success('Logged in successfully');
+            AppSnackbar.success(context.l10n.loggedInSuccessfully);
             if (status == UserStatus.incomplete) {
               if (user?.role == UserRole.guard) {
                 context.go(BodyGuardCompleteProfileScreen.route);
@@ -186,7 +176,7 @@ class _LoginViewState extends State<_LoginView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Invalid email or password. Please try again.',
+              fallback: context.l10n.invalidEmailOrPasswordPleaseTry,
             ),
           );
         }
@@ -292,8 +282,9 @@ class _LoginViewState extends State<_LoginView> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: context.colors.primary,
                                     side: BorderSide(
-                                      color: context.colors.primary
-                                          .withValues(alpha: 0.4),
+                                      color: context.colors.primary.withValues(
+                                        alpha: 0.4,
+                                      ),
                                     ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
@@ -307,7 +298,7 @@ class _LoginViewState extends State<_LoginView> {
                                     Icons.bug_report_outlined,
                                     size: 18,
                                   ),
-                                  label: const Text('Debug Autofill'),
+                                  label: Text(context.l10n.debugAutofill),
                                   onPressed: _showDebugAutofillPicker,
                                 ),
                               ),

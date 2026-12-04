@@ -9,6 +9,9 @@ import '/core/enums/language.enum.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/data/enums/booking_status.enum.dart';
+import '/features/bookings/data/models/booking_filters.model.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
 import '/features/download/presentation/screens/public_download.screen.dart';
@@ -117,7 +120,26 @@ final class AppRouter {
               ],
             ),
 
-            // 2. Users: /users/<role>/<status> for every list in
+            // 2. Bookings (Operations)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: BookingsManagementScreen.route,
+                  builder: (context, state) => BookingsManagementScreen(
+                    partyFilter: switch (state.extra) {
+                      final BookingPartyFilter filter => filter,
+                      _ => null,
+                    },
+                    initialStatus: BookingStatus.fromApi(
+                      state.uri.queryParameters[BookingsManagementScreen
+                          .statusQueryParam],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // 3. Users: /users/<role>/<status> for every list in
             //    UsersManagementScreen.listsByRole, plus /users/detail/:id
             //    and /users/company-bodyguards/<status>.
             StatefulShellBranch(
@@ -133,14 +155,8 @@ final class AppRouter {
                         in UsersManagementScreen.listsByRole.entries)
                       GoRoute(
                         path: role.slug,
-                        redirect: (context, state) =>
-                            state.uri.path ==
-                                UsersManagementScreen.roleLocation(role)
-                            ? UsersManagementScreen.location(
-                                role,
-                                UsersManagementScreen.defaultStatus,
-                              )
-                            : null,
+                        builder: (context, state) =>
+                            UsersManagementScreen(role: role),
                         routes: [
                           for (final status in statuses)
                             GoRoute(
@@ -151,15 +167,41 @@ final class AppRouter {
                                     status: status,
                                   ),
                             ),
+                          if (role == UserRoleType.guard ||
+                              role == UserRoleType.company) ...[
+                            GoRoute(
+                              path: 'featured',
+                              builder: (context, state) =>
+                                  UsersManagementScreen(
+                                    role: role,
+                                    status: UsersManagementScreen.defaultStatus,
+                                    featuredOnly: true,
+                                  ),
+                            ),
+                            GoRoute(
+                              path: 'expired-requests',
+                              builder: (context, state) =>
+                                  UsersManagementScreen(
+                                    role: role,
+                                    expiredRequestsOnly: true,
+                                  ),
+                            ),
+                          ],
                         ],
                       ),
                     GoRoute(
                       path: CompanyBodyguardsManagementScreen.path,
-                      redirect: (context, state) =>
-                          state.uri.path ==
-                              CompanyBodyguardsManagementScreen.route
-                          ? CompanyBodyguardsManagementScreen.defaultLocation
-                          : null,
+                      builder: (context, state) {
+                        final extra = state.extra;
+                        final companyFilter =
+                            extra is ({String companyId, String? companyName})
+                            ? extra
+                            : null;
+                        return CompanyBodyguardsManagementScreen(
+                          companyId: companyFilter?.companyId,
+                          companyName: companyFilter?.companyName,
+                        );
+                      },
                       routes: [
                         for (final status
                             in CompanyBodyguardsManagementScreen.statuses)
@@ -167,7 +209,12 @@ final class AppRouter {
                             path: status.slug,
                             builder: (context, state) {
                               final extra = state.extra;
-                              final companyFilter = extra is ({String companyId, String? companyName})
+                              final companyFilter =
+                                  extra
+                                      is ({
+                                        String companyId,
+                                        String? companyName,
+                                      })
                                   ? extra
                                   : null;
                               return CompanyBodyguardsManagementScreen(
@@ -177,6 +224,40 @@ final class AppRouter {
                               );
                             },
                           ),
+                        GoRoute(
+                          path: 'featured',
+                          builder: (context, state) {
+                            final extra = state.extra;
+                            final companyFilter =
+                                extra
+                                    is ({String companyId, String? companyName})
+                                ? extra
+                                : null;
+                            return CompanyBodyguardsManagementScreen(
+                              status: CompanyBodyguardsManagementScreen
+                                  .defaultStatus,
+                              featuredOnly: true,
+                              companyId: companyFilter?.companyId,
+                              companyName: companyFilter?.companyName,
+                            );
+                          },
+                        ),
+                        GoRoute(
+                          path: 'expired-requests',
+                          builder: (context, state) {
+                            final extra = state.extra;
+                            final companyFilter =
+                                extra
+                                    is ({String companyId, String? companyName})
+                                ? extra
+                                : null;
+                            return CompanyBodyguardsManagementScreen(
+                              expiredRequestsOnly: true,
+                              companyId: companyFilter?.companyId,
+                              companyName: companyFilter?.companyName,
+                            );
+                          },
+                        ),
                       ],
                     ),
                     GoRoute(

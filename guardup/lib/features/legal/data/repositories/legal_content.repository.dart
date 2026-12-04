@@ -2,9 +2,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
-import '../enum/content_type.enum.dart';
-import '../model/legal_content.model.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
+import '../enums/content_type.enum.dart';
+import '../models/legal_content.model.dart';
 
 /// `public.legal_content`: Terms, privacy, about us, and policy texts.
 class LegalContentRepository {

@@ -1,34 +1,47 @@
 import 'package:flutter/material.dart';
 
-/// Semantic sections available in the Admin Settings screen.
+/// Sections of the Admin Settings screen, in tab order. Each section covers
+/// one topic.
 enum SettingsSection {
   overview(
     label: 'Overview',
-    description: 'System health, release status & operational snapshot',
+    description: 'Snapshot of every setting',
     icon: Icons.dashboard_outlined,
     selectedIcon: Icons.dashboard_rounded,
   ),
   fees(
-    label: 'Platform Fees',
-    description: 'Bodyguard rates, company commission & service fee schedule',
+    label: 'Fees & Taxes',
+    description: 'Platform fees, admin commission and tax',
     icon: Icons.payments_outlined,
     selectedIcon: Icons.payments_rounded,
   ),
-  core(
-    label: 'Core & Maintenance',
-    description: 'Platform availability, maintenance mode & downtime alerts',
-    icon: Icons.tune_outlined,
-    selectedIcon: Icons.tune_rounded,
+  bookings(
+    label: 'Bookings',
+    description: 'Booking hours, default shift and pending booking reminder',
+    icon: Icons.event_note_outlined,
+    selectedIcon: Icons.event_note_rounded,
+  ),
+  documents(
+    label: 'Documents',
+    description: 'Document expiry reminders',
+    icon: Icons.description_outlined,
+    selectedIcon: Icons.description_rounded,
+  ),
+  maintenance(
+    label: 'Maintenance',
+    description: 'Maintenance mode and its message',
+    icon: Icons.construction_outlined,
+    selectedIcon: Icons.construction_rounded,
   ),
   mobileApps(
-    label: 'Mobile Apps & Releases',
-    description: 'iOS & Android versions, force update policies & store links',
+    label: 'Mobile Apps',
+    description: 'iOS and Android versions, force update and store links',
     icon: Icons.system_update_alt_rounded,
     selectedIcon: Icons.system_update_rounded,
   ),
   support(
-    label: 'Support Channels',
-    description: 'Customer contact lines, WhatsApp business & operating hours',
+    label: 'Support',
+    description: 'Support email, phone, WhatsApp and hours',
     icon: Icons.support_agent_outlined,
     selectedIcon: Icons.support_agent_rounded,
   );

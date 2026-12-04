@@ -5,9 +5,12 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
+import 'featured_badge.widget.dart';
+import 'guard_save_button.widget.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Top hero card featuring operative photo, verified officer badge, name,
 /// specialization, and hourly rate.
@@ -19,6 +22,15 @@ class GuardProfileHeaderWidget extends StatelessWidget {
   final bool isVerified;
   final VoidCallback? onImageTap;
 
+  /// Shows the "Featured" tag (`BodyGuardModel.isFeatured`).
+  final bool isFeatured;
+
+  /// Heart state (`BodyGuardModel.isSaved`).
+  final bool isSaved;
+
+  /// Saves / unsaves the guard. The heart is hidden when null (non-customers).
+  final VoidCallback? onSaveToggle;
+
   const GuardProfileHeaderWidget({
     super.key,
     this.name = 'Vikram Singh',
@@ -27,6 +39,9 @@ class GuardProfileHeaderWidget extends StatelessWidget {
     required this.imagePath,
     this.isVerified = true,
     this.onImageTap,
+    this.isFeatured = false,
+    this.isSaved = false,
+    this.onSaveToggle,
   });
 
   @override
@@ -97,46 +112,75 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                   ),
                 ),
 
-                // Verified Officer Badge
-                if (isVerified)
+                // Save to My Guards (customers)
+                if (onSaveToggle != null)
                   Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.colors.surfaceDim.withValues(
-                          alpha: 0.85,
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                        border: Border.all(
-                          color: context.colors.primary.withValues(alpha: 0.6),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                    top: AppSpacing.md,
+                    left: AppSpacing.md,
+                    child: GuardSaveButton(
+                      isSaved: isSaved,
+                      onPressed: onSaveToggle,
+                    ),
+                  ),
+
+                // Verified Officer + Featured badges
+                if (isVerified || isFeatured)
+                  Positioned(
+                    top: AppSpacing.md,
+                    right: AppSpacing.md,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isVerified)
                           Container(
-                            width: 6,
-                            height: 6,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: context.colors.success,
-                              shape: BoxShape.circle,
+                              color: context.colors.surfaceDim.withValues(
+                                alpha: 0.85,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.full,
+                              ),
+                              border: Border.all(
+                                color: context.colors.primary.withValues(
+                                  alpha: 0.6,
+                                ),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: context.colors.success,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                AppSpacing.xs.w,
+                                Text(
+                                  context.l10n.verifiedOfficer,
+                                  style: context.textTheme.labelSmall
+                                      ?.copyWith(
+                                        fontSize: 9.5,
+                                        letterSpacing: 0.8,
+                                      )
+                                      .colour(context.colors.primary),
+                                ),
+                              ],
                             ),
                           ),
-                          AppSpacing.xs.w,
-                          Text(
-                            'VERIFIED OFFICER',
-                            style: context.textTheme.labelSmall
-                                ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
-                                .colour(context.colors.primary),
-                          ),
+                        if (isFeatured) ...[
+                          if (isVerified) AppSpacing.xs.h,
+                          const FeaturedBadge(),
                         ],
-                      ),
+                      ],
                     ),
                   ),
 
@@ -191,7 +235,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            'Rate',
+                            context.l10n.rate,
                             style: context.textTheme.labelSmall
                                 ?.copyWith(fontSize: 10)
                                 .colour(
@@ -210,7 +254,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                                       .colour(context.colors.primary),
                                 ),
                                 TextSpan(
-                                  text: ' /hr',
+                                  text: context.l10n.perHourSlashSpaced,
                                   style: context.textTheme.labelSmall
                                       ?.copyWith(fontSize: 10)
                                       .colour(

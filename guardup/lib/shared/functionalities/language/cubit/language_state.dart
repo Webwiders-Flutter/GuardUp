@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:equatable/equatable.dart';
 
-import '../enum/language.enum.dart';
+import '../enums/language.enum.dart';
 
 class LanguageState extends Equatable {
   final LanguageType language;

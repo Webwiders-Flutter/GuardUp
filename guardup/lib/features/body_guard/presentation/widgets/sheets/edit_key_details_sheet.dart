@@ -7,14 +7,19 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/features/auth/data/enums/gender_type.enum.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/shared/widgets/selection/selection.dart';
 import '../../../bloc/guard_profile/guard_profile_bloc.dart';
+import '/core/extensions/localization.extension.dart';
 
 typedef KeyDetailsUpdatedCallback = void Function({
+  String? name,
+  GenderType? gender,
   int? experienceYears,
   num? hourlyRate,
   String? languages,
@@ -27,6 +32,8 @@ typedef KeyDetailsUpdatedCallback = void Function({
 
 /// Modal bottom sheet for viewing and updating key bodyguard operational details.
 class EditKeyDetailsSheet extends StatefulWidget {
+  final String name;
+  final GenderType? gender;
   final int experienceYears;
   final num hourlyRate;
   final String address;
@@ -39,6 +46,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
 
   const EditKeyDetailsSheet({
     super.key,
+    this.name = '',
+    this.gender,
     required this.experienceYears,
     required this.hourlyRate,
     required this.address,
@@ -53,6 +62,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     GuardProfileBloc? bloc,
+    String name = '',
+    GenderType? gender,
     required int experienceYears,
     required num hourlyRate,
     required String address,
@@ -74,6 +85,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
       builder: (_) => BlocProvider.value(
         value: profileBloc,
         child: EditKeyDetailsSheet(
+          name: name,
+          gender: gender,
           experienceYears: experienceYears,
           hourlyRate: hourlyRate,
           address: address,
@@ -93,6 +106,8 @@ class EditKeyDetailsSheet extends StatefulWidget {
 }
 
 class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
+  late final TextEditingController _nameController;
+  late final SelectionController<GenderType> _genderController;
   late final TextEditingController _expController;
   late final TextEditingController _rateController;
   late final TextEditingController _addressController;
@@ -106,6 +121,10 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
   @override
   void initState() {
     super.initState();
+    _nameController = TextEditingController(text: widget.name);
+    _genderController = SelectionController<GenderType>.single(
+      initial: widget.gender,
+    );
     _expController = TextEditingController(
       text: widget.experienceYears > 0 ? widget.experienceYears.toString() : '',
     );
@@ -126,6 +145,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _genderController.dispose();
     _expController.dispose();
     _rateController.dispose();
     _addressController.dispose();
@@ -140,6 +161,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
     final rate = num.tryParse(_rateController.text.trim()) ?? 0;
     context.read<GuardProfileBloc>().add(
       GuardProfileKeyDetailsSaved(
+        name: _nameController.text.trim(),
+        gender: _genderController.selectedItem,
         experienceYears: exp,
         hourlyRate: rate,
         address: _addressController.text.trim(),
@@ -160,6 +183,8 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
         if (state.editStatus.isSuccess &&
             state.editStatus.dataOrNull == GuardProfileEditKind.keyDetails) {
           widget.onKeyDetailsUpdated?.call(
+            name: _nameController.text.trim(),
+            gender: _genderController.selectedItem,
             experienceYears: int.tryParse(_expController.text.trim()) ?? 0,
             hourlyRate: num.tryParse(_rateController.text.trim()) ?? 0,
             languages: _languagesController.text.trim(),
@@ -170,12 +195,12 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
             longitude: _selectedLng,
           );
           Navigator.pop(context);
-          AppSnackbar.success('Key details updated successfully');
+          AppSnackbar.success(context.l10n.keyDetailsUpdatedSuccessfully);
         } else if (state.editStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.editStatus.errorOrNull,
-              fallback: 'Failed to update details',
+              fallback: context.l10n.failedToUpdateDetails,
             ),
           );
         }
@@ -207,30 +232,69 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                 ),
                 AppSpacing.md.h,
                 Text(
-                  'Edit Key Details',
+                  context.l10n.editKeyDetails,
                   style: context.textTheme.titleMedium?.bold().colour(
                     context.colors.onSurface,
                   ),
                 ),
                 AppSpacing.xs.h,
                 Text(
-                  'Update your operational rates, experience, location, and credentials.',
+                  context.l10n.updateYourOperationalRatesExperienceLocation,
                   style: context.textTheme.bodySmall?.colour(
                     context.colors.onSurfaceVariant,
                   ),
                 ),
                 AppSpacing.lg.h,
 
+                // Name
+                Text(
+                  context.l10n.fullName,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                AppTextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(hintText: context.l10n.fullName),
+                ),
+                AppSpacing.md.h,
+
+                // Gender
+                Text(
+                  context.l10n.genderLabel,
+                  style: context.textTheme.labelMedium?.semiBold(),
+                ),
+                AppSpacing.xs.h,
+                Row(
+                  children: GenderType.values.map((gender) {
+                    return Expanded(
+                      child: Padding(
+                        padding: gender == GenderType.values.first
+                            ? EdgeInsets.zero
+                            : AppSpacing.sm.lPadding,
+                        child: AppSelectableChip<GenderType>(
+                          controller: _genderController,
+                          value: gender,
+                          label: gender.label(context.l10n),
+                          icon: gender.icon,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                AppSpacing.md.h,
+
                 // 1. Experience Years
                 Text(
-                  'Experience (Years)',
+                  context.l10n.experienceYears,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _expController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(hintText: 'e.g. 5'),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.experienceYearsHint,
+                  ),
                 ),
                 AppSpacing.md.h,
 
@@ -245,13 +309,15 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(hintText: 'e.g. 60'),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.hourlyRateHint,
+                  ),
                 ),
                 AppSpacing.md.h,
 
                 // 3. Service Area Location (Google Places API)
                 Text(
-                  'Service Area / Location',
+                  context.l10n.serviceAreaLocation,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
@@ -269,7 +335,7 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                     }
                   },
                   decoration: InputDecoration(
-                    hintText: 'Search preferred service area...',
+                    hintText: context.l10n.searchPreferredServiceArea,
                     suffixIcon: Icon(
                       Icons.location_searching_rounded,
                       color: context.colors.primary,
@@ -281,49 +347,51 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
 
                 // 4. Languages
                 Text(
-                  'Languages',
+                  context.l10n.languages,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _languagesController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. English, French, Spanish',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGEnglishFrenchSpanish,
                   ),
                 ),
                 AppSpacing.md.h,
 
                 // 5. Certifications
                 Text(
-                  'Certifications',
+                  context.l10n.certifications,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _certificationsController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. CPR, First Aid, Close Protection',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCprFirstAidClose,
                   ),
                 ),
                 AppSpacing.md.h,
 
                 // 6. Qualifications
                 Text(
-                  'Qualifications',
+                  context.l10n.qualifications,
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
                 AppTextField(
                   controller: _qualificationsController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Certified Close Protection, Ex-Military',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.eGCertifiedCloseProtectionEx,
                   ),
                 ),
                 AppSpacing.xl.h,
 
                 // Save Button
                 AppButton(
-                  text: isSaving ? 'Saving...' : 'Save Details',
+                  text: isSaving
+                      ? context.l10n.saving
+                      : context.l10n.saveDetails,
                   isLoading: isSaving,
                   onPressed: isSaving ? null : _handleSave,
                 ),

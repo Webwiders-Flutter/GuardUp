@@ -1,12 +1,12 @@
-import '../enum/transaction_type.enum.dart';
-import '../model/bank_account.model.dart';
-import '../enum/discount_type.enum.dart';
-import '../model/plan.model.dart';
-import '../model/transaction.model.dart';
+import '../enums/transaction_type.enum.dart';
+import '../models/user_bank_account.model.dart';
+import '../enums/discount_type.enum.dart';
+import '../models/membership_plan.model.dart';
+import '../models/transaction.model.dart';
 
 /// Placeholder bank accounts for withdrawal sheet previews.
-const List<BankAccount> bankAccountPlaceholders = [
-  BankAccount(
+const List<UserBankAccountModel> bankAccountPlaceholders = [
+  UserBankAccountModel(
     id: '1',
     accountNumber: '1234567890129875',
     accountHolder: 'Rock Smith',
@@ -18,8 +18,8 @@ const List<BankAccount> bankAccountPlaceholders = [
 ];
 
 /// Prototype membership plans matching production defaults.
-final List<PlanModel> membershipPlanPlaceholders = [
-  const PlanModel(
+final List<MembershipPlanModel> membershipPlanPlaceholders = [
+  const MembershipPlanModel(
     id: '59caafd7-f530-4bf2-b53d-929601f37962',
     name: 'Silver Shield',
     description: [
@@ -34,7 +34,7 @@ final List<PlanModel> membershipPlanPlaceholders = [
     isPopular: false,
     displayOrder: 1000,
   ),
-  const PlanModel(
+  const MembershipPlanModel(
     id: '8e85404f-763e-458b-ab18-03502ec85d60',
     name: 'Gold Sentinel',
     description: [
@@ -51,7 +51,7 @@ final List<PlanModel> membershipPlanPlaceholders = [
     badge: '★ MOST POPULAR',
     displayOrder: 2000,
   ),
-  const PlanModel(
+  const MembershipPlanModel(
     id: '2dcb905e-0882-4f2c-9051-c8a483532147',
     name: 'Platinum Elite',
     description: [

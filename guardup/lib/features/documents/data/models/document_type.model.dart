@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/enum.jsonconverter.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 
 part 'document_type.model.freezed.dart';
 part 'document_type.model.g.dart';

@@ -62,8 +62,9 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemsCount = widget.chartData.items.length;
-        // Generous minimum width per column to keep bars wide and readable
-        const minColumnWidth = 88.0;
+        // Fixed, compact column width: bars stay slim and grouped instead of
+        // stretching across the whole card.
+        const minColumnWidth = 76.0;
         final totalNeededWidth = itemsCount * minColumnWidth;
         final needsScroll = totalNeededWidth > constraints.maxWidth;
 
@@ -157,10 +158,8 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
                                 builder: (context, animPercent, _) {
                                   return LayoutBuilder(
                                     builder: (context, barAreaConstraints) {
-                                      // Wide, substantial bar width
-                                      final barWidth =
-                                          (barAreaConstraints.maxWidth * 0.54)
-                                              .clamp(34.0, 56.0);
+                                      // Slim pillar
+                                      const barWidth = 28.0;
 
                                       return Container(
                                         width: barWidth,
@@ -171,7 +170,7 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
                                           borderRadius:
                                               const BorderRadius.vertical(
                                                 top: Radius.circular(
-                                                  AppRadius.sm + 2,
+                                                  barWidth / 2,
                                                 ),
                                               ),
                                         ),
@@ -188,7 +187,7 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
                                                 borderRadius:
                                                     const BorderRadius.vertical(
                                                       top: Radius.circular(
-                                                        AppRadius.sm + 2,
+                                                        barWidth / 2,
                                                       ),
                                                     ),
                                                 gradient: LinearGradient(
@@ -290,11 +289,7 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
                   ),
                 );
 
-                if (needsScroll) {
-                  return SizedBox(width: minColumnWidth, child: columnWidget);
-                }
-
-                return Expanded(child: columnWidget);
+                return SizedBox(width: minColumnWidth, child: columnWidget);
               }),
             );
 
@@ -314,10 +309,12 @@ class _DashboardBarChartViewState extends State<DashboardBarChartView> {
               );
             }
 
-            return SizedBox(
-              width: constraints.maxWidth,
-              height: constraints.maxHeight,
-              child: barsRow,
+            return Center(
+              child: SizedBox(
+                width: totalNeededWidth,
+                height: constraints.maxHeight,
+                child: barsRow,
+              ),
             );
           },
         );

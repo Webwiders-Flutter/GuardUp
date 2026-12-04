@@ -14,11 +14,12 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
-import '/features/users/data/enums/user_role.enum.dart';
-import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/company.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/presentation/widgets/bodyguard_details.section.dart';
+import '/features/bookings/data/enums/booking_party.enum.dart';
+import '/features/bookings/data/models/booking_filters.model.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/users/di/users.providers.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -67,7 +68,7 @@ class UserDetailsScreen extends ConsumerStatefulWidget {
       context: context,
       title: 'User Details',
       subtitle: 'Full profile information, credentials and verification status',
-      width: 75.wPercent(context),
+      size: AppSidePanelSize.details,
       showFooter: false,
       body: UserDetailsScreen(userId: userId, asSidebar: true),
     );
@@ -142,7 +143,8 @@ class _UserDetailsBody extends StatelessWidget {
         if (user.role.isGuard && user.bodyguard != null) ...[
           BodyguardDetailsSection(
             bodyguard: user.bodyguard!,
-            services: user.serviceListData
+            services:
+                user.serviceListData
                     ?.map((s) => s.name)
                     .where((n) => n.isNotEmpty)
                     .toList() ??
@@ -332,6 +334,16 @@ class _UserProfileHero extends StatelessWidget {
                           icon: user.status.icon,
                           size: AppChipSize.small,
                         ),
+                        if ((user.role.isGuard &&
+                                user.bodyguard?.isFeatured == true) ||
+                            (user.role.isCompany &&
+                                user.company?.isFeatured == true))
+                          AppChip(
+                            color: colors.primary,
+                            title: 'Featured',
+                            icon: Icons.star_rounded,
+                            size: AppChipSize.small,
+                          ),
                         // ID Copy Chip
                         InkWell(
                           onTap: () {
@@ -601,8 +613,22 @@ class _UserActionsBar extends ConsumerStatefulWidget {
 class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
   final ValueNotifier<bool> _isLoadingNotifier = ValueNotifier<bool>(false);
 
-  ({UserRoleType role, UserStatus status}) get _params =>
-      (role: widget.user.role, status: widget.user.status);
+  UsersListKey get _params => (
+    role: widget.user.role,
+    status: widget.user.status,
+    featuredOnly: false,
+    expiredRequestsOnly: false,
+  );
+
+  bool get _canToggleFeatured =>
+      (widget.user.role.isGuard && widget.user.bodyguard != null) ||
+      (widget.user.role.isCompany && widget.user.company != null);
+
+  bool get _isFeatured => widget.user.role.isGuard
+      ? widget.user.bodyguard?.isFeatured == true
+      : widget.user.role.isCompany
+      ? widget.user.company?.isFeatured == true
+      : false;
 
   UsersController get _controller =>
       ref.read(usersControllerProvider(_params).notifier);
@@ -627,8 +653,7 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       ref
           .read(userReviewControllerProvider(widget.user.id))
           .handleResult(
-            successMessage:
-                '$_userName has been approved successfully',
+            successMessage: '$_userName has been approved successfully',
             fallbackErrorMessage: 'Failed to approve user',
           );
     }
@@ -662,14 +687,8 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
 
   Future<void> _onToggleBlock(bool block) async {
     final result = block
-        ? await AppPopup.showBlockConfirmation(
-            context,
-            itemName: _userName,
-          )
-        : await AppPopup.showUnblockConfirmation(
-            context,
-            itemName: _userName,
-          );
+        ? await AppPopup.showBlockConfirmation(context, itemName: _userName)
+        : await AppPopup.showUnblockConfirmation(context, itemName: _userName);
 
     if (result?.action == PopupAction.confirm && mounted) {
       _isLoadingNotifier.value = true;
@@ -695,6 +714,31 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       } finally {
         _isLoadingNotifier.value = false;
       }
+    }
+  }
+
+  Future<void> _onToggleFeatured() async {
+    final next = !_isFeatured;
+    _isLoadingNotifier.value = true;
+    try {
+      await _controller.toggleFeatured(user: widget.user, isFeatured: next);
+      if (mounted) {
+        AppSnackbar.show(
+          message: next
+              ? '$_userName marked as featured'
+              : '$_userName removed from featured',
+          type: SnackbarType.success,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.show(
+          message: 'Failed to update featured status: $e',
+          type: SnackbarType.error,
+        );
+      }
+    } finally {
+      _isLoadingNotifier.value = false;
     }
   }
 
@@ -745,6 +789,41 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     );
   }
 
+  /// The bookings this user is a party to: a customer's own bookings, a
+  /// company's bookings (`companies.id`) or a guard's assignments
+  /// (`bodyguards.id`). Null for admins and for a role profile not loaded.
+  BookingPartyFilter? get _bookingPartyFilter {
+    final user = widget.user;
+    final role = user.role;
+    if (role.isCustomer) {
+      return BookingPartyFilter(
+        party: BookingParty.customer,
+        id: user.id,
+        name: _userName,
+      );
+    }
+    if (role.isCompany && user.company != null) {
+      return BookingPartyFilter(
+        party: BookingParty.company,
+        id: user.company!.id,
+        name: _userName,
+      );
+    }
+    if (role.isGuard && user.bodyguard != null) {
+      return BookingPartyFilter(
+        party: BookingParty.bodyguard,
+        id: user.bodyguard!.id,
+        name: _userName,
+      );
+    }
+    return null;
+  }
+
+  void _navigateToBookings(BuildContext context, BookingPartyFilter filter) {
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    context.go(BookingsManagementScreen.route, extra: filter);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isApproved = widget.user.status.isApproved;
@@ -760,6 +839,7 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
       valueListenable: _isLoadingNotifier,
       builder: (context, isLoading, _) {
         final isBusy = isLoading || isReviewing;
+        final bookingPartyFilter = _bookingPartyFilter;
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -776,6 +856,35 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
                 size: ButtonSize.small,
                 fullWidth: false,
                 onPressed: () => _navigateToCompanyBodyguards(context),
+              ),
+
+            // Customer / company / guard: quick-link to the bookings table,
+            // pre-filtered to this user.
+            if (bookingPartyFilter != null)
+              AppButton(
+                text: 'See Bookings',
+                leading: const Icon(
+                  Icons.calendar_month_outlined,
+                  size: AppSpacing.md,
+                ),
+                type: ButtonType.secondaryOff,
+                size: ButtonSize.small,
+                fullWidth: false,
+                onPressed: () =>
+                    _navigateToBookings(context, bookingPartyFilter),
+              ),
+
+            if (_canToggleFeatured)
+              AppButton.outline(
+                text: _isFeatured ? 'Remove Featured' : 'Mark as Featured',
+                type: ButtonType.primary,
+                size: ButtonSize.small,
+                fullWidth: false,
+                onPressed: isBusy ? null : _onToggleFeatured,
+                trailing: Icon(
+                  _isFeatured ? Icons.star_rounded : Icons.star_outline_rounded,
+                  size: 16,
+                ),
               ),
 
             if (isApproved || isBlocked) ...[
@@ -850,14 +959,16 @@ class _CompanyDetailsSection extends StatelessWidget {
     final colors = context.colors;
     final businessEmail = company?.businessEmail ?? '';
     final email = businessEmail.isNotBlank ? businessEmail : user.email;
-    final contactPhone = (user.phoneNumber ?? '').toE164(countryCode: user.phoneCode);
+    final contactPhone = (user.phoneNumber ?? '').toE164(
+      countryCode: user.phoneCode,
+    );
     final companyPhone = (company?.companyPhoneNumber ?? '').toE164(
       countryCode: company?.companyPhoneCode ?? '+91',
     );
     final companyType = company?.companyType;
     final experienceYears = company?.experienceYears ?? 0;
-    final displayName = company?.companyName ??
-        (user.name.isNotEmpty ? user.name : user.email);
+    final displayName =
+        company?.companyName ?? (user.name.isNotEmpty ? user.name : user.email);
 
     return AppDetailSection(
       title: 'Security Company Details',
@@ -916,7 +1027,8 @@ class _CompanyDetailsSection extends StatelessWidget {
           ),
           Builder(
             builder: (context) {
-              final services = user.serviceListData
+              final services =
+                  user.serviceListData
                       ?.map((s) => s.name)
                       .where((n) => n.isNotEmpty)
                       .toList() ??
@@ -969,12 +1081,17 @@ class _UserDocumentsSection extends ConsumerWidget {
     final userName = user.name.isNotEmpty
         ? user.name
         : (user.company?.companyName ?? user.email);
+    final isResubmit =
+        doc.verificationStatus.isResubmitted ||
+        doc.verificationStatus.isResubmitRejected ||
+        user.status.isApproved;
     final result = await AppPopup.showRejectWithReason(
       context,
       title: 'Reject $title',
-      message:
-          'The reason is saved on this document. Rejecting a document also '
-          'rejects $userName\'s profile.',
+      message: isResubmit
+          ? 'The reason is saved on this document and $userName will be notified. Their active profile status is not affected.'
+          : 'The reason is saved on this document. Rejecting a document also '
+                'rejects $userName\'s profile.',
       confirmLabel: 'Reject Document',
     );
     final reason = result?.data;
@@ -986,7 +1103,7 @@ class _UserDocumentsSection extends ConsumerWidget {
 
     await ref
         .read(userReviewControllerProvider(user.id).notifier)
-        .rejectDocument(doc.id, reason);
+        .rejectDocument(doc.id, reason, isResubmit: isResubmit);
     if (context.mounted) {
       ref
           .read(userReviewControllerProvider(user.id))
@@ -1001,7 +1118,7 @@ class _UserDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return DocumentReviewList(
       documents: user.documents ?? const [],
-      canReview: user.status.isUnderReview,
+      canReview: !user.status.isBlocked && !user.status.isDeleted,
       isReviewing: ref.watch(userReviewControllerProvider(user.id)).isLoading,
       emptyMessage: 'User has not uploaded any verification credentials yet.',
       onApprove: (doc, title) => _onApproveDocument(context, ref, doc, title),

@@ -1,7 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../enums/notification_type.enum.dart';
-import '../fixtures/notifications.fixtures.dart';
 
 part 'notification.model.freezed.dart';
 part 'notification.model.g.dart';
@@ -45,8 +44,4 @@ sealed class NotificationModel with _$NotificationModel {
     }
     return body;
   }
-
-  /// List of realistic fake notifications for skeleton loaders or previews.
-  @Deprecated('Use notificationPlaceholders from data/fixtures/notifications.fixtures.dart')
-  static List<NotificationModel> get fakeData => notificationPlaceholders;
 }

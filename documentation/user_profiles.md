@@ -248,6 +248,7 @@ is why companies did not show to customers). Migration
 | Function | Kind | Returns |
 |---|---|---|
 | `account_status(companies)` | computed field, `SECURITY DEFINER` | `users.status` of the company account (only the status, only for company rows the caller can already read) |
+| `confirmed_bookings(companies)` | computed field, `SECURITY DEFINER` | count of `CONFIRMED` bookings of the company (customers cannot read `bookings`); the app shows it bucketed: `0`-`9`, `10+`, … `100+`, `150+`, … `1k+` |
 | `listing_services(bodyguards)` | computed relationship | `user_services` rows by `bodyguard_id` (company-managed) **or** `user_id` (self-registered) |
 | `listing_availabilities(bodyguards)` | computed relationship | the same for `user_availabilities` |
 
@@ -268,6 +269,40 @@ Bodyguards (`BodyguardRepository.getPaginated`, `BodyguardFilters`):
 | `minRating` | `rating=gte.…` |
 | `serviceIds` | `listing_services!inner(service_id)` with `service_id=in.(…)` (offers any of them) |
 | `availability` | today's row of `listing_availabilities!inner` (`day_of_week`, `is_available`) |
+| `savedOnly` | `is_saved=eq.true` (computed field; the signed-in customer's My Guards, see [saved_guards.md](saved_guards.md)) |
+| `slots` | `bodyguards_available_for_slots(p_slots)` RPC (`20261202000001`): guards whose weekly schedule covers every slot and who have no overlapping `CONFIRMED` booking |
+
+Order (`BodyguardFilters.sort`, `BodyguardSort`), with `id` as the last tie-breaker so
+pages stay stable:
+
+| Sort | `order` | Used by |
+|---|---|---|
+| `newest` | `created_at.desc` (repository default) | rosters, My Guards |
+| `recommended` | `is_featured.desc, rating.desc, distance_km.asc.nullslast` | customer home, All Bodyguards, company tab |
+| `nearest` | `distance_km.asc.nullslast, is_featured.desc, rating.desc` | search with a service area |
+
+`distance_km(bodyguards)` (migration `20261201000017`) is the distance in km from the
+bodyguard's service area (`bodyguards.latitude` / `longitude`) to
+`BodyguardFilters.origin`. PostgREST computed fields cannot take arguments, so the
+origin is sent as the request header `x-search-origin: <lat>,<lng>`
+(`ApiHeaders.searchOrigin`) and read from `request.headers`. Without an origin, or
+when a bodyguard has no coordinates, the value is `NULL` and sorts last.
+
+The origin is:
+
+- **a chosen service area**: Search Bodyguards → location field
+  (`ServiceAreaSearchField`, a place search that returns coordinates).
+  `BodyguardFilters.withArea(place)` sets `area`, `origin` and `sort: nearest`.
+  This is a sort, not a filter: no bodyguard is excluded by distance.
+- **otherwise the customer's position** from `CustomerLocationCubit` (device GPS,
+  or the network / IP position when permission is refused; see
+  [location_service.md](location_service.md#customer-position)).
+  `CustomerOriginListener` sets it on the screen's `BodyguardsBloc` when it
+  resolves, and the list waits for it (skeleton) before its first load.
+
+The old free-text `address` filter (`address ILIKE`) was removed. The
+`bodyguards.latest_lat` / `latest_lng` columns were dropped (`20261201000017`); they
+were never used.
 
 Customer defaults: companies `[ACTIVE]`; bodyguards `[ACTIVE]` **solo** guards on both
 the home screen and the All Bodyguards "Solo" tab. Company-managed bodyguards are listed

@@ -1,8 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:guardup/features/auth/auth.dart';
 
-import '../fixtures/chat.fixtures.dart';
-
 part 'participant.model.freezed.dart';
 part 'participant.model.g.dart';
 
@@ -22,7 +20,4 @@ abstract class ParticipantModel with _$ParticipantModel {
 
   factory ParticipantModel.fromJson(Map<String, dynamic> json) =>
       _$ParticipantModelFromJson(json);
-
-  @Deprecated('Use participantFixtures from data/fixtures/chat.fixtures.dart')
-  static List<ParticipantModel> get fakeData => participantFixtures;
 }

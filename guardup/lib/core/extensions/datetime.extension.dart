@@ -80,6 +80,10 @@ extension DateTimeX on DateTime {
     return DateFormat('MMM').format(toLocal());
   }
 
+  String get shortDayMonth {
+    return DateFormat('EEE, MMM d').format(toLocal());
+  }
+
   String get timeAgo {
     return timeago.format(toLocal());
   }

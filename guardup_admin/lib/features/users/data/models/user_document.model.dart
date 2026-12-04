@@ -29,6 +29,7 @@ abstract class UserDocumentModel with _$UserDocumentModel {
 
     /// Expiry date of the document, when the user provided one.
     DateTime? validTill,
+    @Default(false) bool isLifetime,
     DateTime? uploadedAt,
     DateTime? updatedAt,
   }) = _UserDocumentModel;

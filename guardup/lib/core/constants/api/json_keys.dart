@@ -1,3 +1,5 @@
+import 'api_headers.dart';
+
 final class JsonKeys {
   JsonKeys._();
 
@@ -45,6 +47,10 @@ final class JsonKeys {
   /// Computed field `active_guards(companies)`: count of ACTIVE guards
   /// belonging to this company (migration 20261126000006_company_active_guards_count.sql).
   static const String activeGuards = 'active_guards';
+
+  /// Computed field `confirmed_bookings(companies)`: count of CONFIRMED
+  /// bookings of this company (migration 20261204000001_company_confirmed_bookings_count.sql).
+  static const String confirmedBookings = 'confirmed_bookings';
 
   // Bodyguard profile (bodyguards) Keys
   static const String bodyguardId = 'bodyguard_id';
@@ -97,11 +103,15 @@ final class JsonKeys {
   static const String targetRole = 'target_role';
   static const String isRequired = 'is_required';
   static const String validTill = 'valid_till';
+  static const String isLifetime = 'is_lifetime';
   static const String uploadedAt = 'uploaded_at';
 
   // Profile child tables
   static const String serviceId = 'service_id';
   static const String documentTypeId = 'document_type_id';
+
+  /// Alias of the embedded `document_types` row on a `user_documents` select.
+  static const String documentType = 'document_type';
   static const String fileUrl = 'file_url';
   static const String fileName = 'file_name';
 
@@ -137,4 +147,53 @@ final class JsonKeys {
   static const String imageUrl = 'image_url';
   static const String isRead = 'is_read';
   static const String readAt = 'read_at';
+
+  /// Raw payload of a local notification that could not be decoded as JSON.
+  static const String payload = 'payload';
+
+  // Booking & Booking Slots Keys
+  static const String bookingNumber = 'booking_number';
+  static const String customerId = 'customer_id';
+  static const String bodyguardIds = 'bodyguard_ids';
+  static const String appliedOfferId = 'applied_offer_id';
+  static const String calculatedDuration = 'calculated_duration';
+  static const String hourlyRates = 'hourly_rates';
+  static const String subtotalAmount = 'subtotal_amount';
+  static const String discountAmount = 'discount_amount';
+  static const String taxPercent = 'tax_percent';
+  static const String taxAmount = 'tax_amount';
+  static const String platformCommission = 'platform_commission';
+  static const String platformCommissionAmount = 'platform_commission_amount';
+  static const String totalAmount = 'total_amount';
+  static const String specialInstructions = 'special_instructions';
+  static const String cancellationReason = 'cancellation_reason';
+  static const String cancelledBy = 'cancelled_by';
+  static const String cancelledAt = 'cancelled_at';
+  static const String bookingId = 'booking_id';
+  static const String pBookingId = 'p_booking_id';
+  static const String startDate = 'start_date';
+  static const String endDate = 'end_date';
+  static const String startTime = 'start_time';
+  static const String endTime = 'end_time';
+  static const String hours = 'hours';
+  static const String isCompleted = 'is_completed';
+  static const String pBodyguardIds = 'p_bodyguard_ids';
+  static const String pDate = 'p_date';
+  static const String pSlots = 'p_slots';
+  static const String pExcludeExpiredDocuments = 'p_exclude_expired_documents';
+  static const String date = 'date';
+  static const String hasExpiredDocuments = 'has_expired_documents';
+
+  // public.saved
+  static const String referenceId = 'reference_id';
+  static const String referenceType = 'reference_type';
+
+  /// Computed field `is_saved(public.bodyguards)`.
+  static const String isSaved = 'is_saved';
+
+  static const String isFeatured = 'is_featured';
+
+  /// Computed field `distance_km(public.bodyguards)`; needs
+  /// [ApiHeaders.searchOrigin].
+  static const String distanceKm = 'distance_km';
 }

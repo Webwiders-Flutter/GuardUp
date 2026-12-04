@@ -106,6 +106,14 @@ final class AppLauncher {
     return launchUrl(uri);
   }
 
+  /// Opens Google Maps centered on [latitude], [longitude].
+  static Future<bool> openGoogleMaps(double latitude, double longitude) {
+    return launchUrlString(
+      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   // =========================================================
   // SMS
   // =========================================================

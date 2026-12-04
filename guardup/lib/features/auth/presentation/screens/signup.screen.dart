@@ -9,7 +9,7 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -93,7 +93,7 @@ class _SignUpViewState extends State<_SignUpView> {
           AppSnackbar.error(
             context.apiErrorText(
               state.status.errorOrNull,
-              fallback: 'Registration failed. Please try again.',
+              fallback: context.l10n.registrationFailedPleaseTryAgain,
             ),
           );
         } else if (state.status.isSuccess &&
@@ -103,7 +103,7 @@ class _SignUpViewState extends State<_SignUpView> {
           final role = context.read<AuthBloc>().state.sessionRole;
           context.push(
             EmailVerificationScreen.route,
-            extra: {'email': email, 'role': role},
+            extra: EmailVerificationArgs(email: email, role: role),
           );
         }
       },

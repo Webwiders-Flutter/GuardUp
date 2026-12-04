@@ -7,30 +7,35 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/documents/documents.dart';
+import '/features/settings/bloc/admin_settings_cubit.dart';
 import '/shared/models/record_owner.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
-import '/shared/widgets/inputs/app_media_picker_sheet.dart';
 import '/shared/widgets/inputs/document_upload_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget displaying verified bodyguard credentials from user_documents.
 /// Existing documents are read-only (tap to preview), while un-uploaded documents
 /// can be directly selected and uploaded in-place.
 class BodyguardDocumentsWidget extends StatelessWidget {
   final BodyGuardModel? bodyguard;
+  final VoidCallback? onDocumentsUpdated;
 
-  const BodyguardDocumentsWidget({super.key, this.bodyguard});
+  const BodyguardDocumentsWidget({
+    super.key,
+    this.bodyguard,
+    this.onDocumentsUpdated,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId = sl.isRegistered<AuthRepository>()
-        ? (sl<AuthRepository>().currentUserId ?? '')
-        : (context.read<AuthBloc>().state.user?.id ?? '');
+    final currentUserId = context.read<AuthBloc>().state.user?.id ?? '';
 
     final RecordOwner owner = (bodyguard != null && bodyguard!.id.isNotEmpty)
         ? ManagedBodyguardOwner(bodyguard!.id)
@@ -40,37 +45,21 @@ class BodyguardDocumentsWidget extends StatelessWidget {
       create: (_) =>
           sl<DocumentsBloc>(param1: owner, param2: UserRole.guard)
             ..add(const DocumentsStarted()),
-      child: const _BodyguardDocumentsView(),
+      child: _BodyguardDocumentsView(onDocumentsUpdated: onDocumentsUpdated),
     );
   }
 }
 
 class _BodyguardDocumentsView extends StatelessWidget {
-  const _BodyguardDocumentsView();
+  final VoidCallback? onDocumentsUpdated;
+
+  const _BodyguardDocumentsView({this.onDocumentsUpdated});
 
   Future<void> _pickDocument(
     BuildContext context,
     DocumentTypeModel doc,
     DocumentsState state,
-  ) async {
-    final status = state.uploaded[doc.docKey]?.status;
-    if (status == DocumentStatus.approved) {
-      AppSnackbar.info(
-        'This document is already verified and cannot be changed.',
-      );
-      return;
-    }
-
-    final picked = await AppMediaPickerSheet.show(
-      context: context,
-      allowCrop: doc.allowCrop,
-      allowFile: doc.allowFile,
-    );
-
-    if (picked != null && context.mounted) {
-      context.read<DocumentsBloc>().add(DocumentPicked(doc.docKey, picked));
-    }
-  }
+  ) => DocumentValidityPicker.pickAndPrompt(context, doc: doc, state: state);
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +68,8 @@ class _BodyguardDocumentsView extends StatelessWidget {
           previous.submitStatus != current.submitStatus,
       listener: (context, state) {
         if (state.submitStatus.isSuccess) {
-          AppSnackbar.success('New documents uploaded successfully');
+          AppSnackbar.success(context.l10n.newDocumentsUploadedSuccessfully);
+          onDocumentsUpdated?.call();
         } else if (state.submitStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
@@ -105,7 +95,7 @@ class _BodyguardDocumentsView extends StatelessWidget {
             child: Padding(
               padding: AppSpacing.xxl.allPadding,
               child: Text(
-                'No document requirements found.',
+                context.l10n.noDocumentRequirementsFound,
                 style: context.textTheme.bodyMedium?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -132,14 +122,14 @@ class _BodyguardDocumentsView extends StatelessWidget {
             // 1. Uploaded Documents Section
             if (uploadedTypes.isNotEmpty) ...[
               Text(
-                'Uploaded Documents',
+                context.l10n.uploadedDocuments,
                 style: context.textTheme.titleSmall?.semiBold().colour(
                   context.colors.onSurface,
                 ),
               ),
               AppSpacing.xxs.h,
               Text(
-                'Review status of your submitted credentials. Tap Re-upload if rejected.',
+                context.l10n.reviewStatusOfYourSubmittedCredentials,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -147,16 +137,32 @@ class _BodyguardDocumentsView extends StatelessWidget {
               AppSpacing.md.h,
               ...uploadedTypes.map((doc) {
                 final key = doc.docKey;
-                final localFile = newDocs[key];
+                final pickedDoc = newDocs[key];
+                final localFile = pickedDoc?.file;
                 final remote = uploadedDocs[key]!;
                 final status = remote.status;
+                final remindDays = context.select<AdminSettingsCubit, int>(
+                  (c) => c.settings.remindExpiryBefore,
+                );
+                final isExpiringOrExpired = remote.isExpiringOrExpired(
+                  remindBeforeDays: remindDays,
+                );
+                final canResubmit = remote.canResubmit(
+                  remindBeforeDays: remindDays,
+                );
                 final rejectionReason = remote.rejectionReason;
-                final wasRejected = status == DocumentStatus.rejected;
+                final wasRejected =
+                    status == DocumentStatus.rejected ||
+                    status == DocumentStatus.resubmitRejected;
                 final isResubmitted =
-                    (wasRejected && localFile != null) ||
+                    ((wasRejected ||
+                            isExpiringOrExpired ||
+                            status == DocumentStatus.resubmitted) &&
+                        localFile != null) ||
                     (status == DocumentStatus.pending &&
                         rejectionReason != null &&
-                        rejectionReason.isNotEmpty);
+                        rejectionReason.isNotEmpty) ||
+                    status == DocumentStatus.resubmitted;
 
                 return Padding(
                   padding: AppSpacing.md.bPadding,
@@ -170,23 +176,28 @@ class _BodyguardDocumentsView extends StatelessWidget {
                       size: AppSizes.iconLg,
                     ),
                     isRequired: doc.isRequired,
-                    isReadOnly:
-                        status == DocumentStatus.approved ||
-                        status != DocumentStatus.rejected,
+                    isReadOnly: !canResubmit,
+                    showResubmit: isExpiringOrExpired,
                     initialUrl: localFile == null ? remote.fileUrl : null,
                     selectedFilePath: localFile?.path,
                     fileName: localFile != null
                         ? localFile.name
                         : remote.fileName,
-                    status: isResubmitted || localFile != null
-                        ? DocumentStatus.pending
+                    status: localFile != null
+                        ? ((status == DocumentStatus.approved ||
+                                  status == DocumentStatus.resubmitted ||
+                                  status == DocumentStatus.resubmitRejected)
+                              ? DocumentStatus.resubmitted
+                              : DocumentStatus.pending)
                         : status,
                     isResubmitted: isResubmitted,
                     statusLabel: isResubmitted ? 'Resubmitted' : null,
+                    expiryDate: pickedDoc?.validTill ?? remote.validTill,
+                    isLifetime: pickedDoc?.isLifetime ?? remote.isLifetime,
                     rejectionReason: (isResubmitted || localFile != null)
                         ? null
                         : rejectionReason,
-                    onPick: status == DocumentStatus.approved
+                    onPick: !canResubmit
                         ? null
                         : () => _pickDocument(context, doc, state),
                   ),
@@ -198,14 +209,14 @@ class _BodyguardDocumentsView extends StatelessWidget {
             // 2. Additional / Un-uploaded Documents Section
             if (pendingTypes.isNotEmpty) ...[
               Text(
-                'Add New Documents',
+                context.l10n.addNewDocuments,
                 style: context.textTheme.titleSmall?.semiBold().colour(
                   context.colors.onSurface,
                 ),
               ),
               AppSpacing.xxs.h,
               Text(
-                'Upload any optional or pending credentials.',
+                context.l10n.uploadAnyOptionalOrPendingCredentials,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -213,7 +224,8 @@ class _BodyguardDocumentsView extends StatelessWidget {
               AppSpacing.md.h,
               ...pendingTypes.map((doc) {
                 final key = doc.docKey;
-                final localFile = newDocs[key];
+                final pickedDoc = newDocs[key];
+                final localFile = pickedDoc?.file;
 
                 return Padding(
                   padding: AppSpacing.md.bPadding,
@@ -230,6 +242,8 @@ class _BodyguardDocumentsView extends StatelessWidget {
                     isOptional: !doc.isRequired,
                     isReadOnly: false,
                     selectedFilePath: localFile?.path,
+                    expiryDate: pickedDoc?.validTill,
+                    isLifetime: pickedDoc?.isLifetime ?? false,
                     onPick: () => _pickDocument(context, doc, state),
                   ),
                 );
@@ -240,7 +254,7 @@ class _BodyguardDocumentsView extends StatelessWidget {
             // 3. Save Button when new documents are selected
             if (newDocs.isNotEmpty) ...[
               AppButton(
-                text: 'Upload New Documents',
+                text: context.l10n.uploadNewDocuments,
                 isLoading: isUploading,
                 onPressed: isUploading
                     ? null

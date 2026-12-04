@@ -8,11 +8,12 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury security company presentation card rendered across feeds and customer directories.
 ///
@@ -78,6 +79,29 @@ class CompanyCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (company.address?.trim().isNotEmpty == true) ...[
+                  AppSpacing.xxs.h,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: AppSizes.iconXs,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                      AppSpacing.xxs.w,
+                      Expanded(
+                        child: Text(
+                          company.address!.trim(),
+                          style: context.textTheme.labelSmall?.regular().colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 AppSpacing.xxs.h,
 
                 // Bottom Meta: Rating, Total Bookings, Experience
@@ -184,7 +208,7 @@ class CompanyCard extends StatelessWidget {
               ),
               AppSpacing.xs.w,
               Text(
-                '${company.activeGuards} Guards Active',
+                '${company.activeGuards.toCountBucketText} Guards Active',
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.success,
                 ),
@@ -196,7 +220,7 @@ class CompanyCard extends StatelessWidget {
 
         if (onBookNow != null)
           AppButton(
-            text: 'Book now',
+            text: context.l10n.bookNow,
             isFlexible: true,
             type: ButtonType.secondaryPrimary,
             size: ButtonSize.small,
@@ -209,9 +233,7 @@ class CompanyCard extends StatelessWidget {
             backgroundColor: context.colors.primary.withValues(alpha: 0.08),
             foregroundColor: context.colors.primary,
             borderRadius: AppRadius.sm.toBorderRadius,
-            onPressed:
-                onBookNow 
-                
+            onPressed: onBookNow,
           ),
       ],
     );

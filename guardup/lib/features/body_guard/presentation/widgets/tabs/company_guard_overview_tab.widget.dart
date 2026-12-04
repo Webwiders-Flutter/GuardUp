@@ -6,9 +6,10 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
-import '/features/body_guard/data/model/body_guard.model.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/features/body_guard/data/models/body_guard.model.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Company View "Overview" Tab: Displays comprehensive operative operational statistics,
 /// onboarding tenure, tactical clearance, bio, and assigned services.
@@ -65,7 +66,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'OPERATIVE BIOGRAPHY',
+                  context.l10n.operativeBiography,
                   style: context.textTheme.labelMedium
                       ?.bold()
                       .copyWith(letterSpacing: 0.8)
@@ -73,9 +74,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 ),
                 AppSpacing.sm.h,
                 AppExpandableText(
-                  text: bodyguard.bio.isNotEmpty
-                      ? bodyguard.bio
-                      : 'Specialized operative deployed for high-threat dignitary protection, tactical escort, and private perimeter security.',
+                  text: bodyguard.bio.isNotEmpty ? bodyguard.bio : 'Specialized operative deployed for high-threat dignitary protection, tactical escort, and private perimeter security.',
                   maxLines: 4,
                   style: context.textTheme.bodyMedium?.copyWith(
                     height: 1.5,
@@ -102,7 +101,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'OPERATIONAL METRICS',
+                  context.l10n.operationalMetrics,
                   style: context.textTheme.labelMedium
                       ?.bold()
                       .copyWith(letterSpacing: 0.8)
@@ -111,7 +110,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 AppSpacing.md.h,
                 _buildMetricRow(
                   context,
-                  title: 'Hourly Billing Rate',
+                  title: context.l10n.hourlyBillingRate,
                   value: '\$${bodyguard.hourlyRate.toStringAsFixed(2)} / hr',
                   valueColor: context.colors.primary,
                 ),
@@ -125,7 +124,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 AppSpacing.sm.h,
                 _buildMetricRow(
                   context,
-                  title: 'Client Rating',
+                  title: context.l10n.clientRating,
                   value:
                       '${bodyguard.rating.toStringAsFixed(1)} ★ (${bodyguard.reviewCount > 0 ? bodyguard.reviewCount : 0} Reviews)',
                   valueColor: context.colors.onSurface,
@@ -133,21 +132,21 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 AppSpacing.sm.h,
                 _buildMetricRow(
                   context,
-                  title: 'Services Offered',
+                  title: context.l10n.servicesOffered,
                   value: bodyguard.services?.isNotEmpty == true
                       ? bodyguard.services!.map((x) => x.name).join(', ')
                       : (bodyguard.serviceTypes.isNotEmpty
                             ? bodyguard.serviceTypes
                                   .map((x) => x.label)
                                   .join(', ')
-                            : 'Not specified'),
+                            : context.l10n.notSpecified),
                   valueColor: context.colors.onSurface,
                 ),
                 if (bodyguard.languages?.trim().isNotEmpty == true) ...[
                   AppSpacing.sm.h,
                   _buildMetricRow(
                     context,
-                    title: 'Languages',
+                    title: context.l10n.languages,
                     value: bodyguard.languages!,
                     valueColor: context.colors.onSurface,
                   ),
@@ -156,7 +155,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                   AppSpacing.sm.h,
                   _buildMetricRow(
                     context,
-                    title: 'Certifications',
+                    title: context.l10n.certifications,
                     value: bodyguard.certifications!,
                     valueColor: context.colors.onSurface,
                   ),
@@ -165,7 +164,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                   AppSpacing.sm.h,
                   _buildMetricRow(
                     context,
-                    title: 'Location',
+                    title: context.l10n.location,
                     value: bodyguard.address!,
                     valueColor: context.colors.onSurface,
                   ),

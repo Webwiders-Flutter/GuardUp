@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
@@ -12,7 +14,6 @@ import '/features/notifications/presentation/screens/notification_management.scr
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
 import '/features/users/data/enums/user_role.enum.dart';
-import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/presentation/screens/users_management.screen.dart';
 import '/shared/widgets/admin_layout/models.dart';
 
@@ -32,8 +33,16 @@ final class AdminNavigation {
     matchPrefix: false,
   );
 
+  static const AdminNavItem bookings = AdminNavItem(
+    icon: Icons.calendar_month_outlined,
+    label: 'Bookings',
+    route: BookingsManagementScreen.route,
+    description: 'Client bodyguard bookings, assignments and dispatch audit',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
+    (title: 'Operations', items: const [bookings]),
     (
       title: 'Users',
       items: [
@@ -42,26 +51,6 @@ final class AdminNavigation {
           label: 'Customers',
           route: UsersManagementScreen.roleLocation(UserRoleType.customer),
           description: 'Manage GuardUp client accounts',
-          children: [
-            AdminNavItem(
-              icon: Icons.verified_user_outlined,
-              label: 'Approved',
-              route: UsersManagementScreen.location(
-                UserRoleType.customer,
-                UserStatus.active,
-              ),
-              description: 'Active customer accounts',
-            ),
-            AdminNavItem(
-              icon: Icons.block_outlined,
-              label: 'Blocked',
-              route: UsersManagementScreen.location(
-                UserRoleType.customer,
-                UserStatus.blocked,
-              ),
-              description: 'Blocked customer accounts',
-            ),
-          ],
         ),
         AdminNavItem(
           icon: Icons.security_outlined,
@@ -70,40 +59,20 @@ final class AdminNavigation {
           description: 'Bodyguard personnel and credentials',
           children: [
             AdminNavItem(
-              icon: Icons.pending_actions_outlined,
-              label: 'Pending',
-              route: UsersManagementScreen.location(
-                UserRoleType.guard,
-                UserStatus.approvalPending,
-              ),
-              description: 'Bodyguard verifications awaiting review',
+              icon: Icons.people_outline_rounded,
+              label: 'All Bodyguards',
+              route: UsersManagementScreen.roleLocation(UserRoleType.guard),
+              description: 'All bodyguards filtered by verification status',
+              matchPrefix: false,
             ),
             AdminNavItem(
-              icon: Icons.verified_user_outlined,
-              label: 'Approved',
-              route: UsersManagementScreen.location(
+              icon: Icons.assignment_late_outlined,
+              label: 'Expired Requests',
+              route: UsersManagementScreen.expiredRequestsLocation(
                 UserRoleType.guard,
-                UserStatus.active,
               ),
-              description: 'Approved bodyguard operatives',
-            ),
-            AdminNavItem(
-              icon: Icons.cancel_outlined,
-              label: 'Rejected',
-              route: UsersManagementScreen.location(
-                UserRoleType.guard,
-                UserStatus.rejected,
-              ),
-              description: 'Rejected bodyguard applications',
-            ),
-            AdminNavItem(
-              icon: Icons.block_outlined,
-              label: 'Blocked',
-              route: UsersManagementScreen.location(
-                UserRoleType.guard,
-                UserStatus.blocked,
-              ),
-              description: 'Suspended bodyguard accounts',
+              description:
+                  'Active bodyguards with resubmitted or expired documents',
             ),
           ],
         ),
@@ -114,40 +83,20 @@ final class AdminNavigation {
           description: 'Security firms and partner accounts',
           children: [
             AdminNavItem(
-              icon: Icons.pending_actions_outlined,
-              label: 'Pending',
-              route: UsersManagementScreen.location(
-                UserRoleType.company,
-                UserStatus.approvalPending,
-              ),
-              description: 'Company applications awaiting review',
+              icon: Icons.apartment_outlined,
+              label: 'All Companies',
+              route: UsersManagementScreen.roleLocation(UserRoleType.company),
+              description: 'All companies filtered by verification status',
+              matchPrefix: false,
             ),
             AdminNavItem(
-              icon: Icons.verified_user_outlined,
-              label: 'Approved',
-              route: UsersManagementScreen.location(
+              icon: Icons.assignment_late_outlined,
+              label: 'Expired Requests',
+              route: UsersManagementScreen.expiredRequestsLocation(
                 UserRoleType.company,
-                UserStatus.active,
               ),
-              description: 'Approved security companies',
-            ),
-            AdminNavItem(
-              icon: Icons.cancel_outlined,
-              label: 'Rejected',
-              route: UsersManagementScreen.location(
-                UserRoleType.company,
-                UserStatus.rejected,
-              ),
-              description: 'Rejected company applications',
-            ),
-            AdminNavItem(
-              icon: Icons.block_outlined,
-              label: 'Blocked',
-              route: UsersManagementScreen.location(
-                UserRoleType.company,
-                UserStatus.blocked,
-              ),
-              description: 'Suspended security companies',
+              description:
+                  'Active companies with resubmitted or expired documents',
             ),
           ],
         ),
@@ -157,18 +106,20 @@ final class AdminNavigation {
           route: CompanyBodyguardsManagementScreen.route,
           description: 'Bodyguards added by security companies',
           children: [
-            for (final status in CompanyBodyguardsManagementScreen.statuses)
-              AdminNavItem(
-                icon: status.icon,
-                label: status.isPendingApproval ? 'Pending' : status.label(),
-                route: CompanyBodyguardsManagementScreen.location(status),
-                description: switch (status) {
-                  UserStatus.approvalPending =>
-                    'Company bodyguards awaiting review',
-                  UserStatus.active => 'Approved company bodyguards',
-                  _ => 'Rejected company bodyguards',
-                },
-              ),
+            AdminNavItem(
+              icon: Icons.groups_outlined,
+              label: 'All Bodyguards',
+              route: CompanyBodyguardsManagementScreen.route,
+              description:
+                  'All company bodyguards filtered by verification status',
+              matchPrefix: false,
+            ),
+            AdminNavItem(
+              icon: Icons.assignment_late_outlined,
+              label: 'Expired Requests',
+              route: CompanyBodyguardsManagementScreen.expiredRequestsLocation,
+              description: 'Active company bodyguards with resubmitted or expired documents',
+            ),
           ],
         ),
       ],
@@ -227,8 +178,6 @@ final class AdminNavigation {
           route: HelpSupportManagementScreen.route,
           description: 'Contact requests from the app and their resolution',
         ),
-        // Not production-ready yet: visible in debug builds only.
-        if (kDebugMode) notifications,
         // Not production-ready yet: visible in debug builds only.
         if (kDebugMode) notifications,
       ],

@@ -16,3 +16,8 @@ final class BodyguardDetailsStarted extends BodyguardDetailsEvent {
 final class BodyguardDetailsRefreshed extends BodyguardDetailsEvent {
   const BodyguardDetailsRefreshed();
 }
+
+/// Dispatched when the customer taps the heart on the details screen.
+final class BodyguardDetailsSaveToggled extends BodyguardDetailsEvent {
+  const BodyguardDetailsSaveToggled();
+}

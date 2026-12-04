@@ -168,8 +168,11 @@ class DashboardUserStats {
         icon: Icons.groups_outlined,
         subtitle: 'Bodyguards managed by security companies',
         onTap: () {
-          final targetLocation = (statusFilter != null &&
-                  CompanyBodyguardsManagementScreen.statuses.contains(statusFilter))
+          final targetLocation =
+              (statusFilter != null &&
+                  CompanyBodyguardsManagementScreen.statuses.contains(
+                    statusFilter,
+                  ))
               ? CompanyBodyguardsManagementScreen.location(statusFilter)
               : CompanyBodyguardsManagementScreen.defaultLocation;
           context.push(targetLocation);

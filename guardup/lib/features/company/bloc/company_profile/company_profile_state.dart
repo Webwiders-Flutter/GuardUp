@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
 
 /// Immutable state for [CompanyProfileBloc].
 final class CompanyProfileState extends Equatable {

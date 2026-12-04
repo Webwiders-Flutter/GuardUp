@@ -30,7 +30,6 @@ class {{feature_name.pascalCase()}}FormScreen extends ConsumerStatefulWidget {
       subtitle: isEditing
           ? 'Update {{entity_name.lowerCase()}} details'
           : 'Configure new {{entity_name.lowerCase()}}',
-      width: 520,
       body: {{feature_name.pascalCase()}}FormScreen(
         key: formKey,
         {{feature_name.camelCase()}}: {{feature_name.camelCase()}},

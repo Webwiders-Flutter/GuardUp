@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/constants/api/json_keys.dart';
@@ -76,11 +77,37 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
     String? search,
     String? selectColumnsOverride,
     CustomQueryBuilder? customQuery,
-  }) async {
-    var query = client
-        .from(tableName)
-        .select(selectColumnsOverride ?? selectColumns);
+  }) {
+    var query = buildListQuery(
+      select: selectColumnsOverride ?? selectColumns,
+      isActive: isActive,
+      search: search,
+    );
+    if (customQuery != null) {
+      query = customQuery(query);
+    }
+    return fetchPage(applyDefaultOrder(query), page: page, pageSize: pageSize);
+  }
 
+  /// `select` + the `is_active` and search filters shared by every list.
+  @protected
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> buildListQuery({
+    required String select,
+    bool? isActive,
+    String? search,
+  }) => applyListQueryFilters(
+    client.from(tableName).select(select),
+    isActive: isActive,
+    search: search,
+  );
+
+  /// Applies the shared `is_active` and [search] filters to any list query.
+  @protected
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> applyListQueryFilters(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query, {
+    bool? isActive,
+    String? search,
+  }) {
     if (isActive != null) {
       query = query.eq(JsonKeys.isActive, isActive);
     }
@@ -91,11 +118,16 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
         query = query.or(searchFilter);
       }
     }
+    return query;
+  }
 
-    if (customQuery != null) {
-      query = customQuery(query);
-    }
-
+  /// The repository's default ordering ([primarySortColumn], then
+  /// [secondarySortColumn], then name). Subclasses with their own ordering
+  /// call [fetchPage] with it instead.
+  @protected
+  PostgrestTransformBuilder<List<Map<String, dynamic>>> applyDefaultOrder(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
+  ) {
     var orderedQuery = query.order(
       primarySortColumn,
       ascending: primarySortAscending,
@@ -113,8 +145,17 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
         searchFields.contains(JsonKeys.name)) {
       orderedQuery = orderedQuery.order(JsonKeys.name, ascending: true);
     }
+    return orderedQuery;
+  }
 
-    final response = await orderedQuery
+  /// Runs an ordered list query for one page, with the exact total count.
+  @protected
+  Future<({List<T> data, int total})> fetchPage(
+    PostgrestTransformBuilder<List<Map<String, dynamic>>> query, {
+    required int page,
+    required int pageSize,
+  }) async {
+    final response = await query
         .limit(pageSize)
         .range((page - 1) * pageSize, page * pageSize - 1)
         .count(CountOption.exact);

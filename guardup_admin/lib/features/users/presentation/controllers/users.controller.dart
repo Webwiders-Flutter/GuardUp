@@ -5,7 +5,6 @@ import 'package:guardup_admin/core/constants/api/json_keys.dart';
 import '/core/constants/app_constants.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/helpers/pagination.helper.dart';
-import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/data/repositories/users.repository.dart';
@@ -17,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
   UsersController(this.params);
 
-  final ({UserRoleType role, UserStatus status}) params;
+  final UsersListKey params;
 
   UsersRepository get _repository => ref.read(usersRepositoryProvider);
 
@@ -32,6 +31,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
         status: params.status,
         pageSize: AppConstants.paginationLimit,
         role: params.role,
+        isFeatured: params.featuredOnly ? true : null,
+        expiredRequestsOnly: params.expiredRequestsOnly,
         search: _currentSearch,
       );
       return PaginationState<UserModel>(
@@ -79,6 +80,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
           pageSize: pageSize,
           role: params.role,
           status: params.status,
+          isFeatured: params.featuredOnly ? true : null,
+          expiredRequestsOnly: params.expiredRequestsOnly,
           search: _currentSearch,
         );
 
@@ -144,6 +147,32 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
       id,
       loading: false,
     );
+  }
+
+  /// Toggles the featured status of a bodyguard or company profile.
+  Future<void> toggleFeatured({
+    required UserModel user,
+    required bool isFeatured,
+  }) async {
+    final profileId = user.role.isGuard
+        ? user.bodyguard?.id
+        : user.role.isCompany
+        ? user.company?.id
+        : null;
+    if (profileId == null || profileId.isEmpty) return;
+
+    await asyncHandler(
+      () => _repository.toggleFeatured(
+        role: user.role,
+        profileId: profileId,
+        isFeatured: isFeatured,
+      ),
+    );
+
+    if (ref.mounted) {
+      ref.invalidate(userDetailsProvider(user.id));
+      ref.invalidate(usersControllerProvider);
+    }
   }
 
   Future<void> deleteRecord(String id) async {

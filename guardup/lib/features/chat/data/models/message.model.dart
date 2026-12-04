@@ -3,8 +3,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '../enums/message_status.enum.dart';
 import '../enums/message_type.enum.dart';
 
-import '../fixtures/chat.fixtures.dart';
-
 part 'message.model.freezed.dart';
 part 'message.model.g.dart';
 
@@ -27,8 +25,4 @@ abstract class MessageModel with _$MessageModel {
 
   factory MessageModel.fromJson(Map<String, dynamic> json) =>
       _$MessageModelFromJson(json);
-
-  /// Curated fake messages matching the live escort chat thread screenshot.
-  @Deprecated('Use messageFixtures from data/fixtures/chat.fixtures.dart')
-  static List<MessageModel> get fakeData => messageFixtures;
 }

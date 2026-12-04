@@ -1,11 +1,11 @@
 // Enums
-export 'data/enum/contact_us_status.enum.dart';
-export 'data/enum/content_type.enum.dart';
+export 'data/enums/contact_us_status.enum.dart';
+export 'data/enums/content_type.enum.dart';
 
 // Models
-export 'data/model/contact_us.model.dart';
-export 'data/model/contact_us_request.model.dart';
-export 'data/model/legal_content.model.dart';
+export 'data/models/contact_us.model.dart';
+export 'data/models/contact_us_request.model.dart';
+export 'data/models/legal_content.model.dart';
 
 // Repositories
 export 'data/repositories/contact_us.repository.dart';
@@ -23,5 +23,5 @@ export 'bloc/legal_content/legal_content_event.dart';
 export 'bloc/legal_content/legal_content_state.dart';
 
 // Screens
-export 'presentation/screens/contact_us_screen.dart';
-export 'presentation/screens/legal_content_screen.dart';
+export 'presentation/screens/contact_us.screen.dart';
+export 'presentation/screens/legal_content.screen.dart';

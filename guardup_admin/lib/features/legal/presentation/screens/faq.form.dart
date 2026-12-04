@@ -48,7 +48,6 @@ class FaqFormScreen extends ConsumerStatefulWidget {
       subtitle: isEditing
           ? 'Update question, answer, Hindi localization, and target audience'
           : 'Create a new frequently asked question and answer guide',
-      width: 540,
       body: FaqFormScreen(key: formKey, faq: faq),
       saveLabel: isEditing ? 'Save Changes' : 'Create FAQ',
       onSave: (panelContext) async {

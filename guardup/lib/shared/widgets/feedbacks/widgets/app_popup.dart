@@ -9,8 +9,9 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
-import '../../../../core/extensions/textstyle_extension.dart';
+import '../../../../core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/inputs/app_text_field.dart';
 import 'app_dialog.dart';
 
 enum PopupAction { confirm, cancel, dismiss }
@@ -149,16 +150,16 @@ class AppPopup {
   }) {
     final title = tripNumber != null && tripNumber.isNotEmpty
         ? 'Cancel Trip #$tripNumber'
-        : 'Cancel Trip';
+        : context.l10n.cancelTrip;
     return show(
       context: context,
       title: title,
-      message: 'Are you sure you want to cancel this trip? Fulfillment quantities will be updated and this action cannot be undone.',
+      message: context.l10n.cancelTripConfirmation,
       icon: Icons.cancel_outlined,
       variant: PopupVariant.danger,
       buttons: [
         AppButton(
-          text: 'Keep Trip',
+          text: context.l10n.keepTrip,
           type: ButtonType.secondaryOff,
           border: BorderSide(color: context.colors.outline),
           size: ButtonSize.normal,
@@ -168,7 +169,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Cancel Trip',
+          text: context.l10n.cancelTrip,
           type: ButtonType.danger,
           size: ButtonSize.normal,
           onPressed: () => _popResult(
@@ -227,11 +228,11 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Reject $itemName'
-        : 'Reject Registration';
+        : context.l10n.rejectRegistration;
     final message = alsoDelete
         ? 'Are you sure you want to reject${itemName != null ? ' "$itemName"' : ''}? This user will be permanently removed from the system.'
         : 'Are you sure you want to reject${itemName != null ? ' "$itemName"' : ''}?';
-    final confirmLabel = alsoDelete ? 'Reject & Delete' : 'Reject';
+    final confirmLabel = alsoDelete ? context.l10n.rejectDelete : 'Reject';
 
     return show(
       context: context,
@@ -284,7 +285,7 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Block $itemName'
-        : 'Block User';
+        : context.l10n.blockUser;
     final message =
         'Are you sure you want to block${itemName != null ? ' "$itemName"' : ''}? They will no longer be able to log in or use the platform.';
 
@@ -306,7 +307,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Block',
+          text: context.l10n.block,
           type: ButtonType.danger,
           size: ButtonSize.normal,
           leading: const Icon(Icons.block_outlined, size: AppSpacing.lg),
@@ -331,7 +332,7 @@ class AppPopup {
   }) {
     final title = itemName != null && itemName.isNotEmpty
         ? 'Unblock $itemName'
-        : 'Unblock User';
+        : context.l10n.unblockUser;
     final message =
         'Are you sure you want to unblock${itemName != null ? ' "$itemName"' : ''}? They will regain full access to the platform.';
 
@@ -353,7 +354,7 @@ class AppPopup {
           ),
         ),
         AppButton(
-          text: 'Unblock',
+          text: context.l10n.unblock,
           type: ButtonType.primary,
           size: ButtonSize.normal,
           leading: const Icon(Icons.lock_open_rounded, size: AppSpacing.lg),
@@ -557,6 +558,93 @@ class AppPopup {
       buttons: buttons,
       showCloseButton: showCloseButton,
     );
+  }
+
+  // ── Predefined: Reason Input Confirmation ─────────────────────────────────
+  static Future<PopupResult<String>?> showReasonInput({
+    required BuildContext context,
+    required String title,
+    required String hintText,
+    required String confirmText,
+    String? message,
+    String? validationMessage,
+    IconData icon = Icons.edit_note_rounded,
+    PopupVariant variant = PopupVariant.danger,
+  }) async {
+    final formKey = GlobalKey<FormState>();
+    final controller = TextEditingController();
+    final colors = context.colors;
+
+    try {
+      return await AppDialogs.showRaw<PopupResult<String>>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: colors.surfaceDim.withValues(alpha: 0.40),
+        blurBackground: true,
+        child: Builder(
+          builder: (dialogContext) => _AppPopupWidget(
+            title: title,
+            message: message,
+            icon: icon,
+            variant: variant,
+            showCloseButton: true,
+            onClose: () => _popResult(
+              dialogContext,
+              const PopupResult<String>(action: PopupAction.dismiss),
+            ),
+            extraContent: Form(
+              key: formKey,
+              child: AppTextField(
+                controller: controller,
+                maxLines: 3,
+                minLines: 3,
+                autofocus: true,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: hintText,
+                  alignLabelWithHint: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return validationMessage ?? context.l10n.thisFieldRequired;
+                  }
+                  return null;
+                },
+              ),
+            ),
+            buttons: [
+              AppButton(
+                text: context.l10n.cancel,
+                type: ButtonType.secondaryOff,
+                border: BorderSide(color: colors.outline),
+                size: ButtonSize.normal,
+                onPressed: () => _popResult(
+                  dialogContext,
+                  const PopupResult<String>(action: PopupAction.cancel),
+                ),
+              ),
+              AppButton(
+                text: confirmText,
+                type: _getConfirmButtonType(variant),
+                size: ButtonSize.normal,
+                onPressed: () {
+                  if (!(formKey.currentState?.validate() ?? false)) return;
+                  _popResult(
+                    dialogContext,
+                    PopupResult<String>(
+                      action: PopupAction.confirm,
+                      data: controller.text.trim(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 }
 

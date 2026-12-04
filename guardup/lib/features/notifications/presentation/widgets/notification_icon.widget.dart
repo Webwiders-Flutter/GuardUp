@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/core/constants/app_spacing.dart';
-import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/core/extensions/context.extension.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '../../bloc/unread_count/unread_notification_count_cubit.dart';
-import '/features/notifications/presentation/screens/notifications_screen.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 
 /// A standard notification icon action widget (e.g. for app bars, navigation headers).
 /// Automatically observes the live unread count and renders an indicator badge.
@@ -52,16 +51,8 @@ class NotificationIconWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int unreadCount = count ?? 0;
-    if (count == null) {
-      try {
-        unreadCount = context.watch<UnreadNotificationCountCubit>().state;
-      } catch (_) {
-        unreadCount = sl.isRegistered<UnreadNotificationCountCubit>()
-            ? sl<UnreadNotificationCountCubit>().state
-            : 0;
-      }
-    }
+    final unreadCount =
+        count ?? context.watch<UnreadNotificationCountCubit>().state;
 
     final button = IconButton(
       padding: EdgeInsets.zero,

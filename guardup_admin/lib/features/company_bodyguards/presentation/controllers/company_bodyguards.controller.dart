@@ -7,7 +7,6 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/helpers/pagination.helper.dart';
 import '/features/company_bodyguards/data/repositories/company_bodyguards.repository.dart';
 import '/features/company_bodyguards/di/company_bodyguards.providers.dart';
-import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/shared/states/pagination.state.dart';
 
@@ -17,9 +16,9 @@ import '/shared/states/pagination.state.dart';
 /// which refreshes every listing (the bodyguard may move between tabs).
 class CompanyBodyguardsController
     extends AsyncNotifier<PaginationState<BodyguardModel>> {
-  CompanyBodyguardsController(this.status);
+  CompanyBodyguardsController(this.params);
 
-  final UserStatus status;
+  final CompanyBodyguardsListKey params;
 
   CompanyBodyguardsRepository get _repository =>
       ref.read(companyBodyguardsRepositoryProvider);
@@ -95,7 +94,9 @@ class CompanyBodyguardsController
     final result = await _repository.getPaginated(
       page: page,
       pageSize: pageSize,
-      status: status,
+      status: params.status,
+      isFeatured: params.featuredOnly ? true : null,
+      expiredRequestsOnly: params.expiredRequestsOnly,
       search: _currentSearch,
       companyId: _companyId,
     );

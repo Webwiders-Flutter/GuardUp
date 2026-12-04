@@ -9,15 +9,21 @@ import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
-import '/features/auth/auth.dart';
+import '/core/services/location/current_place.service.dart';
+import '/core/services/location/geolocator_location.service.dart';
+import '/core/services/location/location.service.dart';
+import '/core/services/location/network_location.service.dart';
 import '/features/auth/di/auth.di.dart';
 import '/features/body_guard/di/body_guard.di.dart';
+import '/features/booking/di/booking.di.dart';
 import '/features/company/di/company.di.dart';
+import '/features/customer/di/customer.di.dart';
 import '/features/documents/di/documents.di.dart';
 import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
 import '/features/notifications/notifications.dart';
 import '/features/payments/di/payments.di.dart';
+import '/features/saved/di/saved.di.dart';
 import '/features/services/di/services.di.dart';
 import '/shared/functionalities/connectivity/connectivity.dart';
 import '/shared/functionalities/language/language.dart';
@@ -37,6 +43,19 @@ Future<void> initDependencies() async {
     () => SupabaseFileStorageService(),
   );
   sl.registerLazySingleton<AddressSearchService>(() => AddressSearchService());
+  sl.registerLazySingleton<LocationService>(
+    () => const GeolocatorLocationService(),
+  );
+  sl.registerLazySingleton<NetworkLocationService>(
+    () => NetworkLocationService(),
+  );
+  sl.registerLazySingleton<CurrentPlaceService>(
+    () => CurrentPlaceService(
+      location: sl<LocationService>(),
+      network: sl<NetworkLocationService>(),
+      addresses: sl<AddressSearchService>(),
+    ),
+  );
 
   // ------------------------------------------------------------
   // Connectivity & Language
@@ -44,11 +63,15 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ConnectivityService>(
     () => ConnectivityServiceImpl(),
   );
-  sl.registerFactory<ConnectivityCubit>(
+  sl.registerLazySingleton<ConnectivityCubit>(
     () => ConnectivityCubit(service: sl<ConnectivityService>()),
   );
-  sl.registerFactory<LanguageCubit>(
-    () => LanguageCubit(storage: sl<LocalStorage>()),
+  sl.registerLazySingleton<LanguageCubit>(
+    () => LanguageCubit(
+      storage: sl<LocalStorage>(),
+      onLanguageChanged: (code) =>
+          unawaited(sl<UserDeviceCubit>().updateDeviceLanguage(code)),
+    ),
   );
 
   // ------------------------------------------------------------
@@ -58,26 +81,14 @@ Future<void> initDependencies() async {
   registerAuthDependencies(sl);
   registerServicesDependencies(sl);
   registerDocumentsDependencies(sl);
+  registerSavedDependencies(sl);
   registerBodyguardDependencies(sl);
+  registerBookingDependencies(sl);
   registerCompanyDependencies(sl);
+  registerCustomerDependencies(sl);
   registerPaymentsDependencies(sl);
   registerLegalDependencies(sl);
   registerNotificationsDependencies(sl);
-
-  // Synchronize notifications & devices on auth state changes
-  sl<AuthBloc>().stream.listen((authState) {
-    final userId = authState.user?.id;
-    if (authState.isAuthenticated && userId != null && userId.isNotEmpty) {
-      sl<UnreadNotificationCountCubit>().loadCount(userId);
-      sl<UserDeviceCubit>().syncCurrentDevice(userId: userId);
-    } else if (authState.isUnauthenticated) {
-      sl<UnreadNotificationCountCubit>().clearAll();
-      sl<UserDeviceCubit>().clearCurrentDevice();
-    }
-  });
-
-  // Listen to FCM token refresh events automatically
-  sl<UserDeviceCubit>().listenToTokenRefresh(
-    () => sl<AuthBloc>().state.user?.id ?? '',
-  );
+  // Session side effects (unread count, device token) run in
+  // app/session/session_listener.dart, not here: DI only registers.
 }

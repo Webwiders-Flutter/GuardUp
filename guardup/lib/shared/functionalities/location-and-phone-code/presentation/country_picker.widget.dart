@@ -7,10 +7,11 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Reusable searchable list content for country selection.
 class CountryPickerContent extends StatefulWidget {
@@ -84,7 +85,7 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
               children: [
                 Expanded(
                   child: Text(
-                    'Select Country',
+                    context.l10n.selectCountry,
                     style: context.textTheme.titleMedium?.bold().colour(
                       colors.onSurface,
                     ),
@@ -113,7 +114,7 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
               controller: _searchController,
               onOutsideTap: () {},
               decoration: InputDecoration(
-                hintText: 'Search country...',
+                hintText: context.l10n.searchCountry,
                 filled: true,
                 fillColor: colors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(
@@ -172,7 +173,7 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
                 ),
                 AppSpacing.sm.h,
                 Text(
-                  'No countries found',
+                  context.l10n.noCountriesFound,
                   style: context.textTheme.bodyMedium?.colour(
                     colors.onSurfaceVariant,
                   ),
@@ -267,7 +268,7 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
           ),
           AppSpacing.sm.h,
           Text(
-            'Unable to load countries',
+            context.l10n.unableToLoadCountries,
             style: context.textTheme.bodyMedium?.colour(
               colors.onSurfaceVariant,
             ),

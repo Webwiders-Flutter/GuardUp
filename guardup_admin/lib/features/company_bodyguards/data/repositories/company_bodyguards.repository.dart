@@ -57,6 +57,7 @@ final class CompanyBodyguardsRepository
       status,
       rejection_reason,
       valid_till,
+      is_lifetime,
       uploaded_at,
       updated_at,
       document_type:document_types(
@@ -93,6 +94,8 @@ final class CompanyBodyguardsRepository
     required int pageSize,
     UserStatus? status,
     bool? isActive,
+    bool? isFeatured,
+    bool expiredRequestsOnly = false,
     String? search,
     String? companyId,
     CustomQueryBuilder? customQuery,
@@ -101,10 +104,17 @@ final class CompanyBodyguardsRepository
       page: page,
       pageSize: pageSize,
       search: search,
+      isActive: isActive,
       customQuery: (query) {
         query = query.isFilter(JsonKeys.userId, null);
         if (status != null) {
           query = query.eq(JsonKeys.registrationStatus, status.apiValue);
+        }
+        if (isFeatured == true) {
+          query = query.eq(JsonKeys.isFeatured, true);
+        }
+        if (expiredRequestsOnly) {
+          query = query.eq(JsonKeys.hasResubmittedDocuments, true);
         }
         if (companyId != null && companyId.isNotEmpty) {
           query = query.eq(JsonKeys.companyId, companyId);
@@ -172,9 +182,9 @@ final class CompanyBodyguardsRepository
           for (final r in availRows) {
             final bgId = r['bodyguard_id']?.toString();
             if (bgId != null) {
-              byId.putIfAbsent(bgId, () => []).add(
-                    UserAvailabilityModel.fromJson(r),
-                  );
+              byId
+                  .putIfAbsent(bgId, () => [])
+                  .add(UserAvailabilityModel.fromJson(r));
             }
           }
           for (var i = 0; i < bodyguards.length; i++) {
@@ -199,6 +209,10 @@ final class CompanyBodyguardsRepository
     UserStatus.rejected => 1,
     _ => 2,
   };
+
+  /// Toggles `is_featured` on a company-managed bodyguard.
+  Future<void> toggleFeatured(String bodyguardId, bool isFeatured) =>
+      _update(bodyguardId, {JsonKeys.isFeatured: isFeatured});
 
   /// Approves the bodyguard (ACTIVE). Fails unless every document is approved.
   Future<void> approve(String bodyguardId) => _update(bodyguardId, {
@@ -231,10 +245,8 @@ final class CompanyBodyguardsRepository
   /// the company edits the profile in the app. Company bodyguards are never
   /// blocked: an admin approves, rejects or deletes them.
   @override
-  Future<BodyguardModel> addOrUpdate(
-    Map<String, dynamic> data, {
-    String? id,
-  }) => throw UnsupportedError('Bodyguards are edited by their company.');
+  Future<BodyguardModel> addOrUpdate(Map<String, dynamic> data, {String? id}) =>
+      throw UnsupportedError('Bodyguards are edited by their company.');
 
   Future<void> _update(String bodyguardId, Map<String, dynamic> data) async {
     final rows = await client

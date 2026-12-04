@@ -6,7 +6,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/services/services.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -14,6 +14,7 @@ import '/shared/widgets/inputs/app_dropdown.dart';
 import '/shared/widgets/selection/app_removable_chip.dart';
 import '/shared/widgets/selection/selection.controller.dart';
 import '../../../bloc/guard_profile/guard_profile_bloc.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Modal bottom sheet for viewing, adding, and removing bodyguard services in-place.
 class EditServicesSheet extends StatefulWidget {
@@ -119,12 +120,12 @@ class _EditServicesSheetState extends State<EditServicesSheet> {
             state.editStatus.dataOrNull == GuardProfileEditKind.services) {
           widget.onServicesUpdated?.call(_selectedServices);
           Navigator.pop(context);
-          AppSnackbar.success('Services updated successfully');
+          AppSnackbar.success(context.l10n.servicesUpdatedSuccessfully);
         } else if (state.editStatus.isFailure) {
           AppSnackbar.error(
             context.apiErrorText(
               state.editStatus.errorOrNull,
-              fallback: 'Failed to update services',
+              fallback: context.l10n.failedToUpdateServices,
             ),
           );
         }
@@ -156,14 +157,14 @@ class _EditServicesSheetState extends State<EditServicesSheet> {
               ),
               AppSpacing.md.h,
               Text(
-                'Manage Services',
+                context.l10n.manageServices,
                 style: context.textTheme.titleMedium?.bold().colour(
                   context.colors.onSurface,
                 ),
               ),
               AppSpacing.xs.h,
               Text(
-                'Select the security specialties and services you offer to clients.',
+                context.l10n.selectTheSecuritySpecialtiesAndServices,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -196,7 +197,7 @@ class _EditServicesSheetState extends State<EditServicesSheet> {
               if (activeServices.isNotEmpty)
                 AppDropdown<ServiceModel>(
                   controller: _dropdownController,
-                  hintText: 'Select services...',
+                  hintText: context.l10n.selectServices,
                   okButtonText: 'OK',
                   items: activeServices
                       .map(
@@ -218,7 +219,9 @@ class _EditServicesSheetState extends State<EditServicesSheet> {
 
               // Save Services Button
               AppButton(
-                text: isSaving ? 'Saving...' : 'Save Services',
+                text: isSaving
+                    ? context.l10n.saving
+                    : context.l10n.saveServices,
                 isLoading: isSaving,
                 onPressed: isSaving ? null : _handleSave,
               ),

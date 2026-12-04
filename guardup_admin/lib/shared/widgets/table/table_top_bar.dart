@@ -98,7 +98,7 @@ class TableTopBar extends StatelessWidget {
       if (onRefresh != null)
         AppIconButton(
           icon: Icons.refresh_rounded,
-          tooltip: 'Refresh',
+          tooltip: 'Refresh (R)',
           onPressed: onRefresh,
         ),
       ...actions,

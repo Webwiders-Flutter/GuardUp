@@ -6,11 +6,11 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '../../data/enum/user_role.enum.dart';
-import '../../data/enum/user_status.enum.dart';
-import '../../data/model/user.model.dart';
-import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/user_repository.dart';
+import '../../data/enums/user_role.enum.dart';
+import '../../data/enums/user_status.enum.dart';
+import '../../data/models/user.model.dart';
+import '../../data/repositories/auth.repository.dart';
+import '../../data/repositories/user.repository.dart';
 import 'auth_form_event.dart';
 import 'auth_form_state.dart';
 
@@ -34,10 +34,7 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
       _onPasswordResetCodeRequested,
       transformer: droppable(),
     );
-    on<NewPasswordSubmitted>(
-      _onNewPasswordSubmitted,
-      transformer: droppable(),
-    );
+    on<NewPasswordSubmitted>(_onNewPasswordSubmitted, transformer: droppable());
   }
 
   static const String _tag = 'AuthFormBloc';
@@ -68,7 +65,9 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
         ),
       );
 
-      final profile = await asyncHandler(() => userRepository.getProfile(userId));
+      final profile = await asyncHandler(
+        () => userRepository.getProfile(userId),
+      );
       if (profile != null && profile.status == UserStatus.deleted) {
         await authRepository.signOut();
         emit(
@@ -102,7 +101,10 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
             target: normalizedEmail,
             type: OtpType.email,
           );
-        } catch (_) {}
+        } catch (e, st) {
+          // PARITY: still route to email verification; the user can resend.
+          AppLogger.w('OTP resend failed', tag: _tag, error: e, stackTrace: st);
+        }
         emit(
           state.copyWith(
             email: normalizedEmail,
@@ -122,10 +124,7 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
   ) async {
     final normalizedEmail = event.email.trim().toLowerCase();
     emit(
-      state.copyWith(
-        status: const ApiState.loading(),
-        email: normalizedEmail,
-      ),
+      state.copyWith(status: const ApiState.loading(), email: normalizedEmail),
     );
 
     try {
@@ -139,10 +138,7 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
           state.copyWith(
             status: ApiState.failure(
               conflictError,
-              error: ApiException(
-                conflictError,
-                type: ApiErrorType.validation,
-              ),
+              error: ApiException(conflictError, type: ApiErrorType.validation),
             ),
           ),
         );
@@ -245,14 +241,13 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
   ) async {
     final normalizedEmail = event.email.trim().toLowerCase();
     emit(
-      state.copyWith(
-        status: const ApiState.loading(),
-        email: normalizedEmail,
-      ),
+      state.copyWith(status: const ApiState.loading(), email: normalizedEmail),
     );
 
     try {
-      final checkResult = await userRepository.checkEmailExists(normalizedEmail);
+      final checkResult = await userRepository.checkEmailExists(
+        normalizedEmail,
+      );
       if (!checkResult.exists) {
         final msg =
             checkResult.errorMessage ??
@@ -295,10 +290,22 @@ class AuthFormBloc extends Bloc<AuthFormEvent, AuthFormState> {
       );
       try {
         await authRepository.signOut();
-      } catch (_) {}
+      } catch (e, st) {
+        // The password is already changed; a failed sign-out is not fatal.
+        AppLogger.w(
+          'signOut after password change failed',
+          tag: _tag,
+          error: e,
+          stackTrace: st,
+        );
+      }
 
       onAuthenticated?.call();
-      emit(state.copyWith(status: const ApiState.success(AuthFormResult.passwordChanged)));
+      emit(
+        state.copyWith(
+          status: const ApiState.success(AuthFormResult.passwordChanged),
+        ),
+      );
     } on ApiException catch (e) {
       emit(state.copyWith(status: ApiState.failure(e.message, error: e)));
     }

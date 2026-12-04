@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/model/user_account_request.model.dart';
+import '../../data/models/user_account_request.model.dart';
 
 /// Events dispatched to [AccountBloc].
 sealed class AccountEvent extends Equatable {

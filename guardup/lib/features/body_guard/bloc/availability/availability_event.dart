@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/enum/week_day.enum.dart';
+import '../../data/enums/week_day.enum.dart';
 
 abstract class AvailabilityEvent extends Equatable {
   const AvailabilityEvent();

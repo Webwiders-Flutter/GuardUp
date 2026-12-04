@@ -5,9 +5,10 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
-import '/features/auth/data/model/user_account_request.model.dart';
-import '/features/auth/data/repositories/user_repository.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
+import '/features/auth/data/models/user_account_request.model.dart';
+import '/features/auth/data/repositories/user.repository.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/body_guard/data/repositories/bodyguard.repository.dart';
 import '/shared/models/record_owner.model.dart';
 import '../data/models/user_document.model.dart';
@@ -33,6 +34,7 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
     this.onAccountSubmitted,
   }) : super(const DocumentsState()) {
     on<DocumentsStarted>(_onStarted, transformer: restartable());
+    on<DocumentsSynced>(_onSynced);
     on<DocumentPicked>(_onPicked);
     on<DocumentRemoved>(_onRemoved);
     on<DocumentsSubmitted>(_onSubmitted);
@@ -73,26 +75,30 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
         ),
       );
     } on ApiException catch (e) {
-      emit(
-        state.copyWith(
-          loadStatus: ApiState.failure(e.message, error: e),
-        ),
-      );
+      emit(state.copyWith(loadStatus: ApiState.failure(e.message, error: e)));
     }
   }
 
-  void _onPicked(
-    DocumentPicked event,
-    Emitter<DocumentsState> emit,
-  ) {
-    final nextPicked = Map.of(state.picked)..[event.typeId] = event.file;
+  void _onSynced(DocumentsSynced event, Emitter<DocumentsState> emit) {
+    if (!state.loadStatus.isSuccess) return;
+    emit(
+      state.copyWith(
+        uploaded: {for (final doc in event.documents) doc.documentTypeId: doc},
+      ),
+    );
+  }
+
+  void _onPicked(DocumentPicked event, Emitter<DocumentsState> emit) {
+    final nextPicked = Map.of(state.picked)
+      ..[event.typeId] = PickedDocument(
+        file: event.file,
+        validTill: event.validTill,
+        isLifetime: event.isLifetime,
+      );
     emit(state.copyWith(picked: nextPicked));
   }
 
-  void _onRemoved(
-    DocumentRemoved event,
-    Emitter<DocumentsState> emit,
-  ) {
+  void _onRemoved(DocumentRemoved event, Emitter<DocumentsState> emit) {
     final nextPicked = Map.of(state.picked)..remove(event.typeId);
     emit(state.copyWith(picked: nextPicked));
   }
@@ -140,12 +146,23 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
           orElse: () => state.types.first,
         );
 
+        final existing =
+            state.uploaded[type.docKey] ?? state.uploaded[entry.key];
+        final isResubmit =
+            existing != null &&
+            (existing.status == DocumentStatus.approved ||
+                existing.status == DocumentStatus.resubmitted ||
+                existing.status == DocumentStatus.resubmitRejected);
+
         final uploadedDoc = await asyncHandler(
           () => documentsRepository.upload(
             storageUserId: storageUserId,
             owner: owner,
             type: type,
-            file: entry.value,
+            file: entry.value.file,
+            validTill: entry.value.validTill,
+            isLifetime: entry.value.isLifetime,
+            isResubmit: isResubmit,
           ),
         );
 

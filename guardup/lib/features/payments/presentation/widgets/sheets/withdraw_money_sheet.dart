@@ -12,14 +12,14 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '../../../bloc/bank_accounts/bank_accounts_bloc.dart';
-import '../../../data/model/user_bank_account.model.dart';
-import '../../screens/my_bank_details_screen.dart';
+import '../../../data/models/user_bank_account.model.dart';
+import '../../screens/my_bank_details.screen.dart';
 
 /// Modal bottom sheet allowing users to withdraw funds from their wallet
 /// into a selected bank account.
@@ -34,7 +34,7 @@ class WithdrawMoneySheet extends StatelessWidget {
     return AppSheet.show<void>(
       context: context,
       title: context.l10n.withdraw,
-      subtitle: 'Transfer funds directly to your verified bank account',
+      subtitle: context.l10n.transferFundsDirectlyToYourVerified,
       action: AppSheetHeaderAction.close,
       showHandle: true,
       showHeader: true,
@@ -108,7 +108,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
       AppSnackbar.show(
         context: context,
         type: SnackbarType.warning,
-        title: 'Bank Account Required',
+        title: context.l10n.bankAccountRequired,
         message:
             'Please link or select a bank account to proceed with withdrawal.',
         useOverlay: true,
@@ -130,7 +130,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
     AppSnackbar.show(
       context: context,
       type: SnackbarType.info,
-      title: 'Coming Soon',
+      title: context.l10n.comingSoon,
       message:
           'Withdrawal request for \$${value.toStringAsFixed(2)} to ${_selectedAccount?.bankName ?? 'Bank'} is under processing. Feature coming soon!',
       useOverlay: true,
@@ -176,7 +176,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
 
               // ── Proceed Button ───────────────────────────────────────────────
               AppButton(
-                text: 'Proceed to Withdraw',
+                text: context.l10n.proceedToWithdraw,
                 size: ButtonSize.large,
                 onPressed: _handleProceed,
               ),
@@ -218,7 +218,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Total Available Balance',
+                  context.l10n.totalAvailableBalance,
                   style: context.textTheme.labelMedium?.colour(
                     context.colors.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
@@ -238,7 +238,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
             radius: AppRadius.full,
             color: context.colors.successContainer.withValues(alpha: 0.4),
             child: Text(
-              'Available',
+              context.l10n.available,
               style: context.textTheme.labelSmall?.semiBold().colour(
                 context.colors.success,
               ),
@@ -271,13 +271,13 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Select Bank Account',
+              context.l10n.selectBankAccount,
               style: context.textTheme.titleSmall?.bold(),
             ),
             GestureDetector(
               onTap: openAddAccount,
               child: Text(
-                '+ Add Account',
+                context.l10n.addAccount,
                 style: context.textTheme.labelMedium?.bold().colour(
                   context.colors.primary,
                 ),
@@ -321,11 +321,11 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'No bank accounts linked',
+                        context.l10n.noBankAccountsLinked,
                         style: context.textTheme.bodyMedium?.bold(),
                       ),
                       Text(
-                        'Add a bank account to receive your payouts',
+                        context.l10n.addABankAccountToReceive,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -334,7 +334,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
                   ),
                 ),
                 AppButton(
-                  text: 'Add',
+                  text: context.l10n.add,
                   size: ButtonSize.small,
                   onPressed: openAddAccount,
                 ),
@@ -425,7 +425,10 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Withdraw Amount', style: context.textTheme.titleSmall?.bold()),
+        Text(
+          context.l10n.withdrawAmount,
+          style: context.textTheme.titleSmall?.bold(),
+        ),
         AppSpacing.xs.h,
         AppTextField(
           controller: _amountController,
@@ -508,7 +511,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Transfer Fee',
+                context.l10n.transferFee,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -526,13 +529,13 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Estimated Arrival',
+                context.l10n.estimatedArrival,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
               ),
               Text(
-                '1 - 3 Business Days',
+                context.l10n.oneToThreeBusinessDays,
                 style: context.textTheme.bodySmall?.semiBold().colour(
                   context.colors.onSurface,
                 ),

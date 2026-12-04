@@ -7,12 +7,14 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
-import '/features/body_guard/data/enum/document_status.enum.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '../sections/app_image.dart';
 import '../sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, dumb document upload card matching GuardUp dark luxury design standards.
 ///
@@ -71,8 +73,17 @@ class DocumentUploadCard extends StatelessWidget {
   /// Optional rejection reason provided by administrator when [status] is rejected.
   final String? rejectionReason;
 
+  /// Optional expiry date of the document.
+  final DateTime? expiryDate;
+
+  /// Whether the document has lifetime validity and does not expire.
+  final bool isLifetime;
+
   /// Whether this document was previously rejected and has now been resubmitted.
   final bool isResubmitted;
+
+  /// Whether to label the editable action as "Resubmit" (e.g. when expiring or expired).
+  final bool showResubmit;
 
   /// Optional override for the status badge label (e.g. "Resubmitted").
   final String? statusLabel;
@@ -123,7 +134,10 @@ class DocumentUploadCard extends StatelessWidget {
     this.showPreview = true,
     this.status,
     this.rejectionReason,
+    this.expiryDate,
+    this.isLifetime = false,
     this.isResubmitted = false,
+    this.showResubmit = false,
     this.statusLabel,
     this.showUploadButton,
     this.onPick,
@@ -197,30 +211,33 @@ class DocumentUploadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool hasDescription =
         description != null && description!.trim().isNotEmpty;
-    final bool hasRejection = !isResubmitted &&
-        status == DocumentStatus.rejected &&
+    final bool isRejected =
+        status == DocumentStatus.rejected ||
+        status == DocumentStatus.resubmitRejected;
+    final bool hasRejection =
+        !isResubmitted &&
+        isRejected &&
         rejectionReason != null &&
         rejectionReason!.trim().isNotEmpty;
 
-    final statusBadge =
-        status != null ? _buildStatusBadge(context, status!) : null;
+    final statusBadge = status != null
+        ? _buildStatusBadge(context, status!)
+        : null;
 
     final VoidCallback? tapCallback = _hasFile && showPreview
         ? () => _handlePreview(context)
-        : (!_hasFile && !_isVerified && (!isReadOnly || status == DocumentStatus.rejected)
-            ? onPick
-            : null);
+        : (!_hasFile && !isReadOnly ? onPick : null);
 
     return IgnorePointer(
       ignoring: isLoading,
       child: WrapperCard(
         onTap: tapCallback,
         padding: AppSpacing.lg.allPadding,
-        borderColor: (!isResubmitted && status == DocumentStatus.rejected)
+        borderColor: (!isResubmitted && isRejected)
             ? context.colors.error.withValues(alpha: 0.4)
             : (isResubmitted
-                ? context.colors.primary.withValues(alpha: 0.35)
-                : null),
+                  ? context.colors.primary.withValues(alpha: 0.35)
+                  : null),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -274,6 +291,10 @@ class DocumentUploadCard extends StatelessWidget {
                           ],
                         ],
                       ),
+                      if (isLifetime || expiryDate != null) ...[
+                        AppSpacing.xs.h,
+                        _buildValidityRow(context),
+                      ],
                     ],
                   ),
                 ),
@@ -362,7 +383,7 @@ class DocumentUploadCard extends StatelessWidget {
         ),
       ),
       child: Text(
-        'REQ',
+        context.l10n.req,
         style: context.textTheme.labelSmall?.bold().copyWith(
           color: context.colors.error,
           fontSize: 10,
@@ -376,7 +397,7 @@ class DocumentUploadCard extends StatelessWidget {
   /// Builds the muted "(Optional)" label as shown in the design.
   Widget _buildOptionalLabel(BuildContext context) {
     return Text(
-      '(Optional)',
+      context.l10n.optionalParenthesized,
       style: context.textTheme.labelSmall?.copyWith(
         color: context.colors.onSurfaceVariant.withValues(alpha: 0.72),
         fontSize: 11,
@@ -524,8 +545,9 @@ class DocumentUploadCard extends StatelessWidget {
 
   /// Builds the filename with checkmark or resubmitted indicator when a file is selected.
   Widget _buildFileStatusRow(BuildContext context) {
-    final statusColor =
-        isResubmitted ? context.colors.primary : context.colors.success;
+    final statusColor = isResubmitted
+        ? context.colors.primary
+        : context.colors.success;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -540,7 +562,9 @@ class DocumentUploadCard extends StatelessWidget {
         AppSpacing.xxs.w,
         Flexible(
           child: Text(
-            isResubmitted ? '$_resolvedFileName (Resubmitted)' : _resolvedFileName,
+            isResubmitted
+                ? '$_resolvedFileName (Resubmitted)'
+                : _resolvedFileName,
             style: context.textTheme.bodySmall?.colour(statusColor),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -550,12 +574,68 @@ class DocumentUploadCard extends StatelessWidget {
     );
   }
 
-  /// Compact inline actions for uploaded files: "View  •  Change / Re-upload".
+  bool get _isExpired {
+    if (isLifetime || expiryDate == null) return false;
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    return expiryDate!.isBefore(todayStart);
+  }
+
+  Widget _buildValidityRow(BuildContext context) {
+    if (isLifetime) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.all_inclusive_rounded,
+            size: 13,
+            color: context.colors.success,
+          ),
+          AppSpacing.xxs.w,
+          Text(
+            'Lifetime validity',
+            style: context.textTheme.labelSmall?.semiBold().colour(
+              context.colors.success,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final expired = _isExpired;
+    final color = expired
+        ? context.colors.error
+        : context.colors.onSurfaceVariant;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.event_outlined, size: 13, color: color),
+        AppSpacing.xxs.w,
+        Text(
+          expired
+              ? 'Expired ${expiryDate!.readableDate}'
+              : 'Expires ${expiryDate!.readableDate}',
+          style: context.textTheme.labelSmall?.semiBold().colour(color),
+        ),
+      ],
+    );
+  }
+
+  /// Compact inline actions for uploaded files: "View  •  Change / Re-upload / Resubmit".
   Widget _buildCompactFileActions(BuildContext context) {
-    final canChange =
-        !_isVerified && (!isReadOnly || status == DocumentStatus.rejected);
+    final canChange = !isReadOnly && onPick != null;
     final isActionRejected =
-        status == DocumentStatus.rejected && !isResubmitted;
+        (status == DocumentStatus.rejected ||
+            status == DocumentStatus.resubmitRejected) &&
+        !isResubmitted;
+    final isResubmitAction =
+        isActionRejected || (showResubmit && !isResubmitted);
+    final actionColor = isActionRejected
+        ? context.colors.error
+        : (showResubmit
+              ? context.colors.primary
+              : context.colors.onSurfaceVariant);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -578,8 +658,8 @@ class DocumentUploadCard extends StatelessWidget {
                   Text(
                     viewLabel,
                     style: context.textTheme.labelSmall?.bold().colour(
-                          context.colors.primary,
-                        ),
+                      context.colors.primary,
+                    ),
                   ),
                 ],
               ),
@@ -591,8 +671,8 @@ class DocumentUploadCard extends StatelessWidget {
             child: Text(
               '•',
               style: context.textTheme.labelSmall?.colour(
-                    context.colors.onSurfaceVariant.withValues(alpha: 0.5),
-                  ),
+                context.colors.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
             ),
           ),
         if (canChange)
@@ -605,22 +685,20 @@ class DocumentUploadCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    isActionRejected
+                    isResubmitAction
                         ? Icons.upload_file_rounded
                         : Icons.change_circle_outlined,
                     size: 14,
-                    color: isActionRejected
-                        ? context.colors.error
-                        : context.colors.onSurfaceVariant,
+                    color: actionColor,
                   ),
                   AppSpacing.xxs.w,
                   Text(
-                    isActionRejected ? 'Re-upload' : changeLabel,
+                    isActionRejected
+                        ? 'Re-upload'
+                        : (showResubmit ? 'Resubmit' : changeLabel),
                     style: context.textTheme.labelSmall?.semiBold().colour(
-                          isActionRejected
-                              ? context.colors.error
-                              : context.colors.onSurfaceVariant,
-                        ),
+                      actionColor,
+                    ),
                   ),
                 ],
               ),
@@ -643,8 +721,9 @@ class DocumentUploadCard extends StatelessWidget {
       );
     }
 
-    final statusBadge =
-        status != null ? _buildStatusBadge(context, status!) : null;
+    final statusBadge = status != null
+        ? _buildStatusBadge(context, status!)
+        : null;
 
     if (isReadOnly || _isVerified) {
       return statusBadge ?? const SizedBox.shrink();
@@ -655,11 +734,7 @@ class DocumentUploadCard extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          actionButton,
-          AppSpacing.sm.w,
-          statusBadge,
-        ],
+        children: [actionButton, AppSpacing.sm.w, statusBadge],
       );
     }
 
@@ -677,8 +752,7 @@ class DocumentUploadCard extends StatelessWidget {
     final borderColor = isResubmitted
         ? context.colors.primary.withValues(alpha: 0.35)
         : status.badgeBorderColor(context);
-    final label =
-        statusLabel ?? (isResubmitted ? 'Resubmitted' : status.label);
+    final label = statusLabel ?? (isResubmitted ? 'Resubmitted' : status.label);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -690,10 +764,10 @@ class DocumentUploadCard extends StatelessWidget {
       child: Text(
         label,
         style: context.textTheme.labelSmall?.semiBold().copyWith(
-              color: color,
-              fontSize: 11,
-              height: 1.1,
-            ),
+          color: color,
+          fontSize: 11,
+          height: 1.1,
+        ),
       ),
     );
   }

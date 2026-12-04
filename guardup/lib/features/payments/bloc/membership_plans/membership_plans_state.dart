@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '/core/state/api_state.dart';
-import '../../data/model/membership_plan.model.dart';
+import '../../data/models/membership_plan.model.dart';
 
 class MembershipPlansState extends Equatable {
   const MembershipPlansState({

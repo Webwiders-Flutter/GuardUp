@@ -12,13 +12,14 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/services/services.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Paginated, searchable modal bottom sheet for multi-selecting security services.
 class ServicesPickerSheet extends StatelessWidget {
@@ -45,11 +46,7 @@ class ServicesPickerSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (_) => BlocProvider(
-        create: (_) =>
-            (sl.isRegistered<ServicesBloc>()
-                    ? sl<ServicesBloc>()
-                    : ServicesBloc(sl<ServicesRepository>()))
-                ..add(const PaginationLoadRequested()),
+        create: (_) => sl<ServicesBloc>()..add(const PaginationLoadRequested()),
         child: _ServicesPickerView(
           selectedServices: selectedServices,
           selectedServiceIds: selectedServiceIds,
@@ -61,11 +58,7 @@ class ServicesPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          (sl.isRegistered<ServicesBloc>()
-                  ? sl<ServicesBloc>()
-                  : ServicesBloc(sl<ServicesRepository>()))
-              ..add(const PaginationLoadRequested()),
+      create: (_) => sl<ServicesBloc>()..add(const PaginationLoadRequested()),
       child: _ServicesPickerView(
         selectedServices: selectedServices,
         selectedServiceIds: selectedServiceIds,
@@ -176,7 +169,7 @@ class _ServicesPickerViewState extends State<_ServicesPickerView> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Select Services',
+                        context.l10n.selectServicesTitle,
                         style: context.textTheme.titleMedium?.bold().colour(
                           context.colors.onSurface,
                         ),
@@ -207,7 +200,7 @@ class _ServicesPickerViewState extends State<_ServicesPickerView> {
                   controller: _searchController,
                   size: AppInputSize.small,
                   decoration: InputDecoration(
-                    hintText: 'Search services...',
+                    hintText: context.l10n.searchServices,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: AppRadius.xl.toBorderRadius,
                       borderSide: BorderSide(
@@ -229,7 +222,7 @@ class _ServicesPickerViewState extends State<_ServicesPickerView> {
                     child: Padding(
                       padding: AppSpacing.xl.allPadding,
                       child: Text(
-                        'No services found.',
+                        context.l10n.noServicesFoundPeriod,
                         style: context.textTheme.bodyMedium?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -300,7 +293,7 @@ class _ServicesPickerViewState extends State<_ServicesPickerView> {
                   const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 ),
                 child: AppButton(
-                  text: 'Apply',
+                  text: context.l10n.apply,
                   height: 45,
                   size: ButtonSize.large,
                   onPressed: () =>

@@ -1,5 +1,6 @@
-import '/features/body_guard/data/enum/bodyguard_availability_status.enum.dart';
-import '/features/body_guard/data/model/user_availability.model.dart';
+import '/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
+import '/features/body_guard/data/models/user_availability.model.dart';
+import '/shared/widgets/booking/booking_slot_draft.dart';
 
 /// Helper and extension methods for evaluating bodyguard availability schedules
 /// and dynamic operational statuses.
@@ -36,7 +37,9 @@ extension UserAvailabilityModelX on UserAvailabilityModel {
     if (!isAvailable || dayOfWeek == null) return false;
     if (dateTime.weekday != dayOfWeek!.weekdayNumber) return false;
 
-    final fromMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(fromTime);
+    final fromMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(
+      fromTime,
+    );
     final toMinutes = BodyguardAvailabilityHelper.parseTimeToMinutes(toTime);
     if (fromMinutes == null || toMinutes == null) return false;
 
@@ -47,6 +50,21 @@ extension UserAvailabilityModelX on UserAvailabilityModel {
       // Overnight working shift spanning midnight
       return currentMinutes >= fromMinutes || currentMinutes <= toMinutes;
     }
+  }
+
+  /// Whether this day's working hours fully cover [startMinutes]–[endMinutes]
+  /// (minutes from midnight on the same day; `endMinutes` may be 1440).
+  bool coversRange(int startMinutes, int endMinutes) {
+    if (!isAvailable || dayOfWeek == null) return false;
+    final from = BodyguardAvailabilityHelper.parseTimeToMinutes(fromTime);
+    var to = BodyguardAvailabilityHelper.parseTimeToMinutes(toTime);
+    if (from == null || to == null) return false;
+    // "11:59 PM" means the shift runs to the end of the day.
+    if (to == 24 * 60 - 1) to = 24 * 60;
+
+    if (from <= to) return startMinutes >= from && endMinutes <= to;
+    // Overnight shift: the slot must sit in the evening or the morning part.
+    return startMinutes >= from || endMinutes <= to;
   }
 
   /// Dynamic operational status for this specific day slot.
@@ -87,5 +105,31 @@ extension UserAvailabilityListX on Iterable<UserAvailabilityModel>? {
     return todaySlot.isAvailableAt(target)
         ? BodyguardAvailabilityStatus.available
         : BodyguardAvailabilityStatus.notAvailable;
+  }
+
+  /// Status for a booking: [BodyguardAvailabilityStatus.available] only when
+  /// the weekly hours cover every one of [slots]. Falls back to
+  /// [evaluateAvailabilityStatus] (now) when [slots] is empty.
+  BodyguardAvailabilityStatus evaluateAvailabilityForSlots(
+    List<BookingSlotDraft> slots,
+  ) {
+    if (slots.isEmpty) return evaluateAvailabilityStatus();
+    final days = this;
+    if (days == null || days.isEmpty) {
+      return BodyguardAvailabilityStatus.notSet;
+    }
+
+    for (final slot in slots) {
+      final day = days.cast<UserAvailabilityModel?>().firstWhere(
+        (d) => d?.dayOfWeek?.weekdayNumber == slot.date.weekday,
+        orElse: () => null,
+      );
+      final start = slot.startTime.hour * 60 + slot.startTime.minute;
+      final end = start + slot.durationHours * 60;
+      if (day == null || !day.coversRange(start, end)) {
+        return BodyguardAvailabilityStatus.notAvailable;
+      }
+    }
+    return BodyguardAvailabilityStatus.available;
   }
 }

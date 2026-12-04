@@ -9,12 +9,12 @@ import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/auth/bloc/account/account_bloc.dart';
-import 'package:guardup/features/auth/data/enum/gender_type.enum.dart';
-import 'package:guardup/features/auth/data/enum/user_status.enum.dart';
-import 'package:guardup/features/auth/data/model/user.model.dart';
-import 'package:guardup/features/auth/data/model/user_account_request.model.dart';
-import 'package:guardup/features/auth/data/repositories/auth_repository.dart';
-import 'package:guardup/features/auth/data/repositories/user_repository.dart';
+import 'package:guardup/features/auth/data/enums/gender_type.enum.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/auth/data/models/user.model.dart';
+import 'package:guardup/features/auth/data/models/user_account_request.model.dart';
+import 'package:guardup/features/auth/data/repositories/auth.repository.dart';
+import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 

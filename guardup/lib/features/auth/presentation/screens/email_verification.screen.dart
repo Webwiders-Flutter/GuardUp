@@ -14,16 +14,29 @@ import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/presentation/screens/body_guard_complete_profile_screen.dart';
-import '/features/company/presentation/screens/company_complete_profile_screen.dart';
-import '/features/payments/presentation/screens/membership_plans_screen.dart';
+import '/features/body_guard/presentation/screens/body_guard_complete_profile.screen.dart';
+import '/features/company/presentation/screens/company_complete_profile.screen.dart';
+import '/features/payments/presentation/screens/membership_plans.screen.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
+
+/// Route arguments for [EmailVerificationScreen].
+final class EmailVerificationArgs {
+  const EmailVerificationArgs({
+    required this.email,
+    this.role,
+    this.otpType = OtpType.email,
+  });
+
+  final String email;
+  final UserRole? role;
+  final OtpType otpType;
+}
 
 class EmailVerificationScreen extends StatelessWidget {
   static const route = '/emailVerification';
@@ -43,11 +56,7 @@ class EmailVerificationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<AuthFormBloc>(),
-      child: _EmailVerificationView(
-        email: email,
-        role: role,
-        otpType: otpType,
-      ),
+      child: _EmailVerificationView(email: email, role: role, otpType: otpType),
     );
   }
 }
@@ -57,11 +66,7 @@ class _EmailVerificationView extends StatefulWidget {
   final UserRole? role;
   final OtpType otpType;
 
-  const _EmailVerificationView({
-    this.email,
-    this.role,
-    required this.otpType,
-  });
+  const _EmailVerificationView({this.email, this.role, required this.otpType});
 
   @override
   State<_EmailVerificationView> createState() => _EmailVerificationViewState();
@@ -127,12 +132,12 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
 
     final targetEmail = _targetEmail(context);
     if (targetEmail.isEmpty) {
-      AppSnackbar.error('Missing target email. Please try signing in again.');
+      AppSnackbar.error(context.l10n.missingTargetEmailPleaseTrySigning);
       return;
     }
 
     if (pin.length < _otpLength) {
-      AppSnackbar.error('Please enter the full verification code');
+      AppSnackbar.error(context.l10n.pleaseEnterTheFullVerificationCode);
       return;
     }
 
@@ -146,7 +151,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
       case UserRole.customer:
         context.go(
           '${MembershipPlansScreen.route}?mode=onboarding',
-          extra: {'mode': MembershipPlanMode.onboarding},
+          extra: const MembershipPlanArgs(mode: MembershipPlanMode.onboarding),
         );
       case UserRole.guard:
         context.go(BodyGuardCompleteProfileScreen.route);
@@ -159,7 +164,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
     if (_secondsRemainingNotifier.value > 0) return;
     final targetEmail = _targetEmail(context);
     if (targetEmail.isEmpty) {
-      AppSnackbar.error('No email address provided to resend code');
+      AppSnackbar.error(context.l10n.noEmailAddressProvidedToResend);
       return;
     }
     _startCountdown();
@@ -221,14 +226,16 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
           final result = state.status.dataOrNull;
           if (result == AuthFormResult.otpVerified) {
             if (widget.otpType == OtpType.recovery) {
-              AppSnackbar.success('Verification code verified successfully');
+              AppSnackbar.success(
+                context.l10n.verificationCodeVerifiedSuccessfully,
+              );
               context.go(
                 '${ResetPasswordScreen.route}?email=${Uri.encodeComponent(targetEmail)}',
                 extra: targetEmail,
               );
               return;
             }
-            AppSnackbar.success('Email verified successfully');
+            AppSnackbar.success(context.l10n.emailVerifiedSuccessfully);
             _navigateByRole(context);
           } else if (result == AuthFormResult.otpResent) {
             AppSnackbar.info(
@@ -346,9 +353,7 @@ class _EmailVerificationViewState extends State<_EmailVerificationView> {
                               type: ButtonType.text,
                               size: ButtonSize.normal,
                               text: secondsRemaining > 0
-                                  ? context.l10n.resendEmailIn(
-                                      secondsRemaining,
-                                    )
+                                  ? context.l10n.resendEmailIn(secondsRemaining)
                                   : context.l10n.resendEmail,
                               enabled: secondsRemaining == 0,
                               onPressed: secondsRemaining == 0

@@ -6,7 +6,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/shared/widgets/misc/skeleton_effect.dart';
 import 'body_guard_card.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 
 /// Shimmer placeholder for a bodyguard list while the first page loads.
 ///

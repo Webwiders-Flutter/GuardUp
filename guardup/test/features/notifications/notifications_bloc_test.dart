@@ -10,7 +10,7 @@ import 'package:guardup/features/notifications/bloc/unread_count/unread_notifica
 import 'package:guardup/features/notifications/data/enums/notification_type.enum.dart';
 import 'package:guardup/features/notifications/data/models/notification.model.dart';
 import 'package:guardup/features/notifications/data/models/notification_filters.model.dart';
-import 'package:guardup/features/notifications/data/repositories/notification_repository.dart';
+import 'package:guardup/features/notifications/data/repositories/notification.repository.dart';
 import 'package:guardup/shared/widgets/pagination/pagination.state.dart';
 import 'package:mocktail/mocktail.dart';
 

@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/state/api_state.dart';
-import '../data/enum/user_role.enum.dart';
-import '../data/enum/user_status.enum.dart';
-import '../data/model/user.model.dart';
-import '../data/repositories/auth_repository.dart';
-import '../data/repositories/user_repository.dart';
+import '/gen/app_localizations_en.dart';
+import '../data/enums/user_role.enum.dart';
+import '../data/enums/user_status.enum.dart';
+import '../data/models/user.model.dart';
+import '../data/repositories/auth.repository.dart';
+import '../data/repositories/user.repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
@@ -64,10 +66,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return _authenticatedState(profile);
   }
 
-  Future<void> _onStarted(
-    AuthStarted event,
-    Emitter<AuthState> emit,
-  ) async {
+  Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     final authRepo = _authRepo;
     if (authRepo == null) {
       emit(const AuthState.unauthenticated());
@@ -145,9 +144,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         error: e,
         stackTrace: st,
       );
+      final error = e is ApiException
+          ? e
+          : ApiException(
+              AppLocalizationsEn().somethingWentWrong,
+              raw: e,
+              stackTrace: st,
+            );
       emit(
         AuthState.unauthenticated(
-          operationState: ApiState.failure(e.toString()),
+          operationState: ApiState.failure(error.message, error: error),
         ),
       );
     }
@@ -176,10 +182,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  void _onRoleSelected(
-    AuthRoleSelected event,
-    Emitter<AuthState> emit,
-  ) {
+  void _onRoleSelected(AuthRoleSelected event, Emitter<AuthState> emit) {
     final currentUser = state.user;
     if (currentUser != null) {
       emit(

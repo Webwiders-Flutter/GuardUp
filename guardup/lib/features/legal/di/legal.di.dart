@@ -2,7 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/features/auth/bloc/auth_bloc.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '../bloc/contact_us/contact_us_bloc.dart';
 import '../bloc/legal_content/legal_content_bloc.dart';
 import '../data/repositories/contact_us.repository.dart';

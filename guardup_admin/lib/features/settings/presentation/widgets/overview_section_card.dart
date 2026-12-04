@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -54,8 +55,25 @@ class OverviewSectionCard extends StatelessWidget {
 
             AppSpacing.xl.h,
 
-            // ── Section 3: Platform Fees Snapshot ──
-            _buildPlatformFeesSnapshot(context),
+            // ── Section 3: Fees, Bookings & Documents ──
+            _buildFeesSnapshot(context),
+
+            AppSpacing.xl.h,
+
+            if (isDesktop)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _buildBookingsSnapshot(context)),
+                  AppSpacing.xl.w,
+                  Expanded(child: _buildDocumentsSnapshot(context)),
+                ],
+              )
+            else ...[
+              _buildBookingsSnapshot(context),
+              AppSpacing.lg.h,
+              _buildDocumentsSnapshot(context),
+            ],
 
             AppSpacing.xl.h,
           ],
@@ -136,7 +154,8 @@ class OverviewSectionCard extends StatelessWidget {
                 type: ButtonType.secondaryOff,
                 size: ButtonSize.small,
                 leading: const Icon(Icons.edit_rounded, size: AppSpacing.md),
-                onPressed: () => onNavigateToSection(SettingsSection.core),
+                onPressed: () =>
+                    onNavigateToSection(SettingsSection.maintenance),
               ),
             ],
           ),
@@ -424,9 +443,112 @@ class OverviewSectionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPlatformFeesSnapshot(BuildContext context) {
+  Widget _buildFeesSnapshot(BuildContext context) {
     final colors = context.colors;
+    return _buildMetricsSnapshot(
+      context,
+      icon: Icons.payments_outlined,
+      title: 'Fees & Taxes',
+      description: 'What GuardUp charges on each booking.',
+      section: SettingsSection.fees,
+      metrics: [
+        _buildFeeMetricCard(
+          context,
+          label: 'Bodyguard Fee',
+          value: '\$${settings.bodyguardFee.toStringAsFixed(2)}',
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Company Fee',
+          value: '\$${settings.companyFee.toStringAsFixed(2)}',
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Admin Commission',
+          value: '${settings.adminCommissionPercentage.toStringAsFixed(2)}%',
+          valueColor: colors.secondary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Tax / GST',
+          value: '${settings.taxPercentage.toStringAsFixed(2)}%',
+          valueColor: colors.secondary,
+        ),
+      ],
+    );
+  }
 
+  Widget _buildBookingsSnapshot(BuildContext context) {
+    final colors = context.colors;
+    final reminderHours = settings.bookingExpiryReminderHours;
+    return _buildMetricsSnapshot(
+      context,
+      icon: Icons.event_note_outlined,
+      title: 'Bookings',
+      description: 'Booking hours and pending booking reminder.',
+      section: SettingsSection.bookings,
+      metrics: [
+        _buildFeeMetricCard(
+          context,
+          label: 'Min Booking',
+          value: '${settings.minimumBookingHours} hrs',
+          valueColor: colors.info,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Default Shift',
+          value:
+              '${settings.defaultStartHour}:00 - ${settings.defaultEndHour}:00',
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Pending Reminder',
+          value: reminderHours == 0 ? 'Off' : '$reminderHours hrs before',
+          valueColor: colors.warning,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDocumentsSnapshot(BuildContext context) {
+    final colors = context.colors;
+    return _buildMetricsSnapshot(
+      context,
+      icon: Icons.description_outlined,
+      title: 'Documents',
+      description: 'Document expiry reminders.',
+      section: SettingsSection.documents,
+      metrics: [
+        _buildFeeMetricCard(
+          context,
+          label: 'Remind Before',
+          value: '${settings.remindExpiryBefore} days',
+          valueColor: colors.info,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Buffer After',
+          value: '${settings.extendedBufferDays} days',
+          valueColor: colors.warning,
+        ),
+      ],
+    );
+  }
+
+  /// A snapshot card: header with an Edit button that opens [section], then
+  /// the [metrics] in a wrapping row.
+  Widget _buildMetricsSnapshot(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String description,
+    required SettingsSection section,
+    required List<Widget> metrics,
+  }) {
+    final colors = context.colors;
     return QuickContainer(
       p: AppSpacing.xl,
       radius: AppRadius.lg,
@@ -437,17 +559,11 @@ class OverviewSectionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: Icon(
-                  Icons.payments_outlined,
-                  size: AppSpacing.xl,
-                  color: colors.primary,
-                ),
+              QuickContainer(
+                p: AppSpacing.sm,
+                radius: AppRadius.md,
+                color: colors.primary.withValues(alpha: 0.12),
+                child: Icon(icon, size: AppSpacing.xl, color: colors.primary),
               ),
               AppSpacing.md.w,
               Expanded(
@@ -455,12 +571,12 @@ class OverviewSectionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Platform Service Fees',
+                      title,
                       style: context.textTheme.titleMedium?.semiBold(),
                     ),
                     AppSpacing.xs.h,
                     Text(
-                      'Configured standard base commission and platform fee schedule.',
+                      description,
                       style: context.textTheme.bodySmall?.colour(
                         colors.onSurfaceSecondary,
                       ),
@@ -469,76 +585,68 @@ class OverviewSectionCard extends StatelessWidget {
                 ),
               ),
               AppButton(
-                text: 'Edit Fees',
+                text: 'Edit',
                 fullWidth: false,
                 type: ButtonType.secondaryOff,
                 size: ButtonSize.small,
                 leading: const Icon(Icons.edit_outlined, size: AppSpacing.md),
-                onPressed: () => onNavigateToSection(SettingsSection.fees),
+                onPressed: () => onNavigateToSection(section),
               ),
             ],
           ),
           AppSpacing.xl.h,
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.backgroundLight,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(color: colors.borderLight),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bodyguard Fee',
-                        style: context.textTheme.labelSmall?.colour(
-                          colors.onSurfaceSecondary,
-                        ),
-                      ),
-                      AppSpacing.xs.h,
-                      Text(
-                        '\$${settings.bodyguardFee.toStringAsFixed(2)}',
-                        style: context.textTheme.titleLarge?.bold().colour(
-                          colors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              AppSpacing.lg.w,
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: colors.backgroundLight,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(color: colors.borderLight),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Company Fee',
-                        style: context.textTheme.labelSmall?.colour(
-                          colors.onSurfaceSecondary,
-                        ),
-                      ),
-                      AppSpacing.xs.h,
-                      Text(
-                        '\$${settings.companyFee.toStringAsFixed(2)}',
-                        style: context.textTheme.titleLarge?.bold().colour(
-                          colors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Two per row on narrow screens, all in one row otherwise.
+              final perRow =
+                  constraints.maxWidth < AppLayout.tableCardBreakpoint
+                  ? 2
+                  : metrics.length;
+              final itemWidth =
+                  (constraints.maxWidth - AppSpacing.md * (perRow - 1)) /
+                  perRow;
+              return Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.md,
+                children: [
+                  for (final metric in metrics)
+                    SizedBox(width: itemWidth, child: metric),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeeMetricCard(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.backgroundLight,
+        borderRadius: AppRadius.mdRadius,
+        border: Border.all(color: colors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: context.textTheme.labelSmall?.colour(
+              colors.onSurfaceSecondary,
+            ),
+          ),
+          AppSpacing.xs.h,
+          Text(
+            value,
+            style: context.textTheme.titleLarge?.bold().colour(valueColor),
           ),
         ],
       ),

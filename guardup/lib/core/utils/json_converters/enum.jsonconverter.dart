@@ -93,7 +93,9 @@ abstract final class SafeEnumParser {
             return val;
           }
         }
-      } catch (_) {}
+      } on NoSuchMethodError {
+        // Enum without `apiValue` / `value`: only its name can match.
+      }
     }
 
     return defaultValue;
@@ -105,7 +107,9 @@ dynamic _getApiValue<E extends Enum>(E object) {
     final dynamic v = object;
     if (v.apiValue != null) return v.apiValue;
     if (v.value != null) return v.value;
-  } catch (_) {}
+  } on NoSuchMethodError {
+    // Enum without `apiValue` / `value`: fall back to its name.
+  }
   return object.name;
 }
 

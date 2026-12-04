@@ -6,14 +6,15 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
+import '/core/services/location/current_place.service.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
-import '/features/auth/data/model/user_account_request.model.dart';
-import '/features/auth/data/repositories/user_repository.dart';
+import '/features/auth/data/models/user_account_request.model.dart';
+import '/features/auth/data/repositories/user.repository.dart';
 import '/features/services/data/repositories/services.repository.dart';
 import '/shared/models/record_owner.model.dart';
-import '../../data/model/body_guard.model.dart';
-import '../../data/model/bodyguard_profile_request.model.dart';
+import '../../data/models/body_guard.model.dart';
+import '../../data/models/bodyguard_profile_request.model.dart';
 import '../../data/repositories/availability.repository.dart';
 import '../../data/repositories/bodyguard.repository.dart';
 import 'guard_profile_event.dart';
@@ -34,6 +35,7 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
     required this.fileStorageService,
     required this.owner,
     required this.getCurrentUserId,
+    this.currentPlaceService,
     this.onAccountUpdated,
     BodyGuardModel? preview,
   }) : super(GuardProfileState(profile: preview)) {
@@ -60,6 +62,10 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
   final ServicesRepository servicesRepository;
   final AvailabilityRepository availabilityRepository;
   final FileStorageService fileStorageService;
+
+  /// Gives a newly registered guard a default service area (current device
+  /// place). `null` skips it.
+  final CurrentPlaceService? currentPlaceService;
   final RecordOwner owner;
   final String? Function() getCurrentUserId;
   final void Function()? onAccountUpdated;
@@ -202,6 +208,40 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
     );
   }
 
+  /// Adds the device's current place as the service area (`address`,
+  /// `latitude`, `longitude`) when the guard has none yet and [request] sets
+  /// none. Best effort: on any failure the request is returned unchanged.
+  Future<BodyguardProfileRequest> _withDefaultServiceArea(
+    BodyguardProfileRequest request,
+  ) async {
+    final service = currentPlaceService;
+    final profile = state.profile;
+    final hasArea =
+        (profile?.address?.trim().isNotEmpty ?? false) ||
+        profile?.latitude != null ||
+        request.address != null ||
+        request.latitude != null;
+    if (service == null || hasArea) return request;
+
+    final place = await service.resolve();
+    if (place == null) return request;
+
+    return BodyguardProfileRequest(
+      name: request.name,
+      hourlyRate: request.hourlyRate,
+      bio: request.bio,
+      experienceYears: request.experienceYears,
+      languages: request.languages,
+      certifications: request.certifications,
+      qualifications: request.qualifications,
+      address: place.label,
+      latitude: place.point.latitude,
+      longitude: place.point.longitude,
+      profileImageUrl: request.profileImageUrl,
+      gender: request.gender,
+    );
+  }
+
   Future<void> _onSubmitted(
     GuardProfileSubmitted event,
     Emitter<GuardProfileState> emit,
@@ -256,9 +296,11 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
             }
           }
 
+          final request = await _withDefaultServiceArea(event.request);
+
           // Ordering rule: write the role profile row first, then sync account identity.
           await asyncHandler(
-            () => bodyguardRepository.upsertForAccount(userId, event.request),
+            () => bodyguardRepository.upsertForAccount(userId, request),
           );
           await asyncHandler(
             () => userRepository.updateAccount(
@@ -419,9 +461,24 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
 
     emit(state.copyWith(editStatus: const ApiState.loading()));
     try {
+      final trimmedName = event.name?.trim();
+      final hasName = trimmedName != null && trimmedName.isNotEmpty;
+      if (target is AccountOwner && (hasName || event.gender != null)) {
+        await asyncHandler(
+          () => userRepository.updateAccount(
+            target.id,
+            UserAccountRequest(
+              name: hasName ? trimmedName : null,
+              gender: event.gender,
+            ),
+          ),
+        );
+      }
       await asyncHandler(
         () => bodyguardRepository.updateKeyDetails(
           target,
+          name: target is ManagedBodyguardOwner && hasName ? trimmedName : null,
+          gender: target is ManagedBodyguardOwner ? event.gender : null,
           experienceYears: event.experienceYears,
           hourlyRate: event.hourlyRate,
           address: event.address,
@@ -437,7 +494,12 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
       }
       emit(
         state.copyWith(
+          initialAccountName: target is AccountOwner && hasName
+              ? trimmedName
+              : state.initialAccountName,
           profile: state.profile?.copyWith(
+            name: hasName ? trimmedName : state.profile!.name,
+            gender: event.gender ?? state.profile?.gender,
             experienceYears: event.experienceYears,
             hourlyRate: event.hourlyRate.toDouble(),
             address: event.address.trim(),

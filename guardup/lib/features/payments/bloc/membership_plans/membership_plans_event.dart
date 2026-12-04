@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/model/membership_plan.model.dart';
+import '../../data/models/membership_plan.model.dart';
 
 abstract class MembershipPlansEvent extends Equatable {
   const MembershipPlansEvent();

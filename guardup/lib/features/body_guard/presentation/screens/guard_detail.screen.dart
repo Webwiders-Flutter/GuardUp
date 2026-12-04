@@ -2,36 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/features/auth/auth.dart';
+import 'package:guardup/features/booking/booking.dart';
 import 'package:guardup/features/company/company.dart';
-import 'package:guardup/features/customer/presentation/screens/booking_screen.dart';
-import 'package:guardup/features/body_guard/presentation/screens/customer_booking_details.screen.dart';
 import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
-import 'package:guardup/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/user_document.extension.dart';
+import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
+import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
+import '/shared/widgets/sections/document_expiry_banner.dart';
+import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/bodyguard_details/bodyguard_details_bloc.dart';
-import '../../data/enum/bodyguard_availability_status.enum.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/enums/bodyguard_availability_status.enum.dart';
+import '../../data/models/body_guard.model.dart';
 import '../widgets/guard_metrics_row.widget.dart';
 import '../widgets/guard_profile_header.widget.dart';
+import '../widgets/tabs/bodyguard_documents.widget.dart';
 import '../widgets/tabs/company_guard_bookings_tab.widget.dart';
-import '../widgets/tabs/company_guard_documents_tab.widget.dart';
 import '../widgets/tabs/company_guard_overview_tab.widget.dart';
 import '../widgets/tabs/customer_guard_about_tab.widget.dart';
 import '../widgets/tabs/customer_guard_experience_tab.widget.dart';
 import '../widgets/tabs/customer_guard_reviews_tab.widget.dart';
-import 'body_guard_complete_profile_screen.dart';
-import 'body_guard_profile_screen.dart';
+import 'body_guard_complete_profile.screen.dart';
+import 'body_guard_profile.screen.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
+import '/core/extensions/localization.extension.dart';
+
+/// Route arguments for [GuardDetailScreen]: the bodyguard id, plus an
+/// optional [preview] shown while the details load.
+final class GuardDetailsArgs {
+  const GuardDetailsArgs({
+    required this.bodyguardId,
+    this.preview,
+    this.isCompanyView,
+  });
+
+  GuardDetailsArgs.fromModel(BodyGuardModel bodyguard, {this.isCompanyView})
+    : bodyguardId = bodyguard.id,
+      preview = bodyguard;
+
+  final String bodyguardId;
+  final BodyGuardModel? preview;
+  final bool? isCompanyView;
+}
 
 /// Consolidated, role-adaptive bodyguard detail screen.
 ///
@@ -44,16 +69,21 @@ import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
 /// and Customer (About, Experience, Reviews + Sticky Book Now CTA).
 class GuardDetailScreen extends StatelessWidget {
   static const route = '/guard-detail';
+  static const int documentsTabIndex = 1;
+
+  static String get documentsLocation => '$route?tab=$documentsTabIndex';
 
   final String id;
   final BodyGuardModel? bodyguard;
   final bool? isCompanyView;
+  final int initialTabIndex;
 
   const GuardDetailScreen({
     super.key,
     required this.id,
     this.bodyguard,
     this.isCompanyView,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -63,7 +93,11 @@ class GuardDetailScreen extends StatelessWidget {
       create: (_) =>
           sl<BodyguardDetailsBloc>(param1: targetId, param2: bodyguard)
             ..add(const BodyguardDetailsStarted()),
-      child: _GuardDetailView(id: id, isCompanyView: isCompanyView),
+      child: _GuardDetailView(
+        id: id,
+        isCompanyView: isCompanyView,
+        initialTabIndex: initialTabIndex,
+      ),
     );
   }
 }
@@ -71,8 +105,13 @@ class GuardDetailScreen extends StatelessWidget {
 class _GuardDetailView extends StatefulWidget {
   final String id;
   final bool? isCompanyView;
+  final int initialTabIndex;
 
-  const _GuardDetailView({required this.id, this.isCompanyView});
+  const _GuardDetailView({
+    required this.id,
+    this.isCompanyView,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<_GuardDetailView> createState() => _GuardDetailViewState();
@@ -85,18 +124,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   static const List<String> _companyTabs = ['Overview', 'Document', 'Booking'];
   static const List<String> _customerTabs = ['About', 'Experience', 'Reviews'];
 
-  // Booking pickers for Customer view
-  final ValueNotifier<DateTime> _startDateNotifier = ValueNotifier(
-    DateTime.now().add(const Duration(days: 1)),
-  );
-  final ValueNotifier<TimeOfDay> _startTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 10, minute: 0),
-  );
-  final ValueNotifier<DateTime> _endDateNotifier = ValueNotifier(
-    DateTime.now().add(const Duration(days: 1)),
-  );
-  final ValueNotifier<TimeOfDay> _endTimeNotifier = ValueNotifier(
-    const TimeOfDay(hour: 14, minute: 0),
+  // Booking slots for Customer view
+  final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier = ValueNotifier(
+    [],
   );
 
   bool get _isCompany {
@@ -106,125 +136,51 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   List<String> get _activeTabs => _isCompany ? _companyTabs : _customerTabs;
 
-  int get _durationHours {
-    final start = DateTime(
-      _startDateNotifier.value.year,
-      _startDateNotifier.value.month,
-      _startDateNotifier.value.day,
-      _startTimeNotifier.value.hour,
-      _startTimeNotifier.value.minute,
-    );
-    final end = DateTime(
-      _endDateNotifier.value.year,
-      _endDateNotifier.value.month,
-      _endDateNotifier.value.day,
-      _endTimeNotifier.value.hour,
-      _endTimeNotifier.value.minute,
-    );
-    final diff = end.difference(start).inHours;
-    return diff > 0 ? diff : 4;
-  }
+  /// Only customers save guards to "My Guards".
+  bool get _canSave => !_isCompany && context.read<AuthBloc>().state.isCustomer;
+
+  int get _durationHours =>
+      _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
-  double _totalAmount(BodyGuardModel? guard) =>
-      _hourlyRate(guard) * _durationHours;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _activeTabs.length, vsync: this);
+    _tabController = TabController(
+      length: _activeTabs.length,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, _activeTabs.length - 1),
+    );
   }
 
   @override
   void dispose() {
     _tabController.dispose();
-    _startDateNotifier.dispose();
-    _startTimeNotifier.dispose();
-    _endDateNotifier.dispose();
-    _endTimeNotifier.dispose();
+    _slotsNotifier.dispose();
     super.dispose();
   }
 
-  Future<void> _pickDate({required bool isStart}) async {
-    final initialDate = isStart
-        ? _startDateNotifier.value
-        : _endDateNotifier.value;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: context.colors.primary,
-              onPrimary: context.colors.onPrimary,
-              surface: context.colors.surfaceContainer,
-              onSurface: context.colors.onSurface,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      if (isStart) {
-        _startDateNotifier.value = picked;
-        if (_endDateNotifier.value.isBefore(picked)) {
-          _endDateNotifier.value = picked;
-        }
-      } else {
-        _endDateNotifier.value = picked;
-      }
-    }
-  }
-
-  Future<void> _pickTime({required bool isStart}) async {
-    final initialTime = isStart
-        ? _startTimeNotifier.value
-        : _endTimeNotifier.value;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: context.colors.primary,
-              onPrimary: context.colors.onPrimary,
-              surface: context.colors.surfaceContainer,
-              onSurface: context.colors.onSurface,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      if (isStart) {
-        _startTimeNotifier.value = picked;
-      } else {
-        _endTimeNotifier.value = picked;
-      }
-    }
-  }
-
   void _onBookNowPressed(BodyGuardModel? guard) {
-    AppSnackbar.show(message: "Coming soon");
-    return;
+    final slots = _slotsNotifier.value;
+    final firstSlot = slots.isNotEmpty
+        ? slots.first
+        : BookingSlotDraft(
+            date: DateTime.now(),
+            startTime: const TimeOfDay(hour: 10, minute: 0),
+            durationHours: 2,
+          );
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => CustomerBookingDetailsScreen(
+        builder: (context) => GuardBookingScreen(
           bodyguard: guard,
-          startDate: _startDateNotifier.value,
-          startTime: _startTimeNotifier.value,
-          endDate: _endDateNotifier.value,
-          endTime: _endTimeNotifier.value,
-          durationHours: _durationHours,
+          startDate: firstSlot.date,
+          startTime: firstSlot.startTime,
+          endDate: firstSlot.date,
+          endTime: firstSlot.endTime,
+          durationHours: _durationHours > 0 ? _durationHours : 2,
           hourlyRate: _hourlyRate(guard),
+          initialSlots: slots,
         ),
       ),
     );
@@ -246,59 +202,56 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<BodyguardDetailsBloc, BodyguardDetailsState>(
+    return BlocConsumer<BodyguardDetailsBloc, BodyguardDetailsState>(
+      listenWhen: (previous, current) =>
+          previous.actionStatus != current.actionStatus,
+      listener: (context, state) {
+        if (state.actionStatus.isFailure) {
+          AppSnackbar.error(
+            context.apiErrorText(
+              state.actionStatus.errorOrNull,
+              fallback: state.actionStatus.errorMessageOrNull,
+            ),
+          );
+        }
+      },
       builder: (context, state) {
-        final guard = state.guard;
+        final isSkeleton = state.isLoading && state.guard == null;
+        final guard = isSkeleton ? bodyguardPlaceholders.first : state.guard;
 
-        if (state.isLoading) {
+        if (state.isFailure && state.guard == null) {
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
-              title: 'Guard Details',
+              title: context.l10n.guardDetails,
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
-            body: const Center(child: CircularProgressIndicator()),
+            body: AppStateView.error(
+              message: context.apiErrorText(
+                state.status.errorOrNull,
+                fallback: state.status.errorMessageOrNull,
+              ),
+              actionText: context.l10n.retry,
+              onAction: () => context.read<BodyguardDetailsBloc>().add(
+                const BodyguardDetailsRefreshed(),
+              ),
+            ),
           );
         }
 
-        if (state.isFailure) {
+        if (!isSkeleton && guard == null) {
           return Scaffold(
             backgroundColor: context.colors.transparent,
             appBar: AppAppBar.transparent(
-              title: 'Guard Details',
+              title: context.l10n.guardDetails,
               showBackIcon: true,
               onBackTap: () => context.pop(),
             ),
-            body: Center(
-              child: Padding(
-                padding: context.horizontalEdgeInsets,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48,
-                      color: context.colors.error,
-                    ),
-                    AppSpacing.md.h,
-                    Text(
-                      context.apiErrorText(
-                        state.status.errorOrNull,
-                        fallback: state.status.errorMessageOrNull,
-                      ),
-                      textAlign: TextAlign.center,
-                      style: context.textTheme.bodyMedium,
-                    ),
-                    AppSpacing.lg.h,
-                    AppButton(
-                      text: 'Retry',
-                      onPressed: () => context.read<BodyguardDetailsBloc>().add(
-                        const BodyguardDetailsRefreshed(),
-                      ),
-                    ),
-                  ],
-                ),
+            body: AppStateView.empty(
+              actionText: context.l10n.retry,
+              onAction: () => context.read<BodyguardDetailsBloc>().add(
+                const BodyguardDetailsRefreshed(),
               ),
             ),
           );
@@ -313,157 +266,188 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         final company = guard?.company;
         final hourlyRate = _hourlyRate(guard);
 
-        return Scaffold(
-          backgroundColor: context.colors.transparent,
-          appBar: AppAppBar.transparent(
-            titleWidget: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    guardName,
-                    style: context.textTheme.titleSmall?.bold().colour(
-                      context.colors.onSurface,
+        return Skeletonizer(
+          effect: SkeletonEffect.adaptiveShimmer(context),
+          enabled: isSkeleton,
+          child: Scaffold(
+            backgroundColor: context.colors.transparent,
+            appBar: AppAppBar.transparent(
+              titleWidget: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      guardName,
+                      style: context.textTheme.titleSmall?.bold().colour(
+                        context.colors.onSurface,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                if (isVerified) ...[
-                  AppSpacing.xs.w,
-                  Assets.svg.verifiedShieldBadge.svg(width: 16, height: 16),
+                  if (isVerified) ...[
+                    AppSpacing.xs.w,
+                    Assets.svg.verifiedShieldBadge.svg(width: 16, height: 16),
+                  ],
                 ],
-              ],
+              ),
+              fontSize: 14,
+              showBackIcon: true,
+              alignTitle: AlignTitle.right,
+              onBackTap: () => context.pop(),
             ),
-            fontSize: 14,
-            showBackIcon: true,
-            alignTitle: AlignTitle.right,
-            onBackTap: () => context.pop(),
-          ),
 
-          // Bottom Bar adapts by View Role
-          bottomNavigationBar: _isCompany
-              ? AppButton(
-                  text: 'Edit Guard',
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 18,
-                  ),
-                  onPressed: () => _onEditPressed(guard),
-                )
-              : _buildCustomerBottomBar(guard),
+            // Bottom Bar adapts by View Role
+            bottomNavigationBar: _isCompany
+                ? AppButton(
+                    text: context.l10n.editGuard,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    onPressed: () => _onEditPressed(guard),
+                  )
+                : _buildCustomerBottomBar(guard),
 
-          body: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                SliverToBoxAdapter(
-                  child: SingleChildScrollView(
-                    padding: context.horizontalEdgeInsets,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSpacing.sm.h,
+            body: NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  SliverToBoxAdapter(
+                    child: SingleChildScrollView(
+                      padding: context.horizontalEdgeInsets,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppSpacing.sm.h,
 
-                        // 1. Operative Hero Profile Card
-                        GuardProfileHeaderWidget(
-                          name: guardName,
-                          specialization:
-                              (guard?.qualifications?.isNotEmpty == true)
-                              ? guard!.qualifications!
-                              : (guard?.bio.isNotEmpty == true
-                                    ? guard!.bio
-                                    : 'Licensed armed, Corporate visits'),
-                          hourlyRate: hourlyRate,
-                          imagePath: photoPath,
-                          isVerified: isVerified,
-                          onImageTap: () {
-                            if (photoPath.isNotEmpty) {
-                              AppFilePreviewSheet.show(
-                                context: context,
-                                title: guardName,
-                                fileUrl: photoPath,
-                              );
-                            }
-                          },
-                        ),
-
-                        // 2. Affiliated Security Company Card (only if guard belongs to a company)
-                        if (company != null) ...[
-                          AppSpacing.md.h,
-                          CompanyCard(
-                            company: company,
-                            onTap: _isCompany
-                                ? null
-                                : () {
-                                    context.push(
-                                      CompanyDetailsScreen.route,
-                                      extra: company,
-                                    );
-                                  },
-                            onBookNow: _isCompany
-                                ? null
-                                : () {
-                                    AppSnackbar.show(message: "Coming soon");
-                                    return;
-                                    context.push(
-                                      BookingScreen.route,
-                                      extra: company,
-                                    );
-                                  },
+                          // 1. Operative Hero Profile Card
+                          GuardProfileHeaderWidget(
+                            name: guardName,
+                            specialization:
+                                (guard?.qualifications?.isNotEmpty == true)
+                                ? guard!.qualifications!
+                                : (guard?.bio.isNotEmpty == true
+                                      ? guard!.bio
+                                      : context
+                                            .l10n
+                                            .licensedArmedCorporateVisits),
+                            hourlyRate: hourlyRate,
+                            imagePath: photoPath,
+                            isVerified: isVerified,
+                            isFeatured: guard?.isFeatured ?? false,
+                            isSaved: guard?.isSaved ?? false,
+                            onSaveToggle: _canSave && !isSkeleton
+                                ? () => context
+                                      .read<BodyguardDetailsBloc>()
+                                      .add(const BodyguardDetailsSaveToggled())
+                                : null,
+                            onImageTap: () {
+                              if (photoPath.isNotEmpty) {
+                                AppFilePreviewSheet.show(
+                                  context: context,
+                                  title: guardName,
+                                  fileUrl: photoPath,
+                                );
+                              }
+                            },
                           ),
+                          if (_isCompany && !isSkeleton)
+                            Builder(
+                              builder: (context) {
+                                final remindDays = context
+                                    .select<AdminSettingsCubit, int>(
+                                      (c) => c.settings.remindExpiryBefore,
+                                    );
+                                final alert = (guard?.documents ?? const [])
+                                    .expiryAlert(remindBeforeDays: remindDays);
+                                if (alert.level ==
+                                    DocumentExpiryAlertLevel.none) {
+                                  return const SizedBox.shrink();
+                                }
+                                return DocumentExpiryBanner(
+                                  alert: alert,
+                                  padding: AppSpacing.md.tPadding,
+                                  onTap: () => _tabController.animateTo(1),
+                                );
+                              },
+                            ),
+
+                          // 2. Affiliated Security Company Card (only if guard belongs to a company)
+                          if (company != null) ...[
+                            AppSpacing.md.h,
+                            CompanyCard(
+                              company: company,
+                              onTap: _isCompany
+                                  ? null
+                                  : () {
+                                      context.push(
+                                        CompanyDetailsScreen.route,
+                                        extra: company,
+                                      );
+                                    },
+                              onBookNow: _isCompany
+                                  ? null
+                                  : () {
+                                      context.push(
+                                        CompanyBookingScreen.route,
+                                        extra: company,
+                                      );
+                                    },
+                            ),
+                          ],
+
+                          AppSpacing.md.h,
+
+                          // 3. Three Metrics Summary Row
+                          GuardMetricsRowWidget(
+                            experience:
+                                (guard?.experienceYears != null &&
+                                    guard!.experienceYears > 0)
+                                ? '${guard.experienceYears}+ yrs'
+                                : '0 yrs',
+                            qualifications:
+                                (guard?.qualifications?.isNotEmpty == true)
+                                ? guard!.qualifications!
+                                : (guard?.bio.isNotEmpty == true
+                                      ? guard!.bio
+                                      : context.l10n.notSpecified),
+                            status:
+                                guard?.availabilityStatus ??
+                                BodyguardAvailabilityStatus.notSet,
+                            verificationStatus: guard?.verificationStatus,
+                          ),
+
+                          AppSpacing.md.h,
                         ],
-
-                        AppSpacing.md.h,
-
-                        // 3. Three Metrics Summary Row
-                        GuardMetricsRowWidget(
-                          experience:
-                              (guard?.experienceYears != null &&
-                                  guard!.experienceYears > 0)
-                              ? '${guard.experienceYears}+ yrs'
-                              : '0 yrs',
-                          qualifications:
-                              (guard?.qualifications?.isNotEmpty == true)
-                              ? guard!.qualifications!
-                              : (guard?.bio.isNotEmpty == true
-                                    ? guard!.bio
-                                    : 'Not specified'),
-                          status:
-                              guard?.availabilityStatus ??
-                              BodyguardAvailabilityStatus.notSet,
-                          verificationStatus: guard?.verificationStatus,
-                        ),
-
-                        AppSpacing.md.h,
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ];
-            },
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 4. Dynamic Underline Tab Bar
-                AppTabBar.underline(
-                  controller: _tabController,
-                  tabNames: _activeTabs,
-                  isScrollable: false,
-                  indicatorColor: context.colors.primary,
-                  dividerColor: context.colors.outlineVariant,
-                  height: 42,
-                ),
-                AppSpacing.md.h,
-
-                // 5. Dynamic Tab Content
-                Expanded(
-                  child: TabBarView(
+                ];
+              },
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 4. Dynamic Underline Tab Bar
+                  AppTabBar.underline(
                     controller: _tabController,
-                    children: _isCompany
-                        ? _buildCompanyTabs(guard)
-                        : _buildCustomerTabs(guard),
+                    tabNames: _activeTabs,
+                    isScrollable: false,
+                    indicatorColor: context.colors.primary,
+                    dividerColor: context.colors.outlineVariant,
+                    height: 42,
                   ),
-                ),
-              ],
+                  AppSpacing.md.h,
+
+                  // 5. Dynamic Tab Content
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: _isCompany
+                          ? _buildCompanyTabs(guard)
+                          : _buildCustomerTabs(guard),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -477,7 +461,15 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
     return [
       CompanyGuardOverviewTabWidget(bodyguard: currentGuard),
-      CompanyGuardDocumentsTabWidget(bodyguard: currentGuard),
+      SingleChildScrollView(
+        padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+        child: BodyguardDocumentsWidget(
+          bodyguard: currentGuard,
+          onDocumentsUpdated: () => context.read<BodyguardDetailsBloc>().add(
+            const BodyguardDetailsRefreshed(),
+          ),
+        ),
+      ),
       CompanyGuardBookingsTabWidget(bodyguard: currentGuard),
     ];
   }
@@ -487,33 +479,15 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         guard ?? bodyguardPlaceholders.first.copyWith(id: widget.id);
 
     return [
-      ListenableBuilder(
-        listenable: Listenable.merge([
-          _startDateNotifier,
-          _startTimeNotifier,
-          _endDateNotifier,
-          _endTimeNotifier,
-        ]),
-        builder: (context, _) {
-          return CustomerGuardAboutTabWidget(
-            bio: currentGuard.bio,
-            hourlyRate: _hourlyRate(guard),
-            startDate: _startDateNotifier.value,
-            startTime: _startTimeNotifier.value,
-            endDate: _endDateNotifier.value,
-            endTime: _endTimeNotifier.value,
-            onPickStartDate: () => _pickDate(isStart: true),
-            onPickStartTime: () => _pickTime(isStart: true),
-            onPickEndDate: () => _pickDate(isStart: false),
-            onPickEndTime: () => _pickTime(isStart: false),
-          );
-        },
+      CustomerGuardAboutTabWidget(
+        bio: currentGuard.bio,
+        bodyguard: currentGuard,
       ),
       CustomerGuardExperienceTabWidget(
         yearsExperience: currentGuard.experienceYears > 0
             ? '${currentGuard.experienceYears}+ Years'
             : '0 Years',
-       
+
         services: (currentGuard.services?.isNotEmpty == true)
             ? currentGuard.services!.map((s) => s.name).toList()
             : currentGuard.serviceTypes
@@ -529,14 +503,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   }
 
   Widget _buildCustomerBottomBar(BodyGuardModel? guard) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        _startDateNotifier,
-        _startTimeNotifier,
-        _endDateNotifier,
-        _endTimeNotifier,
-      ]),
-      builder: (context, _) {
+    return ValueListenableBuilder<List<BookingSlotDraft>>(
+      valueListenable: _slotsNotifier,
+      builder: (context, _, _) {
         return Container(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           decoration: BoxDecoration(
@@ -556,7 +525,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'GRAND TOTAL',
+                    context.l10n.hourlyRate,
                     style: context.textTheme.labelSmall
                         ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
                         .colour(context.colors.onSurfaceVariant),
@@ -567,14 +536,14 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '\$${_totalAmount(guard).toStringAsFixed(2)}',
+                        '\$${_hourlyRate(guard).toStringAsFixed(2)}',
                         style: context.textTheme.titleLarge?.bold().colour(
                           context.colors.primary,
                         ),
                       ),
                       AppSpacing.xxs.w,
                       Text(
-                        ' / $_durationHours hrs',
+                        ' / hrs',
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant.withValues(
                             alpha: 0.6,
@@ -610,7 +579,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Book Now',
+                        context.l10n.bookNowTitleCase,
                         style: context.textTheme.labelMedium?.colour(
                           context.colors.onPrimary,
                         ),

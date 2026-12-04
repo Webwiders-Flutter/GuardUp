@@ -1,17 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/services/location/address_search_service.dart';
+import '/features/customer/bloc/customer_location/customer_location_cubit.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 
 class AppAddressPickerSheet extends StatefulWidget {
@@ -35,9 +39,8 @@ class AppAddressPickerSheet extends StatefulWidget {
 
 class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
   final _searchController = TextEditingController();
-  final _service = sl.isRegistered<AddressSearchService>()
-      ? sl<AddressSearchService>()
-      : AddressSearchService();
+  late final AddressSearchService _service = context
+      .read<AddressSearchService>();
 
   Timer? _debounce;
   bool _isLoading = false;
@@ -77,6 +80,38 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
     final detailed = await _service.getPlaceDetails(suggestion);
     if (mounted) {
       context.pop(detailed ?? suggestion);
+    }
+  }
+
+  Future<void> _handleUseCurrentLocation() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    final locationCubit = context.read<CustomerLocationCubit>();
+    await locationCubit.resolve(force: true);
+    if (!mounted) return;
+
+    final status = locationCubit.state.status;
+    final point = status.dataOrNull?.point;
+    if (point == null) {
+      setState(() => _isLoading = false);
+      AppSnackbar.error(
+        context.apiErrorText(
+          status.errorOrNull,
+          fallback: context.l10n.locationUnavailable,
+        ),
+      );
+      return;
+    }
+
+    final place = await _service.reverseGeocode(
+      point.latitude,
+      point.longitude,
+    );
+    if (mounted) {
+      setState(() => _isLoading = false);
+      if (place != null) {
+        context.pop(place);
+      }
     }
   }
 
@@ -120,7 +155,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                 AppSpacing.xs.w,
                 Expanded(
                   child: Text(
-                    'Select Address',
+                    context.l10n.selectAddress,
                     style: context.textTheme.titleMedium?.bold(),
                   ),
                 ),
@@ -138,7 +173,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
               autofocus: true,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search street, building, city...',
+                hintText: context.l10n.searchStreetBuildingCity,
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: context.colors.primary,
@@ -152,6 +187,36 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                         },
                       )
                     : null,
+              ),
+            ),
+            AppSpacing.sm.h,
+
+            // Current location button
+            QuickContainer(
+              px: AppSpacing.md,
+              py: AppSpacing.sm,
+              radius: AppRadius.md,
+              color: context.colors.primary.withValues(alpha: 0.08),
+              borderColor: context.colors.primary.withValues(alpha: 0.3),
+              borderWidth: 1,
+              onTap: _isLoading ? null : _handleUseCurrentLocation,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.my_location_rounded,
+                    size: AppSizes.iconMd,
+                    color: context.colors.primary,
+                  ),
+                  AppSpacing.sm.w,
+                  Expanded(
+                    child: Text(
+                      context.l10n.useCurrentLocation,
+                      style: context.textTheme.bodyMedium?.semiBold().colour(
+                        context.colors.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             AppSpacing.md.h,
@@ -239,7 +304,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
                       ),
                       AppSpacing.xs.h,
                       Text(
-                        'Type your business address to search',
+                        context.l10n.typeYourBusinessAddressToSearch,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
