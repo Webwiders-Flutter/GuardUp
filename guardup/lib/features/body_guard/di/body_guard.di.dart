@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/constants/app_constants.dart';
 import '/core/services/file_storage/file_storage.service.dart';
+import '/core/services/location/current_place.service.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
@@ -62,6 +63,7 @@ void registerBodyguardDependencies(GetIt sl) {
       servicesRepository: sl<ServicesRepository>(),
       availabilityRepository: sl<AvailabilityRepository>(),
       fileStorageService: sl<FileStorageService>(),
+      currentPlaceService: sl<CurrentPlaceService>(),
       owner: owner,
       preview: preview,
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,

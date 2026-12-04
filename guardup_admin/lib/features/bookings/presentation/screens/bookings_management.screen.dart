@@ -23,7 +23,7 @@ import '../../data/models/booking.model.dart';
 import '../../data/models/booking_filters.model.dart';
 import '../../di/booking.providers.dart';
 import '../controllers/booking.controller.dart';
-import '../widgets/booking_details.panel.dart';
+import '../widgets/booking_details.screen.dart';
 import '../widgets/booking_status_chip.widget.dart';
 
 /// Admin listing of bookings, one tab per status. Read-only apart from
@@ -120,7 +120,7 @@ class _BookingsManagementScreenState
   }
 
   void _openDetails(BookingModel booking) {
-    BookingDetailsPanel.show(context: context, bookingId: booking.id);
+    BookingDetailsScreen.show(context: context, bookingId: booking.id);
   }
 
   void _copyBookingNumber(BookingModel item) {

@@ -199,218 +199,231 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
           showNotificationIcon: true,
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: context.horizontalEdgeInsets,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSpacing.lg.h,
+          child: RefreshIndicator(
+            onRefresh: () async {
+              context.read<BodyguardsBloc>().add(
+                const PaginationLoadRequested(),
+              );
+              context.read<CompaniesBloc>().add(
+                const PaginationLoadRequested(),
+              );
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: context.horizontalEdgeInsets,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSpacing.lg.h,
 
-                // 2. Search Input Bar (Tapping navigates to Search Bodyguards)
-                AppTextField.search(
-                  size: AppInputSize.small,
-                  readOnly: true,
-                  onTap: _navigateToSearch,
-                  decoration: InputDecoration(
-                    hintText: context.l10n.searchBodyguardsNearYou,
-                    suffixIcon: Padding(
-                      padding: AppSpacing.sm.allPadding,
-                      child: QuickContainer(
-                        w: 36,
-                        h: 36,
-                        radius: AppRadius.md,
-                        color: context.colors.primary.withValues(alpha: 0.12),
-                        border: Border.all(
-                          color: context.colors.primary.withValues(alpha: 0.35),
-                          width: 1.0,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.tune_rounded,
-                          color: context.colors.primary,
-                          size: AppSizes.iconSm,
+                  // 2. Search Input Bar (Tapping navigates to Search Bodyguards)
+                  AppTextField.search(
+                    size: AppInputSize.small,
+                    readOnly: true,
+                    onTap: _navigateToSearch,
+                    decoration: InputDecoration(
+                      hintText: context.l10n.searchBodyguardsNearYou,
+                      suffixIcon: Padding(
+                        padding: AppSpacing.sm.allPadding,
+                        child: QuickContainer(
+                          w: 36,
+                          h: 36,
+                          radius: AppRadius.md,
+                          color: context.colors.primary.withValues(alpha: 0.12),
+                          border: Border.all(
+                            color: context.colors.primary.withValues(
+                              alpha: 0.35,
+                            ),
+                            width: 1.0,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.tune_rounded,
+                            color: context.colors.primary,
+                            size: AppSizes.iconSm,
+                          ),
                         ),
                       ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: AppRadius.xl.toBorderRadius,
-                      borderSide: BorderSide(
-                        color: context.colors.outlineVariant,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: AppRadius.xl.toBorderRadius,
+                        borderSide: BorderSide(
+                          color: context.colors.outlineVariant,
+                        ),
                       ),
+                      fillColor: context.colors.onPrimary,
                     ),
-                    fillColor: context.colors.onPrimary,
+                    style: TextStyle(color: context.colors.onSurface),
                   ),
-                  style: TextStyle(color: context.colors.onSurface),
-                ),
-                AppSpacing.md.h,
+                  AppSpacing.md.h,
 
-                // 3. Quick Filter Tabs (Near By, Rated, Available)
-                // AppTabBar.pill(
-                //   controller: _quickFilterTabController,
-                //   tabNames: _quickFilters,
-                //   radius: AppRadius.sm,
-                //   height: 38,
-                //   onTap: (index) {
-                //     // Handle filter selection
-                //   },
-                // ),
-                // AppSpacing.lg.h,
+                  // 3. Quick Filter Tabs (Near By, Rated, Available)
+                  // AppTabBar.pill(
+                  //   controller: _quickFilterTabController,
+                  //   tabNames: _quickFilters,
+                  //   radius: AppRadius.sm,
+                  //   height: 38,
+                  //   onTap: (index) {
+                  //     // Handle filter selection
+                  //   },
+                  // ),
+                  // AppSpacing.lg.h,
 
-                // 4. GUARDUP ELITE Promo Banner
-                CustomerPromoBannerWidget(
-                  // onBookNow: _navigateToAllBodyguards
-                ),
-                AppSpacing.xxl.h,
+                  // 4. GUARDUP ELITE Promo Banner
+                  CustomerPromoBannerWidget(
+                    // onBookNow: _navigateToAllBodyguards
+                  ),
+                  AppSpacing.xxl.h,
 
-                // 5. SERVICES Row (Shows up to 10 items with 'View all' opening AllServicesScreen)
-                CustomerServicesRowWidget(
-                  selectedCategoryIdNotifier: _serviceCategoryNotifier,
-                  onViewAll: _navigateToAllServices,
-                  onCategorySelected: (catId) {
-                    final filters = catId == 'all'
-                        ? BodyguardFilters.customerDefault.copyWith(
-                            ownership: BodyguardOwnership.solo,
-                          )
-                        : BodyguardFilters.customerDefault.copyWith(
-                            ownership: BodyguardOwnership.solo,
-                            serviceIds: [catId],
+                  // 5. SERVICES Row (Shows up to 10 items with 'View all' opening AllServicesScreen)
+                  CustomerServicesRowWidget(
+                    selectedCategoryIdNotifier: _serviceCategoryNotifier,
+                    onViewAll: _navigateToAllServices,
+                    onCategorySelected: (catId) {
+                      final filters = catId == 'all'
+                          ? BodyguardFilters.customerDefault.copyWith(
+                              ownership: BodyguardOwnership.solo,
+                            )
+                          : BodyguardFilters.customerDefault.copyWith(
+                              ownership: BodyguardOwnership.solo,
+                              serviceIds: [catId],
+                            );
+                      context.push(
+                        BodyguardsListScreen.route,
+                        extra: BodyguardsListArgs(initialFilters: filters),
+                      );
+                    },
+                  ),
+                  AppSpacing.xxl.h,
+
+                  // 6. TOP COMPANY Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        context.l10n.topCompany,
+                        style: context.textTheme.labelMedium?.copyWith(
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: _navigateToAllCompanies,
+                        behavior: HitTestBehavior.opaque,
+                        child: Text(
+                          context.l10n.viewAll,
+                          style: context.textTheme.labelSmall?.colour(
+                            context.colors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.sm.h,
+
+                  // Dynamic Company Cards
+                  AppPagination<CompanyModel>.list(
+                    controller: _companiesPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    enablePullToRefresh: false,
+                    initialLoaderBuilder: (_) =>
+                        const CompanyListSkeleton(itemCount: 2),
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    itemBuilder: (context, company, index) {
+                      return CompanyCard(
+                        company: company,
+                        onTap: () {
+                          context.push(
+                            CompanyDetailsScreen.route,
+                            extra: company,
                           );
-                    context.push(
-                      BodyguardsListScreen.route,
-                      extra: BodyguardsListArgs(initialFilters: filters),
-                    );
-                  },
-                ),
-                AppSpacing.xxl.h,
-
-                // 6. TOP COMPANY Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.l10n.topCompany,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _navigateToAllCompanies,
-                      behavior: HitTestBehavior.opaque,
-                      child: Text(
-                        context.l10n.viewAll,
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                AppSpacing.sm.h,
-
-                // Dynamic Company Cards
-                AppPagination<CompanyModel>.list(
-                  controller: _companiesPaginationController,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  enablePullToRefresh: false,
-                  initialLoaderBuilder: (_) =>
-                      const CompanyListSkeleton(itemCount: 2),
-                  separatorBuilder: (context, index) => AppSpacing.md.h,
-                  itemBuilder: (context, company, index) {
-                    return CompanyCard(
-                      company: company,
-                      onTap: () {
-                        context.push(
-                          CompanyDetailsScreen.route,
-                          extra: company,
-                        );
-                      },
-                      onBookNow: () {
-                        context.push(
-                          CompanyBookingScreen.route,
-                          extra: company,
-                        );
-                      },
-                    );
-                  },
-                  emptyBuilder: (context) => Padding(
-                    padding: AppSpacing.md.yPadding,
-                    child: Center(
-                      child: Text(
-                        context.l10n.noSecurityCompaniesAvailableRightNow,
-                        style: context.textTheme.bodyMedium?.colour(
-                          context.colors.onSurfaceVariant,
+                        },
+                        onBookNow: () {
+                          context.push(
+                            CompanyBookingScreen.route,
+                            extra: company,
+                          );
+                        },
+                      );
+                    },
+                    emptyBuilder: (context) => Padding(
+                      padding: AppSpacing.md.yPadding,
+                      child: Center(
+                        child: Text(
+                          context.l10n.noSecurityCompaniesAvailableRightNow,
+                          style: context.textTheme.bodyMedium?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                AppSpacing.xxl.h,
+                  AppSpacing.xxl.h,
 
-                // 7. TOP BODYGUARDS Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.l10n.topBodyguards,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _navigateToAllBodyguards,
-                      behavior: HitTestBehavior.opaque,
-                      child: Text(
-                        context.l10n.viewAll,
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.primary,
+                  // 7. TOP BODYGUARDS Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        context.l10n.topBodyguards,
+                        style: context.textTheme.labelMedium?.copyWith(
+                          letterSpacing: 1.2,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                AppSpacing.sm.h,
-
-                // Dynamic Bodyguards Roster (Home Spotlight)
-                AppPagination<BodyGuardModel>.list(
-                  controller: _bodyguardsPaginationController,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  enablePullToRefresh: false,
-                  initialLoaderBuilder: (_) =>
-                      const BodyGuardListSkeleton(itemCount: 3),
-                  separatorBuilder: (context, index) => AppSpacing.sm.h,
-                  itemBuilder: (context, guard, index) {
-                    return BodyGuardCard(
-                      bodyguard: guard,
-                      isCompact: true,
-                      role: UserRole.customer,
-                      onTap: () {
-                        context.push(GuardDetailScreen.route, extra: guard);
-                      },
-                      onSaveToggle: () => context.read<BodyguardsBloc>().add(
-                        BodyguardSaveToggled(guard),
+                      GestureDetector(
+                        onTap: _navigateToAllBodyguards,
+                        behavior: HitTestBehavior.opaque,
+                        child: Text(
+                          context.l10n.viewAll,
+                          style: context.textTheme.labelSmall?.colour(
+                            context.colors.primary,
+                          ),
+                        ),
                       ),
-                      onBookNow: () {
-                        context.push(GuardDetailScreen.route, extra: guard);
-                      },
-                    );
-                  },
-                  emptyBuilder: (context) => Padding(
-                    padding: AppSpacing.md.yPadding,
-                    child: Center(
-                      child: Text(
-                        context.l10n.noActiveBodyguardsAvailableRightNow,
-                        style: context.textTheme.bodyMedium?.colour(
-                          context.colors.onSurfaceVariant,
+                    ],
+                  ),
+                  AppSpacing.sm.h,
+
+                  // Dynamic Bodyguards Roster (Home Spotlight)
+                  AppPagination<BodyGuardModel>.list(
+                    controller: _bodyguardsPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    enablePullToRefresh: false,
+                    initialLoaderBuilder: (_) =>
+                        const BodyGuardListSkeleton(itemCount: 3),
+                    separatorBuilder: (context, index) => AppSpacing.sm.h,
+                    itemBuilder: (context, guard, index) {
+                      return BodyGuardCard(
+                        bodyguard: guard,
+                        isCompact: true,
+                        role: UserRole.customer,
+                        onTap: () {
+                          context.push(GuardDetailScreen.route, extra: guard);
+                        },
+                        onSaveToggle: () => context.read<BodyguardsBloc>().add(
+                          BodyguardSaveToggled(guard),
+                        ),
+                        onBookNow: () {
+                          context.push(GuardDetailScreen.route, extra: guard);
+                        },
+                      );
+                    },
+                    emptyBuilder: (context) => Padding(
+                      padding: AppSpacing.md.yPadding,
+                      child: Center(
+                        child: Text(
+                          context.l10n.noActiveBodyguardsAvailableRightNow,
+                          style: context.textTheme.bodyMedium?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
 
-                AppSpacing.xxl.h,
-              ],
+                  AppSpacing.xxl.h,
+                ],
+              ),
             ),
           ),
         ),

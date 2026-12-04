@@ -105,6 +105,44 @@ void main() {
       expect(rejectedNotReplaced.hasRejectedDoc, true);
     });
 
+    DocumentsBloc buildSyncBloc() => DocumentsBloc(
+      typesRepository: typesRepo,
+      documentsRepository: docsRepo,
+      userRepository: userRepo,
+      bodyguardRepository: bodyguardRepo,
+      owner: const AccountOwner('u1'),
+      role: UserRole.guard,
+      getCurrentUserId: () => 'u1',
+    );
+
+    const syncedDoc = UserDocumentModel(
+      id: 'doc-1',
+      userId: 'u1',
+      documentTypeId: 'type-id',
+      fileUrl: 'https://x/id.jpg',
+      status: DocumentStatus.approved,
+    );
+
+    blocTest<DocumentsBloc, DocumentsState>(
+      'Synced replaces uploaded documents once loaded',
+      build: buildSyncBloc,
+      seed: () => const DocumentsState(loadStatus: ApiState.success(null)),
+      act: (bloc) => bloc.add(const DocumentsSynced([syncedDoc])),
+      expect: () => [
+        const DocumentsState(
+          loadStatus: ApiState.success(null),
+          uploaded: {'type-id': syncedDoc},
+        ),
+      ],
+    );
+
+    blocTest<DocumentsBloc, DocumentsState>(
+      'Synced is ignored before the initial load completes',
+      build: buildSyncBloc,
+      act: (bloc) => bloc.add(const DocumentsSynced([syncedDoc])),
+      expect: () => <DocumentsState>[],
+    );
+
     blocTest<DocumentsBloc, DocumentsState>(
       'Started loads active types and existing documents for owner',
       build: () {

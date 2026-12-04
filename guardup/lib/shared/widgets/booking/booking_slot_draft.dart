@@ -48,4 +48,41 @@ class BookingSlotDraft {
       date.year == other.year &&
       date.month == other.month &&
       date.day == other.day;
+
+  int get _startMinutes => startTime.hour * 60 + startTime.minute;
+
+  /// Returns [slots] with back-to-back slots on the same day merged into one
+  /// (e.g. 1 PM–2 PM + 2 PM–3 PM becomes 1 PM–3 PM). Merged slots take the
+  /// position of the earliest slot they absorb; other slots keep their order.
+  static List<BookingSlotDraft> mergeContiguous(List<BookingSlotDraft> slots) {
+    final result = List<BookingSlotDraft>.from(slots);
+    var merged = true;
+    while (merged) {
+      merged = false;
+      outer:
+      for (var i = 0; i < result.length; i++) {
+        for (var j = 0; j < result.length; j++) {
+          if (i == j) continue;
+          final a = result[i];
+          final b = result[j];
+          if (!a.isSameDay(b.date) || a._totalEndMinutes != b._startMinutes) {
+            continue;
+          }
+          final combined = BookingSlotDraft(
+            date: a.date,
+            startTime: a.startTime,
+            durationHours: a.durationHours + b.durationHours,
+          );
+          final keep = i < j ? i : j;
+          final drop = i < j ? j : i;
+          result
+            ..[keep] = combined
+            ..removeAt(drop);
+          merged = true;
+          break outer;
+        }
+      }
+    }
+    return result;
+  }
 }

@@ -20,6 +20,7 @@ import '../../data/enums/bodyguard_availability_status.enum.dart';
 import '../../data/enums/guard_service.enum.dart';
 import '../../data/models/body_guard.model.dart';
 import 'featured_badge.widget.dart';
+import 'guard_distance_label.widget.dart';
 import 'guard_save_button.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -313,13 +314,23 @@ class BodyGuardCard extends StatelessWidget {
               AppSpacing.xxs.h,
 
               // Row 2: Subtitle / Specialization in Primary Accent
-              Text(
-                resolvedSpecialization,
-                style: context.textTheme.bodySmall
-                    ?.copyWith(fontSize: 11)
-                    .colour(context.colors.primary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      resolvedSpecialization,
+                      style: context.textTheme.bodySmall
+                          ?.copyWith(fontSize: 11)
+                          .colour(context.colors.primary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_isCustomer(context)) ...[
+                    AppSpacing.xs.w,
+                    GuardDistanceLabel(bodyguard: bodyguard),
+                  ],
+                ],
               ),
               AppSpacing.xs.h,
 
@@ -579,6 +590,10 @@ class BodyGuardCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (_isCustomer(context)) ...[
+                AppSpacing.xxs.h,
+                GuardDistanceLabel(bodyguard: bodyguard),
+              ],
             ],
           ),
         ),

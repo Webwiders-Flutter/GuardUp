@@ -1,3 +1,4 @@
+import '/core/extensions/number.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/features/company/data/models/company.model.dart';
 
@@ -13,6 +14,9 @@ extension CompanyModelX on CompanyModel {
       ? '$experienceYears+ Yrs Exp'
       : '0 Yrs Exp';
 
+  /// Confirmed bookings, bucketed (`0`-`9`, `10+`, … `1k+`).
+  String get bookingsCount => '${confirmedBookings.toCountBucketText} Bookings';
+
   String? get initials => companyName?.getInitials() ?? ''.getInitials();
 
   DateTime? get joinedAt => createdAt;
@@ -26,9 +30,6 @@ extension CompanyModelX on CompanyModel {
 
   // TODO(migration): no reviews table.
   int get reviewCount => 0;
-
-  // TODO(migration): no bookings table.
-  String get bookingsCount => '0 Bookings';
 
   // TODO(migration): no presence data.
   bool get isOnline => true;

@@ -289,192 +289,215 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
           showBackIcon: false,
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppSpacing.xlg.h,
+          child: RefreshIndicator(
+            onRefresh: () async {
+              context.read<BookingsBloc>().add(const PaginationLoadRequested());
+              context.read<CompanyBodyguardsBloc>().add(
+                const PaginationLoadRequested(),
+              );
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppSpacing.xlg.h,
 
-                BlocBuilder<DocumentsBloc, DocumentsState>(
-                  builder: (context, docState) {
-                    final remindDays = context.select<AdminSettingsCubit, int>(
-                      (c) => c.settings.remindExpiryBefore,
-                    );
-                    final alert = docState.uploaded.values.expiryAlert(
-                      remindBeforeDays: remindDays,
-                    );
-                    if (alert.level == DocumentExpiryAlertLevel.none) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: AppSpacing.md.bPadding,
-                      child: DocumentExpiryBanner(
-                        alert: alert,
-                        onTap: () => context.push(CompanyDocumentsScreen.route),
-                      ),
-                    );
-                  },
-                ),
-
-                // ---------------------------------------------------------------
-                // 1. Upper Overview Cards (Bodyguard & Bookings) in WrapperCard
-                // ---------------------------------------------------------------
-                _buildUpperOverviewCards(context),
-                AppSpacing.xl.h,
-
-                // ---------------------------------------------------------------
-                // 2. Latest Booking Section Header
-                // ---------------------------------------------------------------
-                Padding(
-                  padding: context.horizontalEdgeInsets,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        context.l10n.latestBooking,
-                        style: context.textTheme.labelMedium
-                            ?.bold()
-                            .copyWith(letterSpacing: 1.2)
-                            .colour(context.colors.onSurfaceVariant),
-                      ),
-                      AppButton(
-                        text: context.l10n.viewAll,
-                        type: ButtonType.text,
-                        size: ButtonSize.small,
-                        onPressed: () => context.jumpToNavTab(1),
-                      ),
-                    ],
-                  ),
-                ),
-                AppSpacing.xs.h,
-
-                // ---------------------------------------------------------------
-                // 3. Search Bar (referencing Booking Screen)
-                // ---------------------------------------------------------------
-                Padding(
-                  padding: context.horizontalEdgeInsets,
-                  child: AppTextField.search(
-                    controller: _bookingSearchController,
-                    size: AppInputSize.small,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.searchByNameClearanceOrSkill,
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: AppRadius.xl.toBorderRadius,
-                        borderSide: BorderSide(
-                          color: context.colors.outlineVariant,
-                        ),
-                      ),
-                      fillColor: context.colors.onPrimary,
-                    ),
-                    style: TextStyle(color: context.colors.onSurface),
-                  ),
-                ),
-                AppSpacing.md.h,
-
-                // ---------------------------------------------------------------
-                // 4. Latest Bookings Feed using AppPagination.list
-                // ---------------------------------------------------------------
-                AppPagination<BookingModel>.list(
-                  controller: _bookingsPaginationController,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  enablePullToRefresh: false,
-                  padding: context.horizontalEdgeInsets,
-                  initialLoaderBuilder: (_) => const BookingListSkeleton(
-                    itemCount: AppConstants.homePreviewLimit,
-                    role: UserRole.company,
-                  ),
-                  separatorBuilder: (context, index) => AppSpacing.md.h,
-                  emptyBuilder: (context) => Center(
-                    child: Padding(
-                      padding: AppSpacing.lg.allPadding,
-                      child: Text(
-                        context.l10n.noMatchingBookingsFound,
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                  itemBuilder: (context, booking, index) {
-                    return BookingCard(
-                      booking: booking,
-                      role: UserRole.company,
-                      onTap: () => _openBookingDetails(booking),
-                      onAccept: () =>
-                          BookingActionHelper.acceptBooking(context, booking),
-                      onReject: () =>
-                          BookingActionHelper.rejectBooking(context, booking),
-                      onChat: () => _handleChatBooking(booking),
-                      onShareLocation: () => _handleShareLocation(booking),
-                    );
-                  },
-                ),
-                AppSpacing.xl.h,
-
-                // ---------------------------------------------------------------
-                // 5. My Bodyguards Section Header
-                // ---------------------------------------------------------------
-                Padding(
-                  padding: context.horizontalEdgeInsets,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        context.l10n.myBodyguards,
-                        style: context.textTheme.labelMedium
-                            ?.bold()
-                            .copyWith(letterSpacing: 1.2)
-                            .colour(context.colors.onSurfaceVariant),
-                      ),
-                      AppButton(
-                        text: context.l10n.viewAll,
-                        type: ButtonType.text,
-                        size: ButtonSize.small,
-                        onPressed: _handleViewAllBodyguards,
-                      ),
-                    ],
-                  ),
-                ),
-                AppSpacing.sm.h,
-
-                // ---------------------------------------------------------------
-                // 6. My Bodyguards Feed using AppPagination.list
-                // ---------------------------------------------------------------
-                AppPagination<BodyGuardModel>.list(
-                  controller: _bodyguardsPaginationController,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding:
-                      context.horizontalEdgeInsets + AppSpacing.xxl.bPadding,
-                  separatorBuilder: (context, index) => AppSpacing.md.h,
-                  initialLoaderBuilder: (context) =>
-                      const BodyGuardListSkeleton(
-                        itemCount: AppConstants.homePreviewLimit,
-                      ),
-                  emptyBuilder: (context) => Center(
-                    child: Padding(
-                      padding: AppSpacing.lg.allPadding,
-                      child: Text(
-                        context.l10n.noBodyguardsFoundPeriod,
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                  itemBuilder: (context, guard, index) {
-                    return BodyGuardCard(
-                      bodyguard: guard,
-                      onTap: () {
-                        context.push(GuardDetailScreen.route, extra: guard);
+                  BlocListener<AuthBloc, AuthState>(
+                    listenWhen: (prev, curr) =>
+                        prev.user?.documents != curr.user?.documents,
+                    listener: (context, auth) {
+                      final docs = auth.user?.documents;
+                      if (docs != null) {
+                        context.read<DocumentsBloc>().add(
+                          DocumentsSynced(docs),
+                        );
+                      }
+                    },
+                    child: BlocBuilder<DocumentsBloc, DocumentsState>(
+                      builder: (context, docState) {
+                        final remindDays = context
+                            .select<AdminSettingsCubit, int>(
+                              (c) => c.settings.remindExpiryBefore,
+                            );
+                        final alert = docState.uploaded.values.expiryAlert(
+                          remindBeforeDays: remindDays,
+                        );
+                        if (alert.level == DocumentExpiryAlertLevel.none) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: AppSpacing.md.bPadding,
+                          child: DocumentExpiryBanner(
+                            alert: alert,
+                            onTap: () =>
+                                context.push(CompanyDocumentsScreen.route),
+                          ),
+                        );
                       },
-                      onEdit: () => _handleEditBodyguard(guard),
-                      onDelete: () => _handleDeleteBodyguard(guard),
-                    );
-                  },
-                ),
-              ],
+                    ),
+                  ),
+
+                  // ---------------------------------------------------------------
+                  // 1. Upper Overview Cards (Bodyguard & Bookings) in WrapperCard
+                  // ---------------------------------------------------------------
+                  _buildUpperOverviewCards(context),
+                  AppSpacing.xl.h,
+
+                  // ---------------------------------------------------------------
+                  // 2. Latest Booking Section Header
+                  // ---------------------------------------------------------------
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          context.l10n.latestBooking,
+                          style: context.textTheme.labelMedium
+                              ?.bold()
+                              .copyWith(letterSpacing: 1.2)
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
+                        AppButton(
+                          text: context.l10n.viewAll,
+                          type: ButtonType.text,
+                          size: ButtonSize.small,
+                          onPressed: () => context.jumpToNavTab(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.xs.h,
+
+                  // ---------------------------------------------------------------
+                  // 3. Search Bar (referencing Booking Screen)
+                  // ---------------------------------------------------------------
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: AppTextField.search(
+                      controller: _bookingSearchController,
+                      size: AppInputSize.small,
+                      decoration: InputDecoration(
+                        hintText: context.l10n.searchByNameClearanceOrSkill,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: AppRadius.xl.toBorderRadius,
+                          borderSide: BorderSide(
+                            color: context.colors.outlineVariant,
+                          ),
+                        ),
+                        fillColor: context.colors.onPrimary,
+                      ),
+                      style: TextStyle(color: context.colors.onSurface),
+                    ),
+                  ),
+                  AppSpacing.md.h,
+
+                  // ---------------------------------------------------------------
+                  // 4. Latest Bookings Feed using AppPagination.list
+                  // ---------------------------------------------------------------
+                  AppPagination<BookingModel>.list(
+                    controller: _bookingsPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    enablePullToRefresh: false,
+                    padding: context.horizontalEdgeInsets,
+                    initialLoaderBuilder: (_) => const BookingListSkeleton(
+                      itemCount: AppConstants.homePreviewLimit,
+                      role: UserRole.company,
+                    ),
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    emptyBuilder: (context) => Center(
+                      child: Padding(
+                        padding: AppSpacing.lg.allPadding,
+                        child: Text(
+                          context.l10n.noMatchingBookingsFound,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    itemBuilder: (context, booking, index) {
+                      return BookingCard(
+                        booking: booking,
+                        role: UserRole.company,
+                        onTap: () => _openBookingDetails(booking),
+                        onAccept: () =>
+                            BookingActionHelper.acceptBooking(context, booking),
+                        onReject: () =>
+                            BookingActionHelper.rejectBooking(context, booking),
+                        onChat: () => _handleChatBooking(booking),
+                        onShareLocation: () => _handleShareLocation(booking),
+                      );
+                    },
+                  ),
+                  AppSpacing.xl.h,
+
+                  // ---------------------------------------------------------------
+                  // 5. My Bodyguards Section Header
+                  // ---------------------------------------------------------------
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          context.l10n.myBodyguards,
+                          style: context.textTheme.labelMedium
+                              ?.bold()
+                              .copyWith(letterSpacing: 1.2)
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
+                        AppButton(
+                          text: context.l10n.viewAll,
+                          type: ButtonType.text,
+                          size: ButtonSize.small,
+                          onPressed: _handleViewAllBodyguards,
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.sm.h,
+
+                  // ---------------------------------------------------------------
+                  // 6. My Bodyguards Feed using AppPagination.list
+                  // ---------------------------------------------------------------
+                  AppPagination<BodyGuardModel>.list(
+                    controller: _bodyguardsPaginationController,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding:
+                        context.horizontalEdgeInsets + AppSpacing.xxl.bPadding,
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    initialLoaderBuilder: (context) =>
+                        const BodyGuardListSkeleton(
+                          itemCount: AppConstants.homePreviewLimit,
+                        ),
+                    emptyBuilder: (context) => Center(
+                      child: Padding(
+                        padding: AppSpacing.lg.allPadding,
+                        child: Text(
+                          context.l10n.noBodyguardsFoundPeriod,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    itemBuilder: (context, guard, index) {
+                      return BodyGuardCard(
+                        bodyguard: guard,
+                        onTap: () {
+                          context.push(GuardDetailScreen.route, extra: guard);
+                        },
+                        onEdit: () => _handleEditBodyguard(guard),
+                        onDelete: () => _handleDeleteBodyguard(guard),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),

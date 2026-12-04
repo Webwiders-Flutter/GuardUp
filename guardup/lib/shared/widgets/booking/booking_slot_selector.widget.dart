@@ -114,6 +114,25 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
     endHour: 24,
   );
 
+  /// Trims [windows] on today so slots whose start hour has already passed
+  /// (current hour or earlier) are not offered.
+  List<AvailabilityHourRange> _filterFutureWindows(
+    DateTime date,
+    List<AvailabilityHourRange> windows,
+  ) {
+    final now = DateTime.now();
+    if (!_isSameDay(date, now)) return windows;
+    final minStartHour = now.hour + 1;
+    return [
+      for (final w in windows)
+        if (w.endHour > minStartHour)
+          AvailabilityHourRange(
+            startHour: w.startHour > minStartHour ? w.startHour : minStartHour,
+            endHour: w.endHour,
+          ),
+    ];
+  }
+
   /// Computes remaining open windows for [date] across [widget.bodyguards]
   /// after subtracting [widget.bookedSlots] and [draftSlots].
   List<AvailabilityHourRange> _openWindowsForDate(
@@ -122,12 +141,15 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
     List<BookingSlotDraft> draftSlots,
   ) {
     if (widget.openSchedule) {
-      return AvailabilityIntersectionUtil.openHourWindows(
-        availabilities: const [],
-        date: date,
-        bookedSlots: const [],
-        draftSlots: draftSlots,
-        fallbackRange: _openDayRange,
+      return _filterFutureWindows(
+        date,
+        AvailabilityIntersectionUtil.openHourWindows(
+          availabilities: const [],
+          date: date,
+          bookedSlots: const [],
+          draftSlots: draftSlots,
+          fallbackRange: _openDayRange,
+        ),
       );
     }
 
@@ -135,12 +157,15 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
         .where((g) => g.availabilities != null && g.availabilities!.isNotEmpty)
         .toList();
     if (guardsWithAvailability.isEmpty) {
-      return AvailabilityIntersectionUtil.openHourWindows(
-        availabilities: const [],
-        date: date,
-        bookedSlots: widget.bookedSlots,
-        draftSlots: draftSlots,
-        fallbackRange: fallbackShiftRange,
+      return _filterFutureWindows(
+        date,
+        AvailabilityIntersectionUtil.openHourWindows(
+          availabilities: const [],
+          date: date,
+          bookedSlots: widget.bookedSlots,
+          draftSlots: draftSlots,
+          fallbackRange: fallbackShiftRange,
+        ),
       );
     }
 
@@ -154,11 +179,14 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
       daySlots.addAll(matches);
     }
 
-    return AvailabilityIntersectionUtil.openHourWindows(
-      availabilities: daySlots,
-      date: date,
-      bookedSlots: widget.bookedSlots,
-      draftSlots: draftSlots,
+    return _filterFutureWindows(
+      date,
+      AvailabilityIntersectionUtil.openHourWindows(
+        availabilities: daySlots,
+        date: date,
+        bookedSlots: widget.bookedSlots,
+        draftSlots: draftSlots,
+      ),
     );
   }
 
@@ -222,7 +250,10 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
       startTime: start,
       durationHours: durationHours,
     );
-    _slotsNotifier.value = [..._slotsNotifier.value, newSlot];
+    _slotsNotifier.value = BookingSlotDraft.mergeContiguous([
+      ..._slotsNotifier.value,
+      newSlot,
+    ]);
   }
 
   void _removeSlot(BookingSlotDraft slot) {
@@ -582,8 +613,9 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
                     index: i + 1,
                     timeRange:
                         '${_formatTime(daySlots[i].startTime)} – ${_formatTime(daySlots[i].endTime)}',
-                    subtitle:
-                        '${context.l10n.hrsCount(daySlots[i].durationHours)} • ${daySlots[i].cost(hourlyRate).toUsd}',
+                    subtitle: widget.openSchedule
+                        ? context.l10n.hrsCount(daySlots[i].durationHours)
+                        : '${context.l10n.hrsCount(daySlots[i].durationHours)} • ${daySlots[i].cost(hourlyRate).toUsd}',
                     onRemove: () => _removeSlot(daySlots[i]),
                   ),
                 ],
@@ -806,7 +838,9 @@ class _BookingSlotSelectorState extends State<BookingSlotSelector> {
                         ),
                       ),
                       Text(
-                        '${context.l10n.hrsCount(allSlots[i].durationHours)} (${allSlots[i].cost(hourlyRate).toUsd})',
+                        widget.openSchedule
+                            ? context.l10n.hrsCount(allSlots[i].durationHours)
+                            : '${context.l10n.hrsCount(allSlots[i].durationHours)} (${allSlots[i].cost(hourlyRate).toUsd})',
                         style: context.textTheme.bodySmall?.semiBold().colour(
                           context.colors.primary,
                         ),

@@ -16,14 +16,17 @@ import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 /// Search field for a service area: opens [AppAddressPickerSheet] and returns
 /// the chosen place with its coordinates ([GeoPlace]), so bodyguards can be
 /// sorted nearest-first from it. Shows a clear button once an area is set.
+/// With [isLocked] the area is read-only (no picker, no clear button).
 class ServiceAreaSearchField extends StatelessWidget {
   const ServiceAreaSearchField({
     super.key,
     required this.value,
     required this.onChanged,
+    this.isLocked = false,
   });
 
   final GeoPlace? value;
+  final bool isLocked;
 
   /// `null` when cleared.
   final ValueChanged<GeoPlace?> onChanged;
@@ -59,7 +62,7 @@ class ServiceAreaSearchField extends StatelessWidget {
         border: Border.all(
           color: area != null ? colors.primary : colors.borderColor,
         ),
-        onTap: () => _pick(context),
+        onTap: isLocked ? null : () => _pick(context),
         child: Row(
           children: [
             Icon(
@@ -79,7 +82,13 @@ class ServiceAreaSearchField extends StatelessWidget {
               ),
             ),
             AppSpacing.xs.w,
-            if (area != null)
+            if (isLocked)
+              Icon(
+                Icons.lock_outline_rounded,
+                size: AppSizes.iconSm,
+                color: colors.onSurfaceVariant,
+              )
+            else if (area != null)
               Semantics(
                 button: true,
                 label: context.l10n.clear,

@@ -192,7 +192,7 @@ class BookingConfirmedScreen extends StatelessWidget {
 
                 // 2. Heading "Booking Confirmed!"
                 Text(
-                  context.l10n.bookingConfirmedTitle,
+                  context.l10n.bookingRequestSubmittedTitle,
                   textAlign: TextAlign.center,
                   style: context.textTheme.headlineSmall?.bold().colour(
                     context.colors.onSurface,
@@ -202,7 +202,7 @@ class BookingConfirmedScreen extends StatelessWidget {
 
                 // 3. Subtitle
                 Text(
-                  'Your booking has been confirmed.\nYou will receive a notification shortly.',
+                  context.l10n.bookingRequestSubmittedSubtitle,
                   textAlign: TextAlign.center,
                   style: context.textTheme.bodyMedium
                       ?.copyWith(height: 1.4)
@@ -392,7 +392,7 @@ class BookingConfirmedScreen extends StatelessWidget {
                   height: 48,
                   size: ButtonSize.large,
                   trailing: Icon(
-                    Icons.arrow_forward_rounded,
+                    Icons.arrow_back_rounded,
                     size: 16,
                     color: context.colors.onPrimary,
                   ),

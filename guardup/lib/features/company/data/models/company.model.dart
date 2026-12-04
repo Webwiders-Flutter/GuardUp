@@ -57,6 +57,12 @@ abstract class CompanyModel with _$CompanyModel {
     /// Computed field `active_guards`: count of ACTIVE company-managed bodyguards.
     @IntConverter() @Default(0) @JsonKey(includeToJson: false) int activeGuards,
 
+    /// Computed field `confirmed_bookings`: count of CONFIRMED bookings.
+    @IntConverter()
+    @Default(0)
+    @JsonKey(includeToJson: false)
+    int confirmedBookings,
+
     /// `user:users!companies_user_id_fkey(...)` embed (see CompanyRepository).
     @JsonKey(fromJson: _userFromJson, includeToJson: false)
     CompanyUserSummary? user,

@@ -24,6 +24,7 @@ import '/features/customer/presentation/screens/search_bodyguards.screen.dart';
 import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/features/settings/settings.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/booking/booking_slot_draft.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
@@ -67,6 +68,11 @@ class CompanyGuardSelectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final companyId = args.company?.id ?? args.initialBodyguard?.companyId;
+    final lat = args.latitude;
+    final lng = args.longitude;
+    final bookingArea = lat != null && lng != null
+        ? GeoPlace(label: args.address, point: GeoPoint(lat, lng))
+        : null;
 
     return BlocProvider(
       create: (_) => sl<BodyguardsBloc>(
@@ -76,7 +82,7 @@ class CompanyGuardSelectionScreen extends StatelessWidget {
           statuses: const [UserStatus.active],
           excludeExpiredDocuments: true,
           slots: args.slots.map((s) => s.toWindow()).toList(),
-        ),
+        ).withArea(bookingArea),
       )..add(const PaginationLoadRequested()),
       child: _CompanyGuardSelectionView(args: args),
     );
@@ -212,12 +218,12 @@ class _CompanyGuardSelectionViewState
     );
     final hours = _totalHours;
     final operativeCost = primaryRate * hours;
-    final taxPercent = context
-        .read<AdminSettingsCubit>()
-        .settings
-        .taxPercentage;
-    final taxAmount = operativeCost * (taxPercent / 100.0);
-    final totalAmount = operativeCost + taxAmount;
+    final settings = context.read<AdminSettingsCubit>().settings;
+    final taxPercent = settings.taxPercentage;
+    final commissionPercent = settings.adminCommissionPercentage;
+    final commissionAmount = operativeCost * (commissionPercent / 100.0);
+    final taxAmount = (operativeCost + commissionAmount) * (taxPercent / 100.0);
+    final totalAmount = operativeCost + commissionAmount + taxAmount;
 
     AppSheet.show<void>(
       context: context,
@@ -229,6 +235,8 @@ class _CompanyGuardSelectionViewState
         operativeCost: operativeCost,
         taxPercent: taxPercent,
         taxAmount: taxAmount,
+        commissionPercent: commissionPercent,
+        commissionAmount: commissionAmount,
         totalAmount: totalAmount,
       ),
       bottom: Padding(
@@ -355,6 +363,7 @@ class _CompanyGuardSelectionViewState
                                 .select<BodyguardsBloc, bool>(
                                   (bloc) => bloc.state.filters.hasUserFilters(
                                     ignoreCompany: true,
+                                    ignoreArea: true,
                                     baselineAvailability:
                                         BodyguardAvailabilityStatus.available,
                                   ),
@@ -377,19 +386,26 @@ class _CompanyGuardSelectionViewState
                                               initialFilters: currentFilters,
                                               returnResult: true,
                                               lockCompany: true,
+                                              lockArea:
+                                                  currentFilters.area != null,
+                                              lockAvailability: true,
                                             ),
                                           );
                                       if (updatedFilters != null &&
                                           context.mounted) {
                                         context.read<BodyguardsBloc>().add(
                                           BodyguardsFiltersChanged(
-                                            updatedFilters.copyWith(
-                                              slots: currentFilters.slots,
-                                              ownership:
-                                                  currentFilters.ownership,
-                                              companyId:
-                                                  currentFilters.companyId,
-                                            ),
+                                            updatedFilters
+                                                .copyWith(
+                                                  slots: currentFilters.slots,
+                                                  ownership:
+                                                      currentFilters.ownership,
+                                                  companyId:
+                                                      currentFilters.companyId,
+                                                  availability: currentFilters
+                                                      .availability,
+                                                )
+                                                .withArea(currentFilters.area),
                                           ),
                                         );
                                       }
@@ -471,10 +487,12 @@ class _CompanyGuardSelectionViewState
                       builder: (context, selectedMap, _) {
                         return BodyGuardCard(
                           bodyguard: guard,
+                          availabilityStatus: guard.availabilityForSlots(
+                            widget.args.slots,
+                          ),
                           isSelected: selectedMap.containsKey(guard.id),
                           onSelectedChanged: (selected) =>
                               _toggleGuard(guard, forceSelected: selected),
-                          onTap: () => _toggleGuard(guard),
                         );
                       },
                     );
@@ -585,9 +603,13 @@ class _StickyBookingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taxPercent = context.select<AdminSettingsCubit, double>(
-      (c) => c.settings.taxPercentage,
-    );
+    final settings = context
+        .select<AdminSettingsCubit, ({double tax, double commission})>(
+          (c) => (
+            tax: c.settings.taxPercentage,
+            commission: c.settings.adminCommissionPercentage,
+          ),
+        );
 
     return ValueListenableBuilder<Map<String, BodyGuardModel>>(
       valueListenable: selectedGuardsNotifier,
@@ -598,8 +620,10 @@ class _StickyBookingBar extends StatelessWidget {
           (sum, g) => sum + g.hourlyRate,
         );
         final operativeCost = primaryRate * totalHours;
-        final totalAmount =
-            operativeCost + operativeCost * (taxPercent / 100.0);
+        final commissionAmount = operativeCost * (settings.commission / 100.0);
+        final taxAmount =
+            (operativeCost + commissionAmount) * (settings.tax / 100.0);
+        final totalAmount = operativeCost + commissionAmount + taxAmount;
 
         return QuickContainer(
           color: context.colors.surfaceContainer,
@@ -687,6 +711,8 @@ class _PaymentSummaryCard extends StatelessWidget {
     required this.operativeCost,
     required this.taxPercent,
     required this.taxAmount,
+    required this.commissionPercent,
+    required this.commissionAmount,
     required this.totalAmount,
   });
 
@@ -695,6 +721,8 @@ class _PaymentSummaryCard extends StatelessWidget {
   final double operativeCost;
   final double taxPercent;
   final double taxAmount;
+  final double commissionPercent;
+  final double commissionAmount;
   final double totalAmount;
 
   @override
@@ -750,6 +778,40 @@ class _PaymentSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (commissionAmount > 0) ...[
+            AppSpacing.md.h,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Platform Commission (${commissionPercent.toPercentageText})',
+                  style: context.textTheme.bodyMedium?.colour(
+                    context.colors.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  commissionAmount.toUsd,
+                  style: context.textTheme.bodyMedium?.bold(),
+                ),
+              ],
+            ),
+            AppSpacing.md.h,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Subtotal',
+                  style: context.textTheme.bodyMedium?.semiBold().colour(
+                    context.colors.onSurface,
+                  ),
+                ),
+                Text(
+                  (operativeCost + commissionAmount).toUsd,
+                  style: context.textTheme.bodyMedium?.bold(),
+                ),
+              ],
+            ),
+          ],
           AppSpacing.md.h,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

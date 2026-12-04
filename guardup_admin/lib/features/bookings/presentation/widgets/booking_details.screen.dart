@@ -36,8 +36,8 @@ import 'booking_status_chip.widget.dart';
 /// a hero card, quick stats, then one [AppDetailSection] per topic.
 ///
 /// The admin can open the customer, the company and each bodyguard.
-class BookingDetailsPanel extends ConsumerWidget {
-  const BookingDetailsPanel({super.key, required this.bookingId});
+class BookingDetailsScreen extends ConsumerWidget {
+  const BookingDetailsScreen({super.key, required this.bookingId});
 
   final String bookingId;
 
@@ -51,7 +51,7 @@ class BookingDetailsPanel extends ConsumerWidget {
       subtitle: 'Parties, schedule, location and financial breakdown',
       size: AppSidePanelSize.details,
       showFooter: false,
-      body: BookingDetailsPanel(bookingId: bookingId),
+      body: BookingDetailsScreen(bookingId: bookingId),
     );
   }
 
@@ -716,13 +716,24 @@ class _FinancialSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final totalHourlyRate = booking.hourlyRates.isNotEmpty
+        ? booking.hourlyRates.fold<double>(0.0, (sum, r) => sum + r)
+        : (booking.calculatedDuration > 0
+              ? booking.subtotalAmount / booking.calculatedDuration
+              : 0.0);
+    final taxableSubtotal =
+        booking.subtotalAmount -
+        booking.discountAmount +
+        booking.platformCommissionAmount;
+
     return AppDetailSection(
       title: 'Financial Breakdown',
       subtitle: 'Totals charged to the customer',
       icon: Icons.receipt_long_outlined,
       items: [
         (
-          label: 'Subtotal',
+          label:
+              'Base Amount (${booking.calculatedDuration.round()} hrs x ${totalHourlyRate.toUsdAmount})',
           value: booking.subtotalAmount.toUsdAmount,
           icon: Icons.receipt_outlined,
         ),
@@ -734,15 +745,22 @@ class _FinancialSection extends StatelessWidget {
           icon: Icons.local_offer_outlined,
         ),
         (
-          label: 'Tax (${booking.taxPercent.toStringAsFixed(1)}%)',
-          value: booking.taxAmount.toUsdAmount,
-          icon: Icons.account_balance_outlined,
-        ),
-        (
           label:
               'Platform Commission (${booking.platformCommission.toStringAsFixed(1)}%)',
           value: booking.platformCommissionAmount.toUsdAmount,
           icon: Icons.percent_rounded,
+        ),
+        (
+          label: 'Subtotal',
+          value: booking.platformCommissionAmount > 0
+              ? taxableSubtotal.toUsdAmount
+              : null,
+          icon: Icons.summarize_outlined,
+        ),
+        (
+          label: 'Tax (${booking.taxPercent.toStringAsFixed(1)}%)',
+          value: booking.taxAmount.toUsdAmount,
+          icon: Icons.account_balance_outlined,
         ),
         (
           label: 'Total Amount',

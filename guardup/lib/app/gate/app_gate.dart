@@ -90,32 +90,40 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       builder: (context, settings) {
         final cubit = context.read<AppGateCubit>();
 
-        // 1. Platform Maintenance Gate (Hard Block)
+        // The app tree (`widget.child`, which owns the router's root
+        // Navigator and its GlobalKey) must stay mounted at the same spot in
+        // every state. Swapping it for a gate screen unmounts it while dialogs
+        // are still open, which throws "Duplicate GlobalKeys" and
+        // "_dependents.isEmpty". Gate screens are layered over it instead.
+        final Widget? gate;
         if (cubit.isUnderMaintenance) {
-          return _GateHost(
-            child: AppMaintenanceScreen(
-              settings: settings,
-              isChecking: cubit.isChecking,
-              onCheckAgain: () => cubit.checkAgain(),
-            ),
+          // 1. Platform Maintenance Gate (Hard Block)
+          gate = AppMaintenanceScreen(
+            settings: settings,
+            isChecking: cubit.isChecking,
+            onCheckAgain: () => cubit.checkAgain(),
           );
+        } else if (cubit.isForceUpdateRequired) {
+          // 2. Mandatory Force Update Gate (Hard Block)
+          gate = ForceUpdateScreen(
+            settings: settings,
+            currentVersion: cubit.currentVersion,
+            targetVersion: cubit.minimumVersion,
+            updateMessage: cubit.updateMessage,
+            onUpdateNow: () => cubit.performUpdate(immediate: true),
+          );
+        } else {
+          gate = null;
         }
 
-        // 2. Mandatory Force Update Gate (Hard Block)
-        if (cubit.isForceUpdateRequired) {
-          return _GateHost(
-            child: ForceUpdateScreen(
-              settings: settings,
-              currentVersion: cubit.currentVersion,
-              targetVersion: cubit.minimumVersion,
-              updateMessage: cubit.updateMessage,
-              onUpdateNow: () => cubit.performUpdate(immediate: true),
-            ),
-          );
-        }
-
-        // 3. Normal Application Flow
-        return widget.child;
+        // 3. Normal Application Flow (hidden, not removed, while gated).
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(offstage: gate != null, child: widget.child),
+            if (gate != null) _GateHost(child: gate),
+          ],
+        );
       },
     );
   }
@@ -132,11 +140,7 @@ class _GateHost extends StatelessWidget {
   Widget build(BuildContext context) {
     return Navigator(
       onDidRemovePage: (_) {},
-      pages: [
-        MaterialPage<void>(
-          child: child,
-        ),
-      ],
+      pages: [MaterialPage<void>(child: child)],
     );
   }
 }

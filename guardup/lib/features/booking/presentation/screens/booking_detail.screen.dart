@@ -16,6 +16,7 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/services/launcher/app_launcher.service.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
@@ -223,17 +224,19 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             ),
           ],
           AppSpacing.lg.h,
-          if (guards.isNotEmpty) ...[
-            _buildGuardsCard(context, booking, guards),
-            AppSpacing.lg.h,
-          ],
           _buildSlotsCard(context, booking, slots),
           AppSpacing.lg.h,
           if ((booking.address?.isNotEmpty ?? false) ||
+              (booking.latitude != null && booking.longitude != null) ||
               (booking.specialInstructions?.isNotEmpty ?? false)) ...[
             _buildLocationCard(context, booking),
             AppSpacing.lg.h,
           ],
+          if (guards.isNotEmpty) ...[
+            _buildGuardsCard(context, booking, guards),
+            AppSpacing.lg.h,
+          ],
+
           _buildCustomerCard(context, booking),
           if (booking.company != null) ...[
             AppSpacing.lg.h,
@@ -900,13 +903,40 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
   }
 
   Widget _buildLocationCard(BuildContext context, BookingModel booking) {
+    final hasGps = booking.latitude != null && booking.longitude != null;
+
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionTitle(
-            icon: Icons.location_on_outlined,
-            title: context.l10n.bookingLocation.toUpperCase(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: _SectionTitle(
+                  icon: Icons.location_on_outlined,
+                  title: context.l10n.bookingLocation.toUpperCase(),
+                ),
+              ),
+              if (hasGps)
+                TextButton.icon(
+                  onPressed: () => AppLauncher.openGoogleMaps(
+                    booking.latitude!,
+                    booking.longitude!,
+                  ),
+                  icon: Icon(
+                    Icons.open_in_new_rounded,
+                    size: AppSizes.iconXs,
+                    color: context.colors.primary,
+                  ),
+                  label: Text(
+                    'Google Maps',
+                    style: context.textTheme.labelMedium?.semiBold().colour(
+                      context.colors.primary,
+                    ),
+                  ),
+                ),
+            ],
           ),
           if (booking.address?.isNotEmpty == true) ...[
             AppSpacing.md.h,
@@ -1059,12 +1089,8 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             height: 24,
           ),
           _SummaryRow(
-            label: context.l10n.calculatedDuration,
-            value: context.l10n.hrsCount(booking.calculatedDuration.round()),
-          ),
-          AppSpacing.sm.h,
-          _SummaryRow(
-            label: context.l10n.baseAmount,
+            label:
+                '${context.l10n.baseAmount} (${booking.calculatedDuration.round()} hrs x ${(booking.hourlyRates.isNotEmpty ? booking.hourlyRates.fold<double>(0.0, (sum, r) => sum + r) : (booking.calculatedDuration > 0 ? booking.subtotalAmount / booking.calculatedDuration : 0.0)).toUsd})',
             value: booking.subtotalAmount.toUsd,
           ),
           if (booking.discountAmount > 0) ...[
@@ -1075,22 +1101,28 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               valueColor: context.colors.success,
             ),
           ],
-          if (booking.taxAmount > 0) ...[
-            AppSpacing.sm.h,
-            _SummaryRow(
-              label: 'Tax (${booking.taxPercent.toPercentageText})',
-              value: _isCustomer(context)
-                  ? booking.taxAmount.toUsd
-                  : '-${booking.taxAmount.toUsd}',
-            ),
-          ],
-          if (!_isCustomer(context) &&
-              booking.platformCommissionAmount > 0) ...[
+          if (_isCustomer(context) && booking.platformCommissionAmount > 0) ...[
             AppSpacing.sm.h,
             _SummaryRow(
               label:
                   'Platform Commission (${booking.platformCommission.toPercentageText})',
-              value: '-${booking.platformCommissionAmount.toUsd}',
+              value: booking.platformCommissionAmount.toUsd,
+            ),
+            AppSpacing.sm.h,
+            _SummaryRow(
+              label: 'Subtotal',
+              value:
+                  (booking.subtotalAmount -
+                          booking.discountAmount +
+                          booking.platformCommissionAmount)
+                      .toUsd,
+            ),
+          ],
+          if (_isCustomer(context) && booking.taxAmount > 0) ...[
+            AppSpacing.sm.h,
+            _SummaryRow(
+              label: 'Tax (${booking.taxPercent.toPercentageText})',
+              value: booking.taxAmount.toUsd,
             ),
           ],
           Divider(

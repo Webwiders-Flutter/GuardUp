@@ -208,7 +208,7 @@ class CompanyCard extends StatelessWidget {
               ),
               AppSpacing.xs.w,
               Text(
-                '${company.activeGuards} Guards Active',
+                '${company.activeGuards.toCountBucketText} Guards Active',
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.success,
                 ),

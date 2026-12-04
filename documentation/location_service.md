@@ -77,6 +77,23 @@ A position is reused for 15 minutes (`resolve(force: true)` refreshes it).
 `state.access` keeps the last permission result for "Turn on GPS" / "Open settings"
 prompts.
 
+## Default service area for a new bodyguard
+
+`CurrentPlaceService` (`core/services/location/current_place.service.dart`, a
+singleton in `core/di/injection_container.dart`) returns the device's current place
+as a `GeoPlace` (address + coordinates). It uses the same steps as the customer
+position (permission → `getBestLocation`, else `NetworkLocationService.locate()`),
+then `AddressSearchService.reverseGeocode` for the address (Google, then
+Nominatim, then plain `lat, lng` text). It never throws; it returns `null` when no
+position is found.
+
+`GuardProfileBloc` calls it when a **self-registered** guard submits the
+complete-profile form (`AccountOwner`) and has no service area yet (no
+`bodyguards.address` / `latitude`, and none in the request). The place is written
+as `bodyguards.address`, `latitude` and `longitude` with the profile. When no
+position is found, registration continues without a service area. Guards change it
+later in Key Details. Company-managed bodyguards (added by a company) do not get one.
+
 ## Testing
 
 `test/core/location_service_test.dart` replaces `GeolocatorPlatform.instance` with

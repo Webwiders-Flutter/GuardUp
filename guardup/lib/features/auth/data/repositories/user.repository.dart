@@ -29,10 +29,11 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
 
   static const String _tag = 'UserRepository';
 
-  static const String _profileSelect = '''
+  static const String _profileSelect =
+      '''
     *,
     bodyguard:bodyguards!bodyguards_user_id_fkey(*),
-    company:companies!companies_user_id_fkey(*, ${JsonKeys.activeGuards}),
+    company:companies!companies_user_id_fkey(*, ${JsonKeys.activeGuards}, ${JsonKeys.confirmedBookings}),
     availabilities:user_availabilities!user_availabilities_user_id_fkey(*),
     user_services!user_services_user_id_fkey(
       id,
@@ -84,7 +85,7 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
       );
     }
 
-    Future<void> emitMerged() async {
+    Future<void> mergeAndEmit() async {
       final current = ++generation;
       UserModel? merged;
       try {
@@ -122,6 +123,15 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
       }
       lastMerged = model;
       controller.add(model);
+    }
+
+    // The users / profile / documents streams each replay a snapshot on
+    // subscribe (and often change together), so coalesce bursts into a single
+    // profile re-read instead of one query per event.
+    Timer? mergeDebounce;
+    void emitMerged() {
+      mergeDebounce?.cancel();
+      mergeDebounce = Timer(const Duration(milliseconds: 250), mergeAndEmit);
     }
 
     void watchRelatedTables(String? role) {
@@ -181,6 +191,7 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
       },
       onCancel: () async {
         isClosed = true;
+        mergeDebounce?.cancel();
         for (final subscription in subscriptions) {
           await subscription.cancel();
         }
@@ -311,8 +322,7 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
         if (!hasConflict) {
           return (
             exists: false,
-            errorMessage:
-                'No account found with this email. Please check your email or sign up.',
+            errorMessage: 'No account found with this email. Please check your email or sign up.',
           );
         }
         return (exists: true, errorMessage: null);

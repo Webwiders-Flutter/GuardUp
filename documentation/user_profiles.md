@@ -248,6 +248,7 @@ is why companies did not show to customers). Migration
 | Function | Kind | Returns |
 |---|---|---|
 | `account_status(companies)` | computed field, `SECURITY DEFINER` | `users.status` of the company account (only the status, only for company rows the caller can already read) |
+| `confirmed_bookings(companies)` | computed field, `SECURITY DEFINER` | count of `CONFIRMED` bookings of the company (customers cannot read `bookings`); the app shows it bucketed: `0`-`9`, `10+`, … `100+`, `150+`, … `1k+` |
 | `listing_services(bodyguards)` | computed relationship | `user_services` rows by `bodyguard_id` (company-managed) **or** `user_id` (self-registered) |
 | `listing_availabilities(bodyguards)` | computed relationship | the same for `user_availabilities` |
 

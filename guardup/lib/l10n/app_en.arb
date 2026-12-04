@@ -1230,6 +1230,7 @@
   "proceedToWithdraw": "Proceed to Withdraw",
   "totalAvailableBalance": "Total Available Balance",
   "available": "Available",
+  "availableForSelectedSlots": "Available for your slots",
   "selectBankAccount": "Select Bank Account",
   "addAccount": "+ Add Account",
   "noBankAccountsLinked": "No bank accounts linked",
@@ -1253,7 +1254,8 @@
   "documentsAreStoredInAnEncrypted": "Documents are stored in an encrypted vault and reviewed only by authorized government compliance officers.",
   "submitForReview": "Submit for Review",
   "bookingConfirmed": "Booking confirmed",
-  "bookingConfirmedTitle": "Booking Confirmed!",
+  "bookingRequestSubmittedTitle": "Booking Request Submitted!",
+  "bookingRequestSubmittedSubtitle": "Your booking request has been submitted.\nYou will receive a notification once it is confirmed.",
   "perHourSlash": "/hr",
   "bookingId": "BOOKING ID",
   "bookingIdCopiedToClipboard": "Booking ID copied to clipboard",
@@ -1322,8 +1324,8 @@
   "bookingDuration": "BOOKING DURATION",
   "start": "START",
   "end": "END",
-  "calculatedDuration": "Calculated Duration:",
-  "baseAmount": "Base Amount:",
+  "calculatedDuration": "Calculated Duration",
+  "baseAmount": "Base Amount",
   "complianceDocuments": "Compliance Documents",
   "viewDocument": "View Document",
   "noReviewsYet": "No reviews yet",
@@ -1744,5 +1746,15 @@
   },
   "useCurrentLocation": "Use current location",
   "acceptBookingConflictTitle": "Conflicting Pending Bookings",
-  "acceptBookingConflictMessage": "Accepting this request will automatically reject the following conflicting pending bookings:"
+  "acceptBookingConflictMessage": "Accepting this request will automatically reject the following conflicting pending bookings:",
+  "distanceKmAway": "{distance} km away",
+  "@distanceKmAway": {
+    "description": "Distance from the customer to a bodyguard, in kilometres",
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "3.2"
+      }
+    }
+  }
 }

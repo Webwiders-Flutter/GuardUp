@@ -119,6 +119,7 @@ class BodyguardFilters extends Equatable {
   /// screen's baseline defaults (used to show the active filter dot).
   bool hasUserFilters({
     bool ignoreCompany = false,
+    bool ignoreArea = false,
     BodyguardAvailabilityStatus? baselineAvailability,
   }) =>
       (!ignoreCompany && companyId != null) ||
@@ -127,7 +128,7 @@ class BodyguardFilters extends Equatable {
       maxHourlyRate != null ||
       minRating != null ||
       (serviceIds?.isNotEmpty ?? false) ||
-      area != null ||
+      (!ignoreArea && area != null) ||
       gender != null;
 
   /// Searches around [place]: nearest service area first, measured from it.

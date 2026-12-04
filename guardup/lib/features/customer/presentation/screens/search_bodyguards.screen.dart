@@ -30,11 +30,21 @@ final class SearchBodyguardsArgs {
     this.initialFilters,
     this.returnResult = false,
     this.lockCompany = false,
+    this.lockArea = false,
+    this.lockAvailability = false,
   });
 
   final BodyguardFilters? initialFilters;
   final bool returnResult;
   final bool lockCompany;
+
+  /// Keeps [BodyguardFilters.area] from [initialFilters] read-only (e.g. the
+  /// booking location when picking guards for a booking).
+  final bool lockArea;
+
+  /// Keeps availability read-only: the list is already narrowed to guards
+  /// free for the booking's slots.
+  final bool lockAvailability;
 }
 
 /// Screen 2: Search & Filter Bodyguards screen allowing customers to filter
@@ -45,12 +55,16 @@ class SearchBodyguardsScreen extends StatelessWidget {
   final BodyguardFilters? initialFilters;
   final bool? returnResult;
   final bool? lockCompany;
+  final bool lockArea;
+  final bool lockAvailability;
 
   const SearchBodyguardsScreen({
     super.key,
     this.initialFilters,
     this.returnResult = false,
     this.lockCompany = false,
+    this.lockArea = false,
+    this.lockAvailability = false,
   });
 
   @override
@@ -67,6 +81,8 @@ class SearchBodyguardsScreen extends StatelessWidget {
         initialFilters: initialFilters,
         returnResult: returnResult,
         lockCompany: lockCompany,
+        lockArea: lockArea,
+        lockAvailability: lockAvailability,
       ),
     );
   }
@@ -76,11 +92,15 @@ class _SearchBodyguardsView extends StatefulWidget {
   final BodyguardFilters? initialFilters;
   final bool? returnResult;
   final bool? lockCompany;
+  final bool lockArea;
+  final bool lockAvailability;
 
   const _SearchBodyguardsView({
     this.initialFilters,
     this.returnResult,
     this.lockCompany,
+    this.lockArea = false,
+    this.lockAvailability = false,
   });
 
   @override
@@ -277,6 +297,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                       valueListenable: _areaNotifier,
                       builder: (context, area, _) => ServiceAreaSearchField(
                         value: area,
+                        isLocked: widget.lockArea,
                         onChanged: (place) => _areaNotifier.value = place,
                       ),
                     ),
@@ -556,13 +577,17 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                     ValueListenableBuilder<BodyguardAvailabilityStatus?>(
                       valueListenable: _selectedAvailabilityNotifier,
                       builder: (context, availability, _) {
-                        final label = availability?.label ?? 'Any';
+                        final isLocked = widget.lockAvailability;
+                        final label = isLocked
+                            ? context.l10n.availableForSelectedSlots
+                            : availability?.label ?? 'Any';
                         return _buildFilterTile(
                           context,
                           icon: Icons.schedule_rounded,
                           title: context.l10n.availability,
                           displayValue: label,
-                          isActive: availability != null,
+                          isActive: availability != null && !isLocked,
+                          isLocked: isLocked,
                           onTap: () => _showAvailabilityPicker(context),
                         );
                       },

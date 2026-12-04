@@ -129,8 +129,8 @@ class CompanyAboutTab extends StatelessWidget {
       isReadOnly: true,
       showPreview: false,
       status: doc.status,
-      expiryDate: doc.validTill,
-      isLifetime: doc.isLifetime,
+      // expiryDate: doc.validTill,
+      // isLifetime: doc.isLifetime,
       initialUrl: doc.fileUrl,
       fileName: doc.fileName,
       icon: Icon(

@@ -25,6 +25,16 @@ extension NumberFormattingExtension on num {
     return formatter.format(this);
   }
 
+  /// Rounded-down "social proof" count: `0`-`9` exact, then `10+`, `20+` …
+  /// `90+`, `100+`, `150+` … `950+`, then `1k+`, `2k+` … (e.g. `37` becomes `30+`).
+  String get toCountBucketText {
+    final n = toInt();
+    if (n < 10) return '${n < 0 ? 0 : n}';
+    if (n < 100) return '${n ~/ 10 * 10}+';
+    if (n < 1000) return '${n ~/ 50 * 50}+';
+    return '${n ~/ 1000}k+';
+  }
+
   /// Formats this number into percentage text (e.g. `20%` or `10%`).
   String get toPercentageText {
     final isWhole = this % 1 == 0;

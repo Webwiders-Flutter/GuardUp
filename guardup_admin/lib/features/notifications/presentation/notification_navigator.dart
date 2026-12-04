@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '/core/constants/api/json_keys.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
-import '/features/bookings/presentation/widgets/booking_details.panel.dart';
+import '../../bookings/presentation/widgets/booking_details.screen.dart';
 import '/features/company_bodyguards/presentation/widgets/company_bodyguard_review.panel.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '../data/enums/notification_type.enum.dart';
@@ -45,7 +45,7 @@ abstract final class NotificationNavigator {
       case _RouteTarget(:final location):
         context.go(location);
       case _BookingTarget(:final bookingId):
-        BookingDetailsPanel.show(context: context, bookingId: bookingId);
+        BookingDetailsScreen.show(context: context, bookingId: bookingId);
       case _BodyguardTarget(:final bodyguardId):
         CompanyBodyguardReviewPanel.show(
           context: context,

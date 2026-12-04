@@ -334,6 +334,8 @@ final class AppRouter {
             initialFilters: args.initialFilters,
             returnResult: args.returnResult,
             lockCompany: args.lockCompany,
+            lockArea: args.lockArea,
+            lockAvailability: args.lockAvailability,
           );
         },
       ),

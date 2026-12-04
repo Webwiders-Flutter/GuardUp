@@ -479,7 +479,10 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         guard ?? bodyguardPlaceholders.first.copyWith(id: widget.id);
 
     return [
-      CustomerGuardAboutTabWidget(bio: currentGuard.bio),
+      CustomerGuardAboutTabWidget(
+        bio: currentGuard.bio,
+        bodyguard: currentGuard,
+      ),
       CustomerGuardExperienceTabWidget(
         yearsExperience: currentGuard.experienceYears > 0
             ? '${currentGuard.experienceYears}+ Years'

@@ -126,9 +126,9 @@ CreateBookingRequest buildCreateBookingRequest({
   final subtotal = totalHourlyRate * totalHours;
   final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
   final taxableAmount = subtotal - effectiveDiscount;
-  final taxAmount = taxableAmount * (taxPercent / 100.0);
   final commissionAmount = taxableAmount * (platformCommissionPercent / 100.0);
-  final totalAmount = taxableAmount + taxAmount;
+  final taxAmount = (taxableAmount + commissionAmount) * (taxPercent / 100.0);
+  final totalAmount = taxableAmount + commissionAmount + taxAmount;
 
   final slotRequests = <CreateBookingSlotRequest>[
     for (final slot in slots)

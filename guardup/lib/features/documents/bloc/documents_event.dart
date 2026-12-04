@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/models/user_document.model.dart';
+
 abstract class DocumentsEvent extends Equatable {
   const DocumentsEvent();
 
@@ -49,4 +51,15 @@ final class DocumentsSubmitted extends DocumentsEvent {
 
   @override
   List<Object?> get props => [submitApplication];
+}
+
+/// Replaces the uploaded documents with a fresher realtime snapshot [documents]
+/// (e.g. an admin approved or rejected one). Local picks are kept.
+final class DocumentsSynced extends DocumentsEvent {
+  const DocumentsSynced(this.documents);
+
+  final List<UserDocumentModel> documents;
+
+  @override
+  List<Object?> get props => [documents];
 }

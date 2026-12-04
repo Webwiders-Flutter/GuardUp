@@ -322,9 +322,17 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                               .select<AdminSettingsCubit, double>(
                                 (c) => c.settings.taxPercentage,
                               );
+                          final commissionPercent = context
+                              .select<AdminSettingsCubit, double>(
+                                (c) => c.settings.adminCommissionPercentage,
+                              );
+                          final commissionAmount =
+                              operativeSubtotal * (commissionPercent / 100.0);
                           final taxAmount =
-                              operativeSubtotal * (taxPercent / 100.0);
-                          final finalTotal = operativeSubtotal + taxAmount;
+                              (operativeSubtotal + commissionAmount) *
+                              (taxPercent / 100.0);
+                          final finalTotal =
+                              operativeSubtotal + commissionAmount + taxAmount;
 
                           return QuickContainer(
                             w: double.infinity,
@@ -405,6 +413,46 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                     ),
                                   ],
                                 ),
+                                if (commissionAmount > 0) ...[
+                                  AppSpacing.sm.h,
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Platform Commission (${commissionPercent.toStringAsFixed(commissionPercent % 1 == 0 ? 0 : 1)}%)',
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(
+                                              context.colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      Text(
+                                        '\$${commissionAmount.toStringAsFixed(2)}',
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(context.colors.onSurface),
+                                      ),
+                                    ],
+                                  ),
+                                  AppSpacing.sm.h,
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Subtotal',
+                                        style: context.textTheme.bodySmall
+                                            ?.semiBold()
+                                            .colour(context.colors.onSurface),
+                                      ),
+                                      Text(
+                                        '\$${(operativeSubtotal + commissionAmount).toStringAsFixed(2)}',
+                                        style: context.textTheme.bodySmall
+                                            ?.semiBold()
+                                            .colour(context.colors.onSurface),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 AppSpacing.sm.h,
 
                                 Row(

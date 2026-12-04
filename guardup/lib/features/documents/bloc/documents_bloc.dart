@@ -34,6 +34,7 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
     this.onAccountSubmitted,
   }) : super(const DocumentsState()) {
     on<DocumentsStarted>(_onStarted, transformer: restartable());
+    on<DocumentsSynced>(_onSynced);
     on<DocumentPicked>(_onPicked);
     on<DocumentRemoved>(_onRemoved);
     on<DocumentsSubmitted>(_onSubmitted);
@@ -76,6 +77,15 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
     } on ApiException catch (e) {
       emit(state.copyWith(loadStatus: ApiState.failure(e.message, error: e)));
     }
+  }
+
+  void _onSynced(DocumentsSynced event, Emitter<DocumentsState> emit) {
+    if (!state.loadStatus.isSuccess) return;
+    emit(
+      state.copyWith(
+        uploaded: {for (final doc in event.documents) doc.documentTypeId: doc},
+      ),
+    );
   }
 
   void _onPicked(DocumentPicked event, Emitter<DocumentsState> emit) {

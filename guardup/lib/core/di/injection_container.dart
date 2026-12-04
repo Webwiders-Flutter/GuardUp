@@ -9,6 +9,7 @@ import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/location/address_search_service.dart';
+import '/core/services/location/current_place.service.dart';
 import '/core/services/location/geolocator_location.service.dart';
 import '/core/services/location/location.service.dart';
 import '/core/services/location/network_location.service.dart';
@@ -47,6 +48,13 @@ Future<void> initDependencies() async {
   );
   sl.registerLazySingleton<NetworkLocationService>(
     () => NetworkLocationService(),
+  );
+  sl.registerLazySingleton<CurrentPlaceService>(
+    () => CurrentPlaceService(
+      location: sl<LocationService>(),
+      network: sl<NetworkLocationService>(),
+      addresses: sl<AddressSearchService>(),
+    ),
   );
 
   // ------------------------------------------------------------
