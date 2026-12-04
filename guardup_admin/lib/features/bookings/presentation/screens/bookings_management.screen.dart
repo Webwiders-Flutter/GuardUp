@@ -45,9 +45,27 @@ class BookingsManagementScreen extends ConsumerStatefulWidget {
     BookingStatus.expired,
   ];
 
-  const BookingsManagementScreen({super.key, this.partyFilter});
+  /// Query parameter holding the status chip to preselect (`?status=CONFIRMED`).
+  static const statusQueryParam = 'status';
+
+  /// Location of the listing with [status]'s filter chip selected.
+  static String location(BookingStatus? status) => status == null
+      ? route
+      : Uri(
+          path: route,
+          queryParameters: {statusQueryParam: status.apiValue},
+        ).toString();
+
+  const BookingsManagementScreen({
+    super.key,
+    this.partyFilter,
+    this.initialStatus,
+  });
 
   final BookingPartyFilter? partyFilter;
+
+  /// Status chip selected when the screen is opened (null = All).
+  final BookingStatus? initialStatus;
 
   @override
   ConsumerState<BookingsManagementScreen> createState() =>
@@ -67,7 +85,7 @@ class _BookingsManagementScreenState
     super.initState();
     _searchController = TextEditingController();
     _listKeyNotifier = ValueNotifier<BookingListKey>((
-      status: null,
+      status: widget.initialStatus,
       party: widget.partyFilter,
     ));
   }
@@ -77,8 +95,9 @@ class _BookingsManagementScreenState
   @override
   void didUpdateWidget(covariant BookingsManagementScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.partyFilter != widget.partyFilter) {
-      _showList((status: null, party: widget.partyFilter));
+    if (oldWidget.partyFilter != widget.partyFilter ||
+        oldWidget.initialStatus != widget.initialStatus) {
+      _showList((status: widget.initialStatus, party: widget.partyFilter));
     }
   }
 
@@ -331,6 +350,7 @@ class _BookingsManagementScreenState
             onRowTap: _openDetails,
             load: asyncState.isLoading,
             activeFilter: listKey.status,
+            maxVisibleChips: 6,
             filterChips: [
               for (final status in BookingsManagementScreen.statuses)
                 (label: status?.label() ?? 'All', value: status),

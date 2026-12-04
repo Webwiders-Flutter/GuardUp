@@ -9,6 +9,7 @@ import '/core/enums/language.enum.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
+import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
@@ -129,6 +130,10 @@ final class AppRouter {
                       final BookingPartyFilter filter => filter,
                       _ => null,
                     },
+                    initialStatus: BookingStatus.fromApi(
+                      state.uri.queryParameters[BookingsManagementScreen
+                          .statusQueryParam],
+                    ),
                   ),
                 ),
               ],

@@ -107,6 +107,14 @@ final class AppLauncher {
   // SMS
   // =========================================================
 
+  /// Opens Google Maps centered on [latitude], [longitude].
+  static Future<bool> openGoogleMaps(double latitude, double longitude) {
+    return launchUrlString(
+      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   static Future<bool> sendSms(String phoneNumber, {String? message}) async {
     final uri = Uri(
       scheme: 'sms',

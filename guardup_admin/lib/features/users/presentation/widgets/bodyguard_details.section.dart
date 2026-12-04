@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/string.extension.dart';
+import '/core/services/launcher/app_launcher.service.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
 import '/shared/widgets/sections/app_detail_tile.dart';
@@ -77,6 +78,18 @@ class BodyguardDetailsSection extends StatelessWidget {
                     value: address,
                     icon: Icons.location_on_outlined,
                     showMore: true,
+                  ),
+                if (bodyguard.latitude != null && bodyguard.longitude != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => AppLauncher.openGoogleMaps(
+                        bodyguard.latitude!,
+                        bodyguard.longitude!,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Open in Google Maps'),
+                    ),
                   ),
                 if (qualifications != null && qualifications.isNotEmpty)
                   AppDetailTile(

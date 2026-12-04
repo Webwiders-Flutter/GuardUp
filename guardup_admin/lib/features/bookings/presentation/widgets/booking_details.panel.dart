@@ -8,6 +8,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/booking.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/services/launcher/app_launcher.service.dart';
 import '/core/extensions/layout.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -691,6 +692,19 @@ class _LocationSection extends StatelessWidget {
           icon: Icons.notes_outlined,
         ),
       ],
+      child: hasGps
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => AppLauncher.openGoogleMaps(
+                  booking.latitude!,
+                  booking.longitude!,
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('Open in Google Maps'),
+              ),
+            )
+          : null,
     );
   }
 }

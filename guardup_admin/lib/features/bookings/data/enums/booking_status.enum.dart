@@ -26,6 +26,15 @@ enum BookingStatus {
 
   const BookingStatus(this.apiValue);
 
+  /// Parses a `booking_status` value; null for an unknown or missing one.
+  static BookingStatus? fromApi(String? value) {
+    final normalized = value?.trim().toUpperCase();
+    for (final status in BookingStatus.values) {
+      if (status.apiValue == normalized) return status;
+    }
+    return null;
+  }
+
   bool get isPending => this == BookingStatus.pending;
   bool get isConfirmed => this == BookingStatus.confirmed;
   bool get isRejected => this == BookingStatus.rejected;
@@ -41,7 +50,7 @@ enum BookingStatus {
       case BookingStatus.rejected:
         return 'Rejected';
       case BookingStatus.cancelled:
-        return 'cancelled';
+        return 'Cancelled';
       case BookingStatus.expired:
         return 'Expired';
     }

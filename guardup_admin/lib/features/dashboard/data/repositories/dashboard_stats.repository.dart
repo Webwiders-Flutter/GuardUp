@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
+import '/features/bookings/data/enums/booking_status.enum.dart';
+import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
@@ -15,6 +17,11 @@ abstract interface class IDashboardStatsRepository {
     DateTimeRange? customRange,
     UserRoleType? role,
     UserStatus? status,
+  });
+
+  Future<DashboardBookingStats> getBookingStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
   });
 }
 
@@ -237,6 +244,41 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         stackTrace: st,
       );
       return const DashboardUserStats.zero();
+    }
+  }
+
+  /// Counts bookings per status, created within the selected date range.
+  @override
+  Future<DashboardBookingStats> getBookingStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  }) async {
+    try {
+      final range = option == DateFilterOption.custom && customRange != null
+          ? (start: customRange.start, end: customRange.end)
+          : option.getRange();
+
+      var query = _client.from(DatabaseTables.bookings).select(JsonKeys.status);
+      if (range.start != null) {
+        query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
+      }
+      if (range.end != null) {
+        query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
+      }
+
+      final counts = <BookingStatus, int>{};
+      for (final row in await query) {
+        final status = BookingStatus.fromApi(row[JsonKeys.status]?.toString());
+        if (status != null) counts[status] = (counts[status] ?? 0) + 1;
+      }
+      return DashboardBookingStats(countByStatus: counts);
+    } catch (e, st) {
+      AppLogger.e(
+        'Failed to fetch booking stats from Supabase',
+        error: e,
+        stackTrace: st,
+      );
+      return const DashboardBookingStats.zero();
     }
   }
 }

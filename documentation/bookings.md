@@ -34,6 +34,10 @@ The admin only **views** bookings. The customer, guard or company creates, confi
 - `BookingDetailsPanel` has no actions on the booking. It links to the customer, the company, each bodyguard (user details for a self-registered guard, the company-bodyguard panel otherwise) and, for a cancelled booking, the user who cancelled it.
 - A confirmed booking with `is_completed = true` is shown as **Completed** (`BookingStatusChip`).
 
+### Dashboard booking stats
+
+The dashboard has a **Bookings** card next to the **Users** card. It counts `bookings` per status (`DashboardStatsRepository.getBookingStats`, filtered by `created_at` with the card's date filter) and shows one item for every `BookingStatus`, so it has no status dropdown. Tapping a status opens `/bookings?status=<API_VALUE>` (`BookingsManagementScreen.location`), which selects that status' filter chip. A missing or unknown `status` shows **All**.
+
 ### "See Bookings" from a user's details
 
 `UserDetailsScreen` shows **See Bookings** for customers, companies and guards. It opens `/bookings` with a `BookingPartyFilter` as the route `extra`:
