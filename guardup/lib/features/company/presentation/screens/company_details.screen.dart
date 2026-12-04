@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/features/auth/auth.dart';
 
