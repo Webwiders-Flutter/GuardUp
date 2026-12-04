@@ -75,6 +75,24 @@ flutter {
     source = "../.."
 }
 
+// Release APKs are also copied to build/app/outputs/flutter-apk/ with a
+// friendly name: GuardUp.apk (prod), GuardUp-dev.apk, GuardUp-staging.apk.
+// The original app-<flavor>-release.apk stays, because `flutter build apk`
+// looks for it by that name.
+afterEvaluate {
+    listOf("dev", "staging", "prod").forEach { flavor ->
+        val capitalized = flavor.replaceFirstChar { it.uppercase() }
+        tasks.findByName("assemble${capitalized}Release")?.doLast {
+            val apkName = if (flavor == "prod") "GuardUp.apk" else "GuardUp-$flavor.apk"
+            copy {
+                from(layout.buildDirectory.file("outputs/apk/$flavor/release/app-$flavor-release.apk"))
+                into(layout.buildDirectory.dir("outputs/flutter-apk"))
+                rename { apkName }
+            }
+        }
+    }
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
