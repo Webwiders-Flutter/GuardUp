@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -282,7 +283,7 @@ class BookingConfirmedScreen extends StatelessWidget {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: '\$${effectiveRate.toInt()}',
+                                  text: effectiveRate.toUsd,
                                   style: context.textTheme.titleSmall
                                       ?.bold()
                                       .colour(context.colors.primary),

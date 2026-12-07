@@ -11,6 +11,7 @@ import '/features/legal/data/enums/content_type.enum.dart';
 import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
 import '/features/notifications/presentation/screens/notification_management.screen.dart';
+import '/features/promotions/presentation/screens/promotions_management.screen.dart';
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
 import '/features/users/data/enums/user_role.enum.dart';
@@ -40,9 +41,16 @@ final class AdminNavigation {
     description: 'Client bodyguard bookings, assignments and dispatch audit',
   );
 
+  static const AdminNavItem ads = AdminNavItem(
+    icon: Icons.campaign_outlined,
+    label: 'Ads',
+    route: PromotionsManagementScreen.route,
+    description: 'Company banner ads: schedule, fee and suspension',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
-    (title: 'Operations', items: const [bookings]),
+    (title: 'Operations', items: const [bookings, ads]),
     (
       title: 'Users',
       items: [

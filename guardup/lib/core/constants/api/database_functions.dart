@@ -36,6 +36,9 @@ final class DatabaseFunctions {
   /// Replaces the services of a company-managed bodyguard atomically.
   static const String setBodyguardServices = 'set_bodyguard_services';
 
+  /// Returns up to `p_limit` running promotions in random order.
+  static const String getRandomLivePromotions = 'get_random_live_promotions';
+
   // Computed relationships embedded in `select` (not called with rpc).
   // See supabase/migrations/20261126000002_listing_computed_fields.sql.
   // The `companies` computed field is JsonKeys.accountStatus.

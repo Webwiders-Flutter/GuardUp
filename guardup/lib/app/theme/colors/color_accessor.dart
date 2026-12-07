@@ -119,4 +119,8 @@ class AppThemeAccessor {
   // Misc
   // ------------------------------------------------------------
   Color get transparent => Colors.transparent;
+
+  // Content laid over photos: the same in light and dark themes.
+  Color get mediaScrim => const Color(0xFF0F131C);
+  Color get onMedia => const Color(0xFFFFFFFF);
 }

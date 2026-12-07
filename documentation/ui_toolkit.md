@@ -167,6 +167,7 @@ Shared models and state helpers:
 - `shared/widgets/admin_layout/`: `AdminScaffold` (page shell with side navigation), `AdminPageBody`, command palette.
 - `shared/widgets/inputs/`: also `AppPinInput`, `AppRadio`, `AppMediaPickerCard`.
 - `shared/widgets/buttons/app_icon_button.dart`, `editor/`, `dashboard/`, `permission/`.
+- `AppFieldLabel(tooltip:)`: an "i" icon after the label that explains where a value is used. Use it for settings titles and fields.
 - `shared/controllers/`: `pagination.controller.dart`, `selection.controller.dart`.
 - `core/constants/app_layout.dart` (breakpoints), `app_strings.dart`.
 - `core/extensions/riverpod.extension.dart`, `widget.extension.dart`, `menu.extension.dart`.
@@ -179,3 +180,7 @@ Shared models and state helpers:
 2. Needed by one feature only? Build it in `features/<f>/presentation/widgets/`, using tokens and extensions.
 3. Needed by two or more features? Put it in `shared/widgets/<group>/` and add it to this page.
 4. A new spacing / size / radius / duration value? Add the token to `core/constants/` and to §1 of this page.
+
+## Admin table filter chips
+
+Each management screen takes its chips from a `<Name>FilterChips.list()` class in `features/<f>/presentation/models/<name>.filter_chips.dart`, not from a list written in the screen. Shared sets live in `shared/widgets/table/` (`ActiveFilterChips`).

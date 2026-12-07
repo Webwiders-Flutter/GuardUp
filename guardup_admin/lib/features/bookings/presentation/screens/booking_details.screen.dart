@@ -30,7 +30,7 @@ import '/shared/widgets/state/app_state_view.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../../di/booking.providers.dart';
-import 'booking_status_chip.widget.dart';
+import '../widgets/booking_status_chip.widget.dart';
 
 /// Side panel with a booking's details, laid out like [UserDetailsScreen]:
 /// a hero card, quick stats, then one [AppDetailSection] per topic.
@@ -721,10 +721,11 @@ class _FinancialSection extends StatelessWidget {
         : (booking.calculatedDuration > 0
               ? booking.subtotalAmount / booking.calculatedDuration
               : 0.0);
-    final taxableSubtotal =
-        booking.subtotalAmount -
-        booking.discountAmount +
-        booking.platformCommissionAmount;
+    final providerPayout =
+        (booking.totalAmount -
+                booking.taxAmount -
+                booking.platformCommissionAmount)
+            .clamp(0.0, double.infinity);
 
     return AppDetailSection(
       title: 'Financial Breakdown',
@@ -745,19 +746,6 @@ class _FinancialSection extends StatelessWidget {
           icon: Icons.local_offer_outlined,
         ),
         (
-          label:
-              'Platform Commission (${booking.platformCommission.toStringAsFixed(1)}%)',
-          value: booking.platformCommissionAmount.toUsdAmount,
-          icon: Icons.percent_rounded,
-        ),
-        (
-          label: 'Subtotal',
-          value: booking.platformCommissionAmount > 0
-              ? taxableSubtotal.toUsdAmount
-              : null,
-          icon: Icons.summarize_outlined,
-        ),
-        (
           label: 'Tax (${booking.taxPercent.toStringAsFixed(1)}%)',
           value: booking.taxAmount.toUsdAmount,
           icon: Icons.account_balance_outlined,
@@ -766,6 +754,17 @@ class _FinancialSection extends StatelessWidget {
           label: 'Total Amount',
           value: booking.totalAmount.toUsdAmount,
           icon: Icons.payments_outlined,
+        ),
+        (
+          label:
+              'Platform Gets (${booking.platformCommission.toStringAsFixed(1)}%)',
+          value: booking.platformCommissionAmount.toUsdAmount,
+          icon: Icons.percent_rounded,
+        ),
+        (
+          label: booking.companyId != null ? 'Company Gets' : 'Bodyguard Gets',
+          value: providerPayout.toUsdAmount,
+          icon: Icons.account_balance_wallet_outlined,
         ),
       ],
     );

@@ -205,7 +205,6 @@ class BodyGuardCard extends StatelessWidget {
             ? bodyguard.bio
             : (bodyguard.qualifications ??
                   context.l10n.licensedArmedCorporateVisits));
-    final rateInt = bodyguard.hourlyRate.toInt();
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,7 +377,7 @@ class BodyGuardCard extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '\$$rateInt',
+                        bodyguard.hourlyRate.toUsd,
                         style: context.textTheme.titleMedium?.bold(),
                       ),
                       AppSpacing.xxs.w,

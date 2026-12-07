@@ -24,6 +24,7 @@ import '../../data/models/contact_us.model.dart';
 import '../../data/models/contact_us_filters.model.dart';
 import '../../di/contact_us.providers.dart';
 import '../controllers/contact_us.controller.dart';
+import '../models/contact_us.filter_chips.dart';
 
 class HelpSupportManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -363,15 +364,7 @@ class _HelpSupportManagementScreenState
         ],
         load: asyncState.isLoading,
         activeFilter: controller.currentFilter,
-        filterChips: [
-          (label: 'All', value: null),
-          ...ContactUsStatus.values.map(
-            (s) => (label: s.label(context.l10n), value: s),
-          ),
-          ...UserRoleType.values
-              .where((x) => !x.isAdmin)
-              .map((r) => (label: r.label(context.l10n), value: r)),
-        ],
+        filterChips: ContactUsFilterChips.list(context.l10n),
         onFilterChanged: (filter) {
           ContactUsFilters newFilters;
           if (filter == null) {

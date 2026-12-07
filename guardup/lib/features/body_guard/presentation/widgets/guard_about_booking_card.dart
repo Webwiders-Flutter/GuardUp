@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -249,13 +250,13 @@ class GuardAboutBookingCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Base Rate (\$${hourlyRate.toInt()} x $durationHours hrs)',
+                            'Base Rate (${hourlyRate.toUsd} x $durationHours hrs)',
                             style: context.textTheme.bodySmall?.colour(
                               context.colors.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            '\$${totalBaseRate.toStringAsFixed(2)}',
+                            totalBaseRate.toUsd,
                             style: context.textTheme.bodySmall?.colour(
                               context.colors.onSurface,
                             ),
@@ -302,7 +303,7 @@ class GuardAboutBookingCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '\$${totalBaseRate.toStringAsFixed(2)}',
+                            totalBaseRate.toUsd,
                             style: context.textTheme.titleMedium?.bold().colour(
                               context.colors.primary,
                             ),

@@ -8,6 +8,7 @@ import 'package:guardup/shared/widgets/buttons/app_button.dart';
 import 'package:guardup/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
@@ -536,7 +537,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '\$${_hourlyRate(guard).toStringAsFixed(2)}',
+                        _hourlyRate(guard).toUsd,
                         style: context.textTheme.titleLarge?.bold().colour(
                           context.colors.primary,
                         ),

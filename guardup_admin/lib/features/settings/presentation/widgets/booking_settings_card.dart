@@ -41,6 +41,8 @@ class BookingSettingsCard extends StatelessWidget {
           SettingsPanel(
             icon: Icons.event_note_outlined,
             title: 'Booking Hours',
+            tooltip:
+                'Mobile app: the date and time picker a customer uses to book.',
             description:
                 'How long a booking must be and the hours used when a '
                 'bodyguard has not set a schedule.',
@@ -51,6 +53,8 @@ class BookingSettingsCard extends StatelessWidget {
                   children: [
                     SettingsField(
                       label: 'Minimum Booking Hours',
+                      tooltip:
+                          'The customer cannot pick a slot shorter than this.',
                       help: 'Shortest slot a customer can book (at least 1 hour).',
                       child: AppTextField(
                         controller: minimumBookingHoursController,
@@ -78,6 +82,7 @@ class BookingSettingsCard extends StatelessWidget {
                   children: [
                     SettingsField(
                       label: 'Default Shift Start',
+                      tooltip: 'First bookable hour in the picker for a bodyguard who has not set a schedule.',
                       help: 'Hour of the day, 0 to 23 (e.g. 10 for 10:00 AM).',
                       child: AppTextField(
                         controller: defaultStartHourController,
@@ -101,6 +106,7 @@ class BookingSettingsCard extends StatelessWidget {
                     ),
                     SettingsField(
                       label: 'Default Shift End',
+                      tooltip: 'Last bookable hour in the picker for a bodyguard who has not set a schedule.',
                       help:
                           'Hour of the day, 1 to 24 (e.g. 19 for 7:00 PM). Must '
                           'be after the start.',
@@ -134,6 +140,7 @@ class BookingSettingsCard extends StatelessWidget {
             icon: Icons.notifications_active_outlined,
             accent: context.colors.warning,
             title: 'Pending Booking Reminder',
+            tooltip: 'A notification to the bodyguard or company that has not yet accepted a booking.',
             description:
                 'A pending booking expires when its first slot starts. The '
                 'Guard or Company is reminded to accept it before then.',
@@ -141,6 +148,7 @@ class BookingSettingsCard extends StatelessWidget {
               children: [
                 SettingsField(
                   label: 'Remind Before Start',
+                  tooltip: 'Controls when the "please accept this booking" notification is sent.',
                   help:
                       'Hours before the first slot to send the reminder '
                       '(0 turns it off).',

@@ -6,7 +6,10 @@ import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
+import '/features/dashboard/data/models/dashboard_promotion_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
+import '/features/promotions/data/enums/promotion_status.enum.dart';
+import '/features/promotions/presentation/models/promotion.filter_chips.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -20,6 +23,11 @@ abstract interface class IDashboardStatsRepository {
   });
 
   Future<DashboardBookingStats> getBookingStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  });
+
+  Future<DashboardPromotionStats> getPromotionStats({
     required DateFilterOption option,
     DateTimeRange? customRange,
   });
@@ -279,6 +287,57 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         stackTrace: st,
       );
       return const DashboardBookingStats.zero();
+    }
+  }
+
+  /// Counts ads created within the selected date range, grouped like the chips
+  /// of the ads listing.
+  @override
+  Future<DashboardPromotionStats> getPromotionStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  }) async {
+    try {
+      final range = option == DateFilterOption.custom && customRange != null
+          ? (start: customRange.start, end: customRange.end)
+          : option.getRange();
+
+      var query = _client
+          .from(DatabaseTables.promotions)
+          .select('${JsonKeys.status}, ${JsonKeys.endDate}');
+      if (range.start != null) {
+        query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
+      }
+      if (range.end != null) {
+        query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
+      }
+
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final counts = <PromotionChipFilter, int>{};
+      for (final row in await query) {
+        final status = PromotionStatus.fromApi(
+          row[JsonKeys.status]?.toString(),
+        );
+        final endDate = DateTime.tryParse('${row[JsonKeys.endDate]}');
+        if (status == null || endDate == null) continue;
+
+        // Same rule as the listing: a suspended ad never counts as expired.
+        final expired = !status.isBlocked && endDate.isBefore(today);
+        final PromotionChipFilter filter = (
+          status: expired ? null : status,
+          expired: expired,
+        );
+        counts[filter] = (counts[filter] ?? 0) + 1;
+      }
+      return DashboardPromotionStats(countByFilter: counts);
+    } catch (e, st) {
+      AppLogger.e(
+        'Failed to fetch ad stats from Supabase',
+        error: e,
+        stackTrace: st,
+      );
+      return const DashboardPromotionStats.zero();
     }
   }
 }

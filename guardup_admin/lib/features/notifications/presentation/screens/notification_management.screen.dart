@@ -22,6 +22,7 @@ import '../../data/models/notification.model.dart';
 import '../../di/notification.providers.dart';
 import '../controllers/notification.controller.dart';
 import '../notification_navigator.dart';
+import '../models/notification.filter_chips.dart';
 
 class NotificationManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -359,12 +360,7 @@ class _NotificationManagementScreenState
             filters: controller.filters.copyWith(isRead: null),
           );
         },
-        filterChips: [
-          (label: 'All Types', value: null),
-          ...NotificationType.values.map(
-            (type) => (label: type.label, value: type),
-          ),
-        ],
+        filterChips: NotificationFilterChips.list(),
         onFilterChanged: (filter) {
           controller.getPaginatedRecords(
             forceRefresh: true,

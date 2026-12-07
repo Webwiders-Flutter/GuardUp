@@ -99,6 +99,7 @@ Stored in the `public.notification_type` enum. Both the mobile app and admin app
 | `ACCOUNT_UNBLOCKED` | User was unblocked |
 | `ACCOUNT_DELETED` | User was deleted |
 | `NEW_USER_REGISTRATION` | Sent to admins when someone submits their profile |
+| `PROMOTION_SUSPENDED` / `PROMOTION_RESTORED` | A company's ad was suspended or restored (see [promotions.md](promotions.md)) |
 | `SYSTEM` | General / manual messages (and fallback for unknown types in the app) |
 
 ---
@@ -291,6 +292,7 @@ the in-app list, the foreground banner and a tapped push behave the same.
 | company bodyguard event (`data.bodyguard_id`) | the bodyguard's details (`GuardDetailScreen`) |
 | company bodyguard removed (`data.event = BODYGUARD_DELETED`) | the company's bodyguards list |
 | own account `ACCOUNT_APPROVED` / `REJECTED` / `BLOCKED` / `UNBLOCKED` / `DELETED` | the screen for the account's current status (router redirect from the splash route: home, approval / rejection, blocked, or login) |
+| `PROMOTION_SUSPENDED` / `PROMOTION_RESTORED` | the company's ads (a suspension opens the Off tab) |
 | `NEW_USER_REGISTRATION`, `SYSTEM` | nothing from the list; a push opens the notifications list |
 
 - A tapped push is marked read (`notification_id`) and the unread badge refreshed.
@@ -304,6 +306,7 @@ the in-app list, the foreground banner and a tapped push behave the same.
 | Notification | Opens |
 |---|---|
 | `data.route` set | that admin route |
+| `data.promotion_id` | the ad details side panel |
 | `data.bodyguard_id` (company bodyguard submitted) | the company bodyguard review panel |
 | `data.user_id` (account submitted) | the user's details side panel |
 | none of these (e.g. `SYSTEM`) | nothing |

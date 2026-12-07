@@ -36,6 +36,8 @@ class DocumentSettingsCard extends StatelessWidget {
           SettingsPanel(
             icon: Icons.event_available_outlined,
             title: 'Document Expiry Reminders',
+            tooltip:
+                'Applies to documents uploaded by bodyguards and companies.',
             description:
                 'Notifications sent to guards and companies about documents '
                 'that are about to expire or have expired.',
@@ -43,6 +45,7 @@ class DocumentSettingsCard extends StatelessWidget {
               children: [
                 SettingsField(
                   label: 'Remind Before Expiry',
+                  tooltip: 'Reminder notifications start this many days early, and the app lets the user upload a replacement from then.',
                   help:
                       'Days before the expiry date to start sending '
                       'reminders (0 or more).',
@@ -67,6 +70,7 @@ class DocumentSettingsCard extends StatelessWidget {
                 ),
                 SettingsField(
                   label: 'Buffer Days After Expiry',
+                  tooltip: 'How long reminder notifications continue after a document expires.',
                   help:
                       'Days after expiry to keep reminding the user to '
                       'resubmit (0 or more).',

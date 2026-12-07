@@ -3,6 +3,7 @@ final class StorageBuckets {
   static const String user = "user";
   static const String documents = "documents";
   static const String avatars = "avatars";
+  static const String promotions = "promotions";
 }
 
 final class StorageFolders {

@@ -9,6 +9,7 @@ import '/features/booking/presentation/screens/booking_detail.screen.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
 import '/features/notifications/presentation/screens/notifications.screen.dart';
+import '/features/promotions/promotions.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
 /// Opens what a notification is about. Used by the notifications list, the
@@ -23,6 +24,7 @@ import '/core/utils/json_converters/enum.jsonconverter.dart';
 /// | company bodyguard removed (`BODYGUARD_DELETED`)| the company's bodyguards list           |
 /// | own account: approved / rejected / blocked /   | the screen for the account's current    |
 /// | unblocked / deleted                            | status (router redirect)                |
+/// | ad suspended / restored                        | the company's ads                       |
 /// | NEW_USER_REGISTRATION, SYSTEM                  | nothing (push: the notifications list)  |
 abstract final class NotificationNavigator {
   /// `data.event` of a company bodyguard removed by an admin.
@@ -110,6 +112,16 @@ abstract final class NotificationNavigator {
           extra: null,
           replace: false,
         );
+
+      // The company's ads, on the tab where the ad now is.
+      case NotificationType.promotionSuspended:
+        return (
+          location: PromotionsScreen.route,
+          extra: PromotionTab.off,
+          replace: false,
+        );
+      case NotificationType.promotionRestored:
+        return (location: PromotionsScreen.route, extra: null, replace: false);
 
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:

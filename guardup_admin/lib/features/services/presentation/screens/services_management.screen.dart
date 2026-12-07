@@ -22,6 +22,7 @@ import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
 import '../controllers/services.controller.dart';
 import 'service.form.dart';
+import '/shared/widgets/table/active_filter_chips.dart';
 
 class ServicesManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -287,11 +288,7 @@ class _ServicesManagementScreenState
         },
         load: asyncState.isLoading,
         activeFilter: controller.filters.isActive,
-        filterChips: const [
-          (label: 'All', value: null),
-          (label: 'Active', value: true),
-          (label: 'Inactive', value: false),
-        ],
+        filterChips: ActiveFilterChips.list(),
         onFilterChanged: (filter) => controller.getPaginatedRecords(
           forceRefresh: true,
           filters: controller.filters.copyWith(isActive: filter),

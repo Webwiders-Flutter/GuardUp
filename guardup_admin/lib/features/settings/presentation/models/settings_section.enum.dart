@@ -11,7 +11,8 @@ enum SettingsSection {
   ),
   fees(
     label: 'Fees & Taxes',
-    description: 'Platform fees, admin commission and tax',
+    description:
+        'Registration fees, ads, hourly rate limits, commission and tax',
     icon: Icons.payments_outlined,
     selectedIcon: Icons.payments_rounded,
   ),

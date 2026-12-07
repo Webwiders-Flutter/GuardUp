@@ -10,6 +10,7 @@ import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/states/pagination.state.dart';
+import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
@@ -17,9 +18,13 @@ import '/shared/widgets/table/table_models.dart';
 import '../../data/models/{{feature_name.snakeCase()}}.model.dart';
 import '../../di/{{feature_name.snakeCase()}}.providers.dart';
 import '../controllers/{{feature_name.snakeCase()}}.controller.dart';
+import '../models/{{feature_name.snakeCase()}}.filter_chips.dart';
 import '{{feature_name.snakeCase()}}.form.dart';
 
 class {{feature_name.pascalCase()}}ManagementScreen extends ConsumerStatefulWidget {
+  /// Route path of this screen.
+  static const route = '/{{feature_name.paramCase()}}';
+
   const {{feature_name.pascalCase()}}ManagementScreen({super.key});
 
   @override
@@ -201,86 +206,89 @@ class _{{feature_name.pascalCase()}}ManagementScreenState
       ),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: AdminTableBuilder<{{feature_name.pascalCase()}}>(
-            title: '{{entity_name.titleCase()}}s',
-            subtitle: 'Manage {{entity_name.lowerCase()}} records',
-            columns: columns,
-            rowHeight: AppSpacing.xxxl * 2,
-            tableData: paginationState.items,
-            searchController: _searchController,
-            showSearchField: true,
-            currentPage: paginationState.page,
-            totalEntries: paginationState.total,
-            rowsPerPage: paginationState.pageSize,
-            showCheckbox: true,
-            selectedItemsNotifier: _selectedItemsNotifier,
-            selectionActions: [
-              AppButton(
-                text: 'Delete',
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  size: AppSpacing.md + 2,
-                ),
-                size: ButtonSize.small,
-                type: ButtonType.danger,
-                fullWidth: false,
-                onPressed: _onDelete{{feature_name.pascalCase()}}s,
-              ),
-            ],
-            onReorder: (oldIndex, newIndex) async {
-              controller.reorderRecords(
-                paginationState.items[oldIndex].id,
-                oldIndex,
-                newIndex,
-              );
-            },
-            load: asyncState.isLoading,
-            onSearch: (query) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                search: query?.toString(),
-              );
-            },
-            onRefresh: () async {
-              await controller.getPaginatedRecords(forceRefresh: true);
-            },
-            onPrevious: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page - 1,
-              );
-            },
-            onLoadMore: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page + 1,
-              );
-            },
-            onPageSelected: (page) async {
-              await controller.getPaginatedRecords(page: page);
-            },
-            onLimitChange: (limit) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                pageSize: limit,
-              );
-            },
-            actions: [
-              AppButton(
-                text: 'Add',
-                leading: const Icon(
-                  Icons.add_rounded,
-                  size: AppSpacing.lg,
-                ),
-                size: ButtonSize.normal,
-                fullWidth: false,
-                onPressed: () => _open{{feature_name.pascalCase()}}Form(),
-              ),
-            ],
+    return AdminPageBody(
+      child: AdminTableBuilder<{{feature_name.pascalCase()}}>(
+        title: '{{entity_name.titleCase()}}s',
+        subtitle: 'Manage {{entity_name.lowerCase()}} records',
+        columns: columns,
+        rowHeight: AppSpacing.xxxl * 2,
+        tableData: paginationState.items,
+        searchController: _searchController,
+        showSearchField: true,
+        currentPage: paginationState.page,
+        totalEntries: paginationState.total,
+        rowsPerPage: paginationState.pageSize,
+        showCheckbox: true,
+        selectedItemsNotifier: _selectedItemsNotifier,
+        selectionActions: [
+          AppButton(
+            text: 'Delete',
+            leading: Icon(
+              Icons.delete_outline_rounded,
+              size: AppSpacing.md + 2,
+            ),
+            size: ButtonSize.small,
+            type: ButtonType.danger,
+            fullWidth: false,
+            onPressed: _onDelete{{feature_name.pascalCase()}}s,
           ),
+        ],
+        onReorder: (oldIndex, newIndex) async {
+          controller.reorderRecords(
+            paginationState.items[oldIndex].id,
+            oldIndex,
+            newIndex,
+          );
+        },
+        load: asyncState.isLoading,
+        activeFilter: controller.getFilter<Object>(
+          {{feature_name.pascalCase()}}FilterChips.column,
         ),
+        filterChips: {{feature_name.pascalCase()}}FilterChips.list(),
+        onFilterChanged: (value) => controller.setFilter(
+          {{feature_name.pascalCase()}}FilterChips.column,
+          value,
+        ),
+        onSearch: (query) {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            search: query?.toString(),
+          );
+        },
+        onRefresh: () async {
+          await controller.getPaginatedRecords(forceRefresh: true);
+        },
+        onPrevious: () async {
+          await controller.getPaginatedRecords(
+            page: paginationState.page - 1,
+          );
+        },
+        onLoadMore: () async {
+          await controller.getPaginatedRecords(
+            page: paginationState.page + 1,
+          );
+        },
+        onPageSelected: (page) async {
+          await controller.getPaginatedRecords(page: page);
+        },
+        onLimitChange: (limit) {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            pageSize: limit,
+          );
+        },
+        actions: [
+          AppButton(
+            text: 'Add',
+            leading: const Icon(
+              Icons.add_rounded,
+              size: AppSpacing.lg,
+            ),
+            size: ButtonSize.normal,
+            fullWidth: false,
+            onPressed: () => _open{{feature_name.pascalCase()}}Form(),
+          ),
+        ],
       ),
     );
   }

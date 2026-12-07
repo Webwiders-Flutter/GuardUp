@@ -26,6 +26,7 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/features/payments/presentation/screens/membership_plans.screen.dart';
+import '/features/promotions/promotions.dart';
 import '../../data/enums/user_role.enum.dart';
 import '/features/auth/presentation/screens/account_status.screen.dart';
 import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
@@ -171,6 +172,11 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () {
                           context.push(CompanyDocumentsScreen.route);
                         },
+                      ),
+                      _ProfileMenuCard(
+                        title: context.l10n.promoteYourCompany.toUpperCase(),
+                        icon: Icons.campaign_outlined,
+                        onTap: () => context.push(PromotionsScreen.route),
                       ),
                     ] else ...[
                       _ProfileMenuCard(

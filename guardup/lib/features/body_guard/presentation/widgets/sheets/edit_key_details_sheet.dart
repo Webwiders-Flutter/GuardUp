@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/extensions/admin_settings.extension.dart';
+import '/core/extensions/number.extension.dart';
+import '/features/settings/settings.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -106,6 +109,7 @@ class EditKeyDetailsSheet extends StatefulWidget {
 }
 
 class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
+  final _rateFormKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final SelectionController<GenderType> _genderController;
   late final TextEditingController _expController;
@@ -129,7 +133,7 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
       text: widget.experienceYears > 0 ? widget.experienceYears.toString() : '',
     );
     _rateController = TextEditingController(
-      text: widget.hourlyRate > 0 ? widget.hourlyRate.toStringAsFixed(0) : '',
+      text: widget.hourlyRate > 0 ? widget.hourlyRate.toRateInput : '',
     );
     _addressController = TextEditingController(text: widget.address);
     _languagesController = TextEditingController(text: widget.languages);
@@ -157,6 +161,16 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
   }
 
   void _handleSave() {
+    final rateError = context
+        .read<AdminSettingsCubit>()
+        .settings
+        .validateHourlyRate(context, _rateController.text);
+    if (!(_rateFormKey.currentState?.validate() ?? false)) {
+      // The field can be scrolled out of view above the Save button.
+      if (rateError != null) AppSnackbar.error(rateError);
+      return;
+    }
+
     final exp = int.tryParse(_expController.text.trim()) ?? 0;
     final rate = num.tryParse(_rateController.text.trim()) ?? 0;
     context.read<GuardProfileBloc>().add(
@@ -208,6 +222,7 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
       buildWhen: (prev, curr) => prev.editStatus != curr.editStatus,
       builder: (context, state) {
         final isSaving = state.editStatus.isLoading;
+        final adminSettings = context.watch<AdminSettingsCubit>().settings;
         return Padding(
           padding: EdgeInsets.only(
             left: AppSpacing.lg,
@@ -304,13 +319,21 @@ class _EditKeyDetailsSheetState extends State<EditKeyDetailsSheet> {
                   style: context.textTheme.labelMedium?.semiBold(),
                 ),
                 AppSpacing.xs.h,
-                AppTextField(
-                  controller: _rateController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: context.l10n.hourlyRateHint,
+                Form(
+                  key: _rateFormKey,
+                  child: AppTextField(
+                    controller: _rateController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.hourlyRateHint,
+                      helperText: adminSettings.hourlyRateLimitText(
+                        context.l10n,
+                      ),
+                    ),
+                    validator: (value) =>
+                        adminSettings.validateHourlyRate(context, value),
                   ),
                 ),
                 AppSpacing.md.h,

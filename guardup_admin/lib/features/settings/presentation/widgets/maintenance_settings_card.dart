@@ -39,6 +39,7 @@ class MaintenanceSettingsCard extends StatelessWidget {
             icon: Icons.health_and_safety_outlined,
             accent: colors.warning,
             title: 'Maintenance Mode',
+            tooltip: 'Mobile app: blocks all customers, bodyguards and companies while switched on.',
             description:
                 'While on, the mobile apps show the maintenance screen below '
                 'instead of the app.',
@@ -58,6 +59,7 @@ class MaintenanceSettingsCard extends StatelessWidget {
               children: [
                 SettingsField(
                   label: 'Screen Title',
+                  tooltip: 'Heading on the mobile app\'s maintenance screen.',
                   help: 'Heading shown on the maintenance screen.',
                   child: AppTextField(
                     controller: titleController,
@@ -76,6 +78,7 @@ class MaintenanceSettingsCard extends StatelessWidget {
                 AppSpacing.lg.h,
                 SettingsField(
                   label: 'Message',
+                  tooltip: 'Body text on the mobile app\'s maintenance screen.',
                   help: 'Text shown under the heading.',
                   child: AppTextField(
                     controller: messageController,

@@ -18,6 +18,7 @@ class SettingsPanel extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.tooltip,
     this.accent,
     this.trailing,
     this.child,
@@ -26,6 +27,9 @@ class SettingsPanel extends StatelessWidget {
   final IconData icon;
   final String title;
   final String description;
+
+  /// Where this group of settings is used.
+  final String? tooltip;
 
   /// Icon colour; defaults to the primary colour.
   final Color? accent;
@@ -59,9 +63,10 @@ class SettingsPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: context.textTheme.titleMedium?.semiBold(),
+                    AppFieldLabel(
+                      text: title,
+                      tooltip: tooltip,
+                      labelStyle: context.textTheme.titleMedium?.semiBold(),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -90,6 +95,7 @@ class SettingsField extends StatelessWidget {
     required this.label,
     required this.help,
     required this.child,
+    this.tooltip,
     this.isRequired = true,
   });
 
@@ -98,12 +104,15 @@ class SettingsField extends StatelessWidget {
   final Widget child;
   final bool isRequired;
 
+  /// Where this value is used.
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppFieldLabel(text: label, isRequired: isRequired),
+        AppFieldLabel(text: label, isRequired: isRequired, tooltip: tooltip),
         AppSpacing.xs.h,
         child,
         AppSpacing.xs.h,

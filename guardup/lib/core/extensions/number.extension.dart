@@ -1,20 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '/core/constants/app_constants.dart';
-
 /// Extensions on [num] (covering [double] and [int]) for currency and number formatting.
 extension NumberFormattingExtension on num {
-  /// Formats this number into INR currency format (e.g. `₹ 28,000` or `₹ 2,45,000`).
-  String get toInrAmount {
-    final formatter = NumberFormat.currency(
-      locale: 'en_IN',
-      symbol: '${AppConstants.globalCurrency} ',
-      decimalDigits: this is double && (this % 1 != 0) ? 2 : 0,
-    );
-    return formatter.format(this);
-  }
-
   /// Formats this number into USD currency format (e.g. `$60` or `$60.50`).
   String get toUsd {
     final formatter = NumberFormat.currency(
@@ -24,6 +12,9 @@ extension NumberFormattingExtension on num {
     );
     return formatter.format(this);
   }
+
+  /// Plain text for a rate input, keeping any decimals (`60` or `60.50`).
+  String get toRateInput => toStringAsFixed(this % 1 == 0 ? 0 : 2);
 
   /// Rounded-down "social proof" count: `0`-`9` exact, then `10+`, `20+` …
   /// `90+`, `100+`, `150+` … `950+`, then `1k+`, `2k+` … (e.g. `37` becomes `30+`).

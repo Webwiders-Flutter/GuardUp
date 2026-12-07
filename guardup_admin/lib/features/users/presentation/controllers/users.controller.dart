@@ -110,7 +110,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     }
   }
 
-  Future<void> updateRecord(
+  /// Returns whether the change was saved.
+  Future<bool> updateRecord(
     Map<String, dynamic> data,
     String id, {
     bool loading = true,
@@ -137,16 +138,20 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     if (loading || result.hasError) {
       state = result;
     }
+    return !result.hasError;
   }
 
-  Future<void> toggleBlock(String id, bool block) async {
+  /// Returns whether the change was saved.
+  Future<bool> toggleBlock(String id, bool block) async {
     final targetStatus = block ? UserStatus.blocked : UserStatus.active;
     _updateLocalRecords([id], (item) => item.copyWith(status: targetStatus));
-    return updateRecord(
+    final saved = await updateRecord(
       {JsonKeys.registrationStatus: targetStatus.apiValue},
       id,
       loading: false,
     );
+    if (saved) _reloadAfterChange(id);
+    return saved;
   }
 
   /// Toggles the featured status of a bodyguard or company profile.
@@ -169,13 +174,11 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
       ),
     );
 
-    if (ref.mounted) {
-      ref.invalidate(userDetailsProvider(user.id));
-      ref.invalidate(usersControllerProvider);
-    }
+    _reloadAfterChange(user.id);
   }
 
-  Future<void> deleteRecord(String id) async {
+  /// Returns whether the user was deleted.
+  Future<bool> deleteRecord(String id) async {
     final current = state.value;
     state = const AsyncLoading();
 
@@ -187,6 +190,17 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     );
 
     state = result;
+    if (result.hasError) return false;
+    _reloadAfterChange(id);
+    return true;
+  }
+
+  /// Reloads the user and every users list: a change can move the user into or
+  /// out of lists other than this one.
+  void _reloadAfterChange(String id) {
+    if (!ref.mounted) return;
+    ref.invalidate(userDetailsProvider(id));
+    ref.invalidate(usersControllerProvider);
   }
 
   PaginationState<UserModel> _withoutRecord(

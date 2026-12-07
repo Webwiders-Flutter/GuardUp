@@ -9,7 +9,6 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/document-type/data/models/document_type.model.dart';
 import '/features/document-type/di/document_type.providers.dart';
-import '/features/users/data/enums/user_role.enum.dart';
 import '/shared/states/pagination.state.dart';
 import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -19,6 +18,7 @@ import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
 import '../controllers/document_type.controller.dart';
 import 'document_type.form.dart';
+import '../models/document_type.filter_chips.dart';
 
 class DocumentTypeManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -273,12 +273,7 @@ class _DocumentTypeManagementScreenState
         },
         load: asyncState.isLoading,
         activeFilter: controller.filters.targetRole,
-        filterChips: [
-          (label: 'All', value: null),
-          ...UserRoleType.platformRoles.map(
-            (role) => (label: role.label(), value: role),
-          ),
-        ],
+        filterChips: DocumentTypeFilterChips.list(),
         onFilterChanged: (filter) => controller.getPaginatedRecords(
           forceRefresh: true,
           filters: controller.filters.copyWith(targetRole: filter),

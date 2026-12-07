@@ -218,12 +218,12 @@ class _CompanyGuardSelectionViewState
     );
     final hours = _totalHours;
     final operativeCost = primaryRate * hours;
-    final settings = context.read<AdminSettingsCubit>().settings;
-    final taxPercent = settings.taxPercentage;
-    final commissionPercent = settings.adminCommissionPercentage;
-    final commissionAmount = operativeCost * (commissionPercent / 100.0);
-    final taxAmount = (operativeCost + commissionAmount) * (taxPercent / 100.0);
-    final totalAmount = operativeCost + commissionAmount + taxAmount;
+    final taxPercent = context
+        .read<AdminSettingsCubit>()
+        .settings
+        .taxPercentage;
+    final taxAmount = operativeCost * (taxPercent / 100.0);
+    final totalAmount = operativeCost + taxAmount;
 
     AppSheet.show<void>(
       context: context,
@@ -235,8 +235,6 @@ class _CompanyGuardSelectionViewState
         operativeCost: operativeCost,
         taxPercent: taxPercent,
         taxAmount: taxAmount,
-        commissionPercent: commissionPercent,
-        commissionAmount: commissionAmount,
         totalAmount: totalAmount,
       ),
       bottom: Padding(
@@ -603,13 +601,9 @@ class _StickyBookingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context
-        .select<AdminSettingsCubit, ({double tax, double commission})>(
-          (c) => (
-            tax: c.settings.taxPercentage,
-            commission: c.settings.adminCommissionPercentage,
-          ),
-        );
+    final taxPercent = context.select<AdminSettingsCubit, double>(
+      (c) => c.settings.taxPercentage,
+    );
 
     return ValueListenableBuilder<Map<String, BodyGuardModel>>(
       valueListenable: selectedGuardsNotifier,
@@ -620,10 +614,8 @@ class _StickyBookingBar extends StatelessWidget {
           (sum, g) => sum + g.hourlyRate,
         );
         final operativeCost = primaryRate * totalHours;
-        final commissionAmount = operativeCost * (settings.commission / 100.0);
-        final taxAmount =
-            (operativeCost + commissionAmount) * (settings.tax / 100.0);
-        final totalAmount = operativeCost + commissionAmount + taxAmount;
+        final totalAmount =
+            operativeCost + operativeCost * (taxPercent / 100.0);
 
         return QuickContainer(
           color: context.colors.surfaceContainer,
@@ -711,8 +703,6 @@ class _PaymentSummaryCard extends StatelessWidget {
     required this.operativeCost,
     required this.taxPercent,
     required this.taxAmount,
-    required this.commissionPercent,
-    required this.commissionAmount,
     required this.totalAmount,
   });
 
@@ -721,8 +711,6 @@ class _PaymentSummaryCard extends StatelessWidget {
   final double operativeCost;
   final double taxPercent;
   final double taxAmount;
-  final double commissionPercent;
-  final double commissionAmount;
   final double totalAmount;
 
   @override
@@ -778,40 +766,6 @@ class _PaymentSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          if (commissionAmount > 0) ...[
-            AppSpacing.md.h,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Platform Commission (${commissionPercent.toPercentageText})',
-                  style: context.textTheme.bodyMedium?.colour(
-                    context.colors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  commissionAmount.toUsd,
-                  style: context.textTheme.bodyMedium?.bold(),
-                ),
-              ],
-            ),
-            AppSpacing.md.h,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Subtotal',
-                  style: context.textTheme.bodyMedium?.semiBold().colour(
-                    context.colors.onSurface,
-                  ),
-                ),
-                Text(
-                  (operativeCost + commissionAmount).toUsd,
-                  style: context.textTheme.bodyMedium?.bold(),
-                ),
-              ],
-            ),
-          ],
           AppSpacing.md.h,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
@@ -18,7 +19,6 @@ import '/features/services/services.dart';
 import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_appbar.dart';
-import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/service_area_search_field.widget.dart';
 import '../widgets/sheets/company_picker_sheet.dart';
 import '../widgets/sheets/services_picker_sheet.dart';
@@ -370,13 +370,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                         );
                       },
                     ),
-                    AppSpacing.lg.h,
 
-                    // 3. Compact VIP Protection Banner
-                    const CustomerPromoBannerWidget(
-                      badgeText: 'VIP PROTECTION',
-                      isCompact: true,
-                    ),
                     AppSpacing.lg.h,
 
                     // 4. Hourly Rate Filter Card with RangeSlider
@@ -442,7 +436,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                                       ),
                                     ),
                                     child: Text(
-                                      '\$${range.start.round()} - \$${range.end.round()}',
+                                      '${range.start.round().toUsd} - ${range.end.round().toUsd}',
                                       style: context.textTheme.labelSmall
                                           ?.copyWith(fontSize: 11)
                                           .colour(context.colors.primary),

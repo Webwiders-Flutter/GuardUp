@@ -5,6 +5,7 @@ import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
@@ -449,19 +450,31 @@ class OverviewSectionCard extends StatelessWidget {
       context,
       icon: Icons.payments_outlined,
       title: 'Fees & Taxes',
-      description: 'What GuardUp charges on each booking.',
+      description: 'Registration fees, ads, rate limits, commission and tax.',
       section: SettingsSection.fees,
       metrics: [
         _buildFeeMetricCard(
           context,
           label: 'Bodyguard Fee',
-          value: '\$${settings.bodyguardFee.toStringAsFixed(2)}',
+          value: settings.bodyguardFee.toUsdAmount,
           valueColor: colors.primary,
         ),
         _buildFeeMetricCard(
           context,
           label: 'Company Fee',
-          value: '\$${settings.companyFee.toStringAsFixed(2)}',
+          value: settings.companyFee.toUsdAmount,
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Ad Fee',
+          value: settings.adFee.toUsdAmount,
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Ad Duration',
+          value: '${settings.adDurationDays} days',
           valueColor: colors.primary,
         ),
         _buildFeeMetricCard(
@@ -476,9 +489,23 @@ class OverviewSectionCard extends StatelessWidget {
           value: '${settings.taxPercentage.toStringAsFixed(2)}%',
           valueColor: colors.secondary,
         ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Min Hourly Rate',
+          value: _rateLimit(settings.minimumHourlyRate),
+          valueColor: colors.info,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Max Hourly Rate',
+          value: _rateLimit(settings.maximumHourlyRate),
+          valueColor: colors.info,
+        ),
       ],
     );
   }
+
+  String _rateLimit(double rate) => rate > 0 ? rate.toUsdAmount : 'No limit';
 
   Widget _buildBookingsSnapshot(BuildContext context) {
     final colors = context.colors;
@@ -601,7 +628,7 @@ class OverviewSectionCard extends StatelessWidget {
               final perRow =
                   constraints.maxWidth < AppLayout.tableCardBreakpoint
                   ? 2
-                  : metrics.length;
+                  : (metrics.length > 4 ? 3 : metrics.length);
               final itemWidth =
                   (constraints.maxWidth - AppSpacing.md * (perRow - 1)) /
                   perRow;

@@ -94,15 +94,16 @@ class SupportSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Customer Support Channels',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Customer Support Channels',
+                      tooltip: 'Mobile app maintenance and update screens, and account emails. The app\'s Contact Us screen does not use these.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
-                      'Global contact coordinates displayed in client apps and help center',
+                      'How users can reach GuardUp support',
                       style: context.textTheme.bodySmall?.colour(
                         colors.onSurfaceSecondary,
                       ),
@@ -116,7 +117,11 @@ class SupportSettingsCard extends StatelessWidget {
           AppSpacing.xl.h,
 
           // Support Email
-          const AppFieldLabel(text: 'Official Support Email', isRequired: true),
+          const AppFieldLabel(
+            text: 'Official Support Email',
+            tooltip: 'Shown on the maintenance screen and used as the reply-to address of account emails.',
+            isRequired: true,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: emailController,
@@ -155,6 +160,8 @@ class SupportSettingsCard extends StatelessWidget {
           // Voice Call Phone Number
           const AppFieldLabel(
             text: 'Support Voice Call Number',
+            tooltip:
+                'Call option on the maintenance screen and in account emails.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -198,6 +205,7 @@ class SupportSettingsCard extends StatelessWidget {
           // WhatsApp Phone Number
           const AppFieldLabel(
             text: 'Support WhatsApp Number',
+            tooltip: 'WhatsApp option on the maintenance screen, forced update screen and in account emails.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -242,7 +250,11 @@ class SupportSettingsCard extends StatelessWidget {
           AppSpacing.md.h,
 
           // Operational Hours
-          const AppFieldLabel(text: 'Support Working Hours', isRequired: false),
+          const AppFieldLabel(
+            text: 'Support Working Hours',
+            tooltip: 'Shown on the maintenance screen.',
+            isRequired: false,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: hoursController,

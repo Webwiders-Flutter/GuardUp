@@ -132,7 +132,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
       type: SnackbarType.info,
       title: context.l10n.comingSoon,
       message:
-          'Withdrawal request for \$${value.toStringAsFixed(2)} to ${_selectedAccount?.bankName ?? 'Bank'} is under processing. Feature coming soon!',
+          'Withdrawal request for ${value.toUsd} to ${_selectedAccount?.bankName ?? 'Bank'} is under processing. Feature coming soon!',
       useOverlay: true,
     );
   }

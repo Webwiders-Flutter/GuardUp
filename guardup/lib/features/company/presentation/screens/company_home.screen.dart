@@ -21,6 +21,7 @@ import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/extensions/user_document.extension.dart';
 import '/core/state/api_state.dart';
+import '/features/promotions/promotions.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/booking/booking.dart';
@@ -342,6 +343,25 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                   // 1. Upper Overview Cards (Bodyguard & Bookings) in WrapperCard
                   // ---------------------------------------------------------------
                   _buildUpperOverviewCards(context),
+                  AppSpacing.md.h,
+                  Padding(
+                    padding: context.horizontalEdgeInsets,
+                    child: WrapperCard(
+                      iconData: Icons.campaign_outlined,
+                      title: context.l10n.promoteYourCompany,
+                      action: Icon(
+                        Icons.chevron_right_rounded,
+                        color: context.colors.primary,
+                      ),
+                      onTap: () => context.push(PromotionsScreen.route),
+                      child: Text(
+                        context.l10n.promoteYourCompanyHint,
+                        style: context.textTheme.bodySmall?.colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                   AppSpacing.xl.h,
 
                   // ---------------------------------------------------------------

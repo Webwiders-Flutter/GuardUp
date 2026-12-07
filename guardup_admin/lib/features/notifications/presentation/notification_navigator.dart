@@ -3,8 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '/core/constants/api/json_keys.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
-import '../../bookings/presentation/widgets/booking_details.screen.dart';
+import '/features/bookings/presentation/screens/booking_details.screen.dart';
 import '/features/company_bodyguards/presentation/widgets/company_bodyguard_review.panel.dart';
+import '/features/promotions/presentation/screens/promotion_details.screen.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '../data/enums/notification_type.enum.dart';
 
@@ -17,6 +18,7 @@ import '../data/enums/notification_type.enum.dart';
 /// | data                                   | opens                                |
 /// |----------------------------------------|--------------------------------------|
 /// | `route`                                | that admin route                     |
+/// | `promotion_id`                         | the ad details side panel            |
 /// | `booking_id`                           | the booking details side panel       |
 /// | `bodyguard_id` (not a deleted one)     | the company bodyguard review panel   |
 /// | `user_id`                              | the user's details side panel        |
@@ -44,6 +46,8 @@ abstract final class NotificationNavigator {
     switch (target) {
       case _RouteTarget(:final location):
         context.go(location);
+      case _PromotionTarget(:final promotionId):
+        PromotionDetailsScreen.show(context: context, promotionId: promotionId);
       case _BookingTarget(:final bookingId):
         BookingDetailsScreen.show(context: context, bookingId: bookingId);
       case _BodyguardTarget(:final bodyguardId):
@@ -63,6 +67,9 @@ abstract final class NotificationNavigator {
   }) {
     final route = _string(data, JsonKeys.route);
     if (route != null) return _RouteTarget(route);
+
+    final promotionId = _string(data, JsonKeys.promotionId);
+    if (promotionId != null) return _PromotionTarget(promotionId);
 
     // 1. Direct booking ID (from booking_id or id key)
     final bookingId = _string(data, JsonKeys.bookingId) ?? _string(data, 'id');
@@ -123,6 +130,11 @@ sealed class _Target {
 final class _RouteTarget extends _Target {
   const _RouteTarget(this.location);
   final String location;
+}
+
+final class _PromotionTarget extends _Target {
+  const _PromotionTarget(this.promotionId);
+  final String promotionId;
 }
 
 final class _BookingTarget extends _Target {

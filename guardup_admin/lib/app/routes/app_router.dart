@@ -12,6 +12,9 @@ import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
+import '/features/promotions/data/enums/promotion_status.enum.dart';
+import '/features/promotions/data/models/promotion_filters.model.dart';
+import '/features/promotions/presentation/screens/promotions_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
 import '/features/download/presentation/screens/public_download.screen.dart';
@@ -133,6 +136,31 @@ final class AppRouter {
                     initialStatus: BookingStatus.fromApi(
                       state.uri.queryParameters[BookingsManagementScreen
                           .statusQueryParam],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Company ads (Operations)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: PromotionsManagementScreen.route,
+                  builder: (context, state) => PromotionsManagementScreen(
+                    companyFilter: switch (state.extra) {
+                      final PromotionCompanyFilter filter => filter,
+                      _ => null,
+                    },
+                    initialFilter: (
+                      status: PromotionStatus.fromApi(
+                        state.uri.queryParameters[PromotionsManagementScreen
+                            .statusQueryParam],
+                      ),
+                      expired:
+                          state.uri.queryParameters[PromotionsManagementScreen
+                              .expiredQueryParam] ==
+                          'true',
                     ),
                   ),
                 ),

@@ -36,5 +36,8 @@ final class DatabaseTables {
   static const String notifications = "notifications";
   static const String membershipPlans = "membership_plans";
   static const String bookings = "bookings";
+
+  /// Company ads (see documentation/promotions.md).
+  static const String promotions = "promotions";
   static const String bookingSlots = "booking_slots";
 }

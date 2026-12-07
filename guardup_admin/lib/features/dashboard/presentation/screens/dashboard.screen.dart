@@ -9,9 +9,11 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
+import '/features/dashboard/data/models/dashboard_promotion_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
 import '/features/dashboard/di/dashboard.providers.dart';
 import '/features/dashboard/presentation/controllers/dashboard_booking_stats.controller.dart';
+import '/features/dashboard/presentation/controllers/dashboard_promotion_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_stats.controller.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -46,8 +48,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         customRange: null,
       ));
 
+  final ValueNotifier<DashboardPromotionFilterParam> _promotionFilterNotifier =
+      ValueNotifier<DashboardPromotionFilterParam>((
+        option: DateFilterOption.last30Days,
+        customRange: null,
+      ));
+
   @override
   void dispose() {
+    _promotionFilterNotifier.dispose();
     _roleFilterNotifier.dispose();
     _bookingFilterNotifier.dispose();
     super.dispose();
@@ -65,6 +74,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               .notifier,
         )
         .refresh();
+    ref
+        .read(
+          dashboardPromotionStatsControllerProvider(
+            _promotionFilterNotifier.value,
+          ).notifier,
+        )
+        .refresh();
   }
 
   @override
@@ -80,24 +96,44 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _buildTopHeader(context),
             AppSpacing.xl.h,
 
-            // ── Users by Platform Role / Bookings by Status ──
+            // ── Users, Bookings and Ads ──
             // Two cards per row at most; stacked on narrow content widths.
             LayoutBuilder(
               builder: (context, constraints) {
                 final roleCard = _buildRoleCard(context);
                 final bookingCard = _buildBookingCard(context);
+                final promotionCard = _buildPromotionCard(context);
 
                 if (constraints.maxWidth < AppLayout.compactBreakpoint) {
                   return Column(
-                    children: [roleCard, AppSpacing.xl.h, bookingCard],
+                    children: [
+                      roleCard,
+                      AppSpacing.xl.h,
+                      bookingCard,
+                      AppSpacing.xl.h,
+                      promotionCard,
+                    ],
                   );
                 }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                return Column(
                   children: [
-                    Expanded(child: roleCard),
-                    AppSpacing.xl.w,
-                    Expanded(child: bookingCard),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: roleCard),
+                        AppSpacing.xl.w,
+                        Expanded(child: bookingCard),
+                      ],
+                    ),
+                    AppSpacing.xl.h,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: promotionCard),
+                        AppSpacing.xl.w,
+                        const Spacer(),
+                      ],
+                    ),
                   ],
                 );
               },
@@ -268,6 +304,42 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
           onRefresh: () => ref
               .read(dashboardBookingStatsControllerProvider(param).notifier)
+              .refresh(),
+        );
+      },
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Ads by Status Card (each status opens the ads list on its chip)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  Widget _buildPromotionCard(BuildContext context) {
+    return ValueListenableBuilder<DashboardPromotionFilterParam>(
+      valueListenable: _promotionFilterNotifier,
+      builder: (context, param, _) {
+        final promotionAsync = ref.watch(
+          dashboardPromotionStatsControllerProvider(param),
+        );
+        final stats =
+            promotionAsync.value ?? const DashboardPromotionStats.zero();
+
+        return DashboardStatsCard(
+          chartData: stats.toStatusChartData(context),
+          heading: 'Ads',
+          height: 350,
+          initialChartType: ChartDisplayType.card,
+          initialDateFilter: param.option,
+          initialCustomRange: param.customRange,
+          isLoading: promotionAsync.isLoading,
+          onDateFilterChanged: (option, customRange) {
+            _promotionFilterNotifier.value = (
+              option: option,
+              customRange: customRange,
+            );
+          },
+          onRefresh: () => ref
+              .read(dashboardPromotionStatsControllerProvider(param).notifier)
               .refresh(),
         );
       },

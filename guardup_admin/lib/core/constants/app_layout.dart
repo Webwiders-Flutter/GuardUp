@@ -16,6 +16,9 @@ final class AppLayout {
   /// [compactBreakpoint] and this value it starts as an icon rail.
   static const double expandedBreakpoint = 1200;
 
+  /// Info tooltips wrap their text at this width.
+  static const double tooltipMaxWidth = 280;
+
   /// Below this width (of the table itself) rows render as cards.
   static const double tableCardBreakpoint = 640;
 

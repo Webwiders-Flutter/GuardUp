@@ -52,4 +52,8 @@ class AppThemeAccessor {
   Color get transparent => Colors.transparent;
   Color get white => AppColors.white;
   Color get black => AppColors.black;
+
+  /// Dark overlay and text on top of photos (same values as the mobile app).
+  Color get mediaScrim => const Color(0xFF0F131C);
+  Color get onMedia => const Color(0xFFFFFFFF);
 }

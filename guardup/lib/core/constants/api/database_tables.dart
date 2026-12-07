@@ -24,4 +24,7 @@ final class DatabaseTables {
 
   /// Customer saved bodyguards / companies ("My Guards").
   static const String saved = "saved";
+
+  /// Company ads (see documentation/promotions.md).
+  static const String promotions = "promotions";
 }

@@ -196,4 +196,10 @@ final class JsonKeys {
   /// Computed field `distance_km(public.bodyguards)`; needs
   /// [ApiHeaders.searchOrigin].
   static const String distanceKm = 'distance_km';
+
+  // public.promotions
+  static const String bannerUrl = 'banner_url';
+  static const String pLimit = 'p_limit';
+  static const String promotionId = 'promotion_id';
+  static const String suspensionReason = 'suspension_reason';
 }

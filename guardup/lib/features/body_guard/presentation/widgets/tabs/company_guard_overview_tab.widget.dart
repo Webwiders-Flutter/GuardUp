@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -111,7 +112,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 _buildMetricRow(
                   context,
                   title: context.l10n.hourlyBillingRate,
-                  value: '\$${bodyguard.hourlyRate.toStringAsFixed(2)} / hr',
+                  value: '${bodyguard.hourlyRate.toUsd} / hr',
                   valueColor: context.colors.primary,
                 ),
                 // AppSpacing.sm.h,

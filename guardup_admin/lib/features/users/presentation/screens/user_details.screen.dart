@@ -14,6 +14,8 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
+import '/features/promotions/data/models/promotion_filters.model.dart';
+import '/features/promotions/presentation/screens/promotions_management.screen.dart';
 import '/features/users/data/models/company.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/presentation/widgets/bodyguard_details.section.dart';
@@ -693,15 +695,16 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     if (result?.action == PopupAction.confirm && mounted) {
       _isLoadingNotifier.value = true;
       try {
-        await _controller.toggleBlock(widget.user.id, block);
+        final saved = await _controller.toggleBlock(widget.user.id, block);
 
         if (mounted) {
-          ref.invalidate(userDetailsProvider(widget.user.id));
           AppSnackbar.show(
-            message: block
+            message: !saved
+                ? 'Failed to update user status'
+                : block
                 ? '$_userName has been blocked'
                 : '$_userName has been unblocked',
-            type: block ? SnackbarType.error : SnackbarType.success,
+            type: !saved || block ? SnackbarType.error : SnackbarType.success,
           );
         }
       } catch (e) {
@@ -751,9 +754,14 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     if (result?.action == PopupAction.confirm && mounted) {
       _isLoadingNotifier.value = true;
       try {
-        await _controller.deleteRecord(widget.user.id);
+        final deleted = await _controller.deleteRecord(widget.user.id);
 
-        if (mounted) {
+        if (mounted && !deleted) {
+          AppSnackbar.show(
+            message: 'Failed to delete user',
+            type: SnackbarType.error,
+          );
+        } else if (mounted) {
           AppSnackbar.show(
             message: '$_userName deleted successfully',
             type: SnackbarType.success,
@@ -824,6 +832,20 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     context.go(BookingsManagementScreen.route, extra: filter);
   }
 
+  void _navigateToAds(BuildContext context) {
+    final company = widget.user.company;
+    if (company == null) return;
+    // This panel may sit on another one (an ad's details): close them all.
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route is! PopupRoute);
+    context.go(
+      PromotionsManagementScreen.route,
+      extra: PromotionCompanyFilter(id: company.id, name: _userName),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isApproved = widget.user.status.isApproved;
@@ -856,6 +878,20 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
                 size: ButtonSize.small,
                 fullWidth: false,
                 onPressed: () => _navigateToCompanyBodyguards(context),
+              ),
+
+            // Company: its banner ads.
+            if (widget.user.role.isCompany && widget.user.company != null)
+              AppButton(
+                text: 'See Ads',
+                leading: const Icon(
+                  Icons.campaign_outlined,
+                  size: AppSpacing.md,
+                ),
+                type: ButtonType.secondaryOff,
+                size: ButtonSize.small,
+                fullWidth: false,
+                onPressed: () => _navigateToAds(context),
               ),
 
             // Customer / company / guard: quick-link to the bookings table,

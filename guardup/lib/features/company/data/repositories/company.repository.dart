@@ -20,7 +20,7 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
         fromJson: CompanyModel.fromJson,
         entityName: 'company',
         searchFields: const [JsonKeys.companyName],
-        selectColumns: _selectColumns,
+        selectColumns: listingSelectColumns,
         primarySortColumn: JsonKeys.createdAt,
         primarySortAscending: false,
       );
@@ -31,7 +31,8 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
   /// be `!inner` (that removed every company from the customer list).
   ///
   /// Note: [getPaginated] uses this lean select columns string WITHOUT documents.
-  static const String _selectColumns =
+  /// Also embedded by other features that show a company (promotions).
+  static const String listingSelectColumns =
       '''
     *,
     ${JsonKeys.accountStatus},
@@ -174,7 +175,7 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
   Future<CompanyModel?> getByUserId(String userId) async {
     final row = await client
         .from(tableName)
-        .select(_selectColumns)
+        .select(listingSelectColumns)
         .eq(JsonKeys.userId, userId)
         .maybeSingle();
     return row != null ? fromJson(row) : null;

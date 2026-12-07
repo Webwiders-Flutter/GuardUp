@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
@@ -193,7 +194,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                         TextSpan(
                                           children: [
                                             TextSpan(
-                                              text: '\$${hourlyRate.toInt()}',
+                                              text: hourlyRate.toUsd,
                                               style: context
                                                   .textTheme
                                                   .titleSmall
@@ -322,17 +323,9 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                               .select<AdminSettingsCubit, double>(
                                 (c) => c.settings.taxPercentage,
                               );
-                          final commissionPercent = context
-                              .select<AdminSettingsCubit, double>(
-                                (c) => c.settings.adminCommissionPercentage,
-                              );
-                          final commissionAmount =
-                              operativeSubtotal * (commissionPercent / 100.0);
                           final taxAmount =
-                              (operativeSubtotal + commissionAmount) *
-                              (taxPercent / 100.0);
-                          final finalTotal =
-                              operativeSubtotal + commissionAmount + taxAmount;
+                              operativeSubtotal * (taxPercent / 100.0);
+                          final finalTotal = operativeSubtotal + taxAmount;
 
                           return QuickContainer(
                             w: double.infinity,
@@ -400,59 +393,19 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Operative Rate (\$${hourlyRate.toStringAsFixed(2)} x $durationHours hrs)',
+                                      'Operative Rate (${hourlyRate.toUsd} x $durationHours hrs)',
                                       style: context.textTheme.bodySmall
                                           ?.colour(
                                             context.colors.onSurfaceVariant,
                                           ),
                                     ),
                                     Text(
-                                      '\$${operativeSubtotal.toStringAsFixed(2)}',
+                                      operativeSubtotal.toUsd,
                                       style: context.textTheme.bodySmall
                                           ?.colour(context.colors.onSurface),
                                     ),
                                   ],
                                 ),
-                                if (commissionAmount > 0) ...[
-                                  AppSpacing.sm.h,
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Platform Commission (${commissionPercent.toStringAsFixed(commissionPercent % 1 == 0 ? 0 : 1)}%)',
-                                        style: context.textTheme.bodySmall
-                                            ?.colour(
-                                              context.colors.onSurfaceVariant,
-                                            ),
-                                      ),
-                                      Text(
-                                        '\$${commissionAmount.toStringAsFixed(2)}',
-                                        style: context.textTheme.bodySmall
-                                            ?.colour(context.colors.onSurface),
-                                      ),
-                                    ],
-                                  ),
-                                  AppSpacing.sm.h,
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Subtotal',
-                                        style: context.textTheme.bodySmall
-                                            ?.semiBold()
-                                            .colour(context.colors.onSurface),
-                                      ),
-                                      Text(
-                                        '\$${(operativeSubtotal + commissionAmount).toStringAsFixed(2)}',
-                                        style: context.textTheme.bodySmall
-                                            ?.semiBold()
-                                            .colour(context.colors.onSurface),
-                                      ),
-                                    ],
-                                  ),
-                                ],
                                 AppSpacing.sm.h,
 
                                 Row(
@@ -467,7 +420,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                           ),
                                     ),
                                     Text(
-                                      '\$${taxAmount.toStringAsFixed(2)}',
+                                      taxAmount.toUsd,
                                       style: context.textTheme.bodySmall
                                           ?.colour(context.colors.onSurface),
                                     ),
@@ -490,7 +443,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                           .colour(context.colors.onSurface),
                                     ),
                                     Text(
-                                      '\$${finalTotal.toStringAsFixed(2)}',
+                                      finalTotal.toUsd,
                                       style: context.textTheme.titleLarge
                                           ?.bold()
                                           .colour(context.colors.primary),

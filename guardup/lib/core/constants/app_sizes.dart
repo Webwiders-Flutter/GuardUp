@@ -90,6 +90,22 @@ final class AppSizes {
   /// 96.0 - Colossal avatar / profile photo
   static const double avatarColossal = 96;
 
+  // ── Banners ────────────────────────────────────────────────────────────────
+  /// 196.0 - Promotion banner height
+  static const double promoBanner = 196;
+
+  /// Largest system text scale that still fits inside [promoBanner].
+  static const double promoBannerMaxTextScale = 1.15;
+
+  /// 6.0 - Carousel page dot
+  static const double pageDot = 6;
+
+  /// 18.0 - Carousel page dot of the current page
+  static const double pageDotActive = 18;
+
+  /// 130.0 - Banner thumbnail in the company's ad list
+  static const double promoThumbnail = 130;
+
   // ── Progress & Indicator Sizes ─────────────────────────────────────────────
   /// 16.0 - Small spinner
   static const double progressSm = 16;

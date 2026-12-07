@@ -35,6 +35,12 @@ enum NotificationType {
   @JsonValue('BOOKING_CANCELLED')
   bookingCancelled('BOOKING_CANCELLED'),
 
+  @JsonValue('PROMOTION_SUSPENDED')
+  promotionSuspended('PROMOTION_SUSPENDED'),
+
+  @JsonValue('PROMOTION_RESTORED')
+  promotionRestored('PROMOTION_RESTORED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -63,6 +69,10 @@ enum NotificationType {
         return 'Booking Rejected';
       case NotificationType.bookingCancelled:
         return 'Booking Cancelled';
+      case NotificationType.promotionSuspended:
+        return 'Ad Suspended';
+      case NotificationType.promotionRestored:
+        return 'Ad Restored';
       case NotificationType.system:
         return 'System';
     }
@@ -74,11 +84,13 @@ enum NotificationType {
       case NotificationType.accountApproved:
       case NotificationType.accountUnblocked:
       case NotificationType.bookingConfirmed:
+      case NotificationType.promotionRestored:
         return colors.success;
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountDeleted:
       case NotificationType.bookingRejected:
+      case NotificationType.promotionSuspended:
         return colors.error;
       case NotificationType.bookingCancelled:
         return colors.warning;
@@ -112,6 +124,10 @@ enum NotificationType {
         return Icons.event_busy_rounded;
       case NotificationType.bookingCancelled:
         return Icons.cancel_outlined;
+      case NotificationType.promotionSuspended:
+        return Icons.block_rounded;
+      case NotificationType.promotionRestored:
+        return Icons.campaign_rounded;
       case NotificationType.system:
         return Icons.notifications_rounded;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -46,7 +47,6 @@ class GuardProfileHeaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rateInt = hourlyRate.toInt();
     final isNetwork = imagePath.startsWith('http');
 
     return QuickContainer(
@@ -248,7 +248,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: '\$$rateInt',
+                                  text: hourlyRate.toUsd,
                                   style: context.textTheme.titleMedium
                                       ?.bold()
                                       .colour(context.colors.primary),

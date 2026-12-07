@@ -16,6 +16,7 @@ import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/booking/booking.dart';
 import '/features/company/company.dart';
+import '/features/promotions/promotions.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
@@ -23,7 +24,6 @@ import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/pagination/pagination.state.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../widgets/customer_header.widget.dart';
-import '../widgets/customer_promo_banner.widget.dart';
 import '../widgets/customer_services_row.widget.dart';
 import 'all_services.screen.dart';
 import 'bodyguards_list.screen.dart';
@@ -73,6 +73,11 @@ class CustomerHomeScreen extends StatelessWidget {
             if (location.isSettled) bloc.add(const PaginationLoadRequested());
             return bloc;
           },
+        ),
+        BlocProvider(
+          create: (_) =>
+              sl<FeaturedPromotionsBloc>()
+                ..add(const FeaturedPromotionsRequested()),
         ),
       ],
       child: const _CustomerHomeView(),
@@ -207,6 +212,9 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
               context.read<CompaniesBloc>().add(
                 const PaginationLoadRequested(),
               );
+              context.read<FeaturedPromotionsBloc>().add(
+                const FeaturedPromotionsRequested(),
+              );
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -268,11 +276,8 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   // ),
                   // AppSpacing.lg.h,
 
-                  // 4. GUARDUP ELITE Promo Banner
-                  CustomerPromoBannerWidget(
-                    // onBookNow: _navigateToAllBodyguards
-                  ),
-                  AppSpacing.xxl.h,
+                  // 4. Company ads
+                  PromoSlider(padding: AppSpacing.xxl.bPadding),
 
                   // 5. SERVICES Row (Shows up to 10 items with 'View all' opening AllServicesScreen)
                   CustomerServicesRowWidget(

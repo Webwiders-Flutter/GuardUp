@@ -204,11 +204,12 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Apple iOS App',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Apple iOS App',
+                      tooltip: 'Controls update prompts in the iOS app.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -235,6 +236,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Latest Version',
+                      tooltip: 'iOS users on an older version see an optional "update available" prompt.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
@@ -278,6 +280,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Minimum Version',
+                      tooltip: 'iOS users below this version are blocked until they update.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
@@ -326,6 +329,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
           // iOS Update Message
           const AppFieldLabel(
             text: 'Update Message / Release Notes',
+            tooltip: 'Text shown on the iOS app\'s update prompt and forced update screen.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -347,7 +351,11 @@ class MobileAppsSettingsCard extends StatelessWidget {
           AppSpacing.lg.h,
 
           // App Store URL with launch test button
-          const AppFieldLabel(text: 'Apple App Store URL', isRequired: false),
+          const AppFieldLabel(
+            text: 'Apple App Store URL',
+            tooltip: 'Opened by the Update button in the iOS app.',
+            isRequired: false,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: iosAppUrlController,
@@ -419,11 +427,12 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Google Android App',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Google Android App',
+                      tooltip: 'Controls update prompts in the Android app.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -450,6 +459,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Latest Version',
+                      tooltip: 'Android users on an older version see an optional "update available" prompt.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
@@ -494,6 +504,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Minimum Version',
+                      tooltip: 'Android users below this version are blocked until they update.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
@@ -542,6 +553,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
           // Android Update Message
           const AppFieldLabel(
             text: 'Update Message / Release Notes',
+            tooltip: 'Text shown on the Android app\'s update prompt and forced update screen.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -563,7 +575,11 @@ class MobileAppsSettingsCard extends StatelessWidget {
           AppSpacing.lg.h,
 
           // Play Store URL with launch test button
-          const AppFieldLabel(text: 'Google Play Store URL', isRequired: false),
+          const AppFieldLabel(
+            text: 'Google Play Store URL',
+            tooltip: 'Opened by the Update button in the Android app. Also used by email links when no deep link URL is set.',
+            isRequired: false,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: androidAppUrlController,
@@ -635,11 +651,12 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Deep Linking',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Deep Linking',
+                      tooltip: 'Used by links in emails sent to users.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -658,6 +675,8 @@ class MobileAppsSettingsCard extends StatelessWidget {
 
           const AppFieldLabel(
             text: 'Deployed Deep Link Base URL',
+            tooltip:
+                'Used by the "Open GuardUp" button in emails sent to users.',
             isRequired: false,
           ),
           AppSpacing.xs.h,

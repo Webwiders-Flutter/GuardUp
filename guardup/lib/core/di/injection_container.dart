@@ -23,6 +23,7 @@ import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
 import '/features/notifications/notifications.dart';
 import '/features/payments/di/payments.di.dart';
+import '/features/promotions/di/promotions.di.dart';
 import '/features/saved/di/saved.di.dart';
 import '/features/services/di/services.di.dart';
 import '/shared/functionalities/connectivity/connectivity.dart';
@@ -87,6 +88,7 @@ Future<void> initDependencies() async {
   registerCompanyDependencies(sl);
   registerCustomerDependencies(sl);
   registerPaymentsDependencies(sl);
+  registerPromotionsDependencies(sl);
   registerLegalDependencies(sl);
   registerNotificationsDependencies(sl);
   // Session side effects (unread count, device token) run in

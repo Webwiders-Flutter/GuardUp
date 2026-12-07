@@ -23,8 +23,9 @@ import '../../data/models/booking.model.dart';
 import '../../data/models/booking_filters.model.dart';
 import '../../di/booking.providers.dart';
 import '../controllers/booking.controller.dart';
-import '../widgets/booking_details.screen.dart';
+import 'booking_details.screen.dart';
 import '../widgets/booking_status_chip.widget.dart';
+import '../models/booking.filter_chips.dart';
 
 /// Admin listing of bookings, one tab per status. Read-only apart from
 /// deleting a booking: the parties manage bookings in the app.
@@ -34,16 +35,6 @@ import '../widgets/booking_status_chip.widget.dart';
 /// shows a dismissible active-filter chip.
 class BookingsManagementScreen extends ConsumerStatefulWidget {
   static const route = '/bookings';
-
-  /// Status tabs, in display order (null = all).
-  static const statuses = <BookingStatus?>[
-    null,
-    BookingStatus.pending,
-    BookingStatus.confirmed,
-    BookingStatus.rejected,
-    BookingStatus.cancelled,
-    BookingStatus.expired,
-  ];
 
   /// Query parameter holding the status chip to preselect (`?status=CONFIRMED`).
   static const statusQueryParam = 'status';
@@ -351,10 +342,7 @@ class _BookingsManagementScreenState
             load: asyncState.isLoading,
             activeFilter: listKey.status,
             maxVisibleChips: 6,
-            filterChips: [
-              for (final status in BookingsManagementScreen.statuses)
-                (label: status?.label() ?? 'All', value: status),
-            ],
+            filterChips: BookingFilterChips.list(),
             // Party filter chip: shown when opened from a user's details.
             activeFilters: [
               if (party != null)

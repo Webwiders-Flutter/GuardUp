@@ -19,6 +19,7 @@ import '../../data/models/membership_plan.model.dart';
 import '../../di/membership_plan.providers.dart';
 import '../controllers/membership_plan.controller.dart';
 import 'membership_plan.form.dart';
+import '/shared/widgets/table/active_filter_chips.dart';
 
 class MembershipPlanManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -335,11 +336,7 @@ class _MembershipPlanManagementScreenState
         },
         load: asyncState.isLoading,
         activeFilter: _controller.filters.isActive,
-        filterChips: const [
-          (label: 'All', value: null),
-          (label: 'Active', value: true),
-          (label: 'Inactive', value: false),
-        ],
+        filterChips: ActiveFilterChips.list(),
         onFilterChanged: (filter) => _controller.getPaginatedRecords(
           forceRefresh: true,
           filters: _controller.filters.copyWith(isActive: filter),

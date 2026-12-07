@@ -7,6 +7,7 @@ import '/app/routes/redirect.dart';
 import '/app/screens/main_navigation.screen.dart';
 import '/app/screens/not_found.screen.dart';
 import '/core/di/injection_container.dart';
+import '/features/promotions/promotions.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/booking/booking.dart';
@@ -269,6 +270,21 @@ final class AppRouter {
       GoRoute(
         path: MyGuardsScreen.route,
         builder: (context, state) => const MyGuardsScreen(),
+      ),
+      GoRoute(
+        path: PromotionsScreen.route,
+        builder: (context, state) => PromotionsScreen(
+          initialTab: switch (state.extra) {
+            final PromotionTab tab => tab,
+            _ => PromotionTab.active,
+          },
+        ),
+      ),
+      GoRoute(
+        path: PromotionFormScreen.route,
+        builder: (context, state) => PromotionFormScreen(
+          args: state.extra as PromotionFormArgs? ?? const PromotionFormArgs(),
+        ),
       ),
       GoRoute(
         path: CompanyDetailsScreen.route,

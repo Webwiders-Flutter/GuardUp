@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_cropper/image_cropper.dart';
 
+import '/core/extensions/admin_settings.extension.dart';
+import '/features/settings/settings.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
@@ -109,14 +111,14 @@ class _BodyGuardCompleteProfileViewState
       final guard = authUser?.bodyguard;
       if (guard != null) {
         if (guard.hourlyRate > 0) {
-          initialRate = guard.hourlyRate.toInt().toString();
+          initialRate = guard.hourlyRate.toRateInput;
         }
         initialBio = guard.bio;
       }
     } else if (widget.bodyguard != null) {
       initialName = widget.bodyguard!.name;
       if (widget.bodyguard!.hourlyRate > 0) {
-        initialRate = widget.bodyguard!.hourlyRate.toInt().toString();
+        initialRate = widget.bodyguard!.hourlyRate.toRateInput;
       }
       initialBio = widget.bodyguard!.bio;
     }
@@ -256,7 +258,7 @@ class _BodyGuardCompleteProfileViewState
           }
           final rate = state.profile?.hourlyRate ?? 0;
           if (_hourlyRateController.text.isEmpty && rate > 0) {
-            _hourlyRateController.text = rate.toInt().toString();
+            _hourlyRateController.text = rate.toRateInput;
           }
           final bio = state.profile?.bio ?? '';
           if (_bioController.text.isEmpty && bio.isNotEmpty) {
@@ -280,6 +282,7 @@ class _BodyGuardCompleteProfileViewState
       },
       builder: (context, state) {
         final authState = context.watch<AuthBloc>().state;
+        final adminSettings = context.watch<AdminSettingsCubit>().settings;
         final isLoading = state.submitStatus.isLoading;
         final activeServices = state.activeServices
             .where((s) => s.isActive)
@@ -606,6 +609,9 @@ class _BodyGuardCompleteProfileViewState
                                 controller: _hourlyRateController,
                                 decoration: InputDecoration(
                                   hintText: context.l10n.enterHourlyRate,
+                                  helperText: adminSettings.hourlyRateLimitText(
+                                    context.l10n,
+                                  ),
                                   prefix: Padding(
                                     padding: const EdgeInsets.only(
                                       left: AppSpacing.xs,
@@ -635,26 +641,13 @@ class _BodyGuardCompleteProfileViewState
                                 style: TextStyle(
                                   color: context.colors.onSurface,
                                 ),
-                                keyboardType: TextInputType.number,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 textInputAction: TextInputAction.next,
-                                validator: (value) {
-                                  final requiredError = Validators.required(
-                                    context,
-                                    value,
-                                    fieldName: context.l10n.hourlyRateLabel,
-                                  );
-                                  if (requiredError != null) {
-                                    return requiredError;
-                                  }
-
-                                  final rate = double.tryParse(value!.trim());
-                                  if (rate == null || rate <= 0) {
-                                    return context
-                                        .l10n
-                                        .hourlyRateGreaterThanZero;
-                                  }
-                                  return null;
-                                },
+                                validator: (value) => adminSettings
+                                    .validateHourlyRate(context, value),
                               ),
                               AppSpacing.xxl.h,
 

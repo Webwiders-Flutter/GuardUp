@@ -1101,28 +1101,20 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               valueColor: context.colors.success,
             ),
           ],
-          if (_isCustomer(context) && booking.platformCommissionAmount > 0) ...[
-            AppSpacing.sm.h,
-            _SummaryRow(
-              label:
-                  'Platform Commission (${booking.platformCommission.toPercentageText})',
-              value: booking.platformCommissionAmount.toUsd,
-            ),
-            AppSpacing.sm.h,
-            _SummaryRow(
-              label: 'Subtotal',
-              value:
-                  (booking.subtotalAmount -
-                          booking.discountAmount +
-                          booking.platformCommissionAmount)
-                      .toUsd,
-            ),
-          ],
           if (_isCustomer(context) && booking.taxAmount > 0) ...[
             AppSpacing.sm.h,
             _SummaryRow(
               label: 'Tax (${booking.taxPercent.toPercentageText})',
               value: booking.taxAmount.toUsd,
+            ),
+          ],
+          if (!_isCustomer(context) &&
+              booking.platformCommissionAmount > 0) ...[
+            AppSpacing.sm.h,
+            _SummaryRow(
+              label:
+                  'Platform Commission (${booking.platformCommission.toPercentageText})',
+              value: '-${booking.platformCommissionAmount.toUsd}',
             ),
           ],
           Divider(

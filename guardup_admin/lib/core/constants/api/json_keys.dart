@@ -118,6 +118,10 @@ final class JsonKeys {
   static const String companyFee = 'company_fee';
   static const String adminCommissionPercentage = 'admin_commission_percentage';
   static const String taxPercentage = 'tax_percentage';
+  static const String minimumHourlyRate = 'minimum_hourly_rate';
+  static const String maximumHourlyRate = 'maximum_hourly_rate';
+  static const String adFee = 'ad_fee';
+  static const String adDurationDays = 'ad_duration_days';
   static const String minimumBookingHours = 'minimum_booking_hours';
   static const String defaultStartHour = 'default_start_hour';
   static const String defaultEndHour = 'default_end_hour';
@@ -300,4 +304,9 @@ final class JsonKeys {
   static const String paymentDate = 'payment_date';
   static const String payments = 'payments';
   static const String hasResubmittedDocuments = 'has_resubmitted_documents';
+
+  // public.promotions
+  static const String bannerUrl = 'banner_url';
+  static const String promotionId = 'promotion_id';
+  static const String suspensionReason = 'suspension_reason';
 }

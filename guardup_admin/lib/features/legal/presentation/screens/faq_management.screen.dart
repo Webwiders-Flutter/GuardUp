@@ -20,6 +20,7 @@ import '../../../../shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
 import 'faq.form.dart';
+import '../models/faq.filter_chips.dart';
 
 class FaqManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
@@ -297,12 +298,7 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
         },
         load: asyncState.isLoading,
         activeFilter: controller.filters.role,
-        filterChips: [
-          (label: 'All', value: null),
-          ...UserRoleType.values
-              .where((r) => !r.isAdmin)
-              .map((r) => (label: r.label(context.l10n), value: r)),
-        ],
+        filterChips: FaqFilterChips.list(context.l10n),
         onFilterChanged: (filter) => controller.getPaginatedRecords(
           forceRefresh: true,
           filters: controller.filters.copyWith(role: filter as UserRoleType?),

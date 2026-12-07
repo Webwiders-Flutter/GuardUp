@@ -49,3 +49,19 @@ The dashboard has a **Bookings** card next to the **Users** card. It counts `boo
 | Guard | `bodyguard_ids @> {bodyguards.id}` |
 
 The table shows the filter as a removable chip. Removing the chip shows all bookings again.
+
+## Pricing & Payouts
+
+`buildCreateBookingRequest` (`guardup/lib/features/booking/data/models/create_booking_request.model.dart`) computes and persists both the rates/percentages and the resulting amounts on `public.bookings` so later changes to `admin_settings` do not affect existing bookings:
+
+- `subtotal_amount = sum(hourly_rates) × calculated_duration`
+- `taxable_amount = subtotal_amount - discount_amount`
+- `tax_amount = taxable_amount × (tax_percent / 100)`
+- `total_amount` (customer total) `= taxable_amount + tax_amount`
+- `platform_commission_amount = taxable_amount × (platform_commission / 100)`
+- Provider payout (guard or company) `= total_amount - tax_amount - platform_commission_amount` (`= taxable_amount - platform_commission_amount`)
+
+Display per role:
+- **Customer** (checkout, `BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), Tax, and Total Amount (`total_amount`).
+- **Guard / Company** (`BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), `- Platform Commission`, and their net payout (`total_amount - tax_amount - platform_commission_amount`).
+- **Admin** (`_FinancialSection` in `guardup_admin`): sees Base Amount, Discount (if any), Tax, Total Amount, Platform Gets (`platform_commission_amount`), and Bodyguard / Company Gets (provider payout).

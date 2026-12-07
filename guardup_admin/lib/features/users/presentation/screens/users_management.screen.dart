@@ -28,6 +28,7 @@ import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
+import '../models/user.filter_chips.dart';
 
 class UsersManagementScreen extends ConsumerStatefulWidget {
   /// Base route of the users section (redirects to [defaultLocation]).
@@ -89,11 +90,9 @@ class UsersManagementScreen extends ConsumerStatefulWidget {
       _UsersManagementScreenState();
 }
 
-typedef _UserStatusFilter = ({UserStatus? status, bool featuredOnly});
-
 class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
   late final TextEditingController _searchController;
-  late final ValueNotifier<_UserStatusFilter> _filterNotifier;
+  late final ValueNotifier<UserChipFilter> _filterNotifier;
 
   UsersListKey get _listKey {
     final filter = _filterNotifier.value;
@@ -114,7 +113,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
   void initState() {
     super.initState();
     _searchController = TextEditingController();
-    _filterNotifier = ValueNotifier<_UserStatusFilter>((
+    _filterNotifier = ValueNotifier<UserChipFilter>((
       status: widget.status,
       featuredOnly: widget.featuredOnly,
     ));
@@ -232,7 +231,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return ValueListenableBuilder<_UserStatusFilter>(
+    return ValueListenableBuilder<UserChipFilter>(
       valueListenable: _filterNotifier,
       builder: (context, activeFilter, _) {
         final currentKey = (
@@ -514,29 +513,15 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
         ];
 
         final roleLabel = widget.role.label(context.l10n);
-        final roleStatuses =
-            UsersManagementScreen.listsByRole[widget.role] ?? const [];
         final filterChips = widget.expiredRequestsOnly
             ? const <TableFilterChip>[]
-            : <TableFilterChip>[
-                const (
-                  label: 'All',
-                  value: (status: null, featuredOnly: false),
-                ),
-                for (final status in roleStatuses)
-                  (
-                    label: status.isPendingApproval
-                        ? 'Pending'
-                        : status.label(),
-                    value: (status: status, featuredOnly: false),
-                  ),
-                if (widget.role == UserRoleType.guard ||
-                    widget.role == UserRoleType.company)
-                  const (
-                    label: 'Featured',
-                    value: (status: UserStatus.active, featuredOnly: true),
-                  ),
-              ];
+            : UserFilterChips.list(
+                statuses:
+                    UsersManagementScreen.listsByRole[widget.role] ?? const [],
+                featured:
+                    widget.role == UserRoleType.guard ||
+                    widget.role == UserRoleType.company,
+              );
 
         return AdminPageBody(
           child: AdminTableBuilder<UserModel>(
@@ -560,7 +545,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
             filterChips: filterChips,
             maxVisibleChips: 6,
             onFilterChanged: (filter) {
-              if (filter case final _UserStatusFilter next) {
+              if (filter case final UserChipFilter next) {
                 _filterNotifier.value = next;
                 ref
                     .read(

@@ -1,3 +1,9 @@
+# 0.1.0+3
+
+- Generates a filter chips class and uses it in the management screen.
+- The management screen uses `AdminPageBody` and has a `route` constant.
+- Fix: generated code did not compile (`export` after the model class).
+
 # 0.1.0+2
 
 - Aligned feature scaffolding with the `unit-type` feature architecture:

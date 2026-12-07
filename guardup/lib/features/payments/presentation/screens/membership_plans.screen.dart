@@ -183,7 +183,7 @@ class _MembershipPlansView extends StatelessWidget {
                   ),
                 ),
                 AppTextSpan(
-                  text: (bookingAmount ?? 240.0).toInrAmount,
+                  text: (bookingAmount ?? 240.0).toUsd,
                   style: context.textTheme.bodyMedium?.semiBold(),
                 ),
                 AppTextSpan(

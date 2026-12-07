@@ -70,9 +70,16 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   // ── Fees & Taxes Controllers ────────────────────────────────────────────────
   final TextEditingController _bodyguardFeeController = TextEditingController();
   final TextEditingController _companyFeeController = TextEditingController();
+  final TextEditingController _adFeeController = TextEditingController();
+  final TextEditingController _adDurationDaysController =
+      TextEditingController();
   final TextEditingController _adminCommissionPercentageController =
       TextEditingController();
   final TextEditingController _taxPercentageController =
+      TextEditingController();
+  final TextEditingController _minimumHourlyRateController =
+      TextEditingController();
+  final TextEditingController _maximumHourlyRateController =
       TextEditingController();
 
   // ── Bookings Controllers ────────────────────────────────────────────────────
@@ -144,8 +151,12 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.dispose();
     _bodyguardFeeController.dispose();
     _companyFeeController.dispose();
+    _adFeeController.dispose();
+    _adDurationDaysController.dispose();
     _adminCommissionPercentageController.dispose();
     _taxPercentageController.dispose();
+    _minimumHourlyRateController.dispose();
+    _maximumHourlyRateController.dispose();
     _minimumBookingHoursController.dispose();
     _defaultStartHourController.dispose();
     _defaultEndHourController.dispose();
@@ -181,9 +192,17 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.text = model.maintenanceMessage ?? '';
     _bodyguardFeeController.text = model.bodyguardFee.toStringAsFixed(2);
     _companyFeeController.text = model.companyFee.toStringAsFixed(2);
+    _adFeeController.text = model.adFee.toStringAsFixed(2);
+    _adDurationDaysController.text = model.adDurationDays.toString();
     _adminCommissionPercentageController.text = model.adminCommissionPercentage
         .toStringAsFixed(2);
     _taxPercentageController.text = model.taxPercentage.toStringAsFixed(2);
+    _minimumHourlyRateController.text = model.minimumHourlyRate.toStringAsFixed(
+      2,
+    );
+    _maximumHourlyRateController.text = model.maximumHourlyRate.toStringAsFixed(
+      2,
+    );
     _minimumBookingHoursController.text = model.minimumBookingHours.toString();
     _defaultStartHourController.text = model.defaultStartHour.toString();
     _defaultEndHourController.text = model.defaultEndHour.toString();
@@ -444,11 +463,18 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             double.tryParse(_bodyguardFeeController.text.trim()) ?? 0.0,
         'company_fee':
             double.tryParse(_companyFeeController.text.trim()) ?? 0.0,
+        JsonKeys.adFee: double.tryParse(_adFeeController.text.trim()) ?? 0.0,
+        JsonKeys.adDurationDays:
+            int.tryParse(_adDurationDaysController.text.trim()) ?? 7,
         JsonKeys.adminCommissionPercentage:
             double.tryParse(_adminCommissionPercentageController.text.trim()) ??
             0.0,
         JsonKeys.taxPercentage:
             double.tryParse(_taxPercentageController.text.trim()) ?? 0.0,
+        JsonKeys.minimumHourlyRate:
+            double.tryParse(_minimumHourlyRateController.text.trim()) ?? 0.0,
+        JsonKeys.maximumHourlyRate:
+            double.tryParse(_maximumHourlyRateController.text.trim()) ?? 0.0,
         JsonKeys.minimumBookingHours:
             int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
         JsonKeys.defaultStartHour: startHour,
@@ -611,6 +637,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                   bodyguardFeeController:
                                       _bodyguardFeeController,
                                   companyFeeController: _companyFeeController,
+                                  adFeeController: _adFeeController,
+                                  adDurationDaysController:
+                                      _adDurationDaysController,
+                                  minimumHourlyRateController:
+                                      _minimumHourlyRateController,
+                                  maximumHourlyRateController:
+                                      _maximumHourlyRateController,
                                   adminCommissionPercentageController:
                                       _adminCommissionPercentageController,
                                   taxPercentageController:

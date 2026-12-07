@@ -24,6 +24,7 @@ import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
+import '/features/users/presentation/models/user.filter_chips.dart';
 
 /// Admin listing of company-managed bodyguards (added by a company in the
 /// app, no login of their own), one page per status. Separate from the
@@ -87,12 +88,10 @@ class CompanyBodyguardsManagementScreen extends ConsumerStatefulWidget {
       _CompanyBodyguardsManagementScreenState();
 }
 
-typedef _BodyguardStatusFilter = ({UserStatus? status, bool featuredOnly});
-
 class _CompanyBodyguardsManagementScreenState
     extends ConsumerState<CompanyBodyguardsManagementScreen> {
   late final TextEditingController _searchController;
-  late final ValueNotifier<_BodyguardStatusFilter> _filterNotifier;
+  late final ValueNotifier<UserChipFilter> _filterNotifier;
 
   CompanyBodyguardsListKey get _listKey {
     final filter = _filterNotifier.value;
@@ -115,7 +114,7 @@ class _CompanyBodyguardsManagementScreenState
   void initState() {
     super.initState();
     _searchController = TextEditingController();
-    _filterNotifier = ValueNotifier<_BodyguardStatusFilter>((
+    _filterNotifier = ValueNotifier<UserChipFilter>((
       status: widget.status,
       featuredOnly: widget.featuredOnly,
     ));
@@ -212,7 +211,7 @@ class _CompanyBodyguardsManagementScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return ValueListenableBuilder<_BodyguardStatusFilter>(
+    return ValueListenableBuilder<UserChipFilter>(
       valueListenable: _filterNotifier,
       builder: (context, activeFilter, _) {
         final currentKey = (
@@ -397,23 +396,10 @@ class _CompanyBodyguardsManagementScreenState
 
         final filterChips = widget.expiredRequestsOnly
             ? const <TableFilterChip>[]
-            : <TableFilterChip>[
-                const (
-                  label: 'All',
-                  value: (status: null, featuredOnly: false),
-                ),
-                for (final status in CompanyBodyguardsManagementScreen.statuses)
-                  (
-                    label: status.isPendingApproval
-                        ? 'Pending'
-                        : status.label(),
-                    value: (status: status, featuredOnly: false),
-                  ),
-                const (
-                  label: 'Featured',
-                  value: (status: UserStatus.active, featuredOnly: true),
-                ),
-              ];
+            : UserFilterChips.list(
+                statuses: CompanyBodyguardsManagementScreen.statuses,
+                featured: true,
+              );
 
         return AdminPageBody(
           child: AdminTableBuilder<BodyguardModel>(
@@ -463,7 +449,7 @@ class _CompanyBodyguardsManagementScreenState
                   }
                 : null,
             onFilterChanged: (filter) {
-              if (filter case final _BodyguardStatusFilter next) {
+              if (filter case final UserChipFilter next) {
                 _filterNotifier.value = next;
                 ref
                     .read(

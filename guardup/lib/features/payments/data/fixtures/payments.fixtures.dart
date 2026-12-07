@@ -23,7 +23,7 @@ final List<MembershipPlanModel> membershipPlanPlaceholders = [
     id: '59caafd7-f530-4bf2-b53d-929601f37962',
     name: 'Silver Shield',
     description: [
-      '10% off every booking, up to ₹500 per booking',
+      '10% off every booking, up to \$500 per booking',
       'Access to all verified bodyguards',
       'Standard customer support',
     ],
@@ -38,7 +38,7 @@ final List<MembershipPlanModel> membershipPlanPlaceholders = [
     id: '8e85404f-763e-458b-ab18-03502ec85d60',
     name: 'Gold Sentinel',
     description: [
-      '20% off every booking, up to ₹1,500 per booking',
+      '20% off every booking, up to \$1,500 per booking',
       'Access to all verified bodyguards and security companies',
       'Priority customer support',
       'Priority matching for urgent bookings',

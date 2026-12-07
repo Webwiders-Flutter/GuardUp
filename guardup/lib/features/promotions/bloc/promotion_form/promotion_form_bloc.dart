@@ -1,0 +1,128 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '/core/constants/api/storage_buckets.dart';
+import '/core/error/api_exception.dart';
+import '/core/logger/app_logger.dart';
+import '/core/services/file_storage/file_storage.service.dart';
+import '/core/services/file_storage/models/file_upload_request.model.dart';
+import '/core/state/api_state.dart';
+import '/core/utils/callback/async_callback.handler.dart';
+import '../../data/models/promotion.model.dart';
+import '../../data/models/promotion_request.model.dart';
+import '../../data/repositories/promotion.repository.dart';
+import 'promotion_form_event.dart';
+import 'promotion_form_state.dart';
+
+export 'promotion_form_event.dart';
+export 'promotion_form_state.dart';
+
+/// Creates a new ad, or edits [promotion]: uploads the banner, then saves the
+/// row. A new ad can start from [repostOf], reusing its banner.
+class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
+  PromotionFormBloc({
+    required this.repository,
+    required this.fileStorageService,
+    required this.companyId,
+    required this.getCurrentUserId,
+    this.promotion,
+    this.repostOf,
+  }) : super(const PromotionFormState()) {
+    on<PromotionFormImagePicked>(
+      (event, emit) => emit(state.copyWith(pickedImage: event.image)),
+    );
+    on<PromotionFormSubmitted>(_onSubmitted, transformer: droppable());
+  }
+
+  final PromotionRepository repository;
+  final FileStorageService fileStorageService;
+  final String companyId;
+  final String? Function() getCurrentUserId;
+
+  /// The ad being edited; `null` when creating.
+  final PromotionModel? promotion;
+
+  /// The old ad a new one is copied from.
+  final PromotionModel? repostOf;
+
+  Future<void> _onSubmitted(
+    PromotionFormSubmitted event,
+    Emitter<PromotionFormState> emit,
+  ) async {
+    final userId = getCurrentUserId();
+    if (userId == null || userId.isEmpty) {
+      emit(
+        state.copyWith(
+          submitStatus: const ApiState.failure(
+            'Your session has expired. Please sign in again.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final image = state.pickedImage;
+    final currentUrl = promotion?.bannerUrl ?? repostOf?.bannerUrl;
+    // The screen asks for an image before submitting a new ad.
+    if (image == null && currentUrl == null) return;
+
+    emit(state.copyWith(submitStatus: const ApiState.loading()));
+
+    String? uploadedUrl;
+    try {
+      if (image != null) {
+        uploadedUrl = await _upload(userId, image);
+      }
+      final isNew = promotion == null;
+      // TODO(promotions-payment): which gateway? Charge a new ad here, before
+      // the row is created. Until then payment is only confirmed on screen.
+      final saved = await asyncHandler(
+        () => repository.createOrUpdate(
+          PromotionRequest(
+            title: event.title,
+            description: event.description,
+            bannerUrl: uploadedUrl ?? currentUrl!,
+            companyId: isNew ? companyId : null,
+            startDate: isNew ? event.startDate : null,
+          ),
+          id: promotion?.id,
+        ),
+      );
+      final replacedUrl = promotion?.bannerUrl;
+      if (uploadedUrl != null && replacedUrl != null) {
+        await _discard(replacedUrl);
+      }
+      emit(state.copyWith(submitStatus: ApiState.success(saved)));
+    } on ApiException catch (e) {
+      if (uploadedUrl != null) await _discard(uploadedUrl);
+      emit(state.copyWith(submitStatus: ApiState.failure(e.message, error: e)));
+    }
+  }
+
+  Future<String> _upload(String userId, XFile image) {
+    final name = image.name;
+    final extension = name.contains('.') ? name.split('.').last : 'jpg';
+    return asyncHandler(
+      () => fileStorageService.uploadSingleFile(
+        FileUploadRequest.fromXFile(
+          bucket: StorageBuckets.promotions,
+          path:
+              '$userId/banner_${DateTime.now().millisecondsSinceEpoch}.$extension',
+          xFile: image,
+        ),
+      ),
+    );
+  }
+
+  /// Removes a banner unless another ad still uses it. A failure only leaves an unused file,
+  /// so it is logged and the save result stands.
+  Future<void> _discard(String url) async {
+    try {
+      if (await asyncHandler(() => repository.isBannerInUse(url))) return;
+      await asyncHandler(() => fileStorageService.deleteFileFromUrl(url));
+    } on ApiException catch (e) {
+      AppLogger.w('Unused banner not deleted: $url', error: e);
+    }
+  }
+}

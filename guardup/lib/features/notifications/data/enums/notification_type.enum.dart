@@ -40,6 +40,12 @@ enum NotificationType {
   @JsonValue('DOCUMENT_RESUBMIT_REJECTED')
   documentResubmitRejected('DOCUMENT_RESUBMIT_REJECTED'),
 
+  @JsonValue('PROMOTION_SUSPENDED')
+  promotionSuspended('PROMOTION_SUSPENDED'),
+
+  @JsonValue('PROMOTION_RESTORED')
+  promotionRestored('PROMOTION_RESTORED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -52,12 +58,14 @@ enum NotificationType {
     switch (this) {
       case NotificationType.accountApproved:
       case NotificationType.accountUnblocked:
+      case NotificationType.promotionRestored:
         return Assets.svg.verified;
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountDeleted:
       case NotificationType.documentExpiry:
       case NotificationType.documentResubmitRejected:
+      case NotificationType.promotionSuspended:
         return Assets.svg.profileUpdate;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
@@ -89,6 +97,8 @@ enum NotificationType {
       case NotificationType.newUserRegistration:
       case NotificationType.documentExpiry:
       case NotificationType.documentResubmitRejected:
+      case NotificationType.promotionSuspended:
+      case NotificationType.promotionRestored:
       case NotificationType.system:
         return NotificationCategory.account;
     }
