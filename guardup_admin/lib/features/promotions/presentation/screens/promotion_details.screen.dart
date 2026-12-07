@@ -1,23 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:quick_container/quick_container.dart';
 
-import '/core/constants/app_radius.dart';
-import '/core/constants/app_spacing.dart';
-import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
-import '/core/extensions/layout.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
-import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
+import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/sections/app_detail_page.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/state/app_state_view.dart';
@@ -39,12 +34,9 @@ class PromotionDetailsScreen extends ConsumerWidget {
     required BuildContext context,
     required String promotionId,
   }) {
-    return AppSidePanel.show<void>(
+    return AppSidePanel.showDetails(
       context: context,
       title: 'Ad Details',
-      subtitle: 'Banner, schedule, fee and company',
-      size: AppSidePanelSize.details,
-      showFooter: false,
       body: PromotionDetailsScreen(promotionId: promotionId),
     );
   }
@@ -53,7 +45,7 @@ class PromotionDetailsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncPromotion = ref.watch(promotionDetailsProvider(promotionId));
 
-    final body = asyncPromotion.when(
+    return asyncPromotion.when(
       skipLoadingOnReload: true,
       loading: () => const AppStateView(type: AppViewType.loading),
       error: (_, _) => AppStateView(
@@ -63,22 +55,8 @@ class PromotionDetailsScreen extends ConsumerWidget {
         actionText: 'Retry',
         onAction: () => ref.invalidate(promotionDetailsProvider(promotionId)),
       ),
-      data: (promotion) => ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          _Banner(promotion: promotion),
-          AppSpacing.md.h,
-          _ActionsCard(promotion: promotion),
-          AppSpacing.md.h,
-          _CompanySection(promotion: promotion),
-          AppSpacing.md.h,
-          _ScheduleSection(promotion: promotion),
-          AppSpacing.xxxl.h,
-        ],
-      ),
+      data: (promotion) => _PromotionBody(promotion: promotion),
     );
-
-    return SizedBox(height: context.screenHeight, child: body);
   }
 }
 
@@ -116,9 +94,9 @@ class _Banner extends StatelessWidget {
   }
 }
 
-/// Status, full description and the suspend / restore action.
-class _ActionsCard extends ConsumerWidget {
-  const _ActionsCard({required this.promotion});
+/// The ad, with suspend / restore pinned to the bottom.
+class _PromotionBody extends ConsumerWidget {
+  const _PromotionBody({required this.promotion});
 
   final PromotionModel promotion;
 
@@ -167,60 +145,49 @@ class _ActionsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
     final isSaving = ref
         .watch(promotionStatusControllerProvider(promotion.id))
         .isLoading;
     final phase = promotion.phaseOn(DateTime.now());
+    final isBlocked = promotion.status.isBlocked;
     final description = promotion.description ?? '';
 
-    return QuickContainer(
-      p: AppSpacing.lg,
-      radius: AppRadius.lg,
-      color: colors.surface,
-      border: Border.all(color: colors.borderLight.withValues(alpha: 0.7)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PromotionStatusChip(promotion: promotion),
-          if (description.isNotBlank) ...[
-            AppSpacing.sm.h,
-            Text(
-              description,
-              style: context.textTheme.bodyMedium?.colour(
-                colors.onSurfaceSecondary,
-              ),
-            ),
+    return AppDetailPage(
+      actions: [
+        // An expired ad is no longer shown, so there is nothing to suspend.
+        if (phase != PromotionPhase.expired)
+          AppButton.outline(
+            text: isBlocked ? 'Restore Ad' : 'Suspend Ad',
+            type: isBlocked ? .success : .danger,
+            size: .small,
+            fullWidth: false,
+            onPressed: isSaving
+                ? null
+                : () => isBlocked
+                      ? _restore(context, ref)
+                      : _suspend(context, ref),
+          ),
+      ],
+      children: [
+        _Banner(promotion: promotion),
+        AppDetailHeader(
+          title: promotion.title,
+          chips: [PromotionStatusChip(promotion: promotion)],
+          // The banner can cut a long description off.
+          meta: description,
+          notes: [
+            if (promotion.suspensionReason case final reason?)
+              RejectionReasonNote(label: 'Suspension reason', reason: reason),
           ],
-          if (promotion.suspensionReason case final reason?) ...[
-            AppSpacing.md.h,
-            Text(
-              'Suspension reason: $reason',
-              style: context.textTheme.bodyMedium?.colour(colors.error),
-            ),
-          ],
-          // An expired ad is no longer shown, so there is nothing to suspend.
-          if (phase != PromotionPhase.expired) ...[
-            AppSpacing.md.h,
-            AppButton.outline(
-              text: promotion.status.isBlocked ? 'Restore Ad' : 'Suspend Ad',
-              type: promotion.status.isBlocked ? .success : .danger,
-              size: .small,
-              fullWidth: false,
-              onPressed: isSaving
-                  ? null
-                  : () => promotion.status.isBlocked
-                        ? _restore(context, ref)
-                        : _suspend(context, ref),
-            ),
-          ],
-        ],
-      ),
+        ),
+        _ScheduleSection(promotion: promotion),
+        _CompanySection(promotion: promotion),
+      ],
     );
   }
 }
 
-/// The advertising company; tapping the card opens its details.
+/// The advertising company.
 class _CompanySection extends StatelessWidget {
   const _CompanySection({required this.promotion});
 
@@ -233,45 +200,33 @@ class _CompanySection extends StatelessWidget {
     final phone = (company?.companyPhoneNumber ?? '').toE164(
       countryCode: company?.companyPhoneCode ?? '',
     );
-    final VoidCallback? open = userId.isBlank
-        ? null
-        : () =>
-              UserDetailsScreen.showAsSidebar(context: context, userId: userId);
 
-    return InkWell(
-      onTap: open,
-      borderRadius: AppRadius.lgRadius,
-      child: AppDetailSection(
-        title: 'Security Company',
-        subtitle: 'Who bought this ad',
-        icon: Icons.business_outlined,
-        trailing: open == null
-            ? null
-            : AppButton.outline(
-                text: 'View',
-                size: .small,
-                type: .primary,
-                fullWidth: false,
-                trailing: const Icon(
-                  Icons.open_in_new_rounded,
-                  size: AppSpacing.md,
-                ),
-                onPressed: open,
+    return AppDetailSection(
+      title: 'Security Company',
+      icon: Icons.business_outlined,
+      trailing: userId.isBlank
+          ? null
+          : AppDetailLink(
+              label: 'View',
+              icon: Icons.open_in_new_rounded,
+              onPressed: () => UserDetailsScreen.showAsSidebar(
+                context: context,
+                userId: userId,
               ),
-        items: [
-          (
-            label: 'Company',
-            value: promotion.companyDisplayName,
-            icon: Icons.business_outlined,
-          ),
-          (
-            label: 'Business Email',
-            value: company?.businessEmail,
-            icon: Icons.email_outlined,
-          ),
-          (label: 'Company Phone', value: phone, icon: Icons.phone_outlined),
-        ],
-      ),
+            ),
+      items: [
+        (
+          label: 'Company',
+          value: promotion.companyDisplayName,
+          icon: Icons.business_outlined,
+        ),
+        (
+          label: 'Business Email',
+          value: company?.businessEmail,
+          icon: Icons.email_outlined,
+        ),
+        (label: 'Company Phone', value: phone, icon: Icons.phone_outlined),
+      ],
     );
   }
 }
@@ -288,7 +243,6 @@ class _ScheduleSection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Schedule & Fee',
-      subtitle: 'When the ad runs and what was charged',
       icon: Icons.event_outlined,
       items: [
         (

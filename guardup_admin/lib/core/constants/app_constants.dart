@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 final class AppConstants {
   AppConstants._();
   static const String appVersion = '2.4.0';
@@ -11,4 +13,10 @@ final class AppConstants {
   static const String currencySymbol = '\$';
 
   static const int resendSeconds = 60;
+
+  /// Ask GuardUp is not released yet. Set to false to release it.
+  static const bool isPrereleased = true;
+
+  /// Whether to show Ask GuardUp: always in debug builds, so it can be tested.
+  static const bool showAskGuardUp = kDebugMode || !isPrereleased;
 }

@@ -79,6 +79,25 @@ final class AppLayout {
   /// Flex columns never shrink below this width; the table scrolls instead.
   static const double tableMinFlexColumnWidth = 140;
 
+  // ── Chat (Ask GuardUp) ─────────────────────────────────────────────────────
+
+  /// Reading width of a chat page.
+  static const double chatMaxWidth = 820;
+  static const double chatBubbleMaxWidth = 640;
+
+  // ── Details views ─────────────────────────────────────────────────────────
+  /// Below this width a section lists its facts one per row.
+  static const double detailGridBreakpoint = 520;
+
+  /// Below this width paired sections are stacked.
+  static const double detailColumnsBreakpoint = 640;
+
+  /// Photo or icon in a details header.
+  static const double detailAvatarSize = 72;
+
+  /// Tinted square behind a section or fact icon.
+  static const double detailIconBoxSize = 36;
+
   // ── Overlays ───────────────────────────────────────────────────────────────
 
   static const double commandPaletteWidth = 600;

@@ -15,3 +15,7 @@ verify_jwt = false
 
 [functions.purge-user-storage]
 verify_jwt = false
+
+# Called by the admin panel. Authorizes the ADMIN session itself, like the others.
+[functions.ask-guardup]
+verify_jwt = false

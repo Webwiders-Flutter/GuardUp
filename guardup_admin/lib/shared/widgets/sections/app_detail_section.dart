@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
-import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import 'app_detail_tile.dart';
+import 'app_icon_box.dart';
 
+/// A titled card of one topic. [items] without a value are left out; they sit
+/// two to a row when there is room. A section with nothing to show is hidden.
 class AppDetailSection extends StatelessWidget {
   const AppDetailSection({
     super.key,
@@ -16,28 +20,16 @@ class AppDetailSection extends StatelessWidget {
     this.trailing,
     this.items,
     this.child,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
-    this.iconColor,
-    this.backgroundColor,
-    this.borderColor,
-    this.borderWidth,
-    this.borderRadius,
-    this.boxShadow,
   });
 
   final String title;
   final IconData icon;
+
+  /// Only for something the title does not say, such as a count.
   final String? subtitle;
   final Widget? trailing;
   final List<DetailItem>? items;
   final Widget? child;
-  final EdgeInsetsGeometry padding;
-  final Color? iconColor;
-  final Color? backgroundColor;
-  final Color? borderColor;
-  final double? borderWidth;
-  final BorderRadius? borderRadius;
-  final List<BoxShadow>? boxShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -50,98 +42,61 @@ class AppDetailSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final effectiveIconColor = iconColor ?? colors.secondary;
-    final effectiveBgColor = backgroundColor ?? colors.surface;
-    final effectiveBorderColor =
-        borderColor ?? colors.borderLight.withValues(alpha: 0.65);
-    final effectiveBorderWidth = borderWidth ?? 1.0;
-    final effectiveRadius = borderRadius ?? AppRadius.lgRadius;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: effectiveBgColor,
-        borderRadius: effectiveRadius,
-        border: Border.all(
-          color: effectiveBorderColor,
-          width: effectiveBorderWidth,
-        ),
-        boxShadow:
-            boxShadow ??
-            [
-              BoxShadow(
-                color: colors.black.withValues(alpha: 0.02),
-                blurRadius: AppSpacing.md,
-                offset: const Offset(0, 2),
-              ),
-            ],
-      ),
-      padding: padding,
+    return QuickContainer(
+      p: AppSpacing.lg,
+      radius: AppRadius.lg,
+      color: colors.surface,
+      border: Border.all(color: colors.borderLight),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: AppSpacing.sm,
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.xs + 2),
-                decoration: BoxDecoration(
-                  borderRadius: AppRadius.smRadius,
-                  color: effectiveIconColor.withValues(alpha: 0.08),
-                ),
-                child: Icon(
-                  icon,
-                  size: AppSpacing.lg,
-                  color: effectiveIconColor,
-                ),
-              ),
-              AppSpacing.sm.w,
+              AppIconBox(icon: icon),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: context.textTheme.titleSmall?.semiBold().size(15),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
-                      (AppSpacing.xs / 2).h,
-                      Text(
-                        subtitle!,
-                        style: context.textTheme.bodySmall?.colour(
-                          colors.onSurfaceSecondary,
+                child: Text.rich(
+                  TextSpan(
+                    text: title,
+                    style: context.textTheme.titleSmall?.semiBold(),
+                    children: [
+                      if (subtitle != null && subtitle!.trim().isNotEmpty)
+                        TextSpan(
+                          text: '  ·  $subtitle',
+                          style: context.textTheme.bodySmall?.colour(
+                            colors.onSurfaceSecondary,
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
               ?trailing,
             ],
           ),
-          AppSpacing.md.h,
-          if (visibleItems.isNotEmpty) ...[
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: visibleItems.length,
-              separatorBuilder: (_, _) => Divider(
-                color: colors.borderLight.withValues(alpha: 0.25),
-                height: 1,
-              ),
-              itemBuilder: (context, index) {
-                return AppDetailTile.fromItem(visibleItems[index]);
+          if (visibleItems.isNotEmpty)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final twoUp =
+                    constraints.maxWidth >= AppLayout.detailGridBreakpoint;
+                final width = twoUp
+                    ? (constraints.maxWidth - AppSpacing.lg) / 2
+                    : constraints.maxWidth;
+                return Wrap(
+                  spacing: AppSpacing.lg,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final item in visibleItems)
+                      SizedBox(
+                        width: width,
+                        child: AppDetailTile.fromItem(item),
+                      ),
+                  ],
+                );
               },
             ),
-          ],
-          if (child != null) ...[
-            if (visibleItems.isNotEmpty) AppSpacing.sm.h,
-            child!,
-          ],
+          ?child,
         ],
       ),
     );

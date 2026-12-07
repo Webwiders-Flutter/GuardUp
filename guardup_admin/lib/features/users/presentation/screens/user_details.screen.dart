@@ -1,22 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:guardup_admin/shared/widgets/buttons/app_button.dart';
 
-import '/core/constants/app_radius.dart';
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
-import '/core/extensions/layout.extension.dart';
 import '/core/extensions/localization.extension.dart';
-import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
 import '/features/promotions/data/models/promotion_filters.model.dart';
 import '/features/promotions/presentation/screens/promotions_management.screen.dart';
-import '/features/users/data/models/company.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/presentation/widgets/bodyguard_details.section.dart';
 import '/features/bookings/data/enums/booking_party.enum.dart';
@@ -32,6 +26,9 @@ import '/features/users/presentation/widgets/review.widgets.dart';
 import '/features/users/presentation/widgets/user_availability.section.dart';
 import '/features/users/presentation/widgets/user_bank_accounts.section.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
+import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/misc/app_avatar.dart';
+import '/shared/widgets/sections/app_detail_page.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_viewer.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -45,7 +42,7 @@ import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/users/presentation/screens/users_management.screen.dart';
 
 /// Screen displaying complete profile, KYC documents, and management options for a user.
-class UserDetailsScreen extends ConsumerStatefulWidget {
+class UserDetailsScreen extends ConsumerWidget {
   /// Route segment under [UsersManagementScreen.route].
   static const path = 'detail/:id';
 
@@ -66,33 +63,16 @@ class UserDetailsScreen extends ConsumerStatefulWidget {
     required BuildContext context,
     required String userId,
   }) {
-    return AppSidePanel.show<void>(
+    return AppSidePanel.showDetails(
       context: context,
       title: 'User Details',
-      subtitle: 'Full profile information, credentials and verification status',
-      size: AppSidePanelSize.details,
-      showFooter: false,
       body: UserDetailsScreen(userId: userId, asSidebar: true),
     );
   }
 
   @override
-  ConsumerState<UserDetailsScreen> createState() => _UserDetailsScreenState();
-}
-
-class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
-  @override
-  void dispose() {
-    if (mounted) {
-      ref.invalidate(userReviewControllerProvider(widget.userId));
-      ref.invalidate(userDetailsProvider(widget.userId));
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final asyncUser = ref.watch(userDetailsProvider(widget.userId));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncUser = ref.watch(userDetailsProvider(userId));
 
     final body = asyncUser.when(
       skipLoadingOnReload: true,
@@ -100,16 +80,14 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
       error: (error, _) => AppStateView(
         type: AppViewType.error,
         message: 'Failed to load user details',
-        subtitle: error.toString(),
+        subtitle: asyncUser.errorMessage,
         actionText: 'Retry',
-        onAction: () => ref.invalidate(userDetailsProvider(widget.userId)),
+        onAction: () => ref.invalidate(userDetailsProvider(userId)),
       ),
       data: (user) => _UserDetailsBody(user: user),
     );
 
-    if (widget.asSidebar) {
-      return SizedBox(height: context.screenHeight, child: body);
-    }
+    if (asSidebar) return body;
 
     return Scaffold(
       backgroundColor: context.colors.backgroundLight,
@@ -119,500 +97,16 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
   }
 }
 
-class _UserDetailsBody extends StatelessWidget {
+class _UserDetailsBody extends ConsumerStatefulWidget {
   const _UserDetailsBody({required this.user});
 
   final UserModel user;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: [
-        // 1. User Profile Hero Card
-        _UserProfileHero(user: user),
-        AppSpacing.md.h,
-
-        // 2. High-level metric snapshot ribbon
-        _UserQuickStats(user: user),
-        AppSpacing.lg.h,
-
-        // 3. Personal information (every role)
-        _PersonalInfoSection(user: user),
-        AppSpacing.md.h,
-
-        // 4. Role profile (bodyguards / companies)
-        if (user.role.isGuard && user.bodyguard != null) ...[
-          BodyguardDetailsSection(
-            bodyguard: user.bodyguard!,
-            services:
-                user.serviceListData
-                    ?.map((s) => s.name)
-                    .where((n) => n.isNotEmpty)
-                    .toList() ??
-                const [],
-          ),
-          AppSpacing.md.h,
-        ] else if (user.role.isCompany) ...[
-          _CompanyDetailsSection(user: user, company: user.company),
-          AppSpacing.md.h,
-        ],
-
-        // 5. Weekly availability (bodyguards, or anyone who has set one)
-        if (user.role.isGuard || user.availabilities?.isNotEmpty == true) ...[
-          UserAvailabilitySection(availabilities: user.availabilities),
-          AppSpacing.md.h,
-        ],
-
-        // 6. Payout bank accounts (bodyguards & companies)
-        if (!user.role.isCustomer) ...[
-          UserBankAccountsSection(user: user),
-          AppSpacing.md.h,
-        ],
-
-        // 7. Verification Documents (not applicable for customers)
-        if (!user.role.isCustomer) _UserDocumentsSection(user: user),
-        AppSpacing.xxxl.h,
-      ],
-    );
-  }
+  ConsumerState<_UserDetailsBody> createState() => _UserDetailsBodyState();
 }
 
-class _PersonalInfoSection extends StatelessWidget {
-  const _PersonalInfoSection({required this.user});
-
-  final UserModel user;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppDetailSection(
-      title: 'Personal Information',
-      subtitle: 'Gender and app preferences',
-      icon: Icons.badge_outlined,
-      items: [
-        (label: 'Full Name', value: user.name, icon: Icons.person_outline),
-        (
-          label: 'Gender',
-          value: user.gender?.label(context.l10n) ?? 'Not specified',
-          icon: user.gender?.icon ?? Icons.wc_outlined,
-        ),
-        (
-          label: 'Last Updated',
-          value: user.updatedAt?.readableDate,
-          icon: Icons.update_rounded,
-        ),
-      ],
-    );
-  }
-}
-
-class _UserProfileHero extends StatelessWidget {
-  const _UserProfileHero({required this.user});
-
-  final UserModel user;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final displayName = user.name.isNotEmpty
-        ? user.name
-        : (user.company?.companyName ?? user.email);
-    final phone = (user.phoneNumber ?? '').toE164(countryCode: user.phoneCode);
-    final hasPhone = phone.isNotEmpty;
-    final hasEmail = user.email.trim().isNotEmpty;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppRadius.lgRadius,
-        border: Border.all(color: colors.borderLight.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(AppSpacing.md + 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.primary.withValues(alpha: 0.08),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.25),
-                        width: 2,
-                      ),
-                    ),
-                    child: user.profileImageUrl != null
-                        ? ClipOval(
-                            child: AppImage(
-                              type: AppImageType.network,
-                              imageUrl: user.profileImageUrl,
-                              width: 64,
-                              height: 64,
-                              fit: BoxFit.cover,
-                              onTap: () {
-                                AppFileViewer.show(
-                                  context: context,
-                                  title: '$displayName — Photo',
-                                  fileUrl: user.profileImageUrl,
-                                );
-                              },
-                            ),
-                          )
-                        : Center(
-                            child: Text(
-                              displayName.isNotEmpty
-                                  ? displayName.characters.first.toUpperCase()
-                                  : 'U',
-                              style: context.textTheme.titleLarge
-                                  ?.bold()
-                                  .colour(colors.primary),
-                            ),
-                          ),
-                  ),
-                  Positioned(
-                    bottom: -2,
-                    right: -2,
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.xs / 2),
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.black.withValues(alpha: 0.08),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        user.role.icon,
-                        size: AppSpacing.md,
-                        color: user.role.color(context),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              AppSpacing.md.w,
-
-              // Name, Role, Status Badges, and ID
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          displayName,
-                          style: context.textTheme.titleMedium?.bold(),
-                        ),
-                        AppChip(
-                          color: user.role.color(context),
-                          title: user.role.label(context.l10n),
-                          icon: user.role.icon,
-                          size: AppChipSize.small,
-                        ),
-                        AppChip(
-                          color: user.status.color(context),
-                          title: user.status.label(context.l10n),
-                          icon: user.status.icon,
-                          size: AppChipSize.small,
-                        ),
-                        if ((user.role.isGuard &&
-                                user.bodyguard?.isFeatured == true) ||
-                            (user.role.isCompany &&
-                                user.company?.isFeatured == true))
-                          AppChip(
-                            color: colors.primary,
-                            title: 'Featured',
-                            icon: Icons.star_rounded,
-                            size: AppChipSize.small,
-                          ),
-                        // ID Copy Chip
-                        InkWell(
-                          onTap: () {
-                            Clipboard.setData(ClipboardData(text: user.id));
-                            AppSnackbar.show(
-                              message: 'User ID copied to clipboard',
-                              type: SnackbarType.success,
-                            );
-                          },
-                          borderRadius: AppRadius.fullRadius,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: AppSpacing.xs / 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.backgroundLight,
-                              borderRadius: AppRadius.fullRadius,
-                              border: Border.all(color: colors.borderLight),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'ID: #${user.id.length > 8 ? user.id.substring(0, 8) : user.id}',
-                                  style: context.textTheme.bodySmall
-                                      ?.semiBold()
-                                      .colour(colors.onSurfaceSecondary),
-                                ),
-                                AppSpacing.xs.w,
-                                Icon(
-                                  Icons.copy_rounded,
-                                  size: AppSpacing.sm + 2,
-                                  color: colors.onSurfaceSecondary,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    AppSpacing.sm.h,
-
-                    // Contact Badges: Phone & Email
-                    Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (hasPhone)
-                          InkWell(
-                            onTap: () => AppLauncher.callPhone(phone),
-                            borderRadius: AppRadius.xsRadius,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.phone_in_talk_outlined,
-                                  size: AppSpacing.md,
-                                  color: colors.primary,
-                                ),
-                                AppSpacing.xs.w,
-                                Text(
-                                  phone,
-                                  style: context.textTheme.bodyMedium
-                                      ?.semiBold()
-                                      .colour(colors.primary),
-                                ),
-                                AppSpacing.xs.w,
-                                InkWell(
-                                  onTap: () =>
-                                      AppLauncher.openWhatsApp(phone: phone),
-                                  borderRadius: AppRadius.roundRadius,
-                                  child: Icon(
-                                    Icons.chat_outlined,
-                                    size: AppSpacing.md,
-                                    color: colors.success,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (hasEmail)
-                          InkWell(
-                            onTap: () =>
-                                AppLauncher.sendEmail(email: user.email),
-                            borderRadius: AppRadius.xsRadius,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.email_outlined,
-                                  size: AppSpacing.md,
-                                  color: colors.primary,
-                                ),
-                                AppSpacing.xs.w,
-                                Text(
-                                  user.email,
-                                  style: context.textTheme.bodyMedium
-                                      ?.semiBold()
-                                      .colour(colors.primary),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (user.rejectionReason?.trim().isNotEmpty == true) ...[
-            AppSpacing.md.h,
-            RejectionReasonNote(
-              label: 'Profile rejection reason',
-              reason: user.rejectionReason!,
-            ),
-          ],
-          if (!user.status.isRejected) ...[
-            AppSpacing.md.h,
-            Divider(
-              color: colors.borderLight.withValues(alpha: 0.6),
-              height: 1,
-            ),
-            AppSpacing.md.h,
-          ],
-
-          // Actions Bar: Approve / Reject profile, Block/Unblock, Delete
-          _UserActionsBar(user: user),
-        ],
-      ),
-    );
-  }
-}
-
-class _UserQuickStats extends StatelessWidget {
-  const _UserQuickStats({required this.user});
-
-  final UserModel user;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final docsCount = user.documents?.length ?? 0;
-
-    return Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            label: 'Platform Role',
-            value: user.role.label(context.l10n),
-            icon: user.role.icon,
-            accentColor: user.role.color(context),
-          ),
-        ),
-        AppSpacing.sm.w,
-        Expanded(
-          child: _StatCard(
-            label: 'Account Status',
-            value: user.status.label(context.l10n),
-            icon: user.status.icon,
-            accentColor: user.status.color(context),
-          ),
-        ),
-        if (!user.role.isCustomer) ...[
-          AppSpacing.sm.w,
-          Expanded(
-            child: _StatCard(
-              label: 'Documents',
-              value: '$docsCount Submitted',
-              icon: Icons.description_outlined,
-              accentColor: colors.primary,
-            ),
-          ),
-        ],
-        AppSpacing.sm.w,
-        Expanded(
-          child: _StatCard(
-            label: 'Registered On',
-            value: user.createdAt?.readableDate ?? '—',
-            icon: Icons.calendar_today_outlined,
-            accentColor: colors.secondary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.accentColor,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm + 2,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppRadius.mdRadius,
-        border: Border.all(color: colors.borderLight.withValues(alpha: 0.7)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs + 2),
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.1),
-              borderRadius: AppRadius.smRadius,
-            ),
-            child: Icon(icon, size: AppSpacing.md + 2, color: accentColor),
-          ),
-          AppSpacing.sm.w,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: context.textTheme.bodySmall
-                      ?.size(11)
-                      .colour(colors.onSurfaceSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                (AppSpacing.xs / 2).h,
-                Text(
-                  value,
-                  style: context.textTheme.bodyMedium?.bold().size(13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UserActionsBar extends ConsumerStatefulWidget {
-  const _UserActionsBar({required this.user});
-
-  final UserModel user;
-
-  @override
-  ConsumerState<_UserActionsBar> createState() => _UserActionsBarState();
-}
-
-class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
+class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
   final ValueNotifier<bool> _isLoadingNotifier = ValueNotifier<bool>(false);
 
   UsersListKey get _params => (
@@ -707,10 +201,10 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
             type: !saved || block ? SnackbarType.error : SnackbarType.success,
           );
         }
-      } catch (e) {
+      } catch (_) {
         if (mounted) {
           AppSnackbar.show(
-            message: 'Failed to update user status: $e',
+            message: 'Failed to update user status',
             type: SnackbarType.error,
           );
         }
@@ -733,10 +227,10 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
           type: SnackbarType.success,
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         AppSnackbar.show(
-          message: 'Failed to update featured status: $e',
+          message: 'Failed to update featured status',
           type: SnackbarType.error,
         );
       }
@@ -772,10 +266,10 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
             context.go(DashboardScreen.route);
           }
         }
-      } catch (e) {
+      } catch (_) {
         if (mounted) {
           AppSnackbar.show(
-            message: 'Failed to delete user: $e',
+            message: 'Failed to delete user',
             type: SnackbarType.error,
           );
         }
@@ -846,241 +340,346 @@ class _UserActionsBarState extends ConsumerState<_UserActionsBar> {
     );
   }
 
+  /// Buttons to what the account has done on the platform. An account that was
+  /// never approved has nothing there yet.
+  List<Widget> get _links {
+    final user = widget.user;
+    if (!user.status.wasApproved) return const [];
+    final isCompany = user.role.isCompany && user.company != null;
+    final bookingPartyFilter = _bookingPartyFilter;
+    return [
+      if (isCompany) ...[
+        AppDetailLink(
+          label: 'See Bodyguards',
+          icon: Icons.groups_outlined,
+          onPressed: () => _navigateToCompanyBodyguards(context),
+        ),
+        AppDetailLink(
+          label: 'See Ads',
+          icon: Icons.campaign_outlined,
+          onPressed: () => _navigateToAds(context),
+        ),
+      ],
+      if (bookingPartyFilter != null)
+        AppDetailLink(
+          label: 'See Bookings',
+          icon: Icons.calendar_month_outlined,
+          onPressed: () => _navigateToBookings(context, bookingPartyFilter),
+        ),
+    ];
+  }
+
+  List<Widget> _actions({required bool isBusy, required bool canApprove}) {
+    final status = widget.user.status;
+
+    if (status.isPendingApproval) {
+      return [
+        AppButton.outline(
+          text: 'Reject Profile',
+          type: .danger,
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy ? null : _onRejectProfile,
+        ),
+        AppButton(
+          text: 'Approve Profile',
+          tooltip: canApprove ? null : context.l10n.reviewApproveBlocked,
+          type: .success,
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy || !canApprove ? null : _onApproveProfile,
+        ),
+      ];
+    }
+    if (!status.isApproved && !status.isBlocked) return const [];
+
+    return [
+      // Only an approved profile is listed; a leftover flag can be removed.
+      if (_canToggleFeatured && (status.isApproved || _isFeatured))
+        AppButton.outline(
+          text: _isFeatured ? 'Remove Featured' : 'Mark as Featured',
+          leading: Icon(
+            _isFeatured ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: AppLayout.iconSm,
+          ),
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy ? null : _onToggleFeatured,
+        ),
+      AppButton.outline(
+        text: status.isBlocked ? 'Unblock User' : 'Block User',
+        type: status.isBlocked ? .success : .warning,
+        size: .small,
+        fullWidth: false,
+        onPressed: isBusy ? null : () => _onToggleBlock(!status.isBlocked),
+      ),
+      AppButton.outline(
+        text: 'Delete User',
+        type: .danger,
+        size: .small,
+        fullWidth: false,
+        onPressed: isBusy ? null : _onDelete,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isApproved = widget.user.status.isApproved;
-    final isBlocked = widget.user.status.isBlocked;
-    final allDocumentsApproved = (widget.user.documents ?? const []).every(
-      (doc) => doc.verificationStatus.isVerified,
-    );
+    final user = widget.user;
+    final status = user.status;
+    final documents = user.documents ?? const <UserDocumentModel>[];
+    final approved = documents
+        .where((doc) => doc.verificationStatus.isVerified)
+        .length;
+    final canApprove = approved == documents.length;
     final isReviewing = ref
-        .watch(userReviewControllerProvider(widget.user.id))
+        .watch(userReviewControllerProvider(user.id))
         .isLoading;
+
+    final note = status.isPendingApproval
+        ? (canApprove
+              ? context.l10n.reviewReadyToApprove
+              : context.l10n.reviewDocumentsProgress(
+                  approved,
+                  documents.length,
+                ))
+        : status.isRejected
+        ? context.l10n.reviewWaitingResubmission
+        : status.isIncomplete
+        ? context.l10n.reviewNotSubmitted
+        : null;
+
+    final documentsSection = user.role.isCustomer
+        ? null
+        : _UserDocumentsSection(user: user);
+    // While the application is open, the documents are what the admin came for.
+    final reviewing = status.isPendingApproval || status.isRejected;
+    final serviceNames =
+        user.serviceListData
+            ?.map((s) => s.name)
+            .where((n) => n.isNotEmpty)
+            .toList() ??
+        const <String>[];
 
     return ValueListenableBuilder<bool>(
       valueListenable: _isLoadingNotifier,
-      builder: (context, isLoading, _) {
-        final isBusy = isLoading || isReviewing;
-        final bookingPartyFilter = _bookingPartyFilter;
-        return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            // Company: quick-link to the bodyguard management table,
-            // pre-filtered to this company.
-            if (widget.user.role.isCompany && widget.user.company != null)
-              AppButton(
-                text: 'See Bodyguards',
-                leading: const Icon(Icons.groups_outlined, size: 16),
-                type: ButtonType.secondaryOff,
-                size: ButtonSize.small,
-                fullWidth: false,
-                onPressed: () => _navigateToCompanyBodyguards(context),
-              ),
-
-            // Company: its banner ads.
-            if (widget.user.role.isCompany && widget.user.company != null)
-              AppButton(
-                text: 'See Ads',
-                leading: const Icon(
-                  Icons.campaign_outlined,
-                  size: AppSpacing.md,
-                ),
-                type: ButtonType.secondaryOff,
-                size: ButtonSize.small,
-                fullWidth: false,
-                onPressed: () => _navigateToAds(context),
-              ),
-
-            // Customer / company / guard: quick-link to the bookings table,
-            // pre-filtered to this user.
-            if (bookingPartyFilter != null)
-              AppButton(
-                text: 'See Bookings',
-                leading: const Icon(
-                  Icons.calendar_month_outlined,
-                  size: AppSpacing.md,
-                ),
-                type: ButtonType.secondaryOff,
-                size: ButtonSize.small,
-                fullWidth: false,
-                onPressed: () =>
-                    _navigateToBookings(context, bookingPartyFilter),
-              ),
-
-            if (_canToggleFeatured)
-              AppButton.outline(
-                text: _isFeatured ? 'Remove Featured' : 'Mark as Featured',
-                type: ButtonType.primary,
-                size: ButtonSize.small,
-                fullWidth: false,
-                onPressed: isBusy ? null : _onToggleFeatured,
-                trailing: Icon(
-                  _isFeatured ? Icons.star_rounded : Icons.star_outline_rounded,
-                  size: 16,
-                ),
-              ),
-
-            if (isApproved || isBlocked) ...[
-              // 1. Block / Unblock Button
-              AppButton.outline(
-                text: isBlocked ? 'Unblock User' : 'Block User',
-                type: isBlocked ? .success : .warning,
-                size: .small,
-                fullWidth: false,
-                onPressed: isBusy ? null : () => _onToggleBlock(!isBlocked),
-                trailing: Icon(
-                  isBlocked ? Icons.lock_open_rounded : Icons.block_outlined,
-                  size: 16,
-                ),
-              ),
-
-              // 2. Delete Button
-              AppButton.outline(
-                text: 'Delete User',
-                type: .danger,
-                size: .small,
-                fullWidth: false,
-                onPressed: isBusy ? null : _onDelete,
-                trailing: const Icon(Icons.delete_outline_rounded, size: 16),
-              ),
-            ] else if (widget.user.status.isPendingApproval) ...[
-              // 1. Approve Profile: only once every document is approved
-              AppButton.outline(
-                text: 'Approve Profile',
-                tooltip: !allDocumentsApproved
-                    ? 'All documents must be approved before approving the profile'
-                    : 'Approve profile',
-                type: .success,
-                size: .small,
-                fullWidth: false,
-                onPressed: isBusy || !allDocumentsApproved
-                    ? null
-                    : _onApproveProfile,
-                trailing: const Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 16,
-                ),
-              ),
-
-              // 2. Reject Profile (asks for a reason)
-              AppButton.outline(
-                text: 'Reject Profile',
-                type: .danger,
-                size: .small,
-                fullWidth: false,
-                onPressed: isBusy ? null : _onRejectProfile,
-                trailing: const Icon(Icons.cancel_outlined, size: 16),
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _CompanyDetailsSection extends StatelessWidget {
-  const _CompanyDetailsSection({required this.user, required this.company});
-
-  final UserModel user;
-
-  /// Null only if the company row is missing (the account is shown as is).
-  final CompanyModel? company;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final businessEmail = company?.businessEmail ?? '';
-    final email = businessEmail.isNotBlank ? businessEmail : user.email;
-    final contactPhone = (user.phoneNumber ?? '').toE164(
-      countryCode: user.phoneCode,
-    );
-    final companyPhone = (company?.companyPhoneNumber ?? '').toE164(
-      countryCode: company?.companyPhoneCode ?? '+91',
-    );
-    final companyType = company?.companyType;
-    final experienceYears = company?.experienceYears ?? 0;
-    final displayName =
-        company?.companyName ?? (user.name.isNotEmpty ? user.name : user.email);
-
-    return AppDetailSection(
-      title: 'Security Company Details',
-      subtitle: 'Corporate registration and business contacts',
-      icon: Icons.business_outlined,
-      items: [
-        (
-          label: 'Company Name',
-          value: displayName,
-          icon: Icons.business_outlined,
+      builder: (context, isLoading, _) => AppDetailPage(
+        actionsNote: note,
+        actions: _actions(
+          isBusy: isLoading || isReviewing,
+          canApprove: canApprove,
         ),
-        (
-          label: 'Company Type',
-          value: companyType?.label(context.l10n) ?? '—',
-          icon: companyType?.icon ?? Icons.category_outlined,
-        ),
-        (
-          label: 'In Operation',
-          value: experienceYears > 0
-              ? '$experienceYears ${experienceYears == 1 ? 'year' : 'years'}'
-              : '—',
-          icon: Icons.workspace_premium_outlined,
-        ),
-        (label: 'Contact Person', value: user.name, icon: Icons.person_outline),
-        (
-          label: 'Contact Person Phone',
-          value: contactPhone.isNotEmpty ? contactPhone : '—',
-          icon: Icons.phone_outlined,
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (company?.bio?.trim().isNotEmpty == true)
-            AppDetailTile(
-              label: 'Bio',
-              value: company!.bio!.trim(),
-              icon: Icons.description_outlined,
-              showMore: true,
-            ),
-          AppDetailTile(
-            label: 'Company Phone',
-            value: companyPhone.isNotEmpty ? companyPhone : '—',
-            icon: Icons.phone_in_talk_outlined,
-            onTap: companyPhone.isNotEmpty
-                ? () => AppLauncher.callPhone(companyPhone)
-                : null,
-            isCopyable: companyPhone.isNotEmpty,
-          ),
-          AppDetailTile(
-            label: 'Business Email',
-            value: email,
-            icon: Icons.email_outlined,
-            onTap: () => AppLauncher.sendEmail(email: email),
-            isCopyable: true,
-          ),
-          Builder(
-            builder: (context) {
-              final services =
-                  user.serviceListData
-                      ?.map((s) => s.name)
-                      .where((n) => n.isNotEmpty)
-                      .toList() ??
-                  const <String>[];
-              if (services.isEmpty) return const SizedBox.shrink();
-              return ProfileChipGroup(
-                title: 'Offered Services & Capabilities',
-                values: services,
-                color: colors.primary,
-              );
-            },
-          ),
+          _UserHeader(user: user, links: _links),
+          if (reviewing) ?documentsSection,
+          if (user.role.isGuard && user.bodyguard != null)
+            BodyguardDetailsSection(
+              bodyguard: user.bodyguard!,
+              services: serviceNames,
+            )
+          else if (user.role.isCompany)
+            ?_companyAbout(context, user),
+          if (user.role.isGuard || user.availabilities?.isNotEmpty == true)
+            UserAvailabilitySection(availabilities: user.availabilities),
+          if (!user.role.isCustomer) UserBankAccountsSection(user: user),
+          if (!reviewing) ?documentsSection,
         ],
       ),
     );
   }
+}
+
+class _UserHeader extends StatelessWidget {
+  const _UserHeader({required this.user, required this.links});
+
+  final UserModel user;
+  final List<Widget> links;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final companyName = user.company?.companyName ?? '';
+    // A company is known by its name; the person behind it is listed below.
+    final title = user.role.isCompany && companyName.isNotBlank
+        ? companyName
+        : (user.name.isNotBlank ? user.name : user.email);
+    final phone = (user.phoneNumber ?? '').toE164(countryCode: user.phoneCode);
+    final photo = user.profileImageUrl;
+    final isFeatured = user.role.isGuard
+        ? user.bodyguard?.isFeatured == true
+        : user.role.isCompany && user.company?.isFeatured == true;
+    final reason = user.rejectionReason?.trim() ?? '';
+    final createdAt = user.createdAt;
+    final gender = user.gender;
+
+    final company = user.company;
+    final companyType = company?.companyType;
+    final years = company?.experienceYears ?? 0;
+    final bodyguard = user.bodyguard;
+
+    return AppDetailHeader(
+      title: title,
+      copyValue: user.id,
+      stats: [
+        if (user.role.isGuard && bodyguard != null)
+          ...BodyguardDetailsSection.stats(bodyguard),
+        if (user.role.isCompany) ...[
+          (
+            label: 'Company type',
+            value: companyType?.label(context.l10n) ?? 'Not set',
+            icon: companyType?.icon ?? Icons.category_outlined,
+          ),
+          (
+            label: 'In operation',
+            value: years > 0
+                ? '$years ${years == 1 ? 'year' : 'years'}'
+                : 'Not set',
+            icon: Icons.workspace_premium_outlined,
+          ),
+          (
+            label: 'Contact person',
+            value: user.name.isNotBlank ? user.name : 'Not set',
+            icon: Icons.person_outline,
+          ),
+        ],
+      ],
+      leading: photo == null
+          ? AppAvatar(name: title, size: AppLayout.detailAvatarSize)
+          : ClipOval(
+              child: AppImage(
+                type: AppImageType.network,
+                imageUrl: photo,
+                width: AppLayout.detailAvatarSize,
+                height: AppLayout.detailAvatarSize,
+                fit: BoxFit.cover,
+                onTap: () => AppFileViewer.show(
+                  context: context,
+                  title: '$title — Photo',
+                  fileUrl: photo,
+                ),
+              ),
+            ),
+      chips: [
+        AppChip(
+          color: user.status.color(context),
+          title: user.status.label(context.l10n),
+          icon: user.status.icon,
+          size: AppChipSize.small,
+        ),
+        AppChip(
+          color: user.role.color(context),
+          title: user.role.label(context.l10n),
+          icon: user.role.icon,
+          size: AppChipSize.small,
+        ),
+        if (isFeatured)
+          AppChip(
+            color: colors.primary,
+            title: 'Featured',
+            icon: Icons.star_rounded,
+            size: AppChipSize.small,
+          ),
+      ],
+      meta: [
+        if (createdAt != null) 'Registered ${createdAt.readableDate}',
+        if (!user.role.isCompany && gender != null) gender.label(context.l10n),
+      ].join('  ·  '),
+      contacts: [
+        if (phone.isNotEmpty) ...[
+          AppDetailContact(
+            label: phone,
+            icon: Icons.phone_outlined,
+            onPressed: () => AppLauncher.callPhone(phone),
+          ),
+          AppDetailContact(
+            label: 'WhatsApp',
+            icon: Icons.chat_outlined,
+            onPressed: () => AppLauncher.openWhatsApp(phone: phone),
+          ),
+        ],
+        if (user.email.isNotBlank)
+          AppDetailContact(
+            label: user.email,
+            icon: Icons.email_outlined,
+            onPressed: () => AppLauncher.sendEmail(email: user.email),
+          ),
+      ],
+      notes: [
+        if (reason.isNotEmpty)
+          RejectionReasonNote(
+            label: 'Profile rejection reason',
+            reason: reason,
+          ),
+      ],
+      links: links,
+    );
+  }
+}
+
+/// Contacts, bio and services of a company; null when it has none, so the page
+/// leaves no gap for it.
+Widget? _companyAbout(BuildContext context, UserModel user) {
+  // Left out when it repeats the account email in the header.
+  final businessEmail = user.company?.businessEmail?.trim() ?? '';
+  final otherEmail = businessEmail == user.email.trim() ? '' : businessEmail;
+  final companyPhone = (user.company?.companyPhoneNumber ?? '').toE164(
+    countryCode: user.company?.companyPhoneCode ?? '+91',
+  );
+  final bio = user.company?.bio?.trim() ?? '';
+  final services =
+      user.serviceListData
+          ?.map((s) => s.name)
+          .where((n) => n.isNotEmpty)
+          .toList() ??
+      const <String>[];
+
+  if (companyPhone.isEmpty &&
+      otherEmail.isEmpty &&
+      bio.isEmpty &&
+      services.isEmpty) {
+    return null;
+  }
+
+  return AppDetailSection(
+    title: 'About',
+    icon: Icons.business_outlined,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.sm,
+      children: [
+        if (companyPhone.isNotEmpty)
+          AppDetailTile(
+            label: 'Company Phone',
+            value: companyPhone,
+            icon: Icons.phone_in_talk_outlined,
+            onTap: () => AppLauncher.callPhone(companyPhone),
+            isCopyable: true,
+          ),
+        if (otherEmail.isNotEmpty)
+          AppDetailTile(
+            label: 'Business Email',
+            value: otherEmail,
+            icon: Icons.email_outlined,
+            onTap: () => AppLauncher.sendEmail(email: otherEmail),
+            isCopyable: true,
+          ),
+        if (bio.isNotEmpty)
+          AppDetailTile(
+            label: 'Bio',
+            value: bio,
+            icon: Icons.description_outlined,
+            showMore: true,
+            maxLines: 3,
+          ),
+        if (services.isNotEmpty)
+          ProfileChipGroup(
+            title: 'Services',
+            values: services,
+            color: context.colors.primary,
+          ),
+      ],
+    ),
+  );
 }
 
 class _UserDocumentsSection extends ConsumerWidget {

@@ -39,6 +39,8 @@ For reviewing applications (approve / reject documents and profiles, rejection r
 
 For user profile data (users, availability, bank accounts, documents) and what the admin User Details screen shows, see [user_profile_data.md](documentation/user_profile_data.md).
 
+For the admin assistant Ask GuardUp (read-only tools, database functions, cards), see [ask_guardup.md](documentation/ask_guardup.md).
+
 For contact / support requests (statuses, RLS, admin Help & Support screen), see [contact_us.md](documentation/contact_us.md).
 
 For the minimum and maximum hourly rate set by the admin, see [hourly_rate_limits.md](documentation/hourly_rate_limits.md).

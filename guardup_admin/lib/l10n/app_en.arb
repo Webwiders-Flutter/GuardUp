@@ -339,5 +339,57 @@
   "dealTypeSellerForm": "Seller Only",
   "dealTypeBothDesc": "Material is available for both cargo procurement demands and seller supplies",
   "dealTypeBuyerDesc": "Material is tailored for buyer cargo requirements & RFQs",
-  "dealTypeSellerDesc": "Material is offered by suppliers and vendors"
+  "dealTypeSellerDesc": "Material is offered by suppliers and vendors",
+  "askGuardUp": "Ask GuardUp",
+  "askGuardUpWelcomeTitle": "How can I help?",
+  "askGuardUpWelcomeSubtitle": "Ask about approvals, user statuses or where to find something in the admin panel.",
+  "askGuardUpInputHint": "Ask GuardUp anything…",
+  "askGuardUpSend": "Send",
+  "askGuardUpThinking": "Thinking…",
+  "askGuardUpReplyFailed": "Sorry, I couldn't reach Ask GuardUp. Check your connection and try again.",
+  "askGuardUpNotSavedNotice": "Chats are not saved. Refreshing the page clears them. Check important details on their page.",
+  "askGuardUpSuggestionOverview": "Show me a platform overview",
+  "askGuardUpSuggestionPending": "Who is waiting for approval?",
+  "askGuardUpSuggestionCommission": "Where do I change the commission?",
+  "askGuardUpOpen": "Open",
+  "askGuardUpViewAll": "View all",
+  "askGuardUpRefine": "Refine with AI",
+  "askGuardUpNewChat": "New chat",
+  "askGuardUpCopy": "Copy",
+  "askGuardUpCopied": "Copied",
+  "reviewDocumentsProgress": "{approved} of {total} documents approved",
+  "@reviewDocumentsProgress": {
+    "placeholders": { "approved": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "reviewApproveBlocked": "Approve all documents first",
+  "reviewReadyToApprove": "All documents approved. Ready to approve.",
+  "reviewWaitingResubmission": "Waiting for corrections to be resubmitted.",
+  "reviewNotSubmitted": "Not submitted for review yet.",
+  "askGuardUpOpenSettings": "Open settings",
+  "askGuardUpShowingCount": "Showing {shown} of {total}",
+  "@askGuardUpShowingCount": {
+    "placeholders": {
+      "shown": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "assistantSettingsTitle": "Gemini",
+  "assistantSettingsDescription": "Used when Ask GuardUp has no ready answer for a question.",
+  "assistantApiKeyLabel": "API key",
+  "assistantApiKeyHint": "Paste a new key",
+  "assistantApiKeyMissing": "No key saved. Only the ready answers work.",
+  "assistantModelLabel": "Model",
+  "assistantModelHelp": "For example gemini-3.5-flash-lite or gemini-3.8-flash.",
+  "assistantSave": "Save",
+  "assistantSettingsSaved": "Ask GuardUp settings saved",
+  "assistantRemoveKey": "Remove key",
+  "assistantRemoveKeyTitle": "Remove the API key?",
+  "assistantRemoveKeyMessage": "Ask GuardUp will only give its ready answers until a new key is saved.",
+  "assistantKeyRemoved": "API key removed",
+  "assistantSettingsLoadFailed": "Couldn't load the Ask GuardUp settings",
+  "assistantSettingsNote": "The key is stored encrypted and is never shown again. Use a paid Gemini key: free-tier content is used to improve Google's products.",
+  "assistantApiKeySaved": "A key ending in {hint} is saved. Leave blank to keep it.",
+  "@assistantApiKeySaved": {
+    "placeholders": { "hint": { "type": "String" } }
+  }
 }

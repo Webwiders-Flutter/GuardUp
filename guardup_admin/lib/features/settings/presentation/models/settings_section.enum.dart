@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '/core/constants/app_constants.dart';
+
 /// Sections of the Admin Settings screen, in tab order. Each section covers
 /// one topic.
 enum SettingsSection {
@@ -45,12 +47,25 @@ enum SettingsSection {
     description: 'Support email, phone, WhatsApp and hours',
     icon: Icons.support_agent_outlined,
     selectedIcon: Icons.support_agent_rounded,
+  ),
+  assistant(
+    label: 'Ask GuardUp',
+    description: 'Gemini API key and model for the assistant',
+    icon: Icons.auto_awesome_outlined,
+    selectedIcon: Icons.auto_awesome,
   );
 
   final String label;
   final String description;
   final IconData icon;
   final IconData selectedIcon;
+
+  /// Tabs to show. Ask GuardUp can be hidden ([AppConstants.showAskGuardUp]).
+  /// It is last, so a section's [index] is also its tab position.
+  static List<SettingsSection> get visible => [
+    for (final section in values)
+      if (section != assistant || AppConstants.showAskGuardUp) section,
+  ];
 
   const SettingsSection({
     required this.label,

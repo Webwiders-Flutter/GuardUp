@@ -297,7 +297,7 @@ class _BookingsManagementScreenState
       ),
       TableColumn<BookingModel>(
         title: 'Actions',
-        width: AppSpacing.xxxl * 2,
+        width: AppSpacing.xxxl * 4,
         alignment: Alignment.center,
         cellBuilder: (item, index) => Row(
           mainAxisAlignment: MainAxisAlignment.center,

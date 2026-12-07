@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:guardup_admin/shared/widgets/buttons/app_button.dart';
+import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -8,9 +9,11 @@ import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/users/data/models/user_document.model.dart';
+import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_viewer.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
+import '/shared/widgets/sections/app_icon_box.dart';
 
 /// Shared pieces of the review UI, used for accounts (user details) and for
 /// company-managed bodyguards.
@@ -91,7 +94,6 @@ class DocumentReviewList extends StatelessWidget {
     if (documents.isEmpty) {
       return AppDetailSection(
         title: 'Verification Documents',
-        subtitle: 'No documents submitted yet',
         icon: Icons.folder_outlined,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -107,7 +109,9 @@ class DocumentReviewList extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Verification Documents',
-      subtitle: '${documents.length} submitted credentials and licenses',
+      subtitle:
+          '${documents.where((d) => d.verificationStatus.isVerified).length} '
+          'of ${documents.length} approved',
       icon: Icons.folder_shared_outlined,
       child: ListView.separated(
         shrinkWrap: true,
@@ -122,123 +126,133 @@ class DocumentReviewList extends StatelessWidget {
               : (doc.fileName?.isNotEmpty == true
                     ? doc.fileName!
                     : (doc.documentTypeId ?? 'Document #${index + 1}'));
-          final subtitle = docName?.isNotEmpty == true
-              ? (doc.fileName ?? doc.documentTypeId)
-              : doc.documentTypeId;
+          // Never the document type id: it means nothing to the admin.
+          final subtitle = docName?.isNotEmpty == true ? doc.fileName : null;
 
           final isApproved = doc.verificationStatus.isVerified;
           final isRejected =
               doc.verificationStatus.isRejected ||
               doc.verificationStatus.isResubmitRejected;
 
-          return Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: colors.backgroundLight,
-              borderRadius: AppRadius.smRadius,
-              border: Border.all(color: colors.borderLight),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.1),
-                    borderRadius: AppRadius.xsRadius,
-                  ),
-                  child: Icon(
-                    Icons.description_outlined,
-                    color: colors.primary,
-                    size: 20,
-                  ),
-                ),
-                AppSpacing.md.w,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+          final info = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.md,
+            children: [
+              AppIconBox(
+                icon: Icons.description_outlined,
+                color: doc.verificationStatus.color(context),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: context.textTheme.bodyMedium?.bold(),
+                        ),
+                        AppChip(
+                          title: doc.verificationStatus.label(),
+                          color: doc.verificationStatus.color(context),
+                          size: AppChipSize.small,
+                        ),
+                      ],
+                    ),
+                    if (subtitle != null)
                       Text(
-                        title,
-                        style: context.textTheme.bodyMedium?.bold(),
+                        subtitle,
+                        style: context.textTheme.bodySmall?.colour(
+                          colors.onSurfaceSecondary,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (subtitle != null) ...[
-                        (AppSpacing.xs / 2).h,
-                        Text(
-                          subtitle,
-                          style: context.textTheme.bodySmall?.colour(
-                            colors.onSurfaceSecondary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      if (doc.uploadedAt != null ||
-                          doc.isLifetime ||
-                          doc.validTill != null) ...[
-                        AppSpacing.xs.h,
-                        DocumentDates(doc: doc),
-                      ],
-                      if (doc.rejectionReason?.trim().isNotEmpty == true) ...[
-                        AppSpacing.xs.h,
-                        RejectionReasonNote(
-                          label: 'Rejection reason',
-                          reason: doc.rejectionReason!,
-                        ),
-                      ],
-                    ],
-                  ),
+                    if (doc.uploadedAt != null ||
+                        doc.isLifetime ||
+                        doc.validTill != null)
+                      DocumentDates(doc: doc),
+                  ],
                 ),
-                AppSpacing.md.w,
+              ),
+            ],
+          );
 
-                // Status Badge
-                AppChip(
-                  title: doc.verificationStatus.label(),
-                  color: doc.verificationStatus.color(context),
-                  size: AppChipSize.small,
+          // Labelled, so approve and reject cannot be mistaken.
+          final buttons = Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.end,
+            children: [
+              AppButton(
+                text: 'View',
+                leading: const Icon(
+                  Icons.visibility_outlined,
+                  size: AppLayout.iconSm,
                 ),
-                AppSpacing.sm.w,
-
-                // Review Actions (available for any non-matching status)
-                if (canReview && !isApproved) ...[
-                  AppButton.outline(
-                    size: .small,
-                    type: .success,
-                    tooltip: 'Approve Document',
-                    icon: Icons.check_circle_outline_rounded,
-                    onPressed: isReviewing ? null : () => onApprove(doc, title),
-                  ),
-                  AppSpacing.xs.w,
-                ],
-                if (canReview && !isApproved && !isRejected) ...[
-                  AppButton.outline(
-                    size: .small,
-                    type: .danger,
-                    tooltip: 'Reject Document',
-                    icon: Icons.cancel_outlined,
-                    onPressed: isReviewing ? null : () => onReject(doc, title),
-                  ),
-                  AppSpacing.xs.w,
-                ],
-
-                // Preview File Action
-                AppButton.outline(
-                  size: .small,
-                  type: .primary,
-                  tooltip: 'View Document',
-                  icon: Icons.visibility_outlined,
-                  onPressed: () {
-                    if (doc.fileUrl.isNotEmpty) {
-                      AppFileViewer.show(
+                type: .secondaryOff,
+                size: .small,
+                fullWidth: false,
+                onPressed: doc.fileUrl.isEmpty
+                    ? null
+                    : () => AppFileViewer.show(
                         context: context,
                         title: title,
                         fileUrl: doc.fileUrl,
-                      );
-                    }
-                  },
+                      ),
+              ),
+              if (canReview && !isApproved && !isRejected)
+                AppButton.outline(
+                  text: 'Reject',
+                  type: .danger,
+                  size: .small,
+                  fullWidth: false,
+                  onPressed: isReviewing ? null : () => onReject(doc, title),
                 ),
-              ],
+              if (canReview && !isApproved)
+                AppButton.outline(
+                  text: 'Approve',
+                  type: .success,
+                  size: .small,
+                  fullWidth: false,
+                  onPressed: isReviewing ? null : () => onApprove(doc, title),
+                ),
+            ],
+          );
+
+          return QuickContainer(
+            p: AppSpacing.md,
+            radius: AppRadius.md,
+            color: colors.backgroundLight,
+            border: Border.all(color: colors.borderLight),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: [
+                  if (constraints.maxWidth >= AppLayout.detailColumnsBreakpoint)
+                    Row(
+                      spacing: AppSpacing.md,
+                      children: [
+                        Expanded(child: info),
+                        buttons,
+                      ],
+                    )
+                  else ...[
+                    info,
+                    buttons,
+                  ],
+                  if (doc.rejectionReason?.trim().isNotEmpty == true)
+                    RejectionReasonNote(
+                      label: 'Rejection reason',
+                      reason: doc.rejectionReason!,
+                    ),
+                ],
+              ),
             ),
           );
         },

@@ -6,6 +6,7 @@ import '/app/routes/auth_refresh_listenable.dart';
 import '/app/screens/admin_shell.dart';
 import '/app/screens/not_found_screen.dart';
 import '/core/enums/language.enum.dart';
+import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
@@ -344,7 +345,12 @@ final class AppRouter {
               routes: [
                 GoRoute(
                   path: AdminSettingsScreen.route,
-                  builder: (context, state) => const AdminSettingsScreen(),
+                  builder: (context, state) => AdminSettingsScreen(
+                    sectionRequest: switch (state.extra) {
+                      final SettingsSectionRequest request => request,
+                      _ => null,
+                    },
+                  ),
                 ),
               ],
             ),
@@ -394,6 +400,17 @@ final class AppRouter {
                 GoRoute(
                   path: ProfileScreen.route,
                   builder: (context, state) => const ProfileScreen(),
+                ),
+              ],
+            ),
+
+            // Ask GuardUp (opened from the top bar). Reachable by URL even
+            // while its entry points are hidden.
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AskGuardUpScreen.route,
+                  builder: (context, state) => const AskGuardUpScreen(),
                 ),
               ],
             ),

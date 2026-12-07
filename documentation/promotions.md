@@ -71,7 +71,7 @@ Public bucket `promotions` (migration `20261207000006_create_promotions_bucket.s
 Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads** on a company's details.
 
 - Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title and description.
-- The details panel shows the banner as customers see it, then status and Suspend / Restore, the company (tap to open it), and schedule and fee.
+- The details panel shows the banner as customers see it, then status (and suspension reason), schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
 - The dashboard's **Ads** card counts ads created in the chosen period under Active, Off, Suspended and Expired; tapping one opens the list on that chip.
 - **Suspend** asks for a reason and sets `BLOCKED`; **Restore** sets `ACTIVE` and the reason is cleared.
 

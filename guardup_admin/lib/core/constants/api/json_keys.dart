@@ -309,4 +309,12 @@ final class JsonKeys {
   static const String bannerUrl = 'banner_url';
   static const String promotionId = 'promotion_id';
   static const String suspensionReason = 'suspension_reason';
+
+  // Ask GuardUp
+  static const String refine = 'refine';
+  static const String history = 'history';
+  static const String today = 'today';
+  static const String text = 'text';
+  static const String pApiKey = 'p_api_key';
+  static const String pModel = 'p_model';
 }

@@ -138,6 +138,7 @@ QuickContainer(
 | | `AppRichText` + `AppTextSpan` | mixed-style text and inline links (never raw `RichText`) |
 | | `AppExpandableText`, `AppShowMoreText` | long text with "read more" |
 | | `skeleton_effect.dart` | skeleton loading |
+| `sections/` | `AppDetailPage`, `AppDetailHeader`, `AppDetailSection`, `AppDetailLink`, `AppDetailColumns` | every admin details view, opened with `AppSidePanel.showDetails` |
 | `sections/` | `AppAppBar` | every app bar (`AppAppBar.transparent`, `alignTitle`, back icon, notification bell) |
 | | `AppImage` | network / asset / file / SVG / memory images with placeholder and error state |
 | | `WrapperCard` | standard card shell |

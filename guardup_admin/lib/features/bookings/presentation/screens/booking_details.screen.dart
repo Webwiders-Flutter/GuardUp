@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_container/quick_container.dart';
 
@@ -9,7 +8,6 @@ import '/core/extensions/booking.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
-import '/core/extensions/layout.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -21,11 +19,9 @@ import '/features/users/data/models/bodyguard.model.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
-import '/shared/widgets/buttons/app_button.dart';
-import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/app_chip.dart';
+import '/shared/widgets/sections/app_detail_page.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
-import '/shared/widgets/sections/app_metric_card.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
@@ -33,7 +29,7 @@ import '../../di/booking.providers.dart';
 import '../widgets/booking_status_chip.widget.dart';
 
 /// Side panel with a booking's details, laid out like [UserDetailsScreen]:
-/// a hero card, quick stats, then one [AppDetailSection] per topic.
+/// a header card, then one [AppDetailSection] per topic.
 ///
 /// The admin can open the customer, the company and each bodyguard.
 class BookingDetailsScreen extends ConsumerWidget {
@@ -45,12 +41,9 @@ class BookingDetailsScreen extends ConsumerWidget {
     required BuildContext context,
     required String bookingId,
   }) {
-    return AppSidePanel.show<void>(
+    return AppSidePanel.showDetails(
       context: context,
       title: 'Booking Details',
-      subtitle: 'Parties, schedule, location and financial breakdown',
-      size: AppSidePanelSize.details,
-      showFooter: false,
       body: BookingDetailsScreen(bookingId: bookingId),
     );
   }
@@ -59,7 +52,7 @@ class BookingDetailsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncBooking = ref.watch(bookingDetailsProvider(bookingId));
 
-    final body = asyncBooking.when(
+    return asyncBooking.when(
       skipLoadingOnReload: true,
       loading: () => const AppStateView(type: AppViewType.loading),
       error: (_, _) => AppStateView(
@@ -71,8 +64,6 @@ class BookingDetailsScreen extends ConsumerWidget {
       ),
       data: (booking) => _BookingDetailsBody(booking: booking),
     );
-
-    return SizedBox(height: context.screenHeight, child: body);
   }
 }
 
@@ -83,48 +74,31 @@ class _BookingDetailsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    // An independent booking has no company to show.
+    final customer = _CustomerSection(booking: booking);
+
+    return AppDetailPage(
       children: [
-        _BookingHero(booking: booking),
-        AppSpacing.md.h,
-        _BookingQuickStats(booking: booking),
-        AppSpacing.lg.h,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _CustomerSection(booking: booking)),
-            AppSpacing.md.w,
-            Expanded(child: _CompanySection(booking: booking)),
-          ],
-        ),
-        AppSpacing.md.h,
+        _BookingHeader(booking: booking),
+        booking.hasCompany
+            ? AppDetailColumns(
+                first: customer,
+                second: _CompanySection(booking: booking),
+              )
+            : customer,
         _BodyguardsSection(booking: booking),
-        AppSpacing.md.h,
         _ScheduleSection(booking: booking),
-        AppSpacing.md.h,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _LocationSection(booking: booking)),
-            AppSpacing.md.w,
-            Expanded(child: _FinancialSection(booking: booking)),
-          ],
+        AppDetailColumns(
+          first: _LocationSection(booking: booking),
+          second: _FinancialSection(booking: booking),
         ),
-        if (booking.status.isCancelled) ...[
-          AppSpacing.md.h,
-          _CancellationSection(booking: booking),
-        ],
-        AppSpacing.xxxl.h,
       ],
     );
   }
 }
 
-// ─── Hero & stats ─────────────────────────────────────────────────────────────
-
-class _BookingHero extends StatelessWidget {
-  const _BookingHero({required this.booking});
+class _BookingHeader extends StatelessWidget {
+  const _BookingHeader({required this.booking});
 
   final BookingModel booking;
 
@@ -132,205 +106,57 @@ class _BookingHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final createdAt = booking.createdAt;
+    final cancelledAt = booking.cancelledAt;
+    final cancelledBy = booking.cancelledBy ?? '';
     final rejectionReason = booking.rejectionReason ?? '';
     final cancellationReason = booking.cancellationReason ?? '';
 
-    return QuickContainer(
-      p: AppSpacing.lg,
-      radius: AppRadius.lg,
-      color: colors.surface,
-      border: Border.all(color: colors.borderLight.withValues(alpha: 0.7)),
-      shadows: [
-        BoxShadow(
-          color: colors.black.withValues(alpha: 0.04),
-          blurRadius: AppSpacing.lg,
-          offset: const Offset(0, AppSpacing.xs),
+    return AppDetailHeader(
+      title: booking.bookingNumber,
+      copyValue: booking.bookingNumber,
+      chips: [
+        BookingStatusChip(booking: booking),
+        AppChip(
+          color: booking.hasCompany ? colors.secondary : colors.info,
+          title: booking.hasCompany ? 'Company booking' : 'Independent',
+          icon: booking.hasCompany
+              ? Icons.business_outlined
+              : Icons.security_outlined,
+          size: AppChipSize.small,
         ),
       ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              QuickContainer(
-                w: AppSpacing.xxxl + AppSpacing.md,
-                h: AppSpacing.xxxl + AppSpacing.md,
-                shape: QuickContainerShape.circle,
-                color: colors.primary.withValues(alpha: 0.08),
-                border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.25),
-                  width: 2,
-                ),
-                child: Icon(
-                  Icons.calendar_month_outlined,
-                  size: AppSpacing.xl,
-                  color: colors.primary,
-                ),
-              ),
-              AppSpacing.md.w,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          booking.bookingNumber,
-                          style: context.textTheme.titleMedium?.bold(),
-                        ),
-                        BookingStatusChip(booking: booking),
-                        AppChip(
-                          color: booking.hasCompany
-                              ? colors.secondary
-                              : colors.info,
-                          title: booking.hasCompany
-                              ? 'Company booking'
-                              : 'Independent',
-                          icon: booking.hasCompany
-                              ? Icons.business_outlined
-                              : Icons.security_outlined,
-                          size: AppChipSize.small,
-                        ),
-                        _CopyChip(
-                          text: booking.bookingNumber,
-                          label: 'Booking number',
-                        ),
-                      ],
-                    ),
-                    AppSpacing.sm.h,
-                    Text(
-                      createdAt == null
-                          ? 'Created date unknown'
-                          : 'Created on ${createdAt.postDate} • ${createdAt.time12h}',
-                      style: context.textTheme.bodyMedium?.colour(
-                        colors.onSurfaceSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      meta: [
+        if (createdAt != null)
+          'Booked ${createdAt.postDate} • ${createdAt.time12h}',
+        if (cancelledAt != null)
+          'Cancelled ${cancelledAt.postDate} • ${cancelledAt.time12h}',
+      ].join('  ·  '),
+      notes: [
+        if (booking.status.isRejected)
+          RejectionReasonNote(
+            label: 'Rejection reason',
+            reason: rejectionReason.isNotBlank
+                ? rejectionReason
+                : 'No reason recorded',
           ),
-          if (booking.status.isRejected) ...[
-            AppSpacing.md.h,
-            RejectionReasonNote(
-              label: 'Rejection reason',
-              reason: rejectionReason.isNotBlank
-                  ? rejectionReason
-                  : 'No reason recorded',
+        if (booking.status.isCancelled)
+          RejectionReasonNote(
+            label: 'Cancellation reason',
+            reason: cancellationReason.isNotBlank
+                ? cancellationReason
+                : 'No reason recorded',
+          ),
+      ],
+      links: [
+        if (booking.status.isCancelled && cancelledBy.isNotBlank)
+          AppDetailLink(
+            label: 'View who cancelled',
+            icon: Icons.person_search_outlined,
+            onPressed: () => UserDetailsScreen.showAsSidebar(
+              context: context,
+              userId: cancelledBy,
             ),
-          ],
-          if (booking.status.isCancelled) ...[
-            AppSpacing.md.h,
-            RejectionReasonNote(
-              label: 'Cancellation reason',
-              reason: cancellationReason.isNotBlank
-                  ? cancellationReason
-                  : 'No reason recorded',
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// "Copy" pill, as on the user details hero.
-class _CopyChip extends StatelessWidget {
-  const _CopyChip({required this.text, required this.label});
-
-  final String text;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return InkWell(
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: text));
-        AppSnackbar.show(
-          message: '$label copied to clipboard',
-          type: SnackbarType.success,
-        );
-      },
-      borderRadius: AppRadius.fullRadius,
-      child: QuickContainer(
-        px: AppSpacing.sm,
-        py: AppSpacing.xs / 2,
-        radius: AppRadius.full,
-        color: colors.backgroundLight,
-        border: Border.all(color: colors.borderLight),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Copy',
-              style: context.textTheme.bodySmall?.semiBold().colour(
-                colors.onSurfaceSecondary,
-              ),
-            ),
-            AppSpacing.xs.w,
-            Icon(
-              Icons.copy_rounded,
-              size: AppSpacing.md,
-              color: colors.onSurfaceSecondary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BookingQuickStats extends StatelessWidget {
-  const _BookingQuickStats({required this.booking});
-
-  final BookingModel booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final slots = booking.bookingSlots.length;
-
-    return Row(
-      spacing: AppSpacing.sm,
-      children: [
-        Expanded(
-          child: AppMetricCard(
-            label: 'Total Amount',
-            value: booking.totalAmount.toUsdAmount,
-            icon: Icons.payments_outlined,
-            color: colors.primary,
           ),
-        ),
-        Expanded(
-          child: AppMetricCard(
-            label: 'Duration',
-            value: '${booking.calculatedDuration.toStringAsFixed(1)} hrs',
-            icon: Icons.schedule_outlined,
-            color: colors.secondary,
-          ),
-        ),
-        Expanded(
-          child: AppMetricCard(
-            label: 'Bodyguards',
-            value: booking.guardsLabel,
-            icon: Icons.shield_outlined,
-            color: colors.info,
-          ),
-        ),
-        Expanded(
-          child: AppMetricCard(
-            label: 'Schedule',
-            value: '$slots slot${slots == 1 ? '' : 's'}',
-            icon: Icons.event_note_outlined,
-            color: colors.warning,
-          ),
-        ),
       ],
     );
   }
@@ -338,24 +164,18 @@ class _BookingQuickStats extends StatelessWidget {
 
 // ─── Sections ─────────────────────────────────────────────────────────────────
 
-/// Small outline "View" button used as a section trailing / row action.
+/// "View" button of a section that has a record of its own.
 class _ViewButton extends StatelessWidget {
-  const _ViewButton({required this.onPressed, this.text = 'View'});
+  const _ViewButton({required this.onPressed});
 
   final VoidCallback onPressed;
-  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return AppButton.outline(
-      text: text,
-      size: .small,
-      type: .primary,
-      fullWidth: false,
-      trailing: const Icon(Icons.open_in_new_rounded, size: AppSpacing.md),
-      onPressed: onPressed,
-    );
-  }
+  Widget build(BuildContext context) => AppDetailLink(
+    label: 'View',
+    icon: Icons.open_in_new_rounded,
+    onPressed: onPressed,
+  );
 }
 
 class _CustomerSection extends StatelessWidget {
@@ -372,7 +192,6 @@ class _CustomerSection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Customer',
-      subtitle: 'Who booked the protection',
       icon: Icons.person_outline_rounded,
       trailing: _ViewButton(
         onPressed: () => UserDetailsScreen.showAsSidebar(
@@ -408,9 +227,6 @@ class _CompanySection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Security Company',
-      subtitle: booking.hasCompany
-          ? 'Booked through this company'
-          : 'Independent bodyguards, no company',
       icon: Icons.business_outlined,
       trailing: companyUserId.isNotBlank
           ? _ViewButton(
@@ -443,7 +259,7 @@ class _BodyguardsSection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Assigned Bodyguards',
-      subtitle: '${booking.guardsLabel} on this booking',
+      subtitle: booking.guardsLabel,
       icon: Icons.groups_outlined,
       child: guards.isEmpty
           ? _EmptyNote(
@@ -497,7 +313,7 @@ class _BodyguardRow extends StatelessWidget {
           color: guard.status.color(context),
           size: AppChipSize.small,
         ),
-        _ViewButton(onPressed: () => _open(context)),
+        const Icon(Icons.chevron_right_rounded),
       ],
     );
   }
@@ -673,18 +489,12 @@ class _LocationSection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Location & Instructions',
-      subtitle: 'Where the protection takes place',
       icon: Icons.location_on_outlined,
       items: [
         (
           label: 'Address',
           value: address.isNotBlank ? address : 'Not specified',
           icon: Icons.place_outlined,
-        ),
-        (
-          label: 'GPS',
-          value: hasGps ? '${booking.latitude}, ${booking.longitude}' : null,
-          icon: Icons.my_location_outlined,
         ),
         (
           label: 'Special Instructions',
@@ -695,13 +505,13 @@ class _LocationSection extends StatelessWidget {
       child: hasGps
           ? Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+              child: AppDetailLink(
+                label: 'Open in Google Maps',
+                icon: Icons.map_outlined,
                 onPressed: () => AppLauncher.openGoogleMaps(
                   booking.latitude!,
                   booking.longitude!,
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: const Text('Open in Google Maps'),
               ),
             )
           : null,
@@ -727,87 +537,82 @@ class _FinancialSection extends StatelessWidget {
                 booking.platformCommissionAmount)
             .clamp(0.0, double.infinity);
 
+    final rows = <(String, String)>[
+      (
+        'Base (${booking.calculatedDuration.round()} hrs × '
+            '${totalHourlyRate.toUsdAmount})',
+        booking.subtotalAmount.toUsdAmount,
+      ),
+      if (booking.discountAmount > 0)
+        ('Discount', '- ${booking.discountAmount.toUsdAmount}'),
+      (
+        'Tax (${booking.taxPercent.toStringAsFixed(1)}%)',
+        booking.taxAmount.toUsdAmount,
+      ),
+    ];
+    final shares = <(String, String)>[
+      (
+        'Platform gets (${booking.platformCommission.toStringAsFixed(1)}%)',
+        booking.platformCommissionAmount.toUsdAmount,
+      ),
+      (
+        booking.companyId != null ? 'Company gets' : 'Bodyguard gets',
+        providerPayout.toUsdAmount,
+      ),
+    ];
+
     return AppDetailSection(
-      title: 'Financial Breakdown',
-      subtitle: 'Totals charged to the customer',
+      title: 'Payment',
       icon: Icons.receipt_long_outlined,
-      items: [
-        (
-          label:
-              'Base Amount (${booking.calculatedDuration.round()} hrs x ${totalHourlyRate.toUsdAmount})',
-          value: booking.subtotalAmount.toUsdAmount,
-          icon: Icons.receipt_outlined,
-        ),
-        (
-          label: 'Discount',
-          value: booking.discountAmount > 0
-              ? '- ${booking.discountAmount.toUsdAmount}'
-              : null,
-          icon: Icons.local_offer_outlined,
-        ),
-        (
-          label: 'Tax (${booking.taxPercent.toStringAsFixed(1)}%)',
-          value: booking.taxAmount.toUsdAmount,
-          icon: Icons.account_balance_outlined,
-        ),
-        (
-          label: 'Total Amount',
-          value: booking.totalAmount.toUsdAmount,
-          icon: Icons.payments_outlined,
-        ),
-        (
-          label:
-              'Platform Gets (${booking.platformCommission.toStringAsFixed(1)}%)',
-          value: booking.platformCommissionAmount.toUsdAmount,
-          icon: Icons.percent_rounded,
-        ),
-        (
-          label: booking.companyId != null ? 'Company Gets' : 'Bodyguard Gets',
-          value: providerPayout.toUsdAmount,
-          icon: Icons.account_balance_wallet_outlined,
-        ),
-      ],
+      child: Column(
+        spacing: AppSpacing.sm,
+        children: [
+          for (final (label, amount) in rows)
+            _AmountRow(label: label, amount: amount),
+          const Divider(height: 1),
+          _AmountRow(
+            label: 'Total charged',
+            amount: booking.totalAmount.toUsdAmount,
+            emphasised: true,
+          ),
+          const Divider(height: 1),
+          for (final (label, amount) in shares)
+            _AmountRow(label: label, amount: amount),
+        ],
+      ),
     );
   }
 }
 
-class _CancellationSection extends StatelessWidget {
-  const _CancellationSection({required this.booking});
+class _AmountRow extends StatelessWidget {
+  const _AmountRow({
+    required this.label,
+    required this.amount,
+    this.emphasised = false,
+  });
 
-  final BookingModel booking;
+  final String label;
+  final String amount;
+  final bool emphasised;
 
   @override
   Widget build(BuildContext context) {
-    final cancelledAt = booking.cancelledAt;
-    final cancelledBy = booking.cancelledBy ?? '';
+    final style = emphasised
+        ? context.textTheme.titleSmall?.bold()
+        : context.textTheme.bodyMedium;
 
-    return AppDetailSection(
-      title: 'Cancellation',
-      subtitle: 'When and by whom the booking was cancelled',
-      icon: Icons.cancel_outlined,
-      iconColor: context.colors.error,
-      trailing: cancelledBy.isNotBlank
-          ? _ViewButton(
-              text: 'View who cancelled',
-              onPressed: () => UserDetailsScreen.showAsSidebar(
-                context: context,
-                userId: cancelledBy,
-              ),
-            )
-          : null,
-      items: [
-        (
-          label: 'Reason',
-          value: booking.cancellationReason ?? 'No reason recorded',
-          icon: Icons.notes_outlined,
+    return Row(
+      spacing: AppSpacing.md,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: emphasised
+                ? style
+                : style?.colour(context.colors.onSurfaceSecondary),
+          ),
         ),
-        (
-          label: 'Cancelled On',
-          value: cancelledAt == null
-              ? null
-              : '${cancelledAt.postDate} • ${cancelledAt.time12h}',
-          icon: Icons.event_busy_outlined,
-        ),
+        Text(amount, style: style),
       ],
     );
   }

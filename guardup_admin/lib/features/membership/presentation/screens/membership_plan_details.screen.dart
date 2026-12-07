@@ -7,7 +7,6 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
-import '/core/extensions/layout.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -28,7 +27,7 @@ import '/features/membership/presentation/screens/membership_plan_management.scr
 
 /// Full view of a single membership plan: pricing, discount, benefits and
 /// record metadata, with edit / activate / delete actions.
-class MembershipPlanDetailsScreen extends ConsumerStatefulWidget {
+class MembershipPlanDetailsScreen extends ConsumerWidget {
   /// Route segment under [MembershipPlanManagementScreen.route].
   static const path = 'detail/:id';
 
@@ -50,32 +49,16 @@ class MembershipPlanDetailsScreen extends ConsumerStatefulWidget {
     required BuildContext context,
     required String planId,
   }) {
-    return AppSidePanel.show<void>(
+    return AppSidePanel.showDetails(
       context: context,
       title: 'Membership Plan Details',
-      subtitle: 'Pricing, booking discount, benefits and status',
-      size: AppSidePanelSize.details,
-      showFooter: false,
       body: MembershipPlanDetailsScreen(planId: planId, asSidebar: true),
     );
   }
 
   @override
-  ConsumerState<MembershipPlanDetailsScreen> createState() =>
-      _MembershipPlanDetailsScreenState();
-}
-
-class _MembershipPlanDetailsScreenState
-    extends ConsumerState<MembershipPlanDetailsScreen> {
-  @override
-  void dispose() {
-    ref.invalidate(membershipPlanDetailsProvider(widget.planId));
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final asyncPlan = ref.watch(membershipPlanDetailsProvider(widget.planId));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncPlan = ref.watch(membershipPlanDetailsProvider(planId));
 
     final body = asyncPlan.when(
       skipLoadingOnReload: true,
@@ -85,15 +68,12 @@ class _MembershipPlanDetailsScreenState
         message: 'Failed to load membership plan',
         subtitle: asyncPlan.errorMessage,
         actionText: 'Retry',
-        onAction: () =>
-            ref.invalidate(membershipPlanDetailsProvider(widget.planId)),
+        onAction: () => ref.invalidate(membershipPlanDetailsProvider(planId)),
       ),
       data: (plan) => _PlanDetailsBody(plan: plan),
     );
 
-    if (widget.asSidebar) {
-      return SizedBox(height: context.screenHeight, child: body);
-    }
+    if (asSidebar) return body;
 
     return Scaffold(
       backgroundColor: context.colors.backgroundLight,
@@ -475,7 +455,6 @@ class _BenefitsSection extends StatelessWidget {
       title: 'Plan Benefits',
       subtitle: 'Shown to customers on the plan card',
       icon: Icons.checklist_rounded,
-      iconColor: colors.success,
       child: benefits.isEmpty
           ? Text(
               'No benefits have been added to this plan yet.',

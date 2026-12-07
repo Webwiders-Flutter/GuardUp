@@ -8,6 +8,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/app_show_more_text.dart';
+import '/shared/widgets/sections/app_icon_box.dart';
 
 typedef DetailItem = ({String label, String? value, IconData icon});
 
@@ -83,9 +84,9 @@ class AppDetailTile extends StatelessWidget {
           AppShowMoreText(
             text: value,
             maxLines: maxLines,
-            style: context.textTheme.bodyMedium?.semiBold().colour(
-              colors.onSurface,
-            ),
+            style: context.textTheme.bodyMedium
+                ?.colour(colors.onSurface)
+                .copyWith(height: 1.5),
             dialogTitle: showMoreDialogTitle ?? label,
           )
         else
@@ -127,17 +128,13 @@ class AppDetailTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
       child: Row(
         mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
+        // Long text keeps its icon beside the label.
+        crossAxisAlignment: showMore
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs + 2),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.smRadius,
-              color: colors.secondary.withValues(alpha: 0.08),
-            ),
-            child: Icon(icon, size: AppSpacing.lg, color: colors.secondary),
-          ),
-          AppSpacing.sm.w,
+          AppIconBox(icon: icon),
+          AppSpacing.md.w,
           if (expanded) Expanded(child: textColumn) else textColumn,
           ?effectiveTrailing,
         ],

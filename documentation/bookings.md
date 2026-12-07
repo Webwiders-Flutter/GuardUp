@@ -40,7 +40,7 @@ The dashboard has a **Bookings** card next to the **Users** card. It counts `boo
 
 ### "See Bookings" from a user's details
 
-`UserDetailsScreen` shows **See Bookings** for customers, companies and guards. It opens `/bookings` with a `BookingPartyFilter` as the route `extra`:
+`UserDetailsScreen` shows **See Bookings** for customers, companies and guards that have been approved (approved, blocked or deleted). It opens `/bookings` with a `BookingPartyFilter` as the route `extra`:
 
 | User role | Filter |
 |---|---|

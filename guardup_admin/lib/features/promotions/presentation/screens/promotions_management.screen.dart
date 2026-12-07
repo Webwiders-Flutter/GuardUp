@@ -216,7 +216,7 @@ class _PromotionsManagementScreenState
       ),
       TableColumn<PromotionModel>(
         title: 'Actions',
-        width: AppSpacing.xxxl * 2,
+        width: AppSpacing.xxxl * 4,
         alignment: Alignment.center,
         cellBuilder: (item, index) => Row(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -34,6 +34,10 @@ enum UserStatus {
   bool get isBlocked => this == UserStatus.blocked;
   bool get isDeleted => this == UserStatus.deleted;
 
+  /// Approved at some point, so there can be bookings, guards or ads to see.
+  /// A never-approved account is removed completely when deleted.
+  bool get wasApproved => isApproved || isBlocked || isDeleted;
+
   /// Pending or rejected applications can be reviewed (documents approved /
   /// rejected, profile approved / rejected).
   bool get isUnderReview => isPendingApproval || isRejected;

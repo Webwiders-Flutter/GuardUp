@@ -1455,6 +1455,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Material is offered by suppliers and vendors'**
   String get dealTypeSellerDesc;
+
+  /// No description provided for @askGuardUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask GuardUp'**
+  String get askGuardUp;
+
+  /// No description provided for @askGuardUpWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I help?'**
+  String get askGuardUpWelcomeTitle;
+
+  /// No description provided for @askGuardUpWelcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about approvals, user statuses or where to find something in the admin panel.'**
+  String get askGuardUpWelcomeSubtitle;
+
+  /// No description provided for @askGuardUpInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask GuardUp anything…'**
+  String get askGuardUpInputHint;
+
+  /// No description provided for @askGuardUpSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get askGuardUpSend;
+
+  /// No description provided for @askGuardUpThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get askGuardUpThinking;
+
+  /// No description provided for @askGuardUpReplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, I couldn\'t reach Ask GuardUp. Check your connection and try again.'**
+  String get askGuardUpReplyFailed;
+
+  /// No description provided for @askGuardUpNotSavedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats are not saved. Refreshing the page clears them. Check important details on their page.'**
+  String get askGuardUpNotSavedNotice;
+
+  /// No description provided for @askGuardUpSuggestionOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me a platform overview'**
+  String get askGuardUpSuggestionOverview;
+
+  /// No description provided for @askGuardUpSuggestionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is waiting for approval?'**
+  String get askGuardUpSuggestionPending;
+
+  /// No description provided for @askGuardUpSuggestionCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do I change the commission?'**
+  String get askGuardUpSuggestionCommission;
+
+  /// No description provided for @askGuardUpOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get askGuardUpOpen;
+
+  /// No description provided for @askGuardUpViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get askGuardUpViewAll;
+
+  /// No description provided for @askGuardUpRefine.
+  ///
+  /// In en, this message translates to:
+  /// **'Refine with AI'**
+  String get askGuardUpRefine;
+
+  /// No description provided for @askGuardUpNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get askGuardUpNewChat;
+
+  /// No description provided for @askGuardUpCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get askGuardUpCopy;
+
+  /// No description provided for @askGuardUpCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get askGuardUpCopied;
+
+  /// No description provided for @reviewDocumentsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{approved} of {total} documents approved'**
+  String reviewDocumentsProgress(int approved, int total);
+
+  /// No description provided for @reviewApproveBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve all documents first'**
+  String get reviewApproveBlocked;
+
+  /// No description provided for @reviewReadyToApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'All documents approved. Ready to approve.'**
+  String get reviewReadyToApprove;
+
+  /// No description provided for @reviewWaitingResubmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for corrections to be resubmitted.'**
+  String get reviewWaitingResubmission;
+
+  /// No description provided for @reviewNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted for review yet.'**
+  String get reviewNotSubmitted;
+
+  /// No description provided for @askGuardUpOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get askGuardUpOpenSettings;
+
+  /// No description provided for @askGuardUpShowingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String askGuardUpShowingCount(int shown, int total);
+
+  /// No description provided for @assistantSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini'**
+  String get assistantSettingsTitle;
+
+  /// No description provided for @assistantSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Used when Ask GuardUp has no ready answer for a question.'**
+  String get assistantSettingsDescription;
+
+  /// No description provided for @assistantApiKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get assistantApiKeyLabel;
+
+  /// No description provided for @assistantApiKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a new key'**
+  String get assistantApiKeyHint;
+
+  /// No description provided for @assistantApiKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No key saved. Only the ready answers work.'**
+  String get assistantApiKeyMissing;
+
+  /// No description provided for @assistantModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get assistantModelLabel;
+
+  /// No description provided for @assistantModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example gemini-3.5-flash-lite or gemini-3.8-flash.'**
+  String get assistantModelHelp;
+
+  /// No description provided for @assistantSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get assistantSave;
+
+  /// No description provided for @assistantSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask GuardUp settings saved'**
+  String get assistantSettingsSaved;
+
+  /// No description provided for @assistantRemoveKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get assistantRemoveKey;
+
+  /// No description provided for @assistantRemoveKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the API key?'**
+  String get assistantRemoveKeyTitle;
+
+  /// No description provided for @assistantRemoveKeyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask GuardUp will only give its ready answers until a new key is saved.'**
+  String get assistantRemoveKeyMessage;
+
+  /// No description provided for @assistantKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'API key removed'**
+  String get assistantKeyRemoved;
+
+  /// No description provided for @assistantSettingsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the Ask GuardUp settings'**
+  String get assistantSettingsLoadFailed;
+
+  /// No description provided for @assistantSettingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is stored encrypted and is never shown again. Use a paid Gemini key: free-tier content is used to improve Google\'s products.'**
+  String get assistantSettingsNote;
+
+  /// No description provided for @assistantApiKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'A key ending in {hint} is saved. Leave blank to keep it.'**
+  String assistantApiKeySaved(String hint);
 }
 
 class _AppLocalizationsDelegate

@@ -89,15 +89,31 @@ document's status.
 `bank_accounts:user_bank_accounts`, `availabilities:user_availabilities`) and copies the
 company / bodyguard columns onto the user. The users list reads the `user_profiles` view. A user with none of these gets empty lists.
 
-Sections, in order:
+### Layout of every details view
 
-1. Profile header (name, role, status, contact, review / block / delete actions)
-2. Quick stats
-3. Personal Information (gender, address with a Google Maps link, push notifications)
-4. Bodyguard details (rate, rating, experience, bio, services, languages,
-   certifications) **or** Company details (name, type, contact person, company phone,
-   business email, services)
-5. Weekly Availability, Monday → Sunday (bodyguards, or anyone with rows)
-6. Bank Accounts (bodyguards & companies): primary first, account number masked with a
+User, company bodyguard, booking and ad details open with `AppSidePanel.showDetails` and use `shared/widgets/sections/app_detail_page.dart`:
+
+- `AppDetailHeader`: name, status, contact, anything needing attention (rejection reason), buttons to related records (top right) and key facts (`stats`: rate, experience and rating for a bodyguard; type, years and contact person for a company). A fact shown here is not repeated below.
+- `AppDetailSection` cards, one per topic.
+- Actions that change the record are pinned to the bottom (`AppDetailPage.actions`), with a note such as "1 of 3 documents approved".
+
+### Sections, in order
+
+1. Header: name (company name for a company), status, role, featured, contact
+2. Verification Documents (first while pending or rejected, otherwise last)
+3. About: for a bodyguard, service area (with a map button), qualifications, bio,
+   services, languages and certifications; for a company, company phone, business
+   email when it differs, bio and services
+4. Weekly Availability, Monday → Sunday (bodyguards, or anyone with rows)
+5. Bank Accounts (bodyguards & companies): primary first, account number masked with a
    show / copy action, IFSC copyable
-7. Verification Documents with review actions, upload date and expiry
+
+### What shows by status
+
+| Status | Related-record buttons | Actions |
+|---|---|---|
+| Incomplete, Rejected | none | none |
+| Pending approval | none | Reject, Approve (once every document is approved) |
+| Approved | See Bookings; companies also See Bodyguards, See Ads | Featured, Block, Delete |
+| Blocked | same as Approved | Unblock, Delete (and Remove Featured if set) |
+| Deleted | same as Approved | none |

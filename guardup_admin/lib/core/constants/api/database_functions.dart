@@ -15,4 +15,11 @@ final class DatabaseFunctions {
   /// Changes the push language of one of the caller's devices
   /// (pass [JsonKeys.pToken], [JsonKeys.pLanguageCode]).
   static const String updateUserDeviceLanguage = 'update_user_device_language';
+
+  /// Ask GuardUp's Gemini setup. See documentation/ask_guardup.md.
+  static const String getAssistantConfig = 'get_assistant_config';
+
+  /// Pass [JsonKeys.pApiKey] and [JsonKeys.pModel]; blank keeps the value.
+  static const String saveAssistantConfig = 'save_assistant_config';
+  static const String removeAssistantApiKey = 'remove_assistant_api_key';
 }

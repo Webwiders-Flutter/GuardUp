@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '/core/constants/app_constants.dart';
 import '/app/routes/admin_navigation.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/constants/app_strings.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/features/ask_guardup/ask_guardup.dart';
 import '/shared/widgets/admin_layout/admin_command_palette.dart';
 import '/shared/widgets/admin_layout/admin_scaffold.dart';
 import 'widgets/shell_account_menu.dart';
@@ -44,6 +46,8 @@ class AdminShell extends StatelessWidget {
         },
       ),
       topBarActions: const [
+        // Not released yet: debug builds only.
+        if (AppConstants.showAskGuardUp) AskGuardUpButton(),
         ShellNotificationButton(),
         ShellThemeMenu(),
         _ActionDivider(),

@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '/core/constants/app_constants.dart';
+import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
@@ -186,8 +187,6 @@ final class AdminNavigation {
           route: HelpSupportManagementScreen.route,
           description: 'Contact requests from the app and their resolution',
         ),
-        // Not production-ready yet: visible in debug builds only.
-        if (kDebugMode) notifications,
       ],
     ),
   ];
@@ -208,11 +207,21 @@ final class AdminNavigation {
     description: 'Platform push notifications and delivery logs',
   );
 
+  /// Opened from the top bar, so it has no sidebar entry.
+  static const AdminNavItem askGuardUp = AdminNavItem(
+    icon: Icons.auto_awesome_outlined,
+    label: 'Ask GuardUp',
+    route: AskGuardUpScreen.route,
+    description: 'AI assistant for admin questions',
+  );
+
   /// Sections plus footer items, for lookups and the command palette.
   static List<AdminNavSection> get searchable => [
     ...sections,
     (title: 'Account', items: footerItems),
     (title: 'System', items: const [notifications]),
+    // Not released yet: debug builds only.
+    if (AppConstants.showAskGuardUp) (title: null, items: const [askGuardUp]),
   ];
 
   static const BreadcrumbItem _home = (

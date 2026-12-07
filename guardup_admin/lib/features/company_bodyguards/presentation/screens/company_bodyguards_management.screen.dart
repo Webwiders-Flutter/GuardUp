@@ -213,289 +213,299 @@ class _CompanyBodyguardsManagementScreenState
     final colors = context.colors;
     return ValueListenableBuilder<UserChipFilter>(
       valueListenable: _filterNotifier,
-      builder: (context, activeFilter, _) {
-        final currentKey = (
-          status: widget.expiredRequestsOnly ? null : activeFilter.status,
-          featuredOnly:
-              !widget.expiredRequestsOnly && activeFilter.featuredOnly,
-          expiredRequestsOnly: widget.expiredRequestsOnly,
-        );
-        final currentProvider = companyBodyguardsControllerProvider(currentKey);
-        final currentController = ref.read(currentProvider.notifier);
-        final asyncState = ref.watch(currentProvider);
-        final paginationState =
-            asyncState.value ?? const PaginationState<BodyguardModel>();
-
-        ref.listen(currentProvider, (previous, next) {
-          next.showErrorSnackbar(
-            fallbackErrorMessage: 'Failed to load company bodyguards',
+      builder: (context, activeFilter, _) => Consumer(
+        // ref.watch and ref.listen need a build of their own: this builder
+        // also runs when only the filter changes.
+        builder: (context, ref, _) {
+          final currentKey = (
+            status: widget.expiredRequestsOnly ? null : activeFilter.status,
+            featuredOnly:
+                !widget.expiredRequestsOnly && activeFilter.featuredOnly,
+            expiredRequestsOnly: widget.expiredRequestsOnly,
           );
-        });
+          final currentProvider = companyBodyguardsControllerProvider(
+            currentKey,
+          );
+          final currentController = ref.read(currentProvider.notifier);
+          final asyncState = ref.watch(currentProvider);
+          final paginationState =
+              asyncState.value ?? const PaginationState<BodyguardModel>();
 
-        final columns = <TableColumn<BodyguardModel>>[
-          TableColumn<BodyguardModel>(
-            title: '#',
-            width: AppSpacing.xxxl + AppSpacing.lg,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) => Text(
-              (paginationState.pageSize * (paginationState.page - 1) +
-                      index +
-                      1)
-                  .toString(),
-              style: context.textTheme.bodyMedium
-                  ?.decreaseSize(1)
-                  .medium()
-                  .colour(colors.onSurfaceSecondary),
-              textAlign: TextAlign.center,
+          ref.listen(currentProvider, (previous, next) {
+            next.showErrorSnackbar(
+              fallbackErrorMessage: 'Failed to load company bodyguards',
+            );
+          });
+
+          final columns = <TableColumn<BodyguardModel>>[
+            TableColumn<BodyguardModel>(
+              title: '#',
+              width: AppSpacing.xxxl + AppSpacing.lg,
+              alignment: Alignment.center,
+              cellBuilder: (item, index) => Text(
+                (paginationState.pageSize * (paginationState.page - 1) +
+                        index +
+                        1)
+                    .toString(),
+                style: context.textTheme.bodyMedium
+                    ?.decreaseSize(1)
+                    .medium()
+                    .colour(colors.onSurfaceSecondary),
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Profile',
-            width: AppSpacing.xxxl * 2 + AppSpacing.md,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) =>
-                CompanyBodyguardAvatar(bodyguard: item, size: 48),
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Bodyguard',
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _nameOf(item),
+            TableColumn<BodyguardModel>(
+              title: 'Profile',
+              width: AppSpacing.xxxl * 2 + AppSpacing.md,
+              alignment: Alignment.center,
+              cellBuilder: (item, index) =>
+                  CompanyBodyguardAvatar(bodyguard: item, size: 48),
+            ),
+            TableColumn<BodyguardModel>(
+              title: 'Bodyguard',
+              alignment: Alignment.centerLeft,
+              cellBuilder: (item, index) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _nameOf(item),
+                    style: context.textTheme.bodyMedium
+                        ?.decreaseSize(1)
+                        .semiBold(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (item.isFeatured) ...[
+                    (AppSpacing.xs / 2).h,
+                    AppChip(
+                      color: colors.primary,
+                      title: 'Featured',
+                      icon: Icons.star_rounded,
+                      size: AppChipSize.small,
+                    ),
+                  ],
+                  if (!item.isActive) ...[
+                    (AppSpacing.xs / 2).h,
+                    Text(
+                      'Switched off by company',
+                      style: context.textTheme.bodySmall?.colour(
+                        colors.onSurfaceSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            TableColumn<BodyguardModel>(
+              title: 'Company',
+              alignment: Alignment.centerLeft,
+              cellBuilder: (item, index) {
+                final company = item.company;
+                final companyName = company?.companyName?.trim() ?? '';
+                final label = Text(
+                  companyName.isNotEmpty ? companyName : '—',
+                  style: context.textTheme.bodyMedium
+                      ?.decreaseSize(1)
+                      .semiBold()
+                      .colour(
+                        company != null ? colors.primary : colors.onSurface,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                );
+                if (company == null) return label;
+                return Tooltip(
+                  message: 'View company',
+                  child: InkWell(
+                    onTap: () => UserDetailsScreen.showAsSidebar(
+                      context: context,
+                      userId: company.userId,
+                    ),
+                    child: label,
+                  ),
+                );
+              },
+            ),
+            TableColumn<BodyguardModel>(
+              title: 'Company Phone',
+              alignment: Alignment.centerLeft,
+              cellBuilder: (item, index) {
+                final phone = (item.company?.companyPhoneNumber ?? '').toE164(
+                  countryCode: item.company?.companyPhoneCode ?? '-',
+                );
+                return Text(
+                  phone.isNotEmpty ? phone : '—',
                   style: context.textTheme.bodyMedium
                       ?.decreaseSize(1)
                       .semiBold(),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (item.isFeatured) ...[
-                  (AppSpacing.xs / 2).h,
-                  AppChip(
-                    color: colors.primary,
-                    title: 'Featured',
-                    icon: Icons.star_rounded,
-                    size: AppChipSize.small,
-                  ),
-                ],
-                if (!item.isActive) ...[
-                  (AppSpacing.xs / 2).h,
-                  Text(
-                    'Switched off by company',
-                    style: context.textTheme.bodySmall?.colour(
-                      colors.onSurfaceSecondary,
-                    ),
-                  ),
-                ],
-              ],
+                );
+              },
             ),
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Company',
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              final company = item.company;
-              final companyName = company?.companyName?.trim() ?? '';
-              final label = Text(
-                companyName.isNotEmpty ? companyName : '—',
-                style: context.textTheme.bodyMedium
-                    ?.decreaseSize(1)
-                    .semiBold()
-                    .colour(
-                      company != null ? colors.primary : colors.onSurface,
-                    ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              );
-              if (company == null) return label;
-              return Tooltip(
-                message: 'View company',
-                child: InkWell(
-                  onTap: () => UserDetailsScreen.showAsSidebar(
-                    context: context,
-                    userId: company.userId,
-                  ),
-                  child: label,
-                ),
-              );
-            },
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Company Phone',
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              final phone = (item.company?.companyPhoneNumber ?? '').toE164(
-                countryCode: item.company?.companyPhoneCode ?? '-',
-              );
-              return Text(
-                phone.isNotEmpty ? phone : '—',
-                style: context.textTheme.bodyMedium?.decreaseSize(1).semiBold(),
-                maxLines: 1,
-              );
-            },
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Hourly Rate',
-            width: AppSpacing.xxxl * 3,
-            alignment: Alignment.centerLeft,
-            cellBuilder: (item, index) {
-              final rate = item.hourlyRate ?? 0;
-              return Text(
-                rate > 0 ? '${rate.toUsdAmount} / hr' : '—',
-                style: context.textTheme.bodyMedium?.decreaseSize(1).semiBold(),
-                maxLines: 1,
-              );
-            },
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Status',
-            width: AppSpacing.xxxl * 4,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) => AppChip(
-              color: item.status.color(context),
-              title: item.status.label(),
-              icon: item.status.icon,
-              size: AppChipSize.small,
+            TableColumn<BodyguardModel>(
+              title: 'Hourly Rate',
+              width: AppSpacing.xxxl * 3,
+              alignment: Alignment.centerLeft,
+              cellBuilder: (item, index) {
+                final rate = item.hourlyRate ?? 0;
+                return Text(
+                  rate > 0 ? '${rate.toUsdAmount} / hr' : '—',
+                  style: context.textTheme.bodyMedium
+                      ?.decreaseSize(1)
+                      .semiBold(),
+                  maxLines: 1,
+                );
+              },
             ),
-          ),
-          TableColumn<BodyguardModel>(
-            title: 'Actions',
-            width: AppSpacing.xxxl * 5,
-            alignment: Alignment.center,
-            cellBuilder: (item, index) {
-              final status = item.status;
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Same as the users list: approve / reject live in the review
-                  // panel; pending rows only open it.
-                  if (!status.isPendingApproval) ...[
+            TableColumn<BodyguardModel>(
+              title: 'Status',
+              width: AppSpacing.xxxl * 4,
+              alignment: Alignment.center,
+              cellBuilder: (item, index) => AppChip(
+                color: item.status.color(context),
+                title: item.status.label(),
+                icon: item.status.icon,
+                size: AppChipSize.small,
+              ),
+            ),
+            TableColumn<BodyguardModel>(
+              title: 'Actions',
+              width: AppSpacing.xxxl * 5,
+              alignment: Alignment.center,
+              cellBuilder: (item, index) {
+                final status = item.status;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Same as the users list: approve / reject live in the review
+                    // panel; pending rows only open it.
+                    if (!status.isPendingApproval) ...[
+                      AppButton.outline(
+                        icon: Icons.delete_outline_rounded,
+                        tooltip: 'Delete Bodyguard',
+                        type: .danger,
+                        onPressed: () => _onDelete(item),
+                        size: .small,
+                      ),
+                      AppSpacing.sm.w,
+                    ],
                     AppButton.outline(
-                      icon: Icons.delete_outline_rounded,
-                      tooltip: 'Delete Bodyguard',
-                      type: .danger,
-                      onPressed: () => _onDelete(item),
+                      icon: Icons.remove_red_eye,
+                      tooltip: status.isUnderReview ? 'Review' : 'Details',
+                      type: status.isUnderReview ? .warning : .primary,
+                      onPressed: () => _onView(item),
                       size: .small,
                     ),
-                    AppSpacing.sm.w,
                   ],
-                  AppButton.outline(
-                    icon: Icons.remove_red_eye,
-                    tooltip: status.isUnderReview ? 'Review' : 'Details',
-                    type: status.isUnderReview ? .warning : .primary,
-                    onPressed: () => _onView(item),
-                    size: .small,
+                );
+              },
+            ),
+          ];
+
+          final filterChips = widget.expiredRequestsOnly
+              ? const <TableFilterChip>[]
+              : UserFilterChips.list(
+                  statuses: CompanyBodyguardsManagementScreen.statuses,
+                  featured: true,
+                );
+
+          return AdminPageBody(
+            child: AdminTableBuilder<BodyguardModel>(
+              title: widget.expiredRequestsOnly
+                  ? 'Company Bodyguards — Expired Requests'
+                  : 'Company Bodyguards',
+              subtitle: widget.expiredRequestsOnly
+                  ? 'Active company bodyguards with resubmitted or resubmit-rejected documents'
+                  : 'Bodyguards added by security companies: verification and '
+                        'documents',
+              columns: columns,
+              rowHeight: AppSpacing.xxxl * 2,
+              tableData: paginationState.items,
+              searchController: _searchController,
+              showSearchField: true,
+              currentPage: paginationState.page,
+              totalEntries: paginationState.total,
+              rowsPerPage: paginationState.pageSize,
+              load: asyncState.isLoading,
+              onRowTap: _onView,
+              activeFilter: widget.expiredRequestsOnly ? null : activeFilter,
+              filterChips: filterChips,
+              // Active company filter chip: shown when navigated from a company page.
+              activeFilters: [
+                if (currentController.companyId != null)
+                  (
+                    label:
+                        'Company: ${widget.companyName ?? currentController.companyId!.substring(0, 8)}',
+                    icon: Icons.business_outlined,
+                    key: 'companyId',
+                    onRemove: () {
+                      currentController.getPaginatedRecords(
+                        forceRefresh: true,
+                        companyId: '',
+                        search: _searchController.text,
+                      );
+                    },
                   ),
-                ],
-              );
-            },
-          ),
-        ];
-
-        final filterChips = widget.expiredRequestsOnly
-            ? const <TableFilterChip>[]
-            : UserFilterChips.list(
-                statuses: CompanyBodyguardsManagementScreen.statuses,
-                featured: true,
-              );
-
-        return AdminPageBody(
-          child: AdminTableBuilder<BodyguardModel>(
-            title: widget.expiredRequestsOnly
-                ? 'Company Bodyguards — Expired Requests'
-                : 'Company Bodyguards',
-            subtitle: widget.expiredRequestsOnly
-                ? 'Active company bodyguards with resubmitted or resubmit-rejected documents'
-                : 'Bodyguards added by security companies: verification and '
-                      'documents',
-            columns: columns,
-            rowHeight: AppSpacing.xxxl * 2,
-            tableData: paginationState.items,
-            searchController: _searchController,
-            showSearchField: true,
-            currentPage: paginationState.page,
-            totalEntries: paginationState.total,
-            rowsPerPage: paginationState.pageSize,
-            load: asyncState.isLoading,
-            onRowTap: _onView,
-            activeFilter: widget.expiredRequestsOnly ? null : activeFilter,
-            filterChips: filterChips,
-            // Active company filter chip: shown when navigated from a company page.
-            activeFilters: [
-              if (currentController.companyId != null)
-                (
-                  label:
-                      'Company: ${widget.companyName ?? currentController.companyId!.substring(0, 8)}',
-                  icon: Icons.business_outlined,
-                  key: 'companyId',
-                  onRemove: () {
-                    currentController.getPaginatedRecords(
-                      forceRefresh: true,
-                      companyId: '',
-                      search: _searchController.text,
-                    );
-                  },
-                ),
-            ],
-            onClearAllFilters: currentController.companyId != null
-                ? () {
-                    currentController.getPaginatedRecords(
-                      forceRefresh: true,
-                      companyId: '',
-                      search: _searchController.text,
-                    );
-                  }
-                : null,
-            onFilterChanged: (filter) {
-              if (filter case final UserChipFilter next) {
-                _filterNotifier.value = next;
-                ref
-                    .read(
-                      companyBodyguardsControllerProvider((
-                        status: next.status,
-                        featuredOnly: next.featuredOnly,
-                        expiredRequestsOnly: false,
-                      )).notifier,
-                    )
-                    .getPaginatedRecords(
-                      forceRefresh: true,
-                      companyId: currentController.companyId,
-                      search: _searchController.text,
-                    );
-                return;
-              }
-              currentController.getPaginatedRecords(
-                forceRefresh: true,
-                search: _searchController.text,
-              );
-            },
-            onSearch: (query) {
-              currentController.getPaginatedRecords(
-                forceRefresh: true,
-                search: query?.toString(),
-              );
-            },
-            onRefresh: () =>
-                currentController.getPaginatedRecords(forceRefresh: true),
-            onPrevious: () => currentController.getPaginatedRecords(
-              page: paginationState.page - 1,
+              ],
+              onClearAllFilters: currentController.companyId != null
+                  ? () {
+                      currentController.getPaginatedRecords(
+                        forceRefresh: true,
+                        companyId: '',
+                        search: _searchController.text,
+                      );
+                    }
+                  : null,
+              onFilterChanged: (filter) {
+                if (filter case final UserChipFilter next) {
+                  _filterNotifier.value = next;
+                  ref
+                      .read(
+                        companyBodyguardsControllerProvider((
+                          status: next.status,
+                          featuredOnly: next.featuredOnly,
+                          expiredRequestsOnly: false,
+                        )).notifier,
+                      )
+                      .getPaginatedRecords(
+                        forceRefresh: true,
+                        companyId: currentController.companyId,
+                        search: _searchController.text,
+                      );
+                  return;
+                }
+                currentController.getPaginatedRecords(
+                  forceRefresh: true,
+                  search: _searchController.text,
+                );
+              },
+              onSearch: (query) {
+                currentController.getPaginatedRecords(
+                  forceRefresh: true,
+                  search: query?.toString(),
+                );
+              },
+              onRefresh: () =>
+                  currentController.getPaginatedRecords(forceRefresh: true),
+              onPrevious: () => currentController.getPaginatedRecords(
+                page: paginationState.page - 1,
+              ),
+              onLoadMore: () => currentController.getPaginatedRecords(
+                page: paginationState.page + 1,
+              ),
+              onPageSelected: (page) =>
+                  currentController.getPaginatedRecords(page: page),
+              onLimitChange: (limit) {
+                currentController.getPaginatedRecords(
+                  forceRefresh: true,
+                  pageSize: limit,
+                );
+              },
             ),
-            onLoadMore: () => currentController.getPaginatedRecords(
-              page: paginationState.page + 1,
-            ),
-            onPageSelected: (page) =>
-                currentController.getPaginatedRecords(page: page),
-            onLimitChange: (limit) {
-              currentController.getPaginatedRecords(
-                forceRefresh: true,
-                pageSize: limit,
-              );
-            },
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

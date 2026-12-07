@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
-import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/features/users/data/enums/week_day.enum.dart';
 import '/features/users/data/models/user_availability.model.dart';
-import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
 
 /// Weekly working hours from `user_availabilities`, Monday → Sunday.
@@ -27,9 +27,7 @@ class UserAvailabilitySection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Weekly Availability',
-      subtitle: hasSchedule
-          ? 'Available $availableDays of 7 days'
-          : 'No schedule set yet',
+      subtitle: hasSchedule ? '$availableDays of 7 days' : null,
       icon: Icons.event_available_outlined,
       child: !hasSchedule
           ? Padding(
@@ -41,34 +39,40 @@ class UserAvailabilitySection extends StatelessWidget {
                 ),
               ),
             )
-          : Container(
-              decoration: BoxDecoration(
-                color: colors.backgroundLight,
-                borderRadius: AppRadius.smRadius,
-                border: Border.all(color: colors.borderLight),
-              ),
-              child: Column(
-                children: [
-                  for (final day in WeekDay.values) ...[
-                    if (day != WeekDay.values.first)
-                      Divider(
-                        color: colors.borderLight.withValues(alpha: 0.5),
-                        height: 1,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final columns =
+                    constraints.maxWidth >= AppLayout.detailColumnsBreakpoint
+                    ? WeekDay.values.length
+                    : 4;
+                final width =
+                    (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                    columns;
+                return Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final day in WeekDay.values)
+                      SizedBox(
+                        width: width,
+                        child: _DayTile(
+                          day: day,
+                          row: rows
+                              .where((r) => r.dayOfWeek == day)
+                              .firstOrNull,
+                        ),
                       ),
-                    _DayRow(
-                      day: day,
-                      row: rows.where((r) => r.dayOfWeek == day).firstOrNull,
-                    ),
                   ],
-                ],
-              ),
+                );
+              },
             ),
     );
   }
 }
 
-class _DayRow extends StatelessWidget {
-  const _DayRow({required this.day, this.row});
+/// One day of the week: its hours, highlighted when available.
+class _DayTile extends StatelessWidget {
+  const _DayTile({required this.day, this.row});
 
   final WeekDay day;
 
@@ -79,65 +83,42 @@ class _DayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isAvailable = row?.isAvailable == true;
-
-    final (
-      String statusLabel,
-      Color statusColor,
-      IconData statusIcon,
-    ) = row == null
-        ? ('Not set', colors.onSurfaceSecondary, Icons.remove_circle_outline)
+    final colour = isAvailable ? colors.onSurface : colors.onSurfaceSecondary;
+    final (first, second) = row == null
+        ? ('Not set', '')
         : isAvailable
-        ? ('Available', colors.success, Icons.check_circle_outline_rounded)
-        : ('Off', colors.error, Icons.do_not_disturb_on_outlined);
+        ? (row!.fromTime, row!.toTime)
+        : ('Off', '');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+    return QuickContainer(
+      px: AppSpacing.xs,
+      py: AppSpacing.sm,
+      radius: AppRadius.md,
+      color: isAvailable
+          ? colors.primary.withValues(alpha: 0.1)
+          : colors.backgroundLight,
+      border: Border.all(
+        color: isAvailable
+            ? colors.primary.withValues(alpha: 0.35)
+            : colors.borderLight,
       ),
-      child: Row(
+      child: Column(
+        spacing: AppSpacing.xs,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              day.label(context.l10n),
-              style: context.textTheme.bodyMedium?.semiBold().colour(
-                isAvailable ? colors.onSurface : colors.onSurfaceSecondary,
-              ),
+          Text(
+            day.label(context.l10n).substring(0, 3),
+            style: context.textTheme.labelMedium?.bold().colour(
+              isAvailable ? colors.primary : colors.onSurfaceSecondary,
             ),
           ),
-          Expanded(
-            child: Row(
-              children: [
-                Icon(
-                  Icons.schedule_rounded,
-                  size: AppSpacing.md,
-                  color: isAvailable
-                      ? colors.primary
-                      : colors.onSurfaceSecondary.withValues(alpha: 0.5),
-                ),
-                AppSpacing.xs.w,
-                Flexible(
-                  child: Text(
-                    isAvailable ? '${row!.fromTime} – ${row!.toTime}' : '—',
-                    style: context.textTheme.bodyMedium?.colour(
-                      isAvailable
-                          ? colors.onSurface
-                          : colors.onSurfaceSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+          // Both lines are always there, so every tile has the same height.
+          for (final text in [first, second])
+            Text(
+              text,
+              style: context.textTheme.bodySmall?.colour(colour),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          AppChip(
-            title: statusLabel,
-            icon: statusIcon,
-            color: statusColor,
-            size: AppChipSize.small,
-          ),
         ],
       ),
     );

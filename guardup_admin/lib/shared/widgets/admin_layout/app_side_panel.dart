@@ -87,6 +87,23 @@ final class AppSidePanel {
   /// Whether any slide-in side panel is currently open on screen.
   static bool get isOpen => _openCount > 0;
 
+  /// Read-only details of one record, the same for every kind. [body] is an
+  /// `AppDetailPage`.
+  static Future<void> showDetails({
+    required BuildContext context,
+    required String title,
+    required Widget body,
+  }) => show<void>(
+    context: context,
+    title: title,
+    body: body,
+    size: AppSidePanelSize.details,
+    showFooter: false,
+    // The details view scrolls itself and pins its actions to the bottom.
+    scrollable: false,
+    backgroundColor: context.colors.backgroundLight,
+  );
+
   /// Opens the side panel.
   ///
   /// - [title]          Required header title.
@@ -106,6 +123,7 @@ final class AppSidePanel {
   ///                    screen width.
   /// - [isDismissible]  Scrim tap closes the panel (default `true`).
   /// - [padding]        Body content padding override.
+  /// - [scrollable]     False when [body] fills the height and scrolls itself.
   /// - [backgroundColor] Panel background (defaults to `colors.surface`).
   static Future<T?> show<T>({
     required BuildContext context,
@@ -123,6 +141,7 @@ final class AppSidePanel {
     bool isDismissible = true,
     EdgeInsetsGeometry? padding,
     Color? backgroundColor,
+    bool scrollable = true,
   }) async {
     _openCount++;
     try {
@@ -190,6 +209,7 @@ final class AppSidePanel {
                         width: resolvedWidth,
                         padding: padding,
                         backgroundColor: backgroundColor,
+                        scrollable: scrollable,
                       ),
                     ),
                   ),
@@ -223,6 +243,7 @@ class _AppSidePanelContent<T> extends StatefulWidget {
   final double width;
   final EdgeInsetsGeometry? padding;
   final Color? backgroundColor;
+  final bool scrollable;
 
   const _AppSidePanelContent({
     required this.title,
@@ -233,6 +254,7 @@ class _AppSidePanelContent<T> extends StatefulWidget {
     required this.cancelLabel,
     required this.showFooter,
     required this.width,
+    required this.scrollable,
     this.subtitle,
     this.onSave,
     this.onCancel,
@@ -308,12 +330,14 @@ class _AppSidePanelContentState<T> extends State<_AppSidePanelContent<T>> {
             // ── Top divider ───────────────────────────────────────────
             Divider(height: 1, color: colors.borderLight),
 
-            // ── Scrollable body ───────────────────────────────────────
+            // ── Body ──────────────────────────────────────────────────
             Expanded(
-              child: SingleChildScrollView(
-                padding: widget.padding ?? AppSpacing.lg.allPadding,
-                child: widget.body,
-              ),
+              child: widget.scrollable
+                  ? SingleChildScrollView(
+                      padding: widget.padding ?? AppSpacing.lg.allPadding,
+                      child: widget.body,
+                    )
+                  : widget.body,
             ),
 
             // ── Footer ────────────────────────────────────────────────

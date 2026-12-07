@@ -2,7 +2,7 @@
 -- Allows both self-registered and company-managed bodyguards to store their specific service area / deployed location.
 
 ALTER TABLE public.bodyguards
-S address TEXT,
+ADD COLUMN IF NOT EXISTS address TEXT,
 ADD COLUMN IF NOT EXISTS latitude NUMERIC(10, 7),
 ADD COLUMN IF NOT EXISTS longitude NUMERIC(10, 7);
 

@@ -17,12 +17,4 @@ class ProdConfig implements AppConfig {
 
   @override
   bool get enableLogging => false;
-
-  @override
-  String get geminiApiKey =>
-      dotenv.maybeGet('GEMINI_API_KEY') ?? '';
-
-  @override
-  String get geminiModel =>
-      dotenv.maybeGet('GEMINI_MODEL') ?? 'gemini-1.5-flash';
 }

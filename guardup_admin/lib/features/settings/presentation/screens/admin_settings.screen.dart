@@ -20,6 +20,7 @@ import '../../data/models/admin_settings.model.dart';
 import '../../di/admin_settings.providers.dart';
 import '../controllers/admin_settings.controller.dart';
 import '../models/settings_section.enum.dart';
+import '../widgets/assistant_settings_card.dart';
 import '../widgets/booking_settings_card.dart';
 import '../widgets/document_settings_card.dart';
 import '../widgets/fees_settings_card.dart';
@@ -29,6 +30,14 @@ import '../widgets/overview_section_card.dart';
 import '../widgets/settings_header.dart';
 import '../widgets/support_settings_card.dart';
 
+/// Route `extra` asking the screen to show [section]. Not const on purpose:
+/// every request is a new instance, so asking again switches again.
+class SettingsSectionRequest {
+  SettingsSectionRequest(this.section);
+
+  final SettingsSection section;
+}
+
 /// Enterprise Admin Settings Screen.
 ///
 /// Compliant with `rules.md` (Rules 2, 8, 11, 18, 21, 25, 27).
@@ -36,7 +45,9 @@ class AdminSettingsScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
   static const route = '/settings';
 
-  const AdminSettingsScreen({super.key});
+  const AdminSettingsScreen({super.key, this.sectionRequest});
+
+  final SettingsSectionRequest? sectionRequest;
 
   @override
   ConsumerState<AdminSettingsScreen> createState() =>
@@ -139,6 +150,24 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final TextEditingController _supportHoursController = TextEditingController();
 
   bool hasInit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final requested = widget.sectionRequest?.section;
+    if (requested != null) _currentSectionNotifier.value = requested;
+  }
+
+  @override
+  void didUpdateWidget(AdminSettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final request = widget.sectionRequest;
+    if (request == null || identical(request, oldWidget.sectionRequest)) return;
+    // After the frame: switching can open the unsaved-changes popup.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _handleSectionSwitch(request.section);
+    });
+  }
 
   @override
   void dispose() {
@@ -604,7 +633,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                           builder: (context, currentSection, _) {
                             return AppTabBar.pills(
                               selectedIndex: currentSection.index,
-                              items: SettingsSection.values.map((section) {
+                              items: SettingsSection.visible.map((section) {
                                 return AppTabItem(
                                   tabName: section.label,
                                   icon: section.icon,
@@ -724,6 +753,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                   hoursController: _supportHoursController,
                                   onChanged: _markDirty,
                                 );
+
+                              case SettingsSection.assistant:
+                                return const AssistantSettingsCard();
                             }
                           },
                         ),

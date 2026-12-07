@@ -28,10 +28,6 @@ class UserBankAccountsSection extends StatelessWidget {
 
     return AppDetailSection(
       title: 'Bank Accounts',
-      subtitle: accounts.isEmpty
-          ? 'No payout account added yet'
-          : '${accounts.length} payout '
-                '${accounts.length == 1 ? 'account' : 'accounts'}',
       icon: Icons.account_balance_outlined,
       child: accounts.isEmpty
           ? Padding(

@@ -749,4 +749,142 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dealTypeSellerDesc =>
       'Material is offered by suppliers and vendors';
+
+  @override
+  String get askGuardUp => 'Ask GuardUp';
+
+  @override
+  String get askGuardUpWelcomeTitle => 'How can I help?';
+
+  @override
+  String get askGuardUpWelcomeSubtitle =>
+      'Ask about approvals, user statuses or where to find something in the admin panel.';
+
+  @override
+  String get askGuardUpInputHint => 'Ask GuardUp anything…';
+
+  @override
+  String get askGuardUpSend => 'Send';
+
+  @override
+  String get askGuardUpThinking => 'Thinking…';
+
+  @override
+  String get askGuardUpReplyFailed =>
+      'Sorry, I couldn\'t reach Ask GuardUp. Check your connection and try again.';
+
+  @override
+  String get askGuardUpNotSavedNotice =>
+      'Chats are not saved. Refreshing the page clears them. Check important details on their page.';
+
+  @override
+  String get askGuardUpSuggestionOverview => 'Show me a platform overview';
+
+  @override
+  String get askGuardUpSuggestionPending => 'Who is waiting for approval?';
+
+  @override
+  String get askGuardUpSuggestionCommission =>
+      'Where do I change the commission?';
+
+  @override
+  String get askGuardUpOpen => 'Open';
+
+  @override
+  String get askGuardUpViewAll => 'View all';
+
+  @override
+  String get askGuardUpRefine => 'Refine with AI';
+
+  @override
+  String get askGuardUpNewChat => 'New chat';
+
+  @override
+  String get askGuardUpCopy => 'Copy';
+
+  @override
+  String get askGuardUpCopied => 'Copied';
+
+  @override
+  String reviewDocumentsProgress(int approved, int total) {
+    return '$approved of $total documents approved';
+  }
+
+  @override
+  String get reviewApproveBlocked => 'Approve all documents first';
+
+  @override
+  String get reviewReadyToApprove =>
+      'All documents approved. Ready to approve.';
+
+  @override
+  String get reviewWaitingResubmission =>
+      'Waiting for corrections to be resubmitted.';
+
+  @override
+  String get reviewNotSubmitted => 'Not submitted for review yet.';
+
+  @override
+  String get askGuardUpOpenSettings => 'Open settings';
+
+  @override
+  String askGuardUpShowingCount(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get assistantSettingsTitle => 'Gemini';
+
+  @override
+  String get assistantSettingsDescription =>
+      'Used when Ask GuardUp has no ready answer for a question.';
+
+  @override
+  String get assistantApiKeyLabel => 'API key';
+
+  @override
+  String get assistantApiKeyHint => 'Paste a new key';
+
+  @override
+  String get assistantApiKeyMissing =>
+      'No key saved. Only the ready answers work.';
+
+  @override
+  String get assistantModelLabel => 'Model';
+
+  @override
+  String get assistantModelHelp =>
+      'For example gemini-3.5-flash-lite or gemini-3.8-flash.';
+
+  @override
+  String get assistantSave => 'Save';
+
+  @override
+  String get assistantSettingsSaved => 'Ask GuardUp settings saved';
+
+  @override
+  String get assistantRemoveKey => 'Remove key';
+
+  @override
+  String get assistantRemoveKeyTitle => 'Remove the API key?';
+
+  @override
+  String get assistantRemoveKeyMessage =>
+      'Ask GuardUp will only give its ready answers until a new key is saved.';
+
+  @override
+  String get assistantKeyRemoved => 'API key removed';
+
+  @override
+  String get assistantSettingsLoadFailed =>
+      'Couldn\'t load the Ask GuardUp settings';
+
+  @override
+  String get assistantSettingsNote =>
+      'The key is stored encrypted and is never shown again. Use a paid Gemini key: free-tier content is used to improve Google\'s products.';
+
+  @override
+  String assistantApiKeySaved(String hint) {
+    return 'A key ending in $hint is saved. Leave blank to keep it.';
+  }
 }
