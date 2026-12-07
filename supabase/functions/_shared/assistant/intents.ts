@@ -116,8 +116,9 @@ function period(text: string, today: string): { text: string; from?: string; to?
   return { text };
 }
 
+// Letters of every script are kept: a dropped word could not stop a preset matching.
 const normalise = (message: string) =>
-  message.toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  message.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\- ]+/gu, ' ').replace(/\s+/g, ' ').trim();
 
 function matches(intent: Intent, question: Question): boolean {
   if (question.from && !intent.dates) return false;

@@ -29,6 +29,9 @@ const MISSING_KEY = notice(
   true,
 );
 
+/** Our own lookup failed, so Gemini was never asked. */
+const DATA_ERROR = notice("Couldn't load the data", 'Please try again in a moment.');
+
 function noticeFor(error: unknown): Block {
   if (error instanceof GeminiError) {
     const { status, body } = error;
@@ -73,16 +76,26 @@ export async function answer(options: {
     source: 'default',
   });
 
+  const failed = (error: unknown, reason: Block) => {
+    console.error('[ask-guardup] answering failed', error);
+    return fallback(reason);
+  };
+
+  let config: GeminiConfig | null;
   try {
     if (!skipPresets) {
       const preset = await answerFromPresets(message, today, client);
       if (preset) return { ...preset, source: 'preset' };
     }
-    const config = await loadConfig();
-    if (!config) return fallback(MISSING_KEY);
+    config = await loadConfig();
+  } catch (error) {
+    return failed(error, DATA_ERROR);
+  }
+  if (!config) return fallback(MISSING_KEY);
+
+  try {
     return { ...(await askGemini({ ...options, config })), source: 'gemini' };
   } catch (error) {
-    console.error('[ask-guardup] answering failed', error);
-    return fallback(noticeFor(error));
+    return failed(error, noticeFor(error));
   }
 }

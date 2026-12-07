@@ -10,7 +10,7 @@ The `ask-guardup` Edge Function tries three things in order:
 
 1. **Preset answer** (`_shared/assistant/intents.ts`): no Gemini call, no key needed.
 2. **Gemini** (`gemini.ts`), with the tools below, when no preset understands the question.
-3. **Default message** with a warning card saying why: no API key, key rejected, model not found, prepaid credits used up, quota reached, or Gemini did not respond. Key and model warnings have an **Open settings** button. If the app cannot reach the function at all, it shows its own default message.
+3. **Default message** with a warning card saying why: no API key, key rejected, model not found, prepaid credits used up, quota reached, Gemini did not respond, or "Couldn't load the data" when our own lookup failed before Gemini was asked. Key and model warnings have an **Open settings** button. If the app cannot reach the function at all, it shows its own default message.
 
 A preset answer has a **Refine with AI** button for when the preset misread the question. It sends the question again with `refine: true`, which skips the presets. A Gemini answer replaces the preset one; if Gemini fails, the preset answer stays and the warning card is added.
 
@@ -22,7 +22,7 @@ Greetings, how-to questions (approve, reject, block, delete, featured, ads, book
 
 A question about what a policy **says** ("do the terms cover account deletion?") is never a preset: Gemini reads the published text first.
 
-A preset matches only when it understands **every word**. One unknown word sends the question to Gemini, because a confident wrong answer is worse than a slower one. To add one, add an entry to `INTENTS`: `need` (word groups that must appear), `allow` (other accepted words) and `run`. Never add negations or "why" to `FILLER`.
+A preset matches only when it understands **every word**. One unknown word sends the question to Gemini, because a confident wrong answer is worse than a slower one. Words in any script count, so a mixed-language question goes to Gemini. To add one, add an entry to `INTENTS`: `need` (word groups that must appear), `allow` (other accepted words) and `run`. Never add negations or "why" to `FILLER`.
 
 ## Setup
 
