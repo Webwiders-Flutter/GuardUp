@@ -77,7 +77,7 @@ company adds it ──► INCOMPLETE ──(company submits on the Documents ste
   `PENDING_APPROVAL` / `REJECTED` with every document `APPROVED` (clears the reason);
   reject only while under review, with a reason unless a document is rejected.
 - Documents follow the account flow: reviewable only while the bodyguard is
-  `PENDING_APPROVAL` / `REJECTED`; a rejected document rejects the bodyguard; a
+  `PENDING_APPROVAL` / `REJECTED` (approval also while `ACTIVE`); a rejected document rejects the bodyguard; a
   re-uploaded (or approved) rejected document sends it back to `PENDING_APPROVAL` once
   no document is still rejected.
 - Only `ACTIVE` bodyguards are listed to customers (`is_bodyguard_listed`).
@@ -123,7 +123,7 @@ block / unblock (only approve, reject and delete):
 |---|---|---|
 | `PENDING_APPROVAL` | Approve (enabled once every document is approved), Reject (reason) | approve / reject each |
 | `REJECTED` | none; the company fixes and resubmits (the listing row can Delete) | approve / reject each |
-| `ACTIVE` | Delete | read-only |
+| `ACTIVE` | Delete | approve each |
 | `INCOMPLETE` | none (not submitted yet) | read-only |
 
 The database enforces these rules (above), so the panel only mirrors them.

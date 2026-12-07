@@ -41,6 +41,10 @@ For user profile data (users, availability, bank accounts, documents) and what t
 
 For the admin assistant Ask GuardUp (read-only tools, database functions, cards), see [ask_guardup.md](documentation/ask_guardup.md).
 
+For database performance rules (RLS policies, indexes, Supabase Performance Advisor), see [database_performance.md](documentation/database_performance.md).
+
+For database security rules (function access, storage, Supabase Security Advisor), see [database_security.md](documentation/database_security.md).
+
 For contact / support requests (statuses, RLS, admin Help & Support screen), see [contact_us.md](documentation/contact_us.md).
 
 For the minimum and maximum hourly rate set by the admin, see [hourly_rate_limits.md](documentation/hourly_rate_limits.md).

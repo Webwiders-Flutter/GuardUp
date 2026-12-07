@@ -14,7 +14,7 @@ Notifications in general are covered in
 
 ## 1. The Rules
 
-An application profile and its onboarding documents can only be reviewed (`APPROVED` / `REJECTED`) while the owner is **`PENDING_APPROVAL`** or **`REJECTED`**. Once an owner is **`ACTIVE`**, expiring or expired document resubmissions use **`RESUBMITTED`** and **`RESUBMIT_REJECTED`**, which never alter the profile status:
+An application profile and its onboarding documents can only be reviewed (`APPROVED` / `REJECTED`) while the owner is **`PENDING_APPROVAL`** or **`REJECTED`**, except that a document can also be **approved** while the owner is **`ACTIVE`**. Once an owner is **`ACTIVE`**, expiring or expired document resubmissions use **`RESUBMITTED`** and **`RESUBMIT_REJECTED`**, which never alter the profile status:
 
 | Action | What changes | User / Bodyguard status |
 |---|---|---|
@@ -88,7 +88,7 @@ RPCs are kept for operations that are not a plain row write (`delete_user`).
 ```
 UPDATE user_documents SET status = 'REJECTED' | 'RESUBMIT_REJECTED', rejection_reason = ...
    │
-   ├─ trg_user_documents_review_rules   (BEFORE)  owner must be PENDING_APPROVAL/REJECTED for APPROVED/REJECTED
+   ├─ trg_user_documents_review_rules   (BEFORE)  owner must be PENDING_APPROVAL/REJECTED for APPROVED/REJECTED (APPROVED also when ACTIVE)
    │                                                (except RESUBMITTED/RESUBMIT_REJECTED -> APPROVED);
    │                                                reason required on REJECTED/RESUBMIT_REJECTED, cleared on APPROVED
    ├─ trg_user_documents_reject_user    (AFTER)   REJECTED: UPDATE users / bodyguards SET status = 'REJECTED' (when PENDING_APPROVAL)
@@ -117,7 +117,7 @@ Errors (SQLSTATE `22023`, shown as is in the admin panel):
 
 | Message | When |
 |---|---|
-| `Documents can only be reviewed while the application is pending or rejected (current status: …)` | Approving / rejecting a document of a user who is not `PENDING_APPROVAL` / `REJECTED` |
+| `Documents can only be reviewed while the application is pending or rejected (current status: …)` | Rejecting a document (`REJECTED`) of an owner who is not `PENDING_APPROVAL` / `REJECTED`, or approving one of an owner who is not `PENDING_APPROVAL` / `REJECTED` / `ACTIVE` |
 | `Only applications awaiting review can be rejected (current status: …)` | Rejecting an `ACTIVE` / `BLOCKED` / … user |
 | `A rejection reason is required` | Empty / blank reason (a document-driven user rejection needs none) |
 | `All documents must be approved before the profile can be approved (n not approved)` | Approving a pending / rejected profile with open documents |
