@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:guardup_admin/features/dashboard/presentation/screens/dashboard.screen.dart';
+import 'package:guardup_admin/features/users/data/enums/user_status.enum.dart';
+import 'package:guardup_admin/features/users/presentation/screens/users_management.screen.dart';
 
 import '/core/extensions/context.extension.dart';
 import '/gen/app_localizations.dart';
@@ -20,6 +23,11 @@ enum UserRoleType {
   final String apiValue;
 
   const UserRoleType(this.apiValue);
+
+  bool get isAdmin => this == UserRoleType.admin;
+  bool get isCustomer => this == UserRoleType.customer;
+  bool get isGuard => this == UserRoleType.guard;
+  bool get isCompany => this == UserRoleType.company;
 
   /// URL-friendly path identifier for routing.
   String get slug {
@@ -67,11 +75,7 @@ enum UserRoleType {
   }
 
   /// Platform roles excluding admin (Customer, Bodyguard, Company).
-  static List<UserRoleType> get platformRoles => [
-    customer,
-    guard,
-    company,
-  ];
+  static List<UserRoleType> get platformRoles => [customer, guard, company];
 
   String label([AppLocalizations? l10n]) {
     switch (this) {
@@ -96,6 +100,19 @@ enum UserRoleType {
         return 'Certified protection operative / Bodyguard';
       case UserRoleType.company:
         return 'Security firm / Agency managing bodyguard personnel';
+    }
+  }
+
+  String redirectionRoute(UserStatus? status) {
+    switch (this) {
+      case UserRoleType.admin:
+        return DashboardScreen.route;
+      case UserRoleType.customer:
+      case UserRoleType.guard:
+      case UserRoleType.company:
+        return status != null
+            ? UsersManagementScreen.location(this, status)
+            : UsersManagementScreen.roleLocation(this);
     }
   }
 

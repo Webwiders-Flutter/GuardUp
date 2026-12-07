@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
+import '/core/constants/api/json_keys.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/error/api_exception.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
+import '/core/utils/validators.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -18,8 +20,10 @@ import '../../data/models/admin_settings.model.dart';
 import '../../di/admin_settings.providers.dart';
 import '../controllers/admin_settings.controller.dart';
 import '../models/settings_section.enum.dart';
-import '../widgets/core_settings_card.dart';
+import '../widgets/booking_settings_card.dart';
+import '../widgets/document_settings_card.dart';
 import '../widgets/fees_settings_card.dart';
+import '../widgets/maintenance_settings_card.dart';
 import '../widgets/mobile_apps_settings_card.dart';
 import '../widgets/overview_section_card.dart';
 import '../widgets/settings_header.dart';
@@ -29,6 +33,9 @@ import '../widgets/support_settings_card.dart';
 ///
 /// Compliant with `rules.md` (Rules 2, 8, 11, 18, 21, 25, 27).
 class AdminSettingsScreen extends ConsumerStatefulWidget {
+  /// Route path of this screen.
+  static const route = '/settings';
+
   const AdminSettingsScreen({super.key});
 
   @override
@@ -53,18 +60,49 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final ValueNotifier<bool> _isSavingNotifier = ValueNotifier(false);
 
   // ── Form Keys for Validation ────────────────────────────────────────────────
-  final GlobalKey<FormState> _coreFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _feesFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _bookingsFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _documentsFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _maintenanceFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _mobileAppsFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _supportFormKey = GlobalKey<FormState>();
 
-  // ── Core & Maintenance Controllers ──────────────────────────────────────────
+  // ── Fees & Taxes Controllers ────────────────────────────────────────────────
+  final TextEditingController _bodyguardFeeController = TextEditingController();
+  final TextEditingController _companyFeeController = TextEditingController();
+  final TextEditingController _adFeeController = TextEditingController();
+  final TextEditingController _adDurationDaysController =
+      TextEditingController();
+  final TextEditingController _adminCommissionPercentageController =
+      TextEditingController();
+  final TextEditingController _taxPercentageController =
+      TextEditingController();
+  final TextEditingController _minimumHourlyRateController =
+      TextEditingController();
+  final TextEditingController _maximumHourlyRateController =
+      TextEditingController();
+
+  // ── Bookings Controllers ────────────────────────────────────────────────────
+  final TextEditingController _minimumBookingHoursController =
+      TextEditingController();
+  final TextEditingController _defaultStartHourController =
+      TextEditingController();
+  final TextEditingController _defaultEndHourController =
+      TextEditingController();
+  final TextEditingController _bookingExpiryReminderHoursController =
+      TextEditingController();
+
+  // ── Documents Controllers ───────────────────────────────────────────────────
+  final TextEditingController _remindExpiryBeforeController =
+      TextEditingController();
+  final TextEditingController _extendedBufferDaysController =
+      TextEditingController();
+
+  // ── Maintenance Controllers ─────────────────────────────────────────────────
   final TextEditingController _maintenanceTitleController =
       TextEditingController();
   final TextEditingController _maintenanceMessageController =
       TextEditingController();
-  final TextEditingController _bodyguardFeeController = TextEditingController();
-  final TextEditingController _companyFeeController = TextEditingController();
   final ValueNotifier<bool> _isUnderMaintenanceNotifier = ValueNotifier(false);
 
   // ── Mobile Apps Controllers ─────────────────────────────────────────────────
@@ -83,6 +121,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final TextEditingController _androidUpdateMessageController =
       TextEditingController();
   final TextEditingController _androidAppUrlController =
+      TextEditingController();
+  final TextEditingController _deeplinkBaseUrlController =
       TextEditingController();
 
   // ── Support Controllers ─────────────────────────────────────────────────────
@@ -111,6 +151,18 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.dispose();
     _bodyguardFeeController.dispose();
     _companyFeeController.dispose();
+    _adFeeController.dispose();
+    _adDurationDaysController.dispose();
+    _adminCommissionPercentageController.dispose();
+    _taxPercentageController.dispose();
+    _minimumHourlyRateController.dispose();
+    _maximumHourlyRateController.dispose();
+    _minimumBookingHoursController.dispose();
+    _defaultStartHourController.dispose();
+    _defaultEndHourController.dispose();
+    _remindExpiryBeforeController.dispose();
+    _extendedBufferDaysController.dispose();
+    _bookingExpiryReminderHoursController.dispose();
 
     _latestIosVersionController.dispose();
     _minimumIosVersionController.dispose();
@@ -121,6 +173,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _minimumAndroidVersionController.dispose();
     _androidUpdateMessageController.dispose();
     _androidAppUrlController.dispose();
+    _deeplinkBaseUrlController.dispose();
 
     _supportEmailController.dispose();
     _supportCallPhoneController.dispose();
@@ -139,6 +192,25 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maintenanceMessageController.text = model.maintenanceMessage ?? '';
     _bodyguardFeeController.text = model.bodyguardFee.toStringAsFixed(2);
     _companyFeeController.text = model.companyFee.toStringAsFixed(2);
+    _adFeeController.text = model.adFee.toStringAsFixed(2);
+    _adDurationDaysController.text = model.adDurationDays.toString();
+    _adminCommissionPercentageController.text = model.adminCommissionPercentage
+        .toStringAsFixed(2);
+    _taxPercentageController.text = model.taxPercentage.toStringAsFixed(2);
+    _minimumHourlyRateController.text = model.minimumHourlyRate.toStringAsFixed(
+      2,
+    );
+    _maximumHourlyRateController.text = model.maximumHourlyRate.toStringAsFixed(
+      2,
+    );
+    _minimumBookingHoursController.text = model.minimumBookingHours.toString();
+    _defaultStartHourController.text = model.defaultStartHour.toString();
+    _defaultEndHourController.text = model.defaultEndHour.toString();
+    _remindExpiryBeforeController.text = model.remindExpiryBefore.toString();
+    _extendedBufferDaysController.text = model.extendedBufferDays.toString();
+    _bookingExpiryReminderHoursController.text = model
+        .bookingExpiryReminderHours
+        .toString();
     _isUnderMaintenanceNotifier.value = model.isUnderMaintenance;
 
     _latestIosVersionController.text = model.latestIosVersion;
@@ -150,6 +222,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _minimumAndroidVersionController.text = model.minimumAndroidVersion;
     _androidUpdateMessageController.text = model.updateMessageAndroid ?? '';
     _androidAppUrlController.text = model.androidAppUrl ?? '';
+    _deeplinkBaseUrlController.text = model.deeplinkBaseUrl ?? '';
 
     _supportEmailController.text = model.supportEmail;
     final (callCode, callPhone) = _parsePhoneNumber(
@@ -275,14 +348,102 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
 
   Future<bool> _handleSave() async {
     // ── Form & Field Validations ──
-    final isCoreValid = _coreFormKey.currentState?.validate() ?? true;
-    final isFeesValid = _feesFormKey.currentState?.validate() ?? true;
-    final isMobileValid = _mobileAppsFormKey.currentState?.validate() ?? true;
-    final isSupportValid = _supportFormKey.currentState?.validate() ?? true;
+    // Only the open section's form is mounted; the others return null.
+    final formsValid = [
+      _feesFormKey,
+      _bookingsFormKey,
+      _documentsFormKey,
+      _maintenanceFormKey,
+      _mobileAppsFormKey,
+      _supportFormKey,
+    ].every((key) => key.currentState?.validate() ?? true);
 
-    if (!isCoreValid || !isFeesValid || !isMobileValid || !isSupportValid) {
+    if (!formsValid) {
       AppSnackbar.show(
         message: 'Please correct the validation errors before saving.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    final latestAndroid = _latestAndroidVersionController.text.trim();
+    final minAndroid = _minimumAndroidVersionController.text.trim();
+    if (Validators.compareSemver(minAndroid, latestAndroid) > 0) {
+      AppSnackbar.show(
+        message:
+            'Minimum Android version ($minAndroid) cannot be higher than Latest version ($latestAndroid).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    final latestIos = _latestIosVersionController.text.trim();
+    final minIos = _minimumIosVersionController.text.trim();
+    if (Validators.compareSemver(minIos, latestIos) > 0) {
+      AppSnackbar.show(
+        message:
+            'Minimum iOS version ($minIos) cannot be higher than Latest version ($latestIos).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    final startHour =
+        int.tryParse(_defaultStartHourController.text.trim()) ?? 10;
+    final endHour = int.tryParse(_defaultEndHourController.text.trim()) ?? 19;
+
+    if (startHour < 0 || startHour > 23) {
+      AppSnackbar.show(
+        message:
+            'Default start hour must be between 0 (midnight) and 23 (11 PM).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    if (endHour < 1 || endHour > 24) {
+      AppSnackbar.show(
+        message: 'Default end hour must be between 1 and 24.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    if (endHour <= startHour) {
+      AppSnackbar.show(
+        message:
+            'Default end hour ($endHour:00) must be later than start hour ($startHour:00).',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+
+    final remindExpiryBefore = int.tryParse(
+      _remindExpiryBeforeController.text.trim(),
+    );
+    final extendedBufferDays = int.tryParse(
+      _extendedBufferDaysController.text.trim(),
+    );
+    final bookingExpiryReminderHours = int.tryParse(
+      _bookingExpiryReminderHoursController.text.trim(),
+    );
+    if (remindExpiryBefore == null || remindExpiryBefore < 0) {
+      AppSnackbar.show(
+        message: 'Remind Before Expiry must be a whole number, 0 or more.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+    if (extendedBufferDays == null || extendedBufferDays < 0) {
+      AppSnackbar.show(
+        message: 'Buffer Days After Expiry must be a whole number, 0 or more.',
+        type: SnackbarType.error,
+      );
+      return false;
+    }
+    if (bookingExpiryReminderHours == null || bookingExpiryReminderHours < 0) {
+      AppSnackbar.show(
+        message: 'Pending booking reminder must be a whole number of hours, 0 or more.',
         type: SnackbarType.error,
       );
       return false;
@@ -295,10 +456,29 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         'is_under_maintenance': _isUnderMaintenanceNotifier.value,
         'maintenance_title': _maintenanceTitleController.text.trim(),
         'maintenance_message': _maintenanceMessageController.text.trim(),
+        JsonKeys.remindExpiryBefore: remindExpiryBefore,
+        JsonKeys.extendedBufferDays: extendedBufferDays,
+        JsonKeys.bookingExpiryReminderHours: bookingExpiryReminderHours,
         'bodyguard_fee':
             double.tryParse(_bodyguardFeeController.text.trim()) ?? 0.0,
         'company_fee':
             double.tryParse(_companyFeeController.text.trim()) ?? 0.0,
+        JsonKeys.adFee: double.tryParse(_adFeeController.text.trim()) ?? 0.0,
+        JsonKeys.adDurationDays:
+            int.tryParse(_adDurationDaysController.text.trim()) ?? 7,
+        JsonKeys.adminCommissionPercentage:
+            double.tryParse(_adminCommissionPercentageController.text.trim()) ??
+            0.0,
+        JsonKeys.taxPercentage:
+            double.tryParse(_taxPercentageController.text.trim()) ?? 0.0,
+        JsonKeys.minimumHourlyRate:
+            double.tryParse(_minimumHourlyRateController.text.trim()) ?? 0.0,
+        JsonKeys.maximumHourlyRate:
+            double.tryParse(_maximumHourlyRateController.text.trim()) ?? 0.0,
+        JsonKeys.minimumBookingHours:
+            int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
+        JsonKeys.defaultStartHour: startHour,
+        JsonKeys.defaultEndHour: endHour,
         'latest_ios_version': _latestIosVersionController.text.trim(),
         'minimum_ios_version': _minimumIosVersionController.text.trim(),
         'update_message_ios': _iosUpdateMessageController.text.trim(),
@@ -307,6 +487,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         'minimum_android_version': _minimumAndroidVersionController.text.trim(),
         'update_message_android': _androidUpdateMessageController.text.trim(),
         'android_app_url': _androidAppUrlController.text.trim(),
+        JsonKeys.deeplinkBaseUrl: _deeplinkBaseUrlController.text
+            .trim()
+            .replaceAll(RegExp(r'/+$'), ''),
         'support_email': _supportEmailController.text.trim(),
         'support_call_phone_number':
             _supportCallPhoneController.text.trim().isNotEmpty
@@ -454,12 +637,47 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                   bodyguardFeeController:
                                       _bodyguardFeeController,
                                   companyFeeController: _companyFeeController,
+                                  adFeeController: _adFeeController,
+                                  adDurationDaysController:
+                                      _adDurationDaysController,
+                                  minimumHourlyRateController:
+                                      _minimumHourlyRateController,
+                                  maximumHourlyRateController:
+                                      _maximumHourlyRateController,
+                                  adminCommissionPercentageController:
+                                      _adminCommissionPercentageController,
+                                  taxPercentageController:
+                                      _taxPercentageController,
                                   onChanged: _markDirty,
                                 );
 
-                              case SettingsSection.core:
-                                return CoreSettingsCard(
-                                  formKey: _coreFormKey,
+                              case SettingsSection.bookings:
+                                return BookingSettingsCard(
+                                  formKey: _bookingsFormKey,
+                                  minimumBookingHoursController:
+                                      _minimumBookingHoursController,
+                                  defaultStartHourController:
+                                      _defaultStartHourController,
+                                  defaultEndHourController:
+                                      _defaultEndHourController,
+                                  bookingExpiryReminderHoursController:
+                                      _bookingExpiryReminderHoursController,
+                                  onChanged: _markDirty,
+                                );
+
+                              case SettingsSection.documents:
+                                return DocumentSettingsCard(
+                                  formKey: _documentsFormKey,
+                                  remindExpiryBeforeController:
+                                      _remindExpiryBeforeController,
+                                  extendedBufferDaysController:
+                                      _extendedBufferDaysController,
+                                  onChanged: _markDirty,
+                                );
+
+                              case SettingsSection.maintenance:
+                                return MaintenanceSettingsCard(
+                                  formKey: _maintenanceFormKey,
                                   titleController: _maintenanceTitleController,
                                   messageController:
                                       _maintenanceMessageController,
@@ -486,6 +704,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _androidUpdateMessageController,
                                   androidAppUrlController:
                                       _androidAppUrlController,
+                                  deeplinkBaseUrlController:
+                                      _deeplinkBaseUrlController,
                                   onChanged: _markDirty,
                                 );
 

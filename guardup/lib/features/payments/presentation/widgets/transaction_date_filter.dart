@@ -8,7 +8,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 
 /// Filter widget combining "Sort by" text and a [QuickContainer] date dropdown pill.
 class TransactionDateFilter extends StatelessWidget {

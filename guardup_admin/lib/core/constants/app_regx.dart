@@ -11,6 +11,10 @@ final class AppRegex {
   );
 
   static final numbersOnly = RegExp(r'^\d+$');
+  static final nonDigits = RegExp(r'\D');
+
+  /// Input formatter pattern for amounts: digits with up to 2 decimals.
+  static final amountInput = RegExp(r'^\d*\.?\d{0,2}');
 
   static final username = RegExp(r'^[a-zA-Z0-9_]{3,20}$');
   static final fullName = RegExp(r'^[a-zA-Z ]+$');
@@ -40,6 +44,12 @@ final class AppRegex {
   );
 
   static final htmlTags = RegExp(r'<[^>]*>');
+
+  /// Semantic versioning format: MAJOR.MINOR.PATCH (e.g. 1.0.0, 2.12.3)
+  static final semver = RegExp(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$');
+
+  /// Allowed characters when typing a version string
+  static final semverInput = RegExp(r'[0-9.]');
 
   static final emoji = RegExp(
     r'(\u00a9|\u00ae|[\u2000-\u3300]|'

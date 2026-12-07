@@ -26,8 +26,14 @@ class UserReviewController extends AsyncNotifier<void> {
   Future<void> approveDocument(String documentId) =>
       _run(() => _repository.approveDocument(documentId));
 
-  Future<void> rejectDocument(String documentId, String reason) =>
-      _run(() => _repository.rejectDocument(documentId, reason));
+  Future<void> rejectDocument(
+    String documentId,
+    String reason, {
+    bool isResubmit = false,
+  }) => _run(
+    () =>
+        _repository.rejectDocument(documentId, reason, isResubmit: isResubmit),
+  );
 
   Future<void> approveUser() => _run(() => _repository.approveUser(userId));
 

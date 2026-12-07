@@ -37,3 +37,25 @@ For deleting users (what is removed, who can do it, security guards), see [user_
 
 For reviewing applications (approve / reject documents and profiles, rejection reasons), see [user_review_and_rejection.md](documentation/user_review_and_rejection.md).
 
+For user profile data (users, availability, bank accounts, documents) and what the admin User Details screen shows, see [user_profile_data.md](documentation/user_profile_data.md).
+
+For contact / support requests (statuses, RLS, admin Help & Support screen), see [contact_us.md](documentation/contact_us.md).
+
+For the minimum and maximum hourly rate set by the admin, see [hourly_rate_limits.md](documentation/hourly_rate_limits.md).
+
+For company ads and promotions, see [promotions.md](documentation/promotions.md).
+
+For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
+
+For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).
+
+For customers saving bodyguards to My Guards (the `saved` table, the `is_saved` computed field, the heart toggle), see [saved_guards.md](documentation/saved_guards.md).
+
+For the protection services catalogue (table, RLS, service icons and the `admin` storage bucket), see [services.md](documentation/services.md).
+
+For device location in the mobile app (GPS and permission checks, always-on permission, current location, live tracking, speed / heading, platform setup), see [location_service.md](documentation/location_service.md).
+
+For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).
+
+Coding rules for both apps are in [rules.md](rules.md); the reusable tokens, extensions and shared widgets are listed in [ui_toolkit.md](documentation/ui_toolkit.md). Agents start with [AGENTS.md](AGENTS.md).
+

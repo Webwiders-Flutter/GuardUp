@@ -1,6 +1,13 @@
 final class DatabaseTables {
   const DatabaseTables._();
   static const String users = "users";
+
+  /// Role profiles split out of [users] (see documentation/user_profiles.md).
+  static const String companies = "companies";
+  static const String bodyguards = "bodyguards";
+
+  /// Read-only view: [users] + [companies] + [bodyguards] flattened per account.
+  static const String userProfiles = "user_profiles";
   static const String documentTypes = "document_types";
   static const String truckTypes = "truck_types";
   static const String unitTypes = "unit_types";
@@ -11,7 +18,8 @@ final class DatabaseTables {
   static const String businessTypes = "business_types";
   static const String materialTypes = "material_types";
   static const String userDealtMaterials = "user_dealt_materials";
-  static const String userBankDetails = "user_bank_details";
+  static const String userBankAccounts = "user_bank_accounts";
+  static const String userAvailabilities = "user_availabilities";
   static const String userDocuments = "user_documents";
   static const String trucks = "trucks";
   static const String truckDocuments = "truck_documents";
@@ -26,4 +34,10 @@ final class DatabaseTables {
   static const String payments = "payments";
   static const String userDevices = "user_devices";
   static const String notifications = "notifications";
+  static const String membershipPlans = "membership_plans";
+  static const String bookings = "bookings";
+
+  /// Company ads (see documentation/promotions.md).
+  static const String promotions = "promotions";
+  static const String bookingSlots = "booking_slots";
 }

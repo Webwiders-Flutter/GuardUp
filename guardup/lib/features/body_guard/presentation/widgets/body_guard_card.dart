@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/body_guard_status.enum.dart';
-import '../../data/enum/guard_service.enum.dart';
-import '../../data/model/body_guard.model.dart';
+import '../../data/enums/body_guard_status.enum.dart';
+import '../../data/enums/bodyguard_availability_status.enum.dart';
+import '../../data/enums/guard_service.enum.dart';
+import '../../data/models/body_guard.model.dart';
+import 'featured_badge.widget.dart';
+import 'guard_distance_label.widget.dart';
+import 'guard_save_button.widget.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard operative in list feeds.
 ///
@@ -45,7 +51,10 @@ class BodyGuardCard extends StatelessWidget {
   /// Optional status override. Defaults to [BodyGuardModel.status].
   final BodyGuardStatus? status;
 
-  /// Optional specialization override. Defaults to [BodyGuardModel.clearanceLevel]
+  /// Optional availability status override. Defaults to [BodyGuardModel.availabilityStatus].
+  final BodyguardAvailabilityStatus? availabilityStatus;
+
+  /// Optional specialization override. Defaults to [BodyGuardModel.bio]
   /// or curated service type labels.
   final String? specialization;
 
@@ -68,6 +77,10 @@ class BodyGuardCard extends StatelessWidget {
   /// Callback when the [Book Now] action is tapped in customer view.
   final VoidCallback? onBookNow;
 
+  /// Callback when the heart is tapped (customer view only). The heart is
+  /// hidden when null; its state is [BodyGuardModel.isSaved].
+  final VoidCallback? onSaveToggle;
+
   const BodyGuardCard({
     super.key,
     required this.bodyguard,
@@ -75,6 +88,7 @@ class BodyGuardCard extends StatelessWidget {
     this.isSelected,
     this.onSelectedChanged,
     this.status,
+    this.availabilityStatus,
     this.specialization,
     this.tags,
     this.isCompact = false,
@@ -82,14 +96,16 @@ class BodyGuardCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.onBookNow,
+    this.onSaveToggle,
   });
 
-  bool get _isCustomer {
-    final effectiveRole =
-        role ??
-        (sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state.sessionRole : null);
+  bool _isCustomer(BuildContext context) {
+    final effectiveRole = role ?? context.read<AuthBloc>().state.sessionRole;
     return effectiveRole == UserRole.customer;
   }
+
+  bool _showSave(BuildContext context) =>
+      onSaveToggle != null && _isCustomer(context);
 
   List<String> get _resolvedTags {
     if (tags != null && tags!.isNotEmpty) return tags!;
@@ -152,6 +168,14 @@ class BodyGuardCard extends StatelessWidget {
           // -------------------------------------------------------------------
           _buildHeader(context),
 
+          // Admin verification of a company's bodyguard (hidden once approved
+          // and never shown to customers, who only see approved bodyguards).
+          if (!_isCustomer(context) &&
+              bodyguard.verificationStatus != UserStatus.active) ...[
+            AppSpacing.md.h,
+            _buildVerificationNote(context),
+          ],
+
           if (showActions) ...[
             AppSpacing.sm.h,
             Divider(color: context.colors.outline, thickness: 0.4),
@@ -172,14 +196,15 @@ class BodyGuardCard extends StatelessWidget {
   // ===========================================================================
 
   Widget _buildCompactCard(BuildContext context) {
-    final avatarUrl = bodyguard.user.profileImageUrl;
-    final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
+    final avatarUrl = bodyguard.displayAvatar;
+    final isNetworkAvatar = avatarUrl.startsWith('http');
     final isVerified = bodyguard.isVerified;
     final resolvedSpecialization =
         specialization ??
-        bodyguard.clearanceLevel ??
-        'Licensed armed, Corporate visits';
-    final rateInt = bodyguard.hourlyRate.toInt();
+        (bodyguard.bio.isNotEmpty
+            ? bodyguard.bio
+            : (bodyguard.qualifications ??
+                  context.l10n.licensedArmedCorporateVisits));
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +228,9 @@ class BodyGuardCard extends StatelessWidget {
                       borderRadius: .circular(10),
                     )
                   : AppImage.asset(
-                      assetPath: avatarUrl ?? Assets.images.profilePicture.path,
+                      assetPath: avatarUrl.isNotEmpty
+                          ? avatarUrl
+                          : Assets.images.profilePicture.path,
                       fit: BoxFit.cover,
                       borderRadius: .circular(10),
                     ),
@@ -233,7 +260,7 @@ class BodyGuardCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      bodyguard.user.name,
+                      bodyguard.displayName,
                       style: context.textTheme.titleMedium?.bold(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -272,18 +299,37 @@ class BodyGuardCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (_showSave(context)) ...[
+                    AppSpacing.xs.w,
+                    GuardSaveButton(
+                      isSaved: bodyguard.isSaved,
+                      onPressed: onSaveToggle,
+                      size: AppSizes.iconMdl,
+                      iconSize: AppSizes.iconSm,
+                    ),
+                  ],
                 ],
               ),
               AppSpacing.xxs.h,
 
               // Row 2: Subtitle / Specialization in Primary Accent
-              Text(
-                resolvedSpecialization,
-                style: context.textTheme.bodySmall
-                    ?.copyWith(fontSize: 11)
-                    .colour(context.colors.primary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      resolvedSpecialization,
+                      style: context.textTheme.bodySmall
+                          ?.copyWith(fontSize: 11)
+                          .colour(context.colors.primary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_isCustomer(context)) ...[
+                    AppSpacing.xs.w,
+                    GuardDistanceLabel(bodyguard: bodyguard),
+                  ],
+                ],
               ),
               AppSpacing.xs.h,
 
@@ -291,30 +337,34 @@ class BodyGuardCard extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: _resolvedTags.map((tag) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.colors.surfaceDim,
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                      border: Border.all(
-                        color: context.colors.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                        width: 0.8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (bodyguard.isFeatured) const FeaturedBadge(compact: true),
+                  ..._resolvedTags.map((tag) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
                       ),
-                    ),
-                    child: Text(
-                      tag,
-                      style: context.textTheme.labelSmall
-                          ?.copyWith(fontSize: 9.5, height: 1)
-                          .colour(context.colors.onSurfaceVariant),
-                    ),
-                  );
-                }).toList(),
+                      decoration: BoxDecoration(
+                        color: context.colors.surfaceDim,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                        border: Border.all(
+                          color: context.colors.outlineVariant.withValues(
+                            alpha: 0.5,
+                          ),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: context.textTheme.labelSmall
+                            ?.copyWith(fontSize: 9.5, height: 1)
+                            .colour(context.colors.onSurfaceVariant),
+                      ),
+                    );
+                  }),
+                ],
               ),
               AppSpacing.ssm.h,
 
@@ -327,12 +377,12 @@ class BodyGuardCard extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        '\$$rateInt',
+                        bodyguard.hourlyRate.toUsd,
                         style: context.textTheme.titleMedium?.bold(),
                       ),
                       AppSpacing.xxs.w,
                       Text(
-                        '/ hr',
+                        context.l10n.perHourSpacedSlash,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),
@@ -361,7 +411,7 @@ class BodyGuardCard extends StatelessWidget {
                         ],
                       ),
                       child: Text(
-                        'Book Now',
+                        context.l10n.bookNowTitleCase,
                         style: context.textTheme.labelSmall
                             ?.copyWith(fontSize: 11)
                             .colour(context.colors.onPrimary),
@@ -382,16 +432,21 @@ class BodyGuardCard extends StatelessWidget {
   // ===========================================================================
 
   Widget _buildHeader(BuildContext context) {
-    final avatarUrl = bodyguard.user.profileImageUrl;
-    final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
+    final avatarUrl = bodyguard.displayAvatar;
+    final isNetworkAvatar = avatarUrl.startsWith('http');
     final isVerified = bodyguard.isVerified;
 
     final resolvedSpecialization =
         specialization ??
-        bodyguard.clearanceLevel ??
-        (bodyguard.serviceTypes.isNotEmpty
-            ? bodyguard.serviceTypes.map((s) => s.label).take(2).join(', ')
-            : 'Licensed armed, Corporate visits');
+        (bodyguard.bio.isNotEmpty
+            ? bodyguard.bio
+            : (bodyguard.serviceTypes.isNotEmpty
+                  ? bodyguard.serviceTypes
+                        .map((s) => s.label)
+                        .take(2)
+                        .join(', ')
+                  : (bodyguard.qualifications ??
+                        'Licensed armed, Corporate visits')));
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,7 +470,9 @@ class BodyGuardCard extends StatelessWidget {
                       borderRadius: AppRadius.sm.toBorderRadius,
                     )
                   : AppImage.asset(
-                      assetPath: avatarUrl ?? Assets.images.profilePicture.path,
+                      assetPath: avatarUrl.isNotEmpty
+                          ? avatarUrl
+                          : Assets.images.profilePicture.path,
                       width: 22.wPercent(context),
                       height: 11.hPercent(context),
                       fit: BoxFit.cover,
@@ -443,9 +500,20 @@ class BodyGuardCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
-                mainAxisAlignment: .spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildStatusBadge(context),
+                  Flexible(
+                    child: Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildStatusBadge(context),
+                        if (bodyguard.isFeatured)
+                          const FeaturedBadge(compact: true),
+                      ],
+                    ),
+                  ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -461,7 +529,7 @@ class BodyGuardCard extends StatelessWidget {
               ),
               AppSpacing.ssm.h,
               Text(
-                bodyguard.user.name,
+                bodyguard.displayName,
                 style: context.textTheme.titleMedium?.bold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -509,7 +577,9 @@ class BodyGuardCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      '${bodyguard.experienceYears}+ yrs exp',
+                      bodyguard.experienceYears > 0
+                          ? '${bodyguard.experienceYears}+ yrs exp'
+                          : '0 yrs exp',
                       style: context.textTheme.labelMedium?.regular().colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -519,6 +589,10 @@ class BodyGuardCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (_isCustomer(context)) ...[
+                AppSpacing.xxs.h,
+                GuardDistanceLabel(bodyguard: bodyguard),
+              ],
             ],
           ),
         ),
@@ -558,11 +632,84 @@ class BodyGuardCard extends StatelessWidget {
     );
   }
 
+  Widget _buildVerificationNote(BuildContext context) {
+    final verification = bodyguard.verificationStatus;
+    final color = verification.color(context);
+    final reason = bodyguard.rejectionReason;
+    final message = switch (verification) {
+      UserStatus.incomplete =>
+        'Finish the details and documents to submit for review.',
+      UserStatus.pendingApproval => context.l10n.waitingForAdminApproval,
+      UserStatus.rejected =>
+        (reason != null && reason.isNotEmpty)
+            ? reason
+            : context.l10n.someDocumentsWereRejectedEditTo,
+      UserStatus.blocked => context.l10n.suspendedByAdminContactSupportFor,
+      _ => null,
+    };
+
+    return QuickContainer(
+      radius: AppRadius.sm,
+      color: color.withValues(alpha: 0.1),
+      border: Border.all(color: color.withValues(alpha: 0.35), width: 1.0),
+      px: AppSpacing.sm,
+      py: AppSpacing.xs,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.verified_user_outlined,
+            size: AppSizes.iconSm,
+            color: color,
+          ),
+          AppSpacing.xs.w,
+          Expanded(
+            child: AppRichText(
+              spans: [
+                AppTextSpan(
+                  text: verification.label,
+                  style: context.textTheme.labelSmall?.semiBold().colour(color),
+                ),
+                if (message != null)
+                  AppTextSpan(
+                    text: '  •  $message',
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStatusBadge(BuildContext context) {
-    final effectiveStatus = status ?? bodyguard.status;
-    final color = effectiveStatus.badgeColor(context);
-    final bgColor = effectiveStatus.badgeBackgroundColor(context);
-    final borderColor = effectiveStatus.badgeBorderColor(context);
+    final isActive = bodyguard.verificationStatus == UserStatus.active;
+
+    final String label;
+    final Color color;
+    final Color bgColor;
+    final Color borderColor;
+    final bool hasDot;
+
+    if (isActive) {
+      final effectiveAvailability =
+          availabilityStatus ?? bodyguard.availabilityStatus;
+      label = effectiveAvailability.label;
+      color = effectiveAvailability.badgeColor(context);
+      bgColor = effectiveAvailability.badgeBackgroundColor(context);
+      borderColor = effectiveAvailability.badgeBorderColor(context);
+      hasDot = effectiveAvailability.hasDot;
+    } else {
+      final verification = bodyguard.verificationStatus;
+      label = verification.label;
+      color = verification.color(context);
+      bgColor = verification.color(context).withValues(alpha: 0.12);
+      borderColor = verification.color(context).withValues(alpha: 0.35);
+      hasDot = true;
+    }
 
     return QuickContainer(
       radius: AppRadius.sm,
@@ -573,7 +720,7 @@ class BodyGuardCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (effectiveStatus.hasDot) ...[
+          if (hasDot) ...[
             QuickContainer(
               shape: QuickContainerShape.circle,
               color: color,
@@ -583,7 +730,7 @@ class BodyGuardCard extends StatelessWidget {
             AppSpacing.xs.w,
           ],
           Text(
-            effectiveStatus.label,
+            label,
             style: context.textTheme.labelSmall
                 ?.semiBold()
                 .colour(color)
@@ -607,7 +754,7 @@ class BodyGuardCard extends StatelessWidget {
           ),
         ),
         Text(
-          ' /hr',
+          context.l10n.perHourSlashSpaced,
           style: context.textTheme.labelSmall?.colour(
             context.colors.onSurfaceVariant,
           ),
@@ -617,11 +764,11 @@ class BodyGuardCard extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    if (_isCustomer) {
+    if (_isCustomer(context)) {
       return Row(
         children: [
           AppButton(
-            text: 'Book Now',
+            text: context.l10n.bookNowTitleCase,
             size: ButtonSize.small,
             isFlexible: true,
             trailing: Icon(
@@ -631,6 +778,15 @@ class BodyGuardCard extends StatelessWidget {
             ),
             onPressed: onBookNow,
           ),
+          if (_showSave(context)) ...[
+            const Spacer(),
+            GuardSaveButton(
+              isSaved: bodyguard.isSaved,
+              onPressed: onSaveToggle,
+              size: AppSizes.buttonSm,
+              iconSize: AppSizes.iconMd,
+            ),
+          ],
         ],
       );
     }
@@ -640,7 +796,7 @@ class BodyGuardCard extends StatelessWidget {
         // Primary Edit Button (Gold Gradient)
         Expanded(
           child: AppButton(
-            text: 'Edit',
+            text: context.l10n.edit,
             type: ButtonType.primary,
             size: ButtonSize.normal,
             onPressed: onEdit,
@@ -651,7 +807,7 @@ class BodyGuardCard extends StatelessWidget {
         // Danger / Destructive Delete Button (Dark Red Outlined)
         Expanded(
           child: AppButton(
-            text: 'Delete',
+            text: context.l10n.delete,
             type: ButtonType.secondaryOff,
             backgroundColor: context.colors.error.withValues(alpha: 0.15),
             foregroundColor: context.colors.error,

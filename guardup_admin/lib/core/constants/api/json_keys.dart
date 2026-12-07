@@ -9,10 +9,23 @@ final class JsonKeys {
   static const String descriptionHi = 'description_hi';
   static const String sortOrder = 'sort_order';
   static const String displayOrder = 'display_order';
+  static const String isPopular = 'is_popular';
+
+  // Membership plans
+  static const String pricePerMonth = 'price_per_month';
+  static const String pricePerYear = 'price_per_year';
+  static const String discount = 'discount';
+  static const String discountType = 'discount_type';
+  static const String discountUpto = 'discount_upto';
   static const String isActive = 'is_active';
+  static const String isFeatured = 'is_featured';
+  static const String isPrimary = 'is_primary';
+  static const String bankAccounts = 'bank_accounts';
   static const String status = 'status';
   static const String isRequired = 'is_required';
-  static const String isResolved = 'is_resolved';
+
+  // Contact Us (`contact_us` uses full_name, unlike users.name)
+  static const String contactFullName = 'full_name';
   static const String createdAt = 'created_at';
   static const String updatedAt = 'updated_at';
   static const String dealTypePreference = 'deal_type_preference';
@@ -20,6 +33,7 @@ final class JsonKeys {
   // Media & Assets
   static const String imageUrl = 'image_url';
   static const String iconName = 'icon_name';
+  static const String iconUrl = 'icon_url';
   static const String profileImageUrl = 'profile_image_url';
 
   // Legal & Help Support Keys
@@ -40,8 +54,16 @@ final class JsonKeys {
   static const String email = 'email';
   static const String mobileNumber = 'phone_number';
   static const String phoneCode = 'phone_code';
+  static const String companyPhoneCode = 'company_phone_code';
+  static const String companyPhoneNumber = 'company_phone_number';
   static const String registrationStatus = 'status';
   static const String userId = 'user_id';
+  static const String bodyguardId = 'bodyguard_id';
+
+  // Notification `data` payload keys (also sent with the push)
+  static const String event = 'event';
+  static const String route = 'route';
+  static const String notificationId = 'notification_id';
 
   /// delete_user RPC parameter.
   static const String pUserId = 'p_user_id';
@@ -56,7 +78,19 @@ final class JsonKeys {
   static const String bio = 'bio';
   static const String services = 'services';
   static const String rating = 'rating';
+  static const String experienceYears = 'experience_years';
+  static const String languages = 'languages';
+  static const String certifications = 'certifications';
+  static const String qualifications = 'qualifications';
+
+  /// Embedded role profiles in the user details query (see UsersRepository).
+  static const String company = 'company';
+  static const String companyId = 'company_id';
+  static const String bodyguard = 'bodyguard';
   static const String capacityTons = 'capacity_tons';
+  static const String address = "address";
+  static const String latitude = "latitude";
+  static const String longitude = "longitude";
   static const String addressLine1 = "address_line_1";
   static const String addressLine2 = "address_line_2";
   static const String verificationStatus = 'verification_status';
@@ -71,6 +105,7 @@ final class JsonKeys {
   static const String updateMessageAndroid = 'update_message_android';
   static const String iosAppUrl = 'ios_app_url';
   static const String androidAppUrl = 'android_app_url';
+  static const String deeplinkBaseUrl = 'deeplink_base_url';
   static const String supportEmail = 'support_email';
   static const String supportCallPhoneNumber = 'support_call_phone_number';
   static const String supportWhatsappPhoneNumber =
@@ -79,7 +114,51 @@ final class JsonKeys {
   static const String isUnderMaintenance = 'is_under_maintenance';
   static const String maintenanceTitle = 'maintenance_title';
   static const String maintenanceMessage = 'maintenance_message';
+  static const String bodyguardFee = 'bodyguard_fee';
+  static const String companyFee = 'company_fee';
+  static const String adminCommissionPercentage = 'admin_commission_percentage';
+  static const String taxPercentage = 'tax_percentage';
+  static const String minimumHourlyRate = 'minimum_hourly_rate';
+  static const String maximumHourlyRate = 'maximum_hourly_rate';
+  static const String adFee = 'ad_fee';
+  static const String adDurationDays = 'ad_duration_days';
+  static const String minimumBookingHours = 'minimum_booking_hours';
+  static const String defaultStartHour = 'default_start_hour';
+  static const String defaultEndHour = 'default_end_hour';
+  static const String remindExpiryBefore = 'remind_expiry_before';
+  static const String extendedBufferDays = 'extended_buffer_days';
+  static const String bookingExpiryReminderHours =
+      'booking_expiry_reminder_hours';
   static const String singletonGuard = 'singleton_guard';
+
+  // Bookings & Slots Keys
+  static const String bookingNumber = 'booking_number';
+  static const String customerId = 'customer_id';
+  static const String bodyguardIds = 'bodyguard_ids';
+  static const String appliedOfferId = 'applied_offer_id';
+  static const String calculatedDuration = 'calculated_duration';
+  static const String hourlyRates = 'hourly_rates';
+  static const String subtotalAmount = 'subtotal_amount';
+  static const String discountAmount = 'discount_amount';
+  static const String taxPercent = 'tax_percent';
+  static const String taxAmount = 'tax_amount';
+  static const String platformCommission = 'platform_commission';
+  static const String platformCommissionAmount = 'platform_commission_amount';
+  static const String totalAmount = 'total_amount';
+  static const String specialInstructions = 'special_instructions';
+  static const String cancellationReason = 'cancellation_reason';
+  static const String cancelledBy = 'cancelled_by';
+  static const String cancelledAt = 'cancelled_at';
+  static const String bookingId = 'booking_id';
+  static const String startDate = 'start_date';
+  static const String endDate = 'end_date';
+  static const String startTime = 'start_time';
+  static const String endTime = 'end_time';
+  static const String hours = 'hours';
+  static const String bookingSlots = 'booking_slots';
+
+  /// `is_completed(public.bookings)` computed field: select it by name.
+  static const String isCompleted = 'is_completed';
 
   // Orders & Logistics Keys
   static const String orderNumber = 'order_number';
@@ -187,6 +266,12 @@ final class JsonKeys {
   static const String platform = 'platform';
   static const String languageCode = 'language_code';
   static const String lastActiveAt = 'last_active_at';
+
+  /// register_user_device / update_user_device_language RPC parameters.
+  static const String pToken = 'p_token';
+  static const String pPlatform = 'p_platform';
+  static const String pLanguageCode = 'p_language_code';
+
   static const String title = 'title';
   static const String titleHi = 'title_hi';
   static const String body = 'body';
@@ -218,4 +303,10 @@ final class JsonKeys {
   static const String razorpayStatus = 'razorpay_status';
   static const String paymentDate = 'payment_date';
   static const String payments = 'payments';
+  static const String hasResubmittedDocuments = 'has_resubmitted_documents';
+
+  // public.promotions
+  static const String bannerUrl = 'banner_url';
+  static const String promotionId = 'promotion_id';
+  static const String suspensionReason = 'suspension_reason';
 }

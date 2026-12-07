@@ -12,15 +12,22 @@ import '/core/extensions/textstyle_extension.dart';
 import '/features/services/data/models/service.model.dart';
 import '/features/services/di/services.providers.dart';
 import '/shared/states/pagination.state.dart';
+import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/feedbacks/widgets/app_file_viewer.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/misc/app_chip.dart';
+import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
 import '../controllers/services.controller.dart';
 import 'service.form.dart';
+import '/shared/widgets/table/active_filter_chips.dart';
 
 class ServicesManagementScreen extends ConsumerStatefulWidget {
+  /// Route path of this screen.
+  static const route = '/services';
+
   const ServicesManagementScreen({super.key});
 
   @override
@@ -87,7 +94,7 @@ class _ServicesManagementScreenState
     );
 
     if (result?.action == PopupAction.confirm && mounted) {
-      await controller.deleteRecord(item.id);
+      await controller.deleteRecord(item);
 
       if (mounted) {
         ref
@@ -125,6 +132,41 @@ class _ServicesManagementScreenState
                 .medium()
                 .colour(colors.onSurfaceSecondary),
             textAlign: TextAlign.center,
+          );
+        },
+      ),
+      TableColumn<ServiceModel>(
+        title: 'Icon',
+        width: AppSpacing.xxxl * 2,
+        alignment: Alignment.center,
+        cellBuilder: (item, index) {
+          final iconUrl = item.iconUrl ?? '';
+          return AppImage.network(
+            key: ValueKey('${item.id}_${iconUrl}_${item.updatedAt}'),
+            imageUrl: iconUrl,
+            width: 40,
+            height: 40,
+            borderRadius: AppRadius.smRadius,
+            fit: BoxFit.contain,
+            onTap: iconUrl.isEmpty
+                ? null
+                : () => AppFileViewer.show(
+                    context: context,
+                    title: 'Icon Preview',
+                    fileUrl: iconUrl,
+                  ),
+            errorWidget: QuickContainer(
+              w: 40,
+              h: 40,
+              radius: AppRadius.sm,
+              color: colors.primary.withValues(alpha: 0.08),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.shield_outlined,
+                size: 20,
+                color: colors.primary,
+              ),
+            ),
           );
         },
       ),
@@ -189,46 +231,20 @@ class _ServicesManagementScreenState
                 ),
               ),
               AppSpacing.sm.w,
-              Tooltip(
-                message: 'Edit Service',
-                child: InkWell(
-                  onTap: () => _openServiceForm(item: item),
-                  borderRadius: AppRadius.smRadius,
-                  child: QuickContainer(
-                    p: AppSpacing.xs + 2,
-                    radius: AppRadius.sm,
-                    color: colors.backgroundLight,
-                    border: Border.all(
-                      color: colors.borderLight.withValues(alpha: 0.6),
-                    ),
-                    child: Icon(
-                      Icons.edit_outlined,
-                      size: AppSpacing.lg,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
+              AppButton.outline(
+                icon: Icons.edit_outlined,
+                tooltip: 'Edit Service',
+                type: .primary,
+                size: .small,
+                onPressed: () => _openServiceForm(item: item),
               ),
               AppSpacing.sm.w,
-              Tooltip(
-                message: 'Delete Service',
-                child: InkWell(
-                  onTap: () => _onDeleteService(item),
-                  borderRadius: AppRadius.smRadius,
-                  child: QuickContainer(
-                    p: AppSpacing.xs + 2,
-                    radius: AppRadius.sm,
-                    color: colors.error.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: colors.error.withValues(alpha: 0.25),
-                    ),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      size: AppSpacing.lg,
-                      color: colors.error,
-                    ),
-                  ),
-                ),
+              AppButton.outline(
+                icon: Icons.delete_outline_rounded,
+                tooltip: 'Delete Service',
+                type: .danger,
+                size: .small,
+                onPressed: () => _onDeleteService(item),
               ),
             ],
           );
@@ -236,96 +252,81 @@ class _ServicesManagementScreenState
       ),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: AdminTableBuilder<ServiceModel>(
-            title: 'Protection Services',
-            subtitle: 'Manage executive security service offerings and catalog status',
-            columns: columns,
-            tableData: paginationState.items,
-            searchController: _searchController,
-            showSearchField: true,
-            currentPage: paginationState.page,
-            totalEntries: paginationState.total,
-            rowsPerPage: paginationState.pageSize,
-            showCheckbox: true,
-            selectedItemsNotifier: _selectedItemsNotifier,
-            selectionActions: [
-              AppButton(
-                text: 'Delete',
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  size: AppSpacing.md + 2,
-                ),
-                size: ButtonSize.small,
-                type: ButtonType.danger,
-                fullWidth: false,
-                onPressed: _onDeleteServices,
-              ),
-            ],
-            onReorder: (oldIndex, newIndex) async {
-              controller.reorderRecords(
-                paginationState.items[oldIndex].id,
-                oldIndex,
-                newIndex,
-              );
-            },
-            load: asyncState.isLoading,
-            activeFilter: controller.filters.isActive,
-            filterChips: const [
-              (label: 'All', value: null),
-              (label: 'Active', value: true),
-              (label: 'Inactive', value: false),
-            ],
-            onFilterChanged: (filter) => controller.getPaginatedRecords(
-              forceRefresh: true,
-              filters: controller.filters.copyWith(isActive: filter),
+    return AdminPageBody(
+      child: AdminTableBuilder<ServiceModel>(
+        title: 'Protection Services',
+        subtitle:
+            'Manage executive security service offerings and catalog status',
+        columns: columns,
+        tableData: paginationState.items,
+        searchController: _searchController,
+        showSearchField: true,
+        currentPage: paginationState.page,
+        totalEntries: paginationState.total,
+        rowsPerPage: paginationState.pageSize,
+        showCheckbox: true,
+        selectedItemsNotifier: _selectedItemsNotifier,
+        selectionActions: [
+          AppButton(
+            text: 'Delete',
+            leading: Icon(
+              Icons.delete_outline_rounded,
+              size: AppSpacing.md + 2,
             ),
-            onSearch: (query) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                search: query?.toString(),
-              );
-            },
-            onRefresh: () async {
-              await controller.getPaginatedRecords(forceRefresh: true);
-            },
-            onPrevious: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page - 1,
-              );
-            },
-            onLoadMore: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page + 1,
-              );
-            },
-            onPageSelected: (page) async {
-              await controller.getPaginatedRecords(page: page);
-            },
-            onLimitChange: (limit) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                pageSize: limit,
-              );
-            },
-            actions: [
-              AppButton(
-                text: 'Add',
-                leading: Icon(
-                  Icons.add_rounded,
-                  size: AppSpacing.lg,
-                  color: colors.onPrimary,
-                ),
-                size: ButtonSize.normal,
-                fullWidth: false,
-                onPressed: () => _openServiceForm(),
-              ),
-            ],
+            size: ButtonSize.small,
+            type: ButtonType.danger,
+            fullWidth: false,
+            onPressed: _onDeleteServices,
           ),
+        ],
+        onReorder: (oldIndex, newIndex) async {
+          controller.reorderRecords(
+            paginationState.items[oldIndex].id,
+            oldIndex,
+            newIndex,
+          );
+        },
+        load: asyncState.isLoading,
+        activeFilter: controller.filters.isActive,
+        filterChips: ActiveFilterChips.list(),
+        onFilterChanged: (filter) => controller.getPaginatedRecords(
+          forceRefresh: true,
+          filters: controller.filters.copyWith(isActive: filter),
         ),
+        onSearch: (query) {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            search: query?.toString(),
+          );
+        },
+        onRefresh: () async {
+          await controller.getPaginatedRecords(forceRefresh: true);
+        },
+        onPrevious: () async {
+          await controller.getPaginatedRecords(page: paginationState.page - 1);
+        },
+        onLoadMore: () async {
+          await controller.getPaginatedRecords(page: paginationState.page + 1);
+        },
+        onPageSelected: (page) async {
+          await controller.getPaginatedRecords(page: page);
+        },
+        onLimitChange: (limit) {
+          controller.getPaginatedRecords(forceRefresh: true, pageSize: limit);
+        },
+        actions: [
+          AppButton(
+            text: 'Add',
+            leading: Icon(
+              Icons.add_rounded,
+              size: AppSpacing.lg,
+              color: colors.onPrimary,
+            ),
+            size: ButtonSize.normal,
+            fullWidth: false,
+            onPressed: () => _openServiceForm(),
+          ),
+        ],
       ),
     );
   }

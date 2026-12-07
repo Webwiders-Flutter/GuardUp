@@ -4,7 +4,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
+import '/features/bookings/data/enums/booking_status.enum.dart';
+import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
+import '/features/dashboard/data/models/dashboard_promotion_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
+import '/features/promotions/data/enums/promotion_status.enum.dart';
+import '/features/promotions/presentation/models/promotion.filter_chips.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -15,6 +20,16 @@ abstract interface class IDashboardStatsRepository {
     DateTimeRange? customRange,
     UserRoleType? role,
     UserStatus? status,
+  });
+
+  Future<DashboardBookingStats> getBookingStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  });
+
+  Future<DashboardPromotionStats> getPromotionStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
   });
 }
 
@@ -46,7 +61,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
           .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue)
           .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue);
 
-      if (role != null && role != UserRoleType.admin) {
+      if (role != null && !role.isAdmin) {
         query = query.eq(JsonKeys.role, role.apiValue);
       }
       if (status != null) {
@@ -73,10 +88,48 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         query = query.lte(JsonKeys.createdAt, end.toIso8601String());
       }
 
-      final response = await query;
-      final rows = response as List<dynamic>;
+      // Company bodyguards query from public.bodyguards
+      // (company-managed bodyguards have user_id IS NULL and company_id IS NOT NULL)
+      var companyGuardsQuery = _client
+          .from(DatabaseTables.bodyguards)
+          .select('${JsonKeys.registrationStatus}, ${JsonKeys.createdAt}')
+          .isFilter(JsonKeys.userId, null)
+          .neq(JsonKeys.registrationStatus, UserStatus.deleted.apiValue)
+          .neq(JsonKeys.registrationStatus, UserStatus.incomplete.apiValue);
 
-      if (rows.isEmpty) {
+      if (status != null) {
+        companyGuardsQuery = companyGuardsQuery.eq(
+          JsonKeys.registrationStatus,
+          status.apiValue,
+        );
+      }
+      if (start != null) {
+        companyGuardsQuery = companyGuardsQuery.gte(
+          JsonKeys.createdAt,
+          start.toIso8601String(),
+        );
+      }
+      if (end != null) {
+        companyGuardsQuery = companyGuardsQuery.lte(
+          JsonKeys.createdAt,
+          end.toIso8601String(),
+        );
+      }
+
+      final List<dynamic> rows;
+      final List<dynamic> companyGuardRows;
+
+      if (role == null) {
+        final results = await Future.wait([query, companyGuardsQuery]);
+        rows = results[0] as List<dynamic>;
+        companyGuardRows = results[1] as List<dynamic>;
+      } else {
+        final response = await query;
+        rows = response as List<dynamic>;
+        companyGuardRows = const [];
+      }
+
+      if (rows.isEmpty && companyGuardRows.isEmpty) {
         return const DashboardUserStats.zero();
       }
 
@@ -90,6 +143,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
       var customers = 0;
       var guards = 0;
       var companies = 0;
+      var companyGuards = 0;
 
       for (final row in rows) {
         final map = row as Map<String, dynamic>;
@@ -143,7 +197,36 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         }
       }
 
-      final totalPlatformUsers = customers + guards + companies;
+      for (final row in companyGuardRows) {
+        final map = row as Map<String, dynamic>;
+        final rawStatus = map[JsonKeys.registrationStatus]?.toString();
+        final parsedStatus = UserStatus.fromApi(rawStatus);
+        switch (parsedStatus) {
+          case UserStatus.active:
+            active++;
+            break;
+          case UserStatus.approvalPending:
+            approvalPending++;
+            break;
+          case UserStatus.rejected:
+            rejected++;
+            break;
+          case UserStatus.incomplete:
+            pending++;
+            break;
+          case UserStatus.blocked:
+            blocked++;
+            break;
+          case UserStatus.deleted:
+            deleted++;
+            break;
+          case null:
+            break;
+        }
+        companyGuards++;
+      }
+
+      final totalPlatformUsers = customers + guards + companies + companyGuards;
 
       return DashboardUserStats(
         totalUsers: totalPlatformUsers,
@@ -156,6 +239,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         customerCount: customers,
         guardCount: guards,
         companyCount: companies,
+        companyGuardCount: companyGuards,
         adminCount: 0,
         activeTrend: 0.0,
         pendingTrend: 0.0,
@@ -168,6 +252,92 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         stackTrace: st,
       );
       return const DashboardUserStats.zero();
+    }
+  }
+
+  /// Counts bookings per status, created within the selected date range.
+  @override
+  Future<DashboardBookingStats> getBookingStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  }) async {
+    try {
+      final range = option == DateFilterOption.custom && customRange != null
+          ? (start: customRange.start, end: customRange.end)
+          : option.getRange();
+
+      var query = _client.from(DatabaseTables.bookings).select(JsonKeys.status);
+      if (range.start != null) {
+        query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
+      }
+      if (range.end != null) {
+        query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
+      }
+
+      final counts = <BookingStatus, int>{};
+      for (final row in await query) {
+        final status = BookingStatus.fromApi(row[JsonKeys.status]?.toString());
+        if (status != null) counts[status] = (counts[status] ?? 0) + 1;
+      }
+      return DashboardBookingStats(countByStatus: counts);
+    } catch (e, st) {
+      AppLogger.e(
+        'Failed to fetch booking stats from Supabase',
+        error: e,
+        stackTrace: st,
+      );
+      return const DashboardBookingStats.zero();
+    }
+  }
+
+  /// Counts ads created within the selected date range, grouped like the chips
+  /// of the ads listing.
+  @override
+  Future<DashboardPromotionStats> getPromotionStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+  }) async {
+    try {
+      final range = option == DateFilterOption.custom && customRange != null
+          ? (start: customRange.start, end: customRange.end)
+          : option.getRange();
+
+      var query = _client
+          .from(DatabaseTables.promotions)
+          .select('${JsonKeys.status}, ${JsonKeys.endDate}');
+      if (range.start != null) {
+        query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
+      }
+      if (range.end != null) {
+        query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
+      }
+
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final counts = <PromotionChipFilter, int>{};
+      for (final row in await query) {
+        final status = PromotionStatus.fromApi(
+          row[JsonKeys.status]?.toString(),
+        );
+        final endDate = DateTime.tryParse('${row[JsonKeys.endDate]}');
+        if (status == null || endDate == null) continue;
+
+        // Same rule as the listing: a suspended ad never counts as expired.
+        final expired = !status.isBlocked && endDate.isBefore(today);
+        final PromotionChipFilter filter = (
+          status: expired ? null : status,
+          expired: expired,
+        );
+        counts[filter] = (counts[filter] ?? 0) + 1;
+      }
+      return DashboardPromotionStats(countByFilter: counts);
+    } catch (e, st) {
+      AppLogger.e(
+        'Failed to fetch ad stats from Supabase',
+        error: e,
+        stackTrace: st,
+      );
+      return const DashboardPromotionStats.zero();
     }
   }
 }

@@ -7,6 +7,8 @@ export interface UserLifecyclePayload {
   email: string;
   name?: string;
   role?: string;
+  rejection_reason?: string;
+  rejected_documents?: string;
 }
 
 export interface SupportSettings {
@@ -15,4 +17,8 @@ export interface SupportSettings {
   supportWhatsapp: string;
   androidAppUrl: string;
   iosAppUrl: string;
+  /** `<deeplink_base_url>/download` – opens the installed app (App/Universal Link). */
+  openAppUrl: string;
+  /** `<deeplink_base_url>/icons/icon-192.png` – app logo for the email header. */
+  logoUrl: string;
 }

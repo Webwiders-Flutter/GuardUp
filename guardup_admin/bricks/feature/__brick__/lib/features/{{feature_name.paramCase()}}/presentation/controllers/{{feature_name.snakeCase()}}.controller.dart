@@ -272,32 +272,4 @@ class {{feature_name.pascalCase()}}Controller
 
     state = result;
   }
-
-  /// Returns loaded records matching the provided [ids] and optional [condition].
-  List<{{feature_name.pascalCase()}}> _getLocalRecords(
-    List<String> ids, {
-    bool Function({{feature_name.pascalCase()}} item)? condition,
-  }) {
-    final current = state.value;
-    if (current == null || ids.isEmpty) return [];
-    final idSet = ids.toSet();
-    return current.items.where((item) {
-      if (!idSet.contains(item.id)) return false;
-      return condition?.call(item) ?? true;
-    }).toList();
-  }
-
-  /// Updates local state for matching [ids] using the given [update] transformation.
-  void _updateLocalRecords(
-    List<String> ids,
-    {{feature_name.pascalCase()}} Function({{feature_name.pascalCase()}} item) update,
-  ) {
-    final current = state.value;
-    if (current == null || ids.isEmpty) return;
-    final idSet = ids.toSet();
-    final updatedList = current.items.map((item) {
-      return idSet.contains(item.id) ? update(item) : item;
-    }).toList();
-    state = AsyncData(current.copyWith(items: updatedList));
-  }
 }

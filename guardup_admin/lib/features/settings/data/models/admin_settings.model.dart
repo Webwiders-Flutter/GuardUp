@@ -21,12 +21,10 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
       'A new version of the app is available. Please update to continue using GuardUp.',
     )
     String? updateMessageAndroid,
-    @Default('https://apps.apple.com/app/guardup')
-    String? iosAppUrl,
-    @Default(
-      'https://play.google.com/store/apps/details?id=com.guardup.app',
-    )
+    @Default('https://apps.apple.com/app/guardup') String? iosAppUrl,
+    @Default('https://play.google.com/store/apps/details?id=com.guardup.app')
     String? androidAppUrl,
+    @Default('https://guardup-991fd.web.app') String? deeplinkBaseUrl,
     @Default('support@guardup.com') String supportEmail,
     @Default('+919876543210') String supportCallPhoneNumber,
     @Default('+919876543210') String supportWhatsappPhoneNumber,
@@ -39,6 +37,18 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     String? maintenanceMessage,
     @Default(0.0) double bodyguardFee,
     @Default(0.0) double companyFee,
+    @Default(0.0) double adminCommissionPercentage,
+    @Default(0.0) double taxPercentage,
+    @Default(0.0) double minimumHourlyRate,
+    @Default(0.0) double maximumHourlyRate,
+    @Default(0.0) double adFee,
+    @Default(7) int adDurationDays,
+    @Default(1) int minimumBookingHours,
+    @Default(10) int defaultStartHour,
+    @Default(19) int defaultEndHour,
+    @Default(2) int remindExpiryBefore,
+    @Default(0) int extendedBufferDays,
+    @Default(2) int bookingExpiryReminderHours,
     @Default(true) bool singletonGuard,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -59,6 +69,7 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
     iosAppUrl: 'https://apps.apple.com/app/guardup',
     androidAppUrl:
         'https://play.google.com/store/apps/details?id=com.guardup.app',
+    deeplinkBaseUrl: 'https://guardup-991fd.web.app',
     supportEmail: 'support@guardup.com',
     supportCallPhoneNumber: '+919876543210',
     supportWhatsappPhoneNumber: '+919876543210',
@@ -69,6 +80,18 @@ sealed class AdminSettingsModel with _$AdminSettingsModel {
         'We are currently upgrading our systems. Please check back shortly.',
     bodyguardFee: 0.0,
     companyFee: 0.0,
+    adminCommissionPercentage: 0.0,
+    taxPercentage: 0.0,
+    minimumHourlyRate: 0.0,
+    maximumHourlyRate: 0.0,
+    adFee: 0.0,
+    adDurationDays: 7,
+    minimumBookingHours: 1,
+    defaultStartHour: 10,
+    defaultEndHour: 19,
+    remindExpiryBefore: 2,
+    extendedBufferDays: 0,
+    bookingExpiryReminderHours: 2,
     singletonGuard: true,
   );
 }

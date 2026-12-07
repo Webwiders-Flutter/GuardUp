@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:guardup/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/logger/app_logger.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 
@@ -33,8 +36,7 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen>
-    with WidgetsBindingObserver {
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int get _currentIndex => widget.navigationShell.currentIndex;
 
   List<_NavItemData> _getNavItems(BuildContext context) {
@@ -64,40 +66,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     ];
   }
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    switch (state) {
-      case AppLifecycleState.resumed:
-        AppLogger.i('AppLifecycleState.resumed');
-        break;
-      case AppLifecycleState.inactive:
-        AppLogger.i('AppLifecycleState.inactive');
-        break;
-      case AppLifecycleState.paused:
-        AppLogger.i('AppLifecycleState.paused');
-        break;
-      case AppLifecycleState.detached:
-        AppLogger.i('AppLifecycleState.detached');
-        break;
-      case AppLifecycleState.hidden:
-        AppLogger.i('AppLifecycleState.hidden');
-        break;
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
   void _onTap(int branchIndex) {
     widget.navigationShell.goBranch(
       branchIndex,
@@ -120,7 +88,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         }
         final popupResult = await AppPopup.showExitConfirmation(context);
         if (popupResult?.action == PopupAction.confirm) {
-          SystemNavigator.pop();
+          unawaited(SystemNavigator.pop());
         }
       },
       child: Scaffold(
@@ -154,13 +122,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          item.svg.svg(
-                            width: item.size ?? 23,
-                            height: item.size ?? 23,
-                            colorFilter: ColorFilter.mode(
-                              activeColor,
-                              BlendMode.srcIn,
-                            ),
+                          BlocBuilder<UnreadNotificationCountCubit, int>(
+                            builder: (context, unreadCount) {
+                              final iconSvg = item.svg.svg(
+                                width: item.size ?? 23,
+                                height: item.size ?? 23,
+                                colorFilter: ColorFilter.mode(
+                                  activeColor,
+                                  BlendMode.srcIn,
+                                ),
+                              );
+
+                              if (item.branchIndex == 3 && unreadCount > 0) {
+                                return Badge.count(
+                                  count: unreadCount,
+                                  maxCount: 99,
+                                  backgroundColor: context.colors.error,
+                                  textColor: Colors.white,
+                                  child: iconSvg,
+                                );
+                              }
+                              return iconSvg;
+                            },
                           ),
                           AppSpacing.xs.h,
                           Text(

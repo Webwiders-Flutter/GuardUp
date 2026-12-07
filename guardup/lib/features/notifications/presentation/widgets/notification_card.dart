@@ -7,7 +7,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/notification.model.dart';
 
@@ -24,6 +24,7 @@ class NotificationCard extends StatelessWidget {
     return WrapperCard(
       onTap: onTap,
       borderWidth: 1.5,
+      borderRadius: AppRadius.lg,
       padding: AppSpacing.mlg.allPadding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

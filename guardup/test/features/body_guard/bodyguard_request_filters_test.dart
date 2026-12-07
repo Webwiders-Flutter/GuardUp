@@ -1,0 +1,94 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
+import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
+import 'package:guardup/features/body_guard/data/models/bodyguard_profile_request.model.dart';
+import 'package:guardup/features/booking/data/models/booking_slot_window.model.dart';
+import 'package:guardup/features/company/data/models/company_filters.model.dart';
+
+void main() {
+  group('BodyguardProfileRequest.toJson', () {
+    test('trims strings, nulls empty optionals, omits unset optionals', () {
+      const request = BodyguardProfileRequest(
+        name: '  Ravi ',
+        hourlyRate: 40,
+        bio: ' Calm. ',
+        languages: '  ',
+        certifications: ' CPR ',
+      );
+      expect(request.toJson(), {
+        'name': 'Ravi',
+        'hourly_rate': 40.0,
+        'bio': 'Calm.',
+        'languages': null,
+        'certifications': 'CPR',
+      });
+    });
+
+    test('includeIdentity: false leaves name and photo to users', () {
+      const request = BodyguardProfileRequest(
+        name: 'Ravi',
+        hourlyRate: 40,
+        bio: 'x',
+        profileImageUrl: 'https://img',
+        experienceYears: 3,
+        latitude: 1.5,
+        longitude: 2.5,
+      );
+      final json = request.toJson(includeIdentity: false);
+      expect(json.containsKey('name'), isFalse);
+      expect(json.containsKey('profile_image_url'), isFalse);
+      expect(json['experience_years'], 3);
+      expect(json['latitude'], 1.5);
+      expect(json['longitude'], 2.5);
+    });
+  });
+
+  group('BodyguardFilters', () {
+    test('copyWith keeps values unless given, and can clear to null', () {
+      const filters = BodyguardFilters(
+        companyId: 'c1',
+        statuses: [UserStatus.active],
+        availability: BodyguardAvailabilityStatus.available,
+      );
+      expect(filters.copyWith(), filters);
+      final cleared = filters.copyWith(availability: null, companyId: null);
+      expect(cleared.availability, isNull);
+      expect(cleared.companyId, isNull);
+      expect(cleared.statuses, [UserStatus.active]);
+      expect(const BodyguardFilters().hasActiveFilters, isFalse);
+    });
+  });
+
+  group('CompanyFilters', () {
+    test('customer default lists ACTIVE companies; can be cleared', () {
+      expect(CompanyFilters.customerDefault.statuses, [UserStatus.active]);
+      expect(
+        CompanyFilters.customerDefault.copyWith(statuses: null).statuses,
+        isNull,
+      );
+    });
+  });
+
+  group('BodyguardFilters.slots', () {
+    final slot = BookingSlotWindow(
+      date: DateTime(2026, 12, 5),
+      startTime: '10:00:00',
+      endTime: '14:00:00',
+    );
+
+    test('supports copyWith, sentinel clearing, props, and active flags', () {
+      final base = BodyguardFilters(slots: [slot]);
+      expect(base.hasActiveFilters, isTrue);
+      expect(base.hasUserFilters(), isFalse);
+      expect(base.props.last, [slot]);
+
+      final unchanged = base.copyWith(companyId: 'c1');
+      expect(unchanged.slots, [slot]);
+
+      final cleared = base.copyWith(slots: null);
+      expect(cleared.slots, isNull);
+      expect(cleared.hasActiveFilters, isFalse);
+    });
+  });
+}

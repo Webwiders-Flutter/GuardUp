@@ -1,24 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:guardup/core/extensions/localization.extension.dart';
 import 'package:guardup/core/extensions/number.extension.dart';
 import 'package:guardup/gen/assets.gen.dart';
-import 'package:guardup/shared/widgets/inputs/app_text_field.dart';
 import 'package:quick_container/quick_container.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '/core/constants/api/database_tables.dart';
-import '../../../data/enum/guard_service.enum.dart';
-import '../../../data/model/body_guard.model.dart';
+import '../../../data/models/body_guard.model.dart';
+import '/features/services/data/models/service.model.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
-import '/shared/widgets/inputs/app_dropdown.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/shared/widgets/selection/app_removable_chip.dart';
-import '/shared/widgets/selection/selection.controller.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Tab content widget displaying bodyguard bio, key operational details,
 /// and manageable security services.
@@ -26,18 +20,30 @@ class BodyguardAboutWidget extends StatefulWidget {
   final BodyGuardModel? bodyguard;
   final String? bio;
   final num? hourlyRate;
-  final List<GuardService>? services;
+  final int? experienceYears;
+  final String? location;
+  final String? languages;
+  final String? certifications;
+  final String? qualifications;
+  final List<ServiceModel>? services;
   final VoidCallback? onEditBio;
   final VoidCallback? onEditKeyDetails;
+  final VoidCallback? onEditServices;
 
   const BodyguardAboutWidget({
     super.key,
     this.bodyguard,
     this.bio,
     this.hourlyRate,
+    this.experienceYears,
+    this.location,
+    this.languages,
+    this.certifications,
+    this.qualifications,
     this.services,
     this.onEditBio,
     this.onEditKeyDetails,
+    this.onEditServices,
   });
 
   @override
@@ -46,77 +52,16 @@ class BodyguardAboutWidget extends StatefulWidget {
 
 class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
   final _isBioExpandedNotifier = ValueNotifier<bool>(false);
-  final _dropdownController = SelectionController<GuardService>.single();
-  late final ValueNotifier<List<GuardService>> _selectedServicesNotifier;
-  final ValueNotifier<List<GuardService>> _activeServicesNotifier =
-      ValueNotifier<List<GuardService>>([]);
 
   static const String _defaultBio =
-      'I am a professional and certified bodyguard with over 8 years of '
-      'experience in personal protection, executive security and close protection. '
-      'I am trained in situational awareness, conflict management and first aid.';
+      'I am a professional and certified bodyguard with extensive experience '
+      'in personal protection, executive security, and close protection. '
+      'I am trained in situational awareness, conflict management, and tactical defense.';
 
-  @override
-  void initState() {
-    super.initState();
-    final initialServices = widget.services != null && widget.services!.isNotEmpty
-        ? widget.services!
-        : (widget.bodyguard?.serviceTypes.isNotEmpty == true
-            ? widget.bodyguard!.serviceTypes
-            : <GuardService>[]);
-    _selectedServicesNotifier =
-        ValueNotifier<List<GuardService>>(List.from(initialServices));
-    _loadActiveServices();
-  }
-
-  Future<void> _loadActiveServices() async {
-    try {
-      final rows = await Supabase.instance.client
-          .from(DatabaseTables.services)
-          .select()
-          .eq('is_active', true)
-          .order('display_order', ascending: true);
-
-      if (mounted) {
-        final activeServices = rows
-            .map((r) => GuardService.tryFromApiValue(r['code'] as String?))
-            .whereType<GuardService>()
-            .toList();
-        _activeServicesNotifier.value = activeServices;
-      }
-    } catch (_) {}
-  }
-
-  @override
-  void didUpdateWidget(covariant BodyguardAboutWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.services != null && widget.services != oldWidget.services) {
-      _selectedServicesNotifier.value = List.from(widget.services!);
-    }
-  }
   @override
   void dispose() {
     _isBioExpandedNotifier.dispose();
-    _selectedServicesNotifier.dispose();
-    _activeServicesNotifier.dispose();
-    _dropdownController.dispose();
     super.dispose();
-  }
-
-  void _handleRemoveService(GuardService service) {
-    final updated = List<GuardService>.from(_selectedServicesNotifier.value)
-      ..remove(service);
-    _selectedServicesNotifier.value = updated;
-  }
-
-  void _handleAddService(GuardService? service) {
-    if (service == null) return;
-    if (!_selectedServicesNotifier.value.contains(service)) {
-      final updated = List<GuardService>.from(_selectedServicesNotifier.value)
-        ..add(service);
-      _selectedServicesNotifier.value = updated;
-    }
-    _dropdownController.clear();
   }
 
   Widget _buildEditPencilButton({required VoidCallback onTap}) {
@@ -170,7 +115,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
             value,
             style: context.textTheme.bodySmall?.semiBold(),
             textAlign: TextAlign.right,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -183,8 +128,10 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
     final bioText = widget.bio?.isNotEmpty == true
         ? widget.bio!
         : (widget.bodyguard?.bio.isNotEmpty == true
-            ? widget.bodyguard!.bio
-            : _defaultBio);
+              ? widget.bodyguard!.bio
+              : _defaultBio);
+
+    final selectedServices = widget.services ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,62 +142,90 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
         // ---------------------------------------------------------------------
         WrapperCard(
           padding: AppSpacing.lg.allPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const maxBioLines = 4;
+              final bioStyle = context.textTheme.bodySmall?.lineHeight(1.8);
+
+              // Calculate whether text exceeds maxBioLines
+              // Account for the edit pencil button width + spacing if present
+              final availableWidth = constraints.maxWidth > 40
+                  ? constraints.maxWidth - 40
+                  : constraints.maxWidth;
+
+              final textSpan = TextSpan(text: bioText, style: bioStyle);
+              final textPainter = TextPainter(
+                text: textSpan,
+                textDirection: Directionality.of(context),
+                maxLines: maxBioLines,
+              );
+              textPainter.layout(maxWidth: availableWidth);
+              final canOverflow = textPainter.didExceedMaxLines;
+
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: ValueListenableBuilder<bool>(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _isBioExpandedNotifier,
+                          builder: (context, isExpanded, _) {
+                            return Text(
+                              bioText,
+                              maxLines: (isExpanded || !canOverflow)
+                                  ? null
+                                  : maxBioLines,
+                              overflow: (isExpanded || !canOverflow)
+                                  ? TextOverflow.visible
+                                  : TextOverflow.ellipsis,
+                              style: bioStyle,
+                            );
+                          },
+                        ),
+                      ),
+                      AppSpacing.sm.w,
+                      _buildEditPencilButton(onTap: widget.onEditBio ?? () {}),
+                    ],
+                  ),
+                  if (canOverflow) ...[
+                    AppSpacing.sm.h,
+                    ValueListenableBuilder<bool>(
                       valueListenable: _isBioExpandedNotifier,
                       builder: (context, isExpanded, _) {
-                        return Text(
-                          bioText,
-                          maxLines: isExpanded ? null : 4,
-                          overflow: isExpanded
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                          style: context.textTheme.bodySmall?.lineHeight(1.8),
+                        return GestureDetector(
+                          onTap: () => _isBioExpandedNotifier.value =
+                              !_isBioExpandedNotifier.value,
+                          behavior: HitTestBehavior.opaque,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isExpanded
+                                    ? context.l10n.showLess
+                                    : context.l10n.readMore,
+                                style: context.textTheme.labelMedium?.colour(
+                                  context.colors.primary,
+                                ),
+                              ),
+                              AppSpacing.xxs.w,
+                              Icon(
+                                isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.chevron_right_rounded,
+                                size: AppSizes.iconXs,
+                                color: context.colors.primary,
+                              ),
+                            ],
+                          ),
                         );
                       },
                     ),
-                  ),
-                  AppSpacing.sm.w,
-                  _buildEditPencilButton(onTap: widget.onEditBio ?? () {}),
+                  ],
                 ],
-              ),
-              AppSpacing.sm.h,
-              ValueListenableBuilder<bool>(
-                valueListenable: _isBioExpandedNotifier,
-                builder: (context, isExpanded, _) {
-                  return GestureDetector(
-                    onTap: () => _isBioExpandedNotifier.value =
-                        !_isBioExpandedNotifier.value,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isExpanded ? 'Show Less' : 'Read More',
-                          style: context.textTheme.labelMedium?.colour(
-                            context.colors.primary,
-                          ),
-                        ),
-                        AppSpacing.xxs.w,
-                        Icon(
-                          isExpanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.chevron_right_rounded,
-                          size: AppSizes.iconXs,
-                          color: context.colors.primary,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+              );
+            },
           ),
         ),
         AppSpacing.xl.h,
@@ -262,7 +237,7 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Key Details',
+              context.l10n.keyDetails,
               style: context.textTheme.titleMedium?.semiBold(),
             ),
             _buildEditPencilButton(onTap: widget.onEditKeyDetails ?? () {}),
@@ -273,43 +248,81 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
           padding: AppSpacing.lg.allPadding,
           child: Column(
             children: [
+              if (widget.bodyguard != null &&
+                  widget.bodyguard!.name.isNotEmpty) ...[
+                _buildDetailRow(
+                  context: context,
+                  icon: Assets.svg.person,
+                  label: context.l10n.fullName,
+                  value: widget.bodyguard!.name,
+                ),
+                AppSpacing.md.h,
+              ],
+              if (widget.bodyguard?.gender != null) ...[
+                _buildDetailRow(
+                  context: context,
+                  icon: Assets.svg.person,
+                  label: context.l10n.genderLabel,
+                  value: widget.bodyguard!.gender!.label(context.l10n),
+                ),
+                AppSpacing.md.h,
+              ],
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.work,
-                label: 'Experience',
-                value: '${widget.bodyguard?.experienceYears ?? 8}+ Years',
+                label: context.l10n.experience,
+                value:
+                    widget.experienceYears != null &&
+                        widget.experienceYears! > 0
+                    ? '${widget.experienceYears}+ Years'
+                    : '0 Years',
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.dollar,
-                label: 'Hourly Rate',
-                value: widget.hourlyRate != null
-                    ? '${widget.hourlyRate!.toUsd} / hour'
-                    : (widget.bodyguard != null
-                        ? '${widget.bodyguard!.hourlyRate.toUsd} / hour'
-                        : '${60.toUsd} / hour'),
+                label: context.l10n.hourlyRate,
+                value: widget.hourlyRate != null && widget.hourlyRate! > 0
+                    ? '${widget.hourlyRate!.toUsd} / hr'
+                    : '\$0.00 / hr',
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.location,
-                label: 'Service Areas',
-                value: 'Toronto, ON & Surrounding Areas',
+                label: context.l10n.serviceAreas,
+                value: widget.location?.isNotEmpty == true
+                    ? widget.location!
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.language,
-                label: 'Languages',
-                value: 'English, Hindi, ',
+                label: context.l10n.languages,
+                value: widget.languages?.isNotEmpty == true
+                    ? widget.languages!
+                    : context.l10n.notSpecified,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
                 context: context,
                 icon: Assets.svg.certificate,
-                label: 'Certifications',
-                value: 'CPR, First Aid, Security Training',
+                label: context.l10n.certifications,
+                value: widget.certifications?.isNotEmpty == true
+                    ? widget.certifications!
+                    : context.l10n.notSpecified,
+              ),
+              AppSpacing.md.h,
+              _buildDetailRow(
+                context: context,
+                icon: Assets.svg.certificate,
+                label: context.l10n.qualifications,
+                value: widget.qualifications?.isNotEmpty == true
+                    ? widget.qualifications!
+                    : (widget.bodyguard?.qualifications?.isNotEmpty == true
+                          ? widget.bodyguard!.qualifications!
+                          : context.l10n.notSpecified),
               ),
             ],
           ),
@@ -319,92 +332,94 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
         // ---------------------------------------------------------------------
         // 3. Services Section
         // ---------------------------------------------------------------------
-        Text('Services', style: context.textTheme.titleMedium?.semiBold()),
-        AppSpacing.sm.h,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              context.l10n.services,
+              style: context.textTheme.titleMedium?.semiBold(),
+            ),
+            _buildEditPencilButton(onTap: widget.onEditServices ?? () {}),
+          ],
+        ),
+        AppSpacing.md.h,
 
         // Selected Service Chips
-        ValueListenableBuilder<List<GuardService>>(
-          valueListenable: _activeServicesNotifier,
-          builder: (context, activeServices, _) {
-            return ValueListenableBuilder<List<GuardService>>(
-              valueListenable: _selectedServicesNotifier,
-              builder: (context, selectedServices, _) {
-                final pool = activeServices.isNotEmpty
-                    ? activeServices
-                    : GuardService.values;
-                final availableServices = pool
-                    .where((s) => !selectedServices.contains(s))
-                    .toList();
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        if (selectedServices.isNotEmpty)
+          Wrap(
+            spacing: AppSpacing.smd,
+            runSpacing: AppSpacing.smd,
+            children: selectedServices.map((service) {
+              return QuickContainer(
+                radius: AppRadius.sm,
+                gradient: context.colors.primaryGradient,
+                border: Border.all(
+                  color: context.colors.primary.withValues(alpha: 0.35),
+                  width: 1,
+                ),
+                px: AppSpacing.md,
+                py: AppSpacing.xs,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (selectedServices.isNotEmpty) ...[
-                      Wrap(
-                        spacing: AppSpacing.smd,
-                        runSpacing: AppSpacing.smd,
-                        children: selectedServices.map((service) {
-                          return AppRemovableChip(
-                            text: service.label,
-                            onRemove: () => _handleRemoveService(service),
-                          );
-                        }).toList(),
+                    // Icon(
+                    //   service.icon,
+                    //   size: AppSizes.iconXs,
+                    //   color: context.colors.primary,
+                    // ),
+                    // AppSpacing.xs.w,
+                    Text(
+                      service.name,
+                      style: context.textTheme.labelMedium?.semiBold().colour(
+                        Colors.black,
                       ),
-                      AppSpacing.md.h,
-                    ],
-
-                    // Dropdown to add more services
-                    AppDropdown<GuardService>(
-                      controller: _dropdownController,
-                      hintText: 'Select Service',
-                      target: (fieldKey) {
-                        return AppTextField(
-                          key: fieldKey,
-                          readOnly: true,
-                          decoration: InputDecoration(
-                            hintText: context.l10n.selectService,
-                            border: OutlineInputBorder(
-                              borderRadius: AppRadius.lg.toBorderRadius,
-                              borderSide: BorderSide(
-                                color: context.colors.outlineVariant,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: AppRadius.lg.toBorderRadius,
-                              borderSide: BorderSide(
-                                color: context.colors.outlineVariant,
-                              ),
-                            ),
-                            suffixIcon: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: context.colors.onSurfaceVariant,
-                            ),
-                            fillColor: context.colors.onPrimary,
-                          ),
-                          style: TextStyle(color: context.colors.onSurface),
-                        );
-                      },
-                      items: availableServices
-                          .map(
-                            (s) => SelectableItem<GuardService, String>(
-                              id: s,
-                              data: s.label,
-                              icon: Icon(
-                                s.icon,
-                                size: AppSizes.iconSm,
-                                color: context.colors.primary,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onSelected: _handleAddService,
                     ),
                   ],
-                );
-              },
-            );
-          },
-        ),
+                ),
+              );
+            }).toList(),
+          )
+        else if (widget.bodyguard?.serviceTypes.isNotEmpty == true)
+          Wrap(
+            spacing: AppSpacing.smd,
+            runSpacing: AppSpacing.smd,
+            children: widget.bodyguard!.serviceTypes.map((service) {
+              return QuickContainer(
+                radius: AppRadius.sm,
+                color: context.colors.primary.withValues(alpha: 0.1),
+                border: Border.all(
+                  color: context.colors.primary.withValues(alpha: 0.35),
+                  width: 1,
+                ),
+                px: AppSpacing.md,
+                py: AppSpacing.xs,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      service.icon,
+                      size: AppSizes.iconXs,
+                      color: context.colors.primary,
+                    ),
+                    AppSpacing.xs.w,
+                    Text(
+                      service.label,
+                      style: context.textTheme.labelMedium?.semiBold().colour(
+                        context.colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          )
+        else
+          Text(
+            context.l10n.noServicesSelectedYetTapThe,
+            style: context.textTheme.bodySmall?.colour(
+              context.colors.onSurfaceVariant,
+            ),
+          ),
         AppSpacing.xl.h,
       ],
     );

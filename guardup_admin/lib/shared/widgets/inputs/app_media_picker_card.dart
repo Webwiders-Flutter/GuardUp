@@ -13,7 +13,7 @@ import '../../../core/extensions/textstyle_extension.dart';
 import '../../../core/logger/app_logger.dart';
 import '/core/services/media/media_picker.service.dart';
 import '../buttons/app_button.dart';
-import '../feedbacks/widgets/app_file_preview.dart';
+import '../feedbacks/widgets/app_file_viewer.dart';
 import '../feedbacks/widgets/app_snackbar.dart';
 import '../sections/app_image.dart';
 
@@ -234,20 +234,25 @@ class _AppMediaPickerCardState extends State<AppMediaPickerCard> {
     if (!widget.enabled || widget.readOnly || _isLoadingNotifier.value) return;
 
     try {
-      final hasSvg = widget.allowedExtensions.any(
-        (ext) => ext.toLowerCase().trim() == 'svg',
-      );
-      // If SVG is allowed or on web, use pickDocument (FilePicker) so that
-      // vector SVG files are not rasterized to canvas PNGs by ImagePicker.
-      final shouldUseImagePicker =
-          !hasSvg &&
-          !kIsWeb &&
-          widget.allowedExtensions.isNotEmpty &&
+      final isAllImages = widget.allowedExtensions.isNotEmpty &&
           widget.allowedExtensions.every((ext) => ext.isImage);
 
       XFile? picked;
-      if (shouldUseImagePicker) {
-        picked = await MediaPickerService.pickImage(ImageSourceType.gallery);
+      if (isAllImages) {
+        // Use ImagePicker for image collections.
+        // It provides reliable native picker integration across Safari, Chrome, and Firefox on Web
+        // without window blur cancellation bugs.
+        // Passing imageQuality = null preserves original file bytes (including vector SVGs).
+        picked = await MediaPickerService.pickImage(
+          ImageSourceType.gallery,
+          imageQuality: null,
+        );
+        // On desktop/native platforms where gallery may not include SVGs, fallback to document picker
+        if (picked == null && !kIsWeb) {
+          picked = await MediaPickerService.pickDocument(
+            allowedExtensions: widget.allowedExtensions,
+          );
+        }
       } else {
         picked = await MediaPickerService.pickDocument(
           allowedExtensions: widget.allowedExtensions,
@@ -325,7 +330,7 @@ class _AppMediaPickerCardState extends State<AppMediaPickerCard> {
     final remoteUrl = _remoteUrlNotifier.value;
     if (file == null && (remoteUrl == null || remoteUrl.isEmpty)) return;
 
-    AppFilePreviewSheet.showDialog(
+    AppFileViewer.show(
       context: context,
       title: widget.title.isNotEmpty ? widget.title : 'Document Preview',
       file: file,
@@ -821,9 +826,7 @@ class _AppMediaPickerCardState extends State<AppMediaPickerCard> {
     final colors = context.colors;
     final badgeColor = _isPdf
         ? colors.error
-        : (_isVideo
-              ? colors.info
-              : (_isSvg ? colors.warning : colors.primary));
+        : (_isVideo ? colors.info : (_isSvg ? colors.warning : colors.primary));
 
     return Container(
       width: size,

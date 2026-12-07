@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
+import '/core/constants/app_regx.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -29,6 +31,9 @@ class MobileAppsSettingsCard extends StatelessWidget {
   final TextEditingController androidUpdateMessageController;
   final TextEditingController androidAppUrlController;
 
+  // Deep Linking
+  final TextEditingController deeplinkBaseUrlController;
+
   final VoidCallback onChanged;
 
   const MobileAppsSettingsCard({
@@ -42,6 +47,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
     required this.minimumAndroidVersionController,
     required this.androidUpdateMessageController,
     required this.androidAppUrlController,
+    required this.deeplinkBaseUrlController,
     required this.onChanged,
   });
 
@@ -77,6 +83,10 @@ class MobileAppsSettingsCard extends StatelessWidget {
 
               AppSpacing.xl.h,
 
+              _buildDeepLinkCard(context),
+
+              AppSpacing.xl.h,
+
               // Informational Architecture Guide Box
               InfoBanner(
                 heading: 'Version Enforcement Mechanics',
@@ -99,6 +109,11 @@ class MobileAppsSettingsCard extends StatelessWidget {
                       context,
                       title: 'Update Message',
                       description: 'Custom announcement shown to users on the update screen explaining why an update is recommended or required.',
+                    ),
+                    _buildBulletItem(
+                      context,
+                      title: 'Deep Link Base URL',
+                      description: '"Open GuardUp" buttons in emails link to <base URL>/download, which opens the installed app directly. The host must serve the App Links / Universal Links files.',
                     ),
                     _buildBulletItem(
                       context,
@@ -189,11 +204,12 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Apple iOS App',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Apple iOS App',
+                      tooltip: 'Controls update prompts in the iOS app.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -220,16 +236,34 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Latest Version',
+                      tooltip: 'iOS users on an older version see an optional "update available" prompt.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
                     AppTextField(
                       controller: latestIosVersionController,
-                      validator: (value) => Validators.version(
-                        context,
-                        value,
-                        fieldName: 'Latest iOS Version',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(AppRegex.semverInput),
+                      ],
+                      validator: (value) {
+                        final err = Validators.version(
+                          context,
+                          value,
+                          fieldName: 'Latest iOS Version',
+                        );
+                        if (err != null) return err;
+                        final minText = minimumIosVersionController.text.trim();
+                        if (minText.isNotEmpty &&
+                            AppRegex.semver.hasMatch(minText) &&
+                            Validators.compareSemver(minText, value!.trim()) >
+                                0) {
+                          return 'Cannot be lower than Minimum Version';
+                        }
+                        return null;
+                      },
                       decoration: const InputDecoration(
                         hintText: 'e.g. 1.2.0',
                         prefixIcon: Icon(Icons.tag_rounded),
@@ -246,16 +280,38 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Minimum Version',
+                      tooltip: 'iOS users below this version are blocked until they update.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
                     AppTextField(
                       controller: minimumIosVersionController,
-                      validator: (value) => Validators.version(
-                        context,
-                        value,
-                        fieldName: 'Minimum iOS Version',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(AppRegex.semverInput),
+                      ],
+                      validator: (value) {
+                        final err = Validators.version(
+                          context,
+                          value,
+                          fieldName: 'Minimum iOS Version',
+                        );
+                        if (err != null) return err;
+                        final latestText = latestIosVersionController.text
+                            .trim();
+                        if (latestText.isNotEmpty &&
+                            AppRegex.semver.hasMatch(latestText) &&
+                            Validators.compareSemver(
+                                  value!.trim(),
+                                  latestText,
+                                ) >
+                                0) {
+                          return 'Cannot be higher than Latest Version';
+                        }
+                        return null;
+                      },
                       decoration: const InputDecoration(
                         hintText: 'e.g. 1.0.0',
                         prefixIcon: Icon(Icons.lock_clock_rounded),
@@ -273,6 +329,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
           // iOS Update Message
           const AppFieldLabel(
             text: 'Update Message / Release Notes',
+            tooltip: 'Text shown on the iOS app\'s update prompt and forced update screen.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -294,7 +351,11 @@ class MobileAppsSettingsCard extends StatelessWidget {
           AppSpacing.lg.h,
 
           // App Store URL with launch test button
-          const AppFieldLabel(text: 'Apple App Store URL', isRequired: false),
+          const AppFieldLabel(
+            text: 'Apple App Store URL',
+            tooltip: 'Opened by the Update button in the iOS app.',
+            isRequired: false,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: iosAppUrlController,
@@ -366,11 +427,12 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Google Android App',
-                      style: context.textTheme.titleMedium?.semiBold().colour(
-                        colors.onSurface,
-                      ),
+                    AppFieldLabel(
+                      text: 'Google Android App',
+                      tooltip: 'Controls update prompts in the Android app.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
                     ),
                     AppSpacing.xs.h,
                     Text(
@@ -397,16 +459,35 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Latest Version',
+                      tooltip: 'Android users on an older version see an optional "update available" prompt.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
                     AppTextField(
                       controller: latestAndroidVersionController,
-                      validator: (value) => Validators.version(
-                        context,
-                        value,
-                        fieldName: 'Latest Android Version',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(AppRegex.semverInput),
+                      ],
+                      validator: (value) {
+                        final err = Validators.version(
+                          context,
+                          value,
+                          fieldName: 'Latest Android Version',
+                        );
+                        if (err != null) return err;
+                        final minText = minimumAndroidVersionController.text
+                            .trim();
+                        if (minText.isNotEmpty &&
+                            AppRegex.semver.hasMatch(minText) &&
+                            Validators.compareSemver(minText, value!.trim()) >
+                                0) {
+                          return 'Cannot be lower than Minimum Version';
+                        }
+                        return null;
+                      },
                       decoration: const InputDecoration(
                         hintText: 'e.g. 1.2.0',
                         prefixIcon: Icon(Icons.tag_rounded),
@@ -423,16 +504,38 @@ class MobileAppsSettingsCard extends StatelessWidget {
                   children: [
                     const AppFieldLabel(
                       text: 'Minimum Version',
+                      tooltip: 'Android users below this version are blocked until they update.',
                       isRequired: true,
                     ),
                     AppSpacing.xs.h,
                     AppTextField(
                       controller: minimumAndroidVersionController,
-                      validator: (value) => Validators.version(
-                        context,
-                        value,
-                        fieldName: 'Minimum Android Version',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(AppRegex.semverInput),
+                      ],
+                      validator: (value) {
+                        final err = Validators.version(
+                          context,
+                          value,
+                          fieldName: 'Minimum Android Version',
+                        );
+                        if (err != null) return err;
+                        final latestText = latestAndroidVersionController.text
+                            .trim();
+                        if (latestText.isNotEmpty &&
+                            AppRegex.semver.hasMatch(latestText) &&
+                            Validators.compareSemver(
+                                  value!.trim(),
+                                  latestText,
+                                ) >
+                                0) {
+                          return 'Cannot be higher than Latest Version';
+                        }
+                        return null;
+                      },
                       decoration: const InputDecoration(
                         hintText: 'e.g. 1.0.0',
                         prefixIcon: Icon(Icons.lock_clock_rounded),
@@ -450,6 +553,7 @@ class MobileAppsSettingsCard extends StatelessWidget {
           // Android Update Message
           const AppFieldLabel(
             text: 'Update Message / Release Notes',
+            tooltip: 'Text shown on the Android app\'s update prompt and forced update screen.',
             isRequired: true,
           ),
           AppSpacing.xs.h,
@@ -471,7 +575,11 @@ class MobileAppsSettingsCard extends StatelessWidget {
           AppSpacing.lg.h,
 
           // Play Store URL with launch test button
-          const AppFieldLabel(text: 'Google Play Store URL', isRequired: false),
+          const AppFieldLabel(
+            text: 'Google Play Store URL',
+            tooltip: 'Opened by the Update button in the Android app. Also used by email links when no deep link URL is set.',
+            isRequired: false,
+          ),
           AppSpacing.xs.h,
           AppTextField(
             controller: androidAppUrlController,
@@ -503,6 +611,115 @@ class MobileAppsSettingsCard extends StatelessWidget {
                 final url = androidAppUrlController.text.trim();
                 if (url.isNotEmpty) {
                   AppLauncher.openWebsite(url);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeepLinkCard(BuildContext context) {
+    final colors = context.colors;
+
+    return QuickContainer(
+      p: AppSpacing.xl,
+      radius: AppRadius.lg,
+      color: colors.surface,
+      border: Border.all(color: colors.borderLight.withValues(alpha: 0.8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: AppRadius.mdRadius,
+                ),
+                child: Icon(
+                  Icons.link_rounded,
+                  size: AppSpacing.xxl,
+                  color: colors.primary,
+                ),
+              ),
+              AppSpacing.md.w,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppFieldLabel(
+                      text: 'Deep Linking',
+                      tooltip: 'Used by links in emails sent to users.',
+                      labelStyle: context.textTheme.titleMedium
+                          ?.semiBold()
+                          .colour(colors.onSurface),
+                    ),
+                    AppSpacing.xs.h,
+                    Text(
+                      'Deployed host used by email links to open the app',
+                      style: context.textTheme.bodySmall?.colour(
+                        colors.onSurfaceSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          AppSpacing.xl.h,
+
+          const AppFieldLabel(
+            text: 'Deployed Deep Link Base URL',
+            tooltip:
+                'Used by the "Open GuardUp" button in emails sent to users.',
+            isRequired: false,
+          ),
+          AppSpacing.xs.h,
+          AppTextField(
+            controller: deeplinkBaseUrlController,
+            validator: (value) => Validators.url(
+              context,
+              value,
+              isOptional: true,
+              fieldName: 'Deep Link Base URL',
+            ),
+            decoration: const InputDecoration(
+              hintText: 'https://guardup-991fd.web.app',
+              prefixIcon: Icon(Icons.public_rounded),
+            ),
+            onChanged: (_) => onChanged(),
+          ),
+          AppSpacing.xs.h,
+          Text(
+            'Emails open <base URL>/download. If left empty, emails fall back to the Play Store URL.',
+            style: context.textTheme.bodySmall?.colour(
+              colors.onSurfaceSecondary,
+            ),
+          ),
+          AppSpacing.sm.h,
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              text: 'Test Deep Link',
+              type: ButtonType.text,
+              fullWidth: false,
+              size: ButtonSize.small,
+              leading: const Icon(
+                Icons.open_in_new_rounded,
+                size: AppSpacing.md,
+              ),
+              onPressed: () {
+                final base = deeplinkBaseUrlController.text.trim().replaceAll(
+                  RegExp(r'/+$'),
+                  '',
+                );
+                if (base.isNotEmpty) {
+                  AppLauncher.openWebsite('$base/download');
                 }
               },
             ),

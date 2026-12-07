@@ -1,0 +1,36 @@
+import '/core/constants/api/json_keys.dart';
+import '/core/extensions/datetime.extension.dart';
+
+/// Create / update payload for `public.promotions`.
+///
+/// [companyId] and [startDate] are sent only when creating: the database does
+/// not allow changing them. Price, end date and status are set by the database.
+class PromotionRequest {
+  const PromotionRequest({
+    required this.title,
+    required this.bannerUrl,
+    this.description,
+    this.companyId,
+    this.startDate,
+  });
+
+  final String title;
+  final String bannerUrl;
+  final String? description;
+  final String? companyId;
+  final DateTime? startDate;
+
+  Map<String, dynamic> toJson() {
+    final trimmedDescription = description?.trim() ?? '';
+    return {
+      JsonKeys.title: title.trim(),
+      JsonKeys.bannerUrl: bannerUrl,
+      // Sent even when empty so an edit can clear it.
+      JsonKeys.description: trimmedDescription.isEmpty
+          ? null
+          : trimmedDescription,
+      JsonKeys.companyId: ?companyId,
+      JsonKeys.startDate: ?startDate?.yyyyMMdd,
+    };
+  }
+}

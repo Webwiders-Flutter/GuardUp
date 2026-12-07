@@ -10,6 +10,13 @@ import '/shared/states/pagination.state.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+typedef UsersListKey = ({
+  UserRoleType role,
+  UserStatus? status,
+  bool featuredOnly,
+  bool expiredRequestsOnly,
+});
+
 final usersRepositoryProvider = Provider<UsersRepository>((ref) {
   return UsersRepository(ref.watch(supabaseClientProvider));
 });
@@ -17,7 +24,7 @@ final usersControllerProvider =
     AsyncNotifierProvider.family<
       UsersController,
       PaginationState<UserModel>,
-      ({UserRoleType role, UserStatus status})
+      UsersListKey
     >(UsersController.new);
 
 /// Fetches a single user's detailed profile by their [userId].

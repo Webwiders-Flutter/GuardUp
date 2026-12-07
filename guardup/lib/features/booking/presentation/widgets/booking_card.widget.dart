@@ -8,14 +8,16 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
+import '/features/body_guard/body_guard.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/enum/booking_status.enum.dart';
-import '../../data/model/booking.model.dart';
+import '../../data/enums/booking_status.enum.dart';
+import '../../data/models/booking.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard booking assignment.
 ///
@@ -64,11 +66,15 @@ class BookingCard extends StatelessWidget {
   final VoidCallback? onChat;
   final Widget? customBottomAction;
 
+  /// Whether to suppress all bottom action buttons (defaults to false).
+  final bool noAction;
+
   const BookingCard({
     super.key,
     required this.booking,
     this.role,
     this.isCustomerView,
+    this.noAction = false,
     this.onTap,
     this.onAccept,
     this.onReject,
@@ -88,19 +94,21 @@ class BookingCard extends StatelessWidget {
   }
 
   bool get _hasBottomActions {
+    if (noAction) return false;
     if (customBottomAction != null) return true;
     if (_isCustomer) {
-      // Customer has actions across all states (Rate/Book Again, Track/Chat, Cancel)
-      return true;
+      return booking.status != BookingStatus.rejected &&
+          booking.status != BookingStatus.cancelled &&
+          booking.status != BookingStatus.expired;
     }
     // Guard has actions on Pending and Running
     switch (booking.status) {
       case BookingStatus.pending:
-      case BookingStatus.onGoing:
       case BookingStatus.confirmed:
         return true;
-      case BookingStatus.completed:
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return false;
     }
   }
@@ -132,16 +140,6 @@ class BookingCard extends StatelessWidget {
               : _buildGuardViewMiddle(context),
 
           // -------------------------------------------------------------------
-          // 3. Embedded Customer Review & Rating Box (if present in Customer view)
-          // -------------------------------------------------------------------
-          if (_isCustomer &&
-              (booking.customerRating != null ||
-                  booking.customerReviewText != null)) ...[
-            AppSpacing.md.h,
-            _buildReviewAndRatingBox(context),
-          ],
-
-          // -------------------------------------------------------------------
           // 4. Dynamic Bottom Action Buttons
           // -------------------------------------------------------------------
           if (_hasBottomActions) ...[
@@ -159,16 +157,34 @@ class BookingCard extends StatelessWidget {
   // CUSTOMER VIEW BUILDERS
   // ===========================================================================
 
+  BodyGuardModel get _primaryGuard =>
+      booking.bodyguards?.firstOrNull ?? const BodyGuardModel(id: '');
+
+  String _scheduleText(BuildContext context) {
+    final slots = booking.slots;
+    if (slots == null || slots.isEmpty) return booking.createdAt.readableDate;
+    final sorted = List.of(slots)
+      ..sort((a, b) {
+        final dateCmp = a.startDate.compareTo(b.startDate);
+        if (dateCmp != 0) return dateCmp;
+        final aMinutes = a.startTime.hour * 60 + a.startTime.minute;
+        final bMinutes = b.startTime.hour * 60 + b.startTime.minute;
+        return aMinutes.compareTo(bMinutes);
+      });
+    final first = sorted.first;
+    return '${first.startDate.readableDate} • ${first.startTime.format(context)}';
+  }
+
   Widget _buildCustomerViewHeader(BuildContext context) {
-    final guard = booking.bodyguard;
-    final avatarUrl = guard.user.profileImageUrl;
+    final guard = _primaryGuard;
+    final avatarUrl = guard.profileImageUrl;
     final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
     final isVerified = guard.isVerified;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bodyguard Avatar with Verified Badge (Squircle matching mockup)
+        // Bodyguard Avatar with Verified Badge (Squircle matching the design)
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -220,16 +236,16 @@ class BookingCard extends StatelessWidget {
               _buildStatusBadge(context),
               AppSpacing.xs.h,
               Text(
-                guard.user.name,
+                guard.name,
                 style: context.textTheme.titleMedium?.bold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               AppSpacing.xxs.h,
               Text(
-                booking.bodyguardSpecialization ??
-                    booking.bodyguard.clearanceLevel ??
-                    'Licensed armed, Corporate visits',
+                _primaryGuard.bio.isNotEmpty
+                    ? _primaryGuard.bio
+                    : context.l10n.licensedArmedCorporateVisits,
                 style: context.textTheme.bodySmall?.colour(
                   context.colors.primary,
                 ),
@@ -271,7 +287,9 @@ class BookingCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      '${guard.experienceYears}+ yrs exp',
+                      guard.experienceYears > 0
+                          ? '${guard.experienceYears}+ yrs exp'
+                          : '0 yrs exp',
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -287,41 +305,24 @@ class BookingCard extends StatelessWidget {
         AppSpacing.xs.w,
 
         // Hourly Rate (e.g. "$60 /hr")
-        _buildHourlyRate(context),
+        _buildBookingAmount(context),
       ],
     );
   }
 
   Widget _buildCustomerViewMiddle(BuildContext context) {
-    final isRunning = booking.status == BookingStatus.onGoing;
-    final trackingText = booking.trackingStatusText;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isRunning && trackingText != null && trackingText.isNotEmpty)
-          _buildInfoRow(
-            context: context,
-            icon: QuickContainer(
-              shape: QuickContainerShape.circle,
-              color: context.colors.success,
-              w: 7,
-              h: 7,
-            ),
-            text: trackingText,
-          )
-        else
-          _buildInfoRow(
-            context: context,
-            icon: Icon(
-              Icons.calendar_today_outlined,
-              size: AppSizes.iconSm,
-              color: context.colors.primary,
-            ),
-            text:
-                booking.scheduleLabel ??
-                '${booking.startDateTime.readableDate} • ${booking.startDateTime.time12h} – ${booking.endDateTime.time12h}',
+        _buildInfoRow(
+          context: context,
+          icon: Icon(
+            Icons.calendar_today_outlined,
+            size: AppSizes.iconSm,
+            color: context.colors.primary,
           ),
+          text: _scheduleText(context),
+        ),
         AppSpacing.sm.h,
         _buildInfoRow(
           context: context,
@@ -333,57 +334,9 @@ class BookingCard extends StatelessWidget {
               BlendMode.srcIn,
             ),
           ),
-          text: booking.pickupAddress ?? 'Yorkville Plaza, Toronto, ON',
+          text: booking.address ?? 'Yorkville Plaza, Toronto, ON',
         ),
       ],
-    );
-  }
-
-  Widget _buildReviewAndRatingBox(BuildContext context) {
-    final rating = booking.customerRating ?? 4.0;
-    final reviewText = booking.customerReviewText ?? '';
-
-    return QuickContainer(
-      radius: AppRadius.md,
-      color: context.colors.surfaceContainerHigh.withValues(alpha: 0.5),
-      border: Border.all(
-        color: context.colors.outlineVariant.withValues(alpha: 0.4),
-        width: 1,
-      ),
-      p: AppSpacing.md,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Review and Rating', style: context.textTheme.bodySmall?.bold()),
-          AppSpacing.xs.h,
-          Row(
-            children: List.generate(5, (index) {
-              final isFilled = index < rating.round();
-              return Padding(
-                padding: const EdgeInsets.only(right: 3.0),
-                child: Icon(
-                  Icons.star_rounded,
-                  size: AppSizes.iconSm,
-                  color: isFilled
-                      ? context.colors.primary
-                      : context.colors.outline.withValues(alpha: 0.4),
-                ),
-              );
-            }),
-          ),
-          if (reviewText.isNotEmpty) ...[
-            AppSpacing.xs.h,
-            Text(
-              reviewText,
-              style: context.textTheme.labelSmall
-                  ?.colour(context.colors.onSurfaceVariant)
-                  .lineHeight(1.4),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ],
-      ),
     );
   }
 
@@ -392,7 +345,7 @@ class BookingCard extends StatelessWidget {
   // ===========================================================================
 
   Widget _buildGuardViewHeader(BuildContext context) {
-    final avatarUrl = booking.customer.profileImageUrl;
+    final avatarUrl = booking.customer?.profileImageUrl;
     final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
 
     return Row(
@@ -426,12 +379,12 @@ class BookingCard extends StatelessWidget {
                 mainAxisAlignment: .spaceBetween,
                 children: [
                   _buildStatusBadge(context),
-                  _buildHourlyRate(context),
+                  _buildBookingAmount(context),
                 ],
               ),
               AppSpacing.xs.h,
               Text(
-                booking.customer.name,
+                booking.customer?.name ?? context.l10n.clientAccount,
                 style: context.textTheme.titleMedium?.bold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -456,9 +409,7 @@ class BookingCard extends StatelessWidget {
             size: AppSizes.iconSm,
             color: context.colors.primary,
           ),
-          text:
-              booking.scheduleLabel ??
-              '${booking.startDateTime.readableDate} • ${booking.startDateTime.time12h} – ${booking.endDateTime.time12h}',
+          text: _scheduleText(context),
         ),
         AppSpacing.sm.h,
         _buildInfoRow(
@@ -471,7 +422,7 @@ class BookingCard extends StatelessWidget {
               BlendMode.srcIn,
             ),
           ),
-          text: booking.pickupAddress ?? 'Yorkville Plaza, Toronto, ON',
+          text: booking.address ?? 'Yorkville Plaza, Toronto, ON',
         ),
         AppSpacing.sm.h,
         _buildInfoRow(
@@ -494,25 +445,19 @@ class BookingCard extends StatelessWidget {
   // COMMON SHARED SUBCOMPONENTS
   // ===========================================================================
 
-  Widget _buildHourlyRate(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          (booking.hourlyRate ?? booking.bodyguard.hourlyRate).toUsd,
-          style: context.textTheme.titleMedium?.bold().colour(
-            context.colors.primary,
-          ),
-        ),
-        Text(
-          ' /hr',
-          style: context.textTheme.labelSmall?.colour(
-            context.colors.onSurfaceVariant,
-          ),
-        ),
-      ],
+  Widget _buildBookingAmount(BuildContext context) {
+    final amount = role == UserRole.customer
+        ? booking.totalAmount
+        : (booking.totalAmount -
+                  booking.taxAmount -
+                  booking.platformCommissionAmount)
+              .clamp(0.0, double.infinity);
+
+    return Text(
+      amount.toUsd,
+      style: context.textTheme.titleMedium?.bold().colour(
+        context.colors.primary,
+      ),
     );
   }
 
@@ -591,65 +536,50 @@ class BookingCard extends StatelessWidget {
   /// Customer perspective action buttons
   Widget _buildCustomerActions(BuildContext context) {
     switch (booking.status) {
-      // 1. Completed State
-      case BookingStatus.completed:
-        final hasSubmittedReview =
-            booking.customerRating != null ||
-            booking.customerReviewText != null;
-
-        // Card 3: Already reviewed -> Full width "Book Again" button
-        if (hasSubmittedReview) {
-          return AppButton(
-            text: 'Book Again',
-            type: ButtonType.primary,
-            size: ButtonSize.normal,
-            onPressed: onBookAgain,
+      // 1. Confirmed State -> [Rate & Review] & [Book Again] when completed,
+      //    otherwise [Track Live Location →] & [Chat]
+      case BookingStatus.confirmed:
+        if (booking.isCompleted) {
+          return Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: AppButton(
+                  text: context.l10n.rateReview,
+                  trailing: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: AppSizes.iconSm,
+                    color: context.colors.onPrimary,
+                  ),
+                  type: ButtonType.primary,
+                  size: ButtonSize.normal,
+                  onPressed: onRateAndReview,
+                ),
+              ),
+              AppSpacing.md.w,
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  text: context.l10n.bookAgain,
+                  type: ButtonType.secondaryOff,
+                  backgroundColor: context.colors.surfaceContainerHigh,
+                  foregroundColor: context.colors.onSurface,
+                  border: BorderSide(
+                    color: context.colors.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                  size: ButtonSize.normal,
+                  onPressed: onBookAgain,
+                ),
+              ),
+            ],
           );
         }
-
-        // Card 1: Completed without review -> [Rate & Review →] & [Book Again]
         return Row(
           children: [
             Expanded(
               flex: 3,
               child: AppButton(
-                text: 'Rate & Review',
-                trailing: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: AppSizes.iconSm,
-                  color: context.colors.onPrimary,
-                ),
-                type: ButtonType.primary,
-                size: ButtonSize.normal,
-                onPressed: onRateAndReview,
-              ),
-            ),
-            AppSpacing.md.w,
-            Expanded(
-              flex: 2,
-              child: AppButton(
-                text: 'Book Again',
-                type: ButtonType.secondaryOff,
-                backgroundColor: context.colors.surfaceContainerHigh,
-                foregroundColor: context.colors.onSurface,
-                border: BorderSide(
-                  color: context.colors.outlineVariant.withValues(alpha: 0.6),
-                ),
-                size: ButtonSize.normal,
-                onPressed: onBookAgain,
-              ),
-            ),
-          ],
-        );
-
-      // 2. Running State -> [Track Live Location →] & [Chat]
-      case BookingStatus.onGoing:
-        return Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: AppButton(
-                text: 'Track Live Location',
+                text: context.l10n.trackLiveLocation,
                 trailing: Icon(
                   Icons.arrow_forward_rounded,
                   size: AppSizes.iconSm,
@@ -664,7 +594,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -681,7 +611,7 @@ class BookingCard extends StatelessWidget {
       // 3. Pending State -> [Cancel Request]
       case BookingStatus.pending:
         return AppButton(
-          text: 'Cancel Request',
+          text: context.l10n.cancelRequest,
           type: ButtonType.secondaryOff,
           backgroundColor: context.colors.surfaceContainerHigh,
           foregroundColor: context.colors.onSurface,
@@ -692,35 +622,9 @@ class BookingCard extends StatelessWidget {
           onPressed: onCancelRequest,
         );
 
-      case BookingStatus.confirmed:
-        return Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                text: 'Chat',
-                type: ButtonType.primary,
-                size: ButtonSize.normal,
-                onPressed: onChat,
-              ),
-            ),
-            AppSpacing.md.w,
-            Expanded(
-              child: AppButton(
-                text: 'View Details',
-                type: ButtonType.secondaryOff,
-                backgroundColor: context.colors.surfaceContainerHigh,
-                foregroundColor: context.colors.onSurface,
-                border: BorderSide(
-                  color: context.colors.outlineVariant.withValues(alpha: 0.6),
-                ),
-                size: ButtonSize.normal,
-                onPressed: onViewDetails,
-              ),
-            ),
-          ],
-        );
-
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return const SizedBox.shrink();
     }
   }
@@ -735,7 +639,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: AppButton(
-                text: 'Accept Request',
+                text: context.l10n.acceptRequest,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onAccept,
@@ -745,7 +649,7 @@ class BookingCard extends StatelessWidget {
             Expanded(
               flex: 1,
               child: AppButton(
-                text: 'Reject',
+                text: context.l10n.reject,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -759,42 +663,13 @@ class BookingCard extends StatelessWidget {
           ],
         );
 
-      // 2. Running State -> [Chat] & [Share Location]
-      case BookingStatus.onGoing:
-        return Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                text: 'Chat',
-                type: ButtonType.primary,
-                size: ButtonSize.normal,
-                onPressed: onChat,
-              ),
-            ),
-            AppSpacing.md.w,
-            Expanded(
-              child: AppButton(
-                text: 'Share Location',
-                type: ButtonType.secondaryOff,
-                backgroundColor: context.colors.surfaceContainerHigh,
-                foregroundColor: context.colors.onSurface,
-                border: BorderSide(
-                  color: context.colors.outlineVariant.withValues(alpha: 0.6),
-                ),
-                size: ButtonSize.normal,
-                onPressed: onShareLocation,
-              ),
-            ),
-          ],
-        );
-
-      // 3. Confirmed State -> [Chat] & [View Details]
+      // 2. Confirmed State -> [Chat] & [View Details]
       case BookingStatus.confirmed:
         return Row(
           children: [
             Expanded(
               child: AppButton(
-                text: 'Chat',
+                text: context.l10n.navChat,
                 type: ButtonType.primary,
                 size: ButtonSize.normal,
                 onPressed: onChat,
@@ -803,7 +678,7 @@ class BookingCard extends StatelessWidget {
             AppSpacing.md.w,
             Expanded(
               child: AppButton(
-                text: 'View Details',
+                text: context.l10n.viewDetails,
                 type: ButtonType.secondaryOff,
                 backgroundColor: context.colors.surfaceContainerHigh,
                 foregroundColor: context.colors.onSurface,
@@ -817,9 +692,10 @@ class BookingCard extends StatelessWidget {
           ],
         );
 
-      // 4. Completed & Cancelled States -> No action buttons per design
-      case BookingStatus.completed:
+      // 3. Cancelled State -> No action buttons
+      case BookingStatus.rejected:
       case BookingStatus.cancelled:
+      case BookingStatus.expired:
         return const SizedBox.shrink();
     }
   }

@@ -7,16 +7,16 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
-import '/gen/assets.gen.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/plan.model.dart';
+import '../../data/models/membership_plan.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury selectable membership plan card matching GuardUp design standards.
 class PlanSelectionCard extends StatelessWidget {
   /// The plan model data for this card.
-  final PlanModel plan;
+  final MembershipPlanModel plan;
 
   /// Whether this plan is currently selected.
   final bool isSelected;
@@ -115,7 +115,7 @@ class PlanSelectionCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'OFF',
+                            context.l10n.off,
                             style: context.textTheme.labelSmall?.colour(
                               context.colors.onSurfaceVariant,
                             ),
@@ -190,7 +190,7 @@ class PlanSelectionCard extends StatelessWidget {
                     child: AppRichText(
                       spans: [
                         AppTextSpan(
-                          text: 'Instant booking saving: ',
+                          text: context.l10n.instantBookingSaving,
                           style: context.textTheme.bodySmall?.colour(
                             context.colors.onSurfaceVariant,
                           ),
@@ -218,7 +218,7 @@ class PlanSelectionCard extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                          child: (plan.featureIcon ?? Assets.svg.checked).svg(
+                          child: plan.featureIcon.svg(
                             width: AppSizes.iconXs,
                             height: AppSizes.iconXs,
                           ),

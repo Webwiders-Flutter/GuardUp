@@ -7,10 +7,12 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/gen/assets.gen.dart';
+import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// Top profile header card for bodyguard profiles, matching the luxury GuardUp design.
 class BodyGuardHeaderCard extends StatelessWidget {
@@ -51,12 +53,22 @@ class BodyGuardHeaderCard extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              AppImage.auto(
-                source: effectiveAvatar,
-                width: 22.wPercent(context),
-                height: 22.wPercent(context),
-                borderRadius: AppRadius.md.toBorderRadius,
-                fit: BoxFit.cover,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  AppFilePreviewSheet.openInViewer(
+                    context,
+                    title: name,
+                    fileUrl: effectiveAvatar,
+                  );
+                },
+                child: AppImage.auto(
+                  source: effectiveAvatar,
+                  width: 22.wPercent(context),
+                  height: 22.wPercent(context),
+                  borderRadius: AppRadius.md.toBorderRadius,
+                  fit: BoxFit.cover,
+                ),
               ),
               if (isVerified)
                 Positioned(
@@ -153,7 +165,7 @@ class BodyGuardHeaderCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '/ hour',
+                context.l10n.perHourSpacedSlash,
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),

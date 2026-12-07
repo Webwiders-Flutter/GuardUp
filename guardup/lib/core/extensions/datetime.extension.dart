@@ -80,6 +80,10 @@ extension DateTimeX on DateTime {
     return DateFormat('MMM').format(toLocal());
   }
 
+  String get shortDayMonth {
+    return DateFormat('EEE, MMM d').format(toLocal());
+  }
+
   String get timeAgo {
     return timeago.format(toLocal());
   }
@@ -118,6 +122,12 @@ extension DateTimeX on DateTime {
     }
 
     return shortDate;
+  }
+
+  bool isSameDay(DateTime other) {
+    final a = toLocal();
+    final b = other.toLocal();
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   bool get isToday {

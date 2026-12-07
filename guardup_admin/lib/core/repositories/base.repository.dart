@@ -74,20 +74,34 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
     bool? isActive,
     String? search,
     CustomQueryBuilder? customQuery,
+  }) => fetchPaginated(
+    page: page,
+    pageSize: pageSize,
+    isActive: isActive,
+    search: search,
+    customQuery: customQuery,
+  );
+
+  /// Shared paginated query implementation, allowing subclasses to override
+  /// [selectOverride] (for example, to use an `!inner` embed on a filtered view).
+  Future<({List<T> data, int total})> fetchPaginated({
+    required int page,
+    required int pageSize,
+    bool? isActive,
+    String? search,
+    String? selectOverride,
+    CustomQueryBuilder? customQuery,
   }) async {
-    var query = client.from(tableName).select(selectColumns);
+    var query = client.from(tableName).select(selectOverride ?? selectColumns);
 
     if (isActive != null) {
       query = query.eq(JsonKeys.isActive, isActive);
     }
 
     if (search != null && search.trim().isNotEmpty) {
-      final queryStr = search.trim();
-      final searchFilters = searchFields
-          .map((field) => '$field.ilike.%$queryStr%')
-          .join(',');
-      if (searchFilters.isNotEmpty) {
-        query = query.or(searchFilters);
+      final searchFilter = buildSearchFilter(search.trim());
+      if (searchFilter != null && searchFilter.isNotEmpty) {
+        query = query.or(searchFilter);
       }
     }
 
@@ -124,6 +138,17 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
       data: data.map((json) => fromJson(json as Map<String, dynamic>)).toList(),
       total: count,
     );
+  }
+
+  /// Builds PostgREST filter string for [queryStr].
+  /// Subclasses can override this to implement domain-specific search logic
+  /// (e.g. combined phone code and phone number parsing).
+  String? buildSearchFilter(String queryStr) {
+    final sanitized = queryStr.replaceAll('"', '');
+    final searchFilters = searchFields
+        .map((field) => '$field.ilike."%$sanitized%"')
+        .join(',');
+    return searchFilters.isNotEmpty ? searchFilters : null;
   }
 
   @override

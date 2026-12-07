@@ -5,7 +5,6 @@ import 'package:guardup_admin/core/constants/api/json_keys.dart';
 import '/core/constants/app_constants.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/helpers/pagination.helper.dart';
-import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/data/repositories/users.repository.dart';
@@ -17,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
   UsersController(this.params);
 
-  final ({UserRoleType role, UserStatus status}) params;
+  final UsersListKey params;
 
   UsersRepository get _repository => ref.read(usersRepositoryProvider);
 
@@ -32,6 +31,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
         status: params.status,
         pageSize: AppConstants.paginationLimit,
         role: params.role,
+        isFeatured: params.featuredOnly ? true : null,
+        expiredRequestsOnly: params.expiredRequestsOnly,
         search: _currentSearch,
       );
       return PaginationState<UserModel>(
@@ -79,6 +80,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
           pageSize: pageSize,
           role: params.role,
           status: params.status,
+          isFeatured: params.featuredOnly ? true : null,
+          expiredRequestsOnly: params.expiredRequestsOnly,
           search: _currentSearch,
         );
 
@@ -107,7 +110,8 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     }
   }
 
-  Future<void> updateRecord(
+  /// Returns whether the change was saved.
+  Future<bool> updateRecord(
     Map<String, dynamic> data,
     String id, {
     bool loading = true,
@@ -134,19 +138,47 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     if (loading || result.hasError) {
       state = result;
     }
+    return !result.hasError;
   }
 
-  Future<void> toggleBlock(String id, bool block) async {
+  /// Returns whether the change was saved.
+  Future<bool> toggleBlock(String id, bool block) async {
     final targetStatus = block ? UserStatus.blocked : UserStatus.active;
     _updateLocalRecords([id], (item) => item.copyWith(status: targetStatus));
-    return updateRecord(
+    final saved = await updateRecord(
       {JsonKeys.registrationStatus: targetStatus.apiValue},
       id,
       loading: false,
     );
+    if (saved) _reloadAfterChange(id);
+    return saved;
   }
 
-  Future<void> deleteRecord(String id) async {
+  /// Toggles the featured status of a bodyguard or company profile.
+  Future<void> toggleFeatured({
+    required UserModel user,
+    required bool isFeatured,
+  }) async {
+    final profileId = user.role.isGuard
+        ? user.bodyguard?.id
+        : user.role.isCompany
+        ? user.company?.id
+        : null;
+    if (profileId == null || profileId.isEmpty) return;
+
+    await asyncHandler(
+      () => _repository.toggleFeatured(
+        role: user.role,
+        profileId: profileId,
+        isFeatured: isFeatured,
+      ),
+    );
+
+    _reloadAfterChange(user.id);
+  }
+
+  /// Returns whether the user was deleted.
+  Future<bool> deleteRecord(String id) async {
     final current = state.value;
     state = const AsyncLoading();
 
@@ -158,6 +190,17 @@ class UsersController extends AsyncNotifier<PaginationState<UserModel>> {
     );
 
     state = result;
+    if (result.hasError) return false;
+    _reloadAfterChange(id);
+    return true;
+  }
+
+  /// Reloads the user and every users list: a change can move the user into or
+  /// out of lists other than this one.
+  void _reloadAfterChange(String id) {
+    if (!ref.mounted) return;
+    ref.invalidate(userDetailsProvider(id));
+    ref.invalidate(usersControllerProvider);
   }
 
   PaginationState<UserModel> _withoutRecord(

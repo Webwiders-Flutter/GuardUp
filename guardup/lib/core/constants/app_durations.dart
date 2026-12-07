@@ -20,6 +20,12 @@ final class AppDurations {
   /// 800ms - Emphasized loading loops and attention animations
   static const slower = Duration(milliseconds: 800);
 
+  /// 5s - Time each slide stays before an auto-sliding carousel moves on
+  static const autoSlide = Duration(seconds: 5);
+
+  /// 6s - Time a tapped tooltip stays, long enough to read a sentence or two
+  static const tooltip = Duration(seconds: 6);
+
   /// 3s - Short duration snackbars
   static const snackbarShort = Duration(seconds: 3);
 

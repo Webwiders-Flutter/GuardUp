@@ -8,7 +8,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/pagination.dart';
@@ -54,6 +54,7 @@ class AppDropdown<V> extends StatefulWidget {
   final Function(List<String> labels)? onItemTap;
   final ValueChanged<V>? onSelected;
   final bool? closeOnSelect;
+  final Future<void> Function()? onRefresh;
   final Future<PaginationState<SelectableItem<V, String>>> Function({
     String? value,
     bool forceRefresh,
@@ -63,6 +64,8 @@ class AppDropdown<V> extends StatefulWidget {
   final bool isSearchEnabled;
   final bool useBottomSheet;
   final String? sheetTitle;
+  final String? okButtonText;
+  final bool? showOkButton;
 
   const AppDropdown({
     super.key,
@@ -74,11 +77,14 @@ class AppDropdown<V> extends StatefulWidget {
     this.onItemTap,
     this.onSelected,
     this.closeOnSelect,
+    this.onRefresh,
     this.onLoad,
     this.dropdownItemChild,
     this.isSearchEnabled = false,
     this.useBottomSheet = false,
     this.sheetTitle,
+    this.okButtonText,
+    this.showOkButton = false,
   });
 
   @override
@@ -113,20 +119,14 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
           paginationController.updateState(res);
         }
       },
-      onRefresh: () async {
-        final res = await widget.onLoad?.call(
-          value: searchController.text,
-          forceRefresh: true,
-        );
-        if (res != null) {
-          paginationController.updateState(res);
-        }
-      },
+      onRefresh: () => widget.onRefresh!(),
     );
   }
 
   void _updateDisplayText() {
-    final selected = widget.items.where((i) => widget.controller.value.contains(i.id));
+    final selected = widget.items.where(
+      (i) => widget.controller.value.contains(i.id),
+    );
     final displayText = selected.map((e) => e.data).join(', ');
     if (_displayTextController.text != displayText) {
       _displayTextController.text = displayText;
@@ -184,6 +184,10 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
       readOnly: true,
       decoration: InputDecoration(
         hintText: widget.hintText ?? context.l10n.companyType,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: BorderSide(color: context.colors.outlineVariant),
+        ),
         suffixIcon: Icon(
           Icons.keyboard_arrow_down_rounded,
           color: context.colors.onSurfaceVariant,
@@ -361,7 +365,18 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
                           ),
                         ),
                       ),
-                      AppSpacing.md.h,
+                      // if (widget.showOkButton ??
+                      //     !widget.controller.isSingleSelection) ...[
+                      //   AppSpacing.sm.h,
+                      //   Padding(
+                      //     padding: const EdgeInsets.symmetric(horizontal: 20),
+                      //     child: AppButton(
+                      //       text: widget.okButtonText ?? 'OK',
+                      //       onPressed: () => Navigator.of(sheetContext).pop(),
+                      //     ),
+                      //   ),
+                      // ],
+                      // AppSpacing.md.h,
                     ],
                   ),
                 ),
@@ -502,15 +517,19 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
   }
 
   Widget _buildDropdownList(BuildContext context, {required bool isSheet}) {
+    final bool canRefresh = widget.onRefresh != null || widget.onLoad != null;
+
     return ValueListenableBuilder<List<V>>(
       valueListenable: widget.controller,
       builder: (context, value, child) {
         return AppPagination<SelectableItem<V, String>>(
           controller: paginationController,
+          enablePullToRefresh: canRefresh,
           builder: (scrollController, itemBuilder, itemCount) {
             return ListView.builder(
               controller: scrollController,
               shrinkWrap: true,
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               itemCount: itemCount,
               itemBuilder: itemBuilder,

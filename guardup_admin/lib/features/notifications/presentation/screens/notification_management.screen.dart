@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:quick_container/quick_container.dart';
 
-import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
@@ -11,6 +9,7 @@ import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/shared/states/pagination.state.dart';
+import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/misc/app_chip.dart';
@@ -22,8 +21,13 @@ import '../../data/enums/notification_type.enum.dart';
 import '../../data/models/notification.model.dart';
 import '../../di/notification.providers.dart';
 import '../controllers/notification.controller.dart';
+import '../notification_navigator.dart';
+import '../models/notification.filter_chips.dart';
 
 class NotificationManagementScreen extends ConsumerStatefulWidget {
+  /// Route path of this screen.
+  static const route = '/notifications';
+
   const NotificationManagementScreen({super.key, this.filters});
 
   final NotificationFilters? filters;
@@ -77,6 +81,12 @@ class _NotificationManagementScreenState
     _searchController.dispose();
     _selectedItemsNotifier.dispose();
     super.dispose();
+  }
+
+  /// Marks [item] read and opens what it is about (user / bodyguard / booking).
+  void _onOpenNotification(NotificationModel item) {
+    if (!item.isRead) controller.markAsRead(item.id);
+    NotificationNavigator.open(context, item.data, type: item.type);
   }
 
   Future<void> _onDeleteNotification(NotificationModel item) async {
@@ -243,75 +253,54 @@ class _NotificationManagementScreenState
       ),
       TableColumn<NotificationModel>(
         title: 'Actions',
-        width: (AppSpacing.xxxl * 3) + AppSpacing.md,
+        width: (AppSpacing.xxxl * 4) + AppSpacing.md,
         alignment: Alignment.center,
         cellBuilder: (item, index) {
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (NotificationNavigator.canOpen(
+                item.data,
+                type: item.type,
+              )) ...[
+                AppButton.outline(
+                  size: .small,
+                  type: .primary,
+                  tooltip: 'Open',
+                  icon: Icons.open_in_new_rounded,
+                  onPressed: () => _onOpenNotification(item),
+                ),
+                AppSpacing.sm.w,
+              ],
+
               // Mark as Read Button (one-way: once read, cannot toggle back)
               if (!item.isRead) ...[
-                Tooltip(
-                  message: 'Mark as Read',
-                  child: InkWell(
-                    onTap: () => controller.markAsRead(item.id),
-                    borderRadius: AppRadius.smRadius,
-                    child: QuickContainer(
-                      p: AppSpacing.xs + 2,
-                      radius: AppRadius.sm,
-                      color: colors.primary.withValues(alpha: 0.1),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.25),
-                      ),
-                      child: Icon(
-                        Icons.done_rounded,
-                        size: AppSpacing.lg,
-                        color: colors.primary,
-                      ),
-                    ),
-                  ),
+                AppButton.outline(
+                  size: .small,
+                  type: .primary,
+                  tooltip: 'Mark as Read',
+                  icon: Icons.done_rounded,
+                  onPressed: () => controller.markAsRead(item.id),
                 ),
                 AppSpacing.sm.w,
               ] else ...[
-                Tooltip(
-                  message: 'Already Read',
-                  child: QuickContainer(
-                    p: AppSpacing.xs + 2,
-                    radius: AppRadius.sm,
-                    color: colors.backgroundLight,
-                    border: Border.all(
-                      color: colors.borderLight.withValues(alpha: 0.5),
-                    ),
-                    child: Icon(
-                      Icons.done_all_rounded,
-                      size: AppSpacing.lg,
-                      color: colors.onSurfaceSecondary.withValues(alpha: 0.5),
-                    ),
-                  ),
+                AppButton.outline(
+                  size: .small,
+                  type: .secondaryOff,
+                  tooltip: 'Already Read',
+                  icon: Icons.done_all_rounded,
+                  onPressed: null,
                 ),
                 AppSpacing.sm.w,
               ],
 
               // Delete Button
-              Tooltip(
-                message: 'Delete Notification',
-                child: InkWell(
-                  onTap: () => _onDeleteNotification(item),
-                  borderRadius: AppRadius.smRadius,
-                  child: QuickContainer(
-                    p: AppSpacing.xs + 2,
-                    radius: AppRadius.sm,
-                    color: colors.error.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: colors.error.withValues(alpha: 0.25),
-                    ),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      size: AppSpacing.lg,
-                      color: colors.error,
-                    ),
-                  ),
-                ),
+              AppButton.outline(
+                size: .small,
+                type: .danger,
+                tooltip: 'Delete Notification',
+                icon: Icons.delete_outline_rounded,
+                onPressed: () => _onDeleteNotification(item),
               ),
             ],
           );
@@ -319,104 +308,88 @@ class _NotificationManagementScreenState
       ),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: AdminTableBuilder<NotificationModel>(
-            title: 'Notifications',
-            subtitle: 'Monitor system alerts, trip and order updates, and delivery status',
-            columns: columns,
-            tableData: paginationState.items,
-            searchController: _searchController,
-            showSearchField: true,
-            rowHeight: AppSpacing.xxxl * 2.5,
-            currentPage: paginationState.page,
-            totalEntries: paginationState.total,
-            rowsPerPage: paginationState.pageSize,
-            showCheckbox: true,
-            selectedItemsNotifier: _selectedItemsNotifier,
-            selectionActions: [
-              AppButton(
-                text: 'Delete',
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  size: AppSpacing.md + 2,
-                ),
-                size: ButtonSize.small,
-                type: ButtonType.danger,
-                fullWidth: false,
-                onPressed: _onDeleteSelectedNotifications,
-              ),
-            ],
-            load: asyncState.isLoading,
-            activeFilter: controller.filters.type,
-            activeFilters: [
-              if (controller.filters.isRead != null)
-                (
-                  label: controller.filters.isRead! ? 'Read' : 'Unread',
-                  icon: controller.filters.isRead!
-                      ? Icons.mark_email_read_outlined
-                      : Icons.mark_email_unread_outlined,
-                  key: 'isRead',
-                  onRemove: () {
-                    controller.getPaginatedRecords(
-                      forceRefresh: true,
-                      filters: controller.filters.copyWith(isRead: null),
-                    );
-                  },
-                ),
-            ],
-            onClearAllFilters: () {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                filters: controller.filters.copyWith(isRead: null),
-              );
-            },
-            filterChips: [
-              (label: 'All Types', value: null),
-              ...NotificationType.values.map(
-                (type) => (label: type.label, value: type),
-              ),
-            ],
-            onFilterChanged: (filter) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                filters: controller.filters.copyWith(
-                  type: filter as NotificationType?,
-                ),
-              );
-            },
-            onSearch: (query) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                search: query?.toString(),
-              );
-            },
-            onRefresh: () async {
-              await controller.getPaginatedRecords(forceRefresh: true);
-            },
-            onPrevious: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page - 1,
-              );
-            },
-            onLoadMore: () async {
-              await controller.getPaginatedRecords(
-                page: paginationState.page + 1,
-              );
-            },
-            onPageSelected: (page) async {
-              await controller.getPaginatedRecords(page: page);
-            },
-            onLimitChange: (limit) {
-              controller.getPaginatedRecords(
-                forceRefresh: true,
-                pageSize: limit,
-              );
-            },
+    return AdminPageBody(
+      child: AdminTableBuilder<NotificationModel>(
+        title: 'Notifications',
+        subtitle: 'Monitor system alerts, trip and order updates, and delivery status',
+        columns: columns,
+        tableData: paginationState.items,
+        searchController: _searchController,
+        showSearchField: true,
+        rowHeight: AppSpacing.xxxl * 2.5,
+        currentPage: paginationState.page,
+        totalEntries: paginationState.total,
+        rowsPerPage: paginationState.pageSize,
+        showCheckbox: true,
+        onRowTap: _onOpenNotification,
+        selectedItemsNotifier: _selectedItemsNotifier,
+        selectionActions: [
+          AppButton(
+            text: 'Delete',
+            leading: Icon(
+              Icons.delete_outline_rounded,
+              size: AppSpacing.md + 2,
+            ),
+            size: ButtonSize.small,
+            type: ButtonType.danger,
+            fullWidth: false,
+            onPressed: _onDeleteSelectedNotifications,
           ),
-        ),
+        ],
+        load: asyncState.isLoading,
+        activeFilter: controller.filters.type,
+        activeFilters: [
+          if (controller.filters.isRead != null)
+            (
+              label: controller.filters.isRead! ? 'Read' : 'Unread',
+              icon: controller.filters.isRead!
+                  ? Icons.mark_email_read_outlined
+                  : Icons.mark_email_unread_outlined,
+              key: 'isRead',
+              onRemove: () {
+                controller.getPaginatedRecords(
+                  forceRefresh: true,
+                  filters: controller.filters.copyWith(isRead: null),
+                );
+              },
+            ),
+        ],
+        onClearAllFilters: () {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            filters: controller.filters.copyWith(isRead: null),
+          );
+        },
+        filterChips: NotificationFilterChips.list(),
+        onFilterChanged: (filter) {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            filters: controller.filters.copyWith(
+              type: filter as NotificationType?,
+            ),
+          );
+        },
+        onSearch: (query) {
+          controller.getPaginatedRecords(
+            forceRefresh: true,
+            search: query?.toString(),
+          );
+        },
+        onRefresh: () async {
+          await controller.getPaginatedRecords(forceRefresh: true);
+        },
+        onPrevious: () async {
+          await controller.getPaginatedRecords(page: paginationState.page - 1);
+        },
+        onLoadMore: () async {
+          await controller.getPaginatedRecords(page: paginationState.page + 1);
+        },
+        onPageSelected: (page) async {
+          await controller.getPaginatedRecords(page: page);
+        },
+        onLimitChange: (limit) {
+          controller.getPaginatedRecords(forceRefresh: true, pageSize: limit);
+        },
       ),
     );
   }

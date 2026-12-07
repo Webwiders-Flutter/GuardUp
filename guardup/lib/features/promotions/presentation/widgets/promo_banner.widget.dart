@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:quick_container/quick_container.dart';
+
+import '/core/constants/app_radius.dart';
+import '/core/constants/app_sizes.dart';
+import '/core/constants/app_spacing.dart';
+import '/core/extensions/context.extension.dart';
+import '/core/extensions/localization.extension.dart';
+import '/core/extensions/number.extension.dart';
+import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/textstyle.extension.dart';
+import '/shared/widgets/buttons/app_button.dart';
+
+/// One ad: the company's image behind the "GuardUp Elite" badge, its text and
+/// a "Book Now" button. Fills the space its parent gives it.
+class PromoBanner extends StatelessWidget {
+  const PromoBanner({
+    super.key,
+    required this.image,
+    required this.title,
+    this.description,
+    this.companyName,
+    this.onBookNow,
+  });
+
+  /// Fills the banner behind the text.
+  final Widget image;
+  final String title;
+  final String? description;
+  final String? companyName;
+
+  /// Also runs when the banner itself is tapped. `null` hides the button.
+  final VoidCallback? onBookNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final description = this.description?.trim() ?? '';
+    final companyName = this.companyName;
+
+    return GestureDetector(
+      onTap: onBookNow,
+      child: ClipRRect(
+        borderRadius: AppRadius.lg.toBorderRadius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            image,
+            // Keeps the text readable on any photo.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    context.colors.mediaScrim.withValues(alpha: 0.94),
+                    context.colors.mediaScrim.withValues(alpha: 0.7),
+                    context.colors.mediaScrim.withValues(alpha: 0.15),
+                  ],
+                  stops: const [0, 0.55, 1],
+                ),
+                border: Border.all(
+                  color: context.colors.primary.withValues(alpha: 0.35),
+                ),
+                borderRadius: AppRadius.lg.toBorderRadius,
+              ),
+            ),
+            Padding(
+              padding: AppSpacing.lg.allPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _EliteBadge(),
+                  const Spacer(),
+                  Text(
+                    title,
+                    maxLines: description.isEmpty ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleMedium?.bold().colour(
+                      context.colors.onMedia,
+                    ),
+                  ),
+                  if (description.isNotEmpty) ...[
+                    AppSpacing.xxs.h,
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.colour(
+                        context.colors.onMedia.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                  AppSpacing.md.h,
+                  Row(
+                    children: [
+                      if (onBookNow != null) ...[
+                        AppButton(
+                          text: context.l10n.bookNowTitleCase,
+                          size: ButtonSize.small,
+                          isFlexible: true,
+                          onPressed: onBookNow,
+                          trailing: const Icon(Icons.arrow_forward_rounded),
+                        ),
+                        AppSpacing.md.w,
+                      ],
+                      if (companyName != null)
+                        Expanded(
+                          child: Text(
+                            companyName,
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.labelSmall?.colour(
+                              context.colors.onMedia,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EliteBadge extends StatelessWidget {
+  const _EliteBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return QuickContainer(
+      px: AppSpacing.sm,
+      py: AppSpacing.xs,
+      color: context.colors.mediaScrim.withValues(alpha: 0.6),
+      borderRadius: AppRadius.full.toBorderRadius,
+      borderColor: context.colors.primary.withValues(alpha: 0.6),
+      borderWidth: 1,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.auto_awesome,
+            size: AppSizes.iconXxs,
+            color: context.colors.primary,
+          ),
+          AppSpacing.xs.w,
+          Text(
+            context.l10n.guardupElite,
+            style: context.textTheme.labelSmall?.colour(context.colors.primary),
+          ),
+        ],
+      ),
+    );
+  }
+}

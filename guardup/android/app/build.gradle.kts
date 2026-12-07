@@ -1,11 +1,14 @@
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
-    namespace = "com.example.guardup"
+    namespace = "com.guardup.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +20,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.guardup"
+        applicationId = "com.guardup.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -70,6 +73,24 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Release APKs are also copied to build/app/outputs/flutter-apk/ with a
+// friendly name: GuardUp.apk (prod), GuardUp-dev.apk, GuardUp-staging.apk.
+// The original app-<flavor>-release.apk stays, because `flutter build apk`
+// looks for it by that name.
+afterEvaluate {
+    listOf("dev", "staging", "prod").forEach { flavor ->
+        val capitalized = flavor.replaceFirstChar { it.uppercase() }
+        tasks.findByName("assemble${capitalized}Release")?.doLast {
+            val apkName = if (flavor == "prod") "GuardUp.apk" else "GuardUp-$flavor.apk"
+            copy {
+                from(layout.buildDirectory.file("outputs/apk/$flavor/release/app-$flavor-release.apk"))
+                into(layout.buildDirectory.dir("outputs/flutter-apk"))
+                rename { apkName }
+            }
+        }
+    }
 }
 
 dependencies {

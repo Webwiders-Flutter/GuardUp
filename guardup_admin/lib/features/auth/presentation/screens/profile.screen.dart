@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '/app/routes/app_routes.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '../../../../core/extensions/context.extension.dart';
@@ -19,6 +18,7 @@ import '/shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/inputs/app_input_label.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
+import '/features/auth/presentation/screens/login.screen.dart';
 
 /// Enterprise administrator profile screen.
 ///
@@ -29,6 +29,9 @@ import '/shared/widgets/inputs/app_text_field.dart';
 ///
 /// Responsive dashboard layout compliant with `rules.md`.
 class ProfileScreen extends ConsumerStatefulWidget {
+  /// Route path of this screen.
+  static const route = '/profile-details';
+
   const ProfileScreen({super.key});
 
   @override
@@ -83,17 +86,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _syncControllersWithModel(UserModel? user) {
     if (user == null || _hasInitialisedFields) return;
-    _nameController.text = user.fullName;
+    _nameController.text = user.name;
     _emailController.text = user.email;
-    _phoneController.text = user.mobileNumber;
+    _phoneController.text = user.phoneNumber ?? '';
     _hasInitialisedFields = true;
   }
 
   void _resetProfileForm(UserModel? user) {
     if (user != null) {
-      _nameController.text = user.fullName;
+      _nameController.text = user.name;
       _emailController.text = user.email;
-      _phoneController.text = user.mobileNumber;
+      _phoneController.text = user.phoneNumber ?? '';
     }
   }
 
@@ -172,7 +175,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         );
 
     if (ok && mounted) {
-      context.go(AppRoutes.login);
+      context.go(LoginScreen.route);
     }
   }
 
@@ -208,13 +211,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _hasInitialisedFields = true;
     }
 
-    final displayName =
-        user?.fullName ??
-        (authUser?.userMetadata?['full_name'] as String?) ??
-        'Super Admin';
+    final displayName = user?.name.isNotEmpty == true
+        ? user!.name
+        : ((authUser?.userMetadata?['full_name'] as String?) ?? 'Super Admin');
     final displayEmail = user?.email ?? authUser?.email ?? 'admin@guardup.com';
-    final displayPhone = user?.mobileNumber.isNotEmpty == true
-        ? '+91 ${user!.mobileNumber}'
+    final displayPhone = user?.phoneNumber?.isNotEmpty == true
+        ? '+91 ${user!.phoneNumber}'
         : (authUser?.phone?.isNotEmpty == true
               ? authUser!.phone!
               : 'Not configured');

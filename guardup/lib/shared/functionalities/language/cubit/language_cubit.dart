@@ -1,19 +1,24 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '/core/constants/app_local_storage_keys.dart';
-import '/core/services/local_storage/local_storage.service.dart';
+import '/core/logger/app_logger.dart';
 import '/core/services/local_storage/storage.dart';
-import '../enum/language.enum.dart';
+import '../enums/language.enum.dart';
 import 'language_state.dart';
+import '/core/utils/json_converters/enum.jsonconverter.dart';
 
+/// The app language, persisted in [LocalStorage]. [onLanguageChanged] receives
+/// the new language's api value after a change is saved (DI wires it to the
+/// device's push-notification language).
 class LanguageCubit extends Cubit<LanguageState> {
   final LocalStorage _storage;
+  final void Function(String languageCode) _onLanguageChanged;
 
-  LanguageCubit({LocalStorage? storage})
-    : _storage = storage ?? PrefsStorageService.instance,
-      super(const LanguageState(isLoading: true)) {
+  LanguageCubit({required this._storage, required this._onLanguageChanged})
+    : super(const LanguageState(isLoading: true)) {
     loadSavedLanguage();
   }
 
@@ -23,11 +28,21 @@ class LanguageCubit extends Cubit<LanguageState> {
         AppLocalStorageKeys.language,
       );
       if (languageStr != null) {
-        final language = LanguageType.fromApiValue(languageStr);
+        final language = LanguageType.values.parse(
+          languageStr,
+          defaultValue: LanguageType.english,
+        );
         emit(state.copyWith(language: language, isLoading: false));
         return;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.w(
+        'Failed to read the saved language: $e',
+        tag: 'LanguageCubit',
+        error: e,
+        stackTrace: st,
+      );
+    }
     emit(state.copyWith(language: LanguageType.english, isLoading: false));
   }
 
@@ -39,7 +54,15 @@ class LanguageCubit extends Cubit<LanguageState> {
         key: AppLocalStorageKeys.language,
         value: language.apiValue,
       );
-    } catch (_) {}
+      _onLanguageChanged(language.apiValue);
+    } catch (e, st) {
+      AppLogger.w(
+        'Failed to save the language: $e',
+        tag: 'LanguageCubit',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 
   bool get isArabic => state.isArabic;

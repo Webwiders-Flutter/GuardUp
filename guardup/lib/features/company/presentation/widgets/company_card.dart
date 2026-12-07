@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:guardup/app/routes/app_routes.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
@@ -10,11 +8,12 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '../../data/model/company.model.dart';
+import '../../data/models/company.model.dart';
+import '/core/extensions/localization.extension.dart';
 
 /// A luxury security company presentation card rendered across feeds and customer directories.
 ///
@@ -32,6 +31,9 @@ class CompanyCard extends StatelessWidget {
   /// Optional callback when the card container is tapped.
   final VoidCallback? onTap;
 
+  /// Optional callback when the avatar is tapped.
+  final VoidCallback? onAvatarTap;
+
   /// Optional callback when the "Book now" action button is tapped.
   final VoidCallback? onBookNow;
 
@@ -39,13 +41,14 @@ class CompanyCard extends StatelessWidget {
     super.key,
     required this.company,
     this.onTap,
+    this.onAvatarTap,
     this.onBookNow,
   });
 
   @override
   Widget build(BuildContext context) {
     return WrapperCard(
-      onTap: onTap ?? () => context.push(AppRoutes.companyDetails),
+      onTap: onTap,
       borderRadius: AppRadius.xxl,
       padding: AppSpacing.mlg.allPadding,
       child: Row(
@@ -71,11 +74,34 @@ class CompanyCard extends StatelessWidget {
 
                 // Company Name
                 Text(
-                  company.name,
+                  company.displayName,
                   style: context.textTheme.titleSmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (company.address?.trim().isNotEmpty == true) ...[
+                  AppSpacing.xxs.h,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: AppSizes.iconXs,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                      AppSpacing.xxs.w,
+                      Expanded(
+                        child: Text(
+                          company.address!.trim(),
+                          style: context.textTheme.labelSmall?.regular().colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 AppSpacing.xxs.h,
 
                 // Bottom Meta: Rating, Total Bookings, Experience
@@ -96,39 +122,48 @@ class CompanyCard extends StatelessWidget {
     final logoUrl = company.logoUrl;
     final isNetwork = logoUrl != null && logoUrl.startsWith('http');
 
+    final avatarContainer = QuickContainer(
+      shape: QuickContainerShape.circle,
+      w: 16.wPercent(context),
+      h: 16.wPercent(context),
+      color: context.colors.surfaceDim,
+      border: Border.all(color: context.colors.primary, width: 1.5),
+      alignment: Alignment.center,
+      child: logoUrl != null
+          ? ClipOval(
+              child: isNetwork
+                  ? AppImage.network(
+                      imageUrl: logoUrl,
+                      width: 54,
+                      height: 54,
+                      fit: BoxFit.cover,
+                    )
+                  : AppImage.asset(
+                      assetPath: logoUrl,
+                      width: 54,
+                      height: 54,
+                      fit: BoxFit.cover,
+                    ),
+            )
+          : Text(
+              company.initials ?? company.displayName.getInitials(),
+              style: context.textTheme.titleMedium?.bold().colour(
+                context.colors.primary,
+              ),
+            ),
+    );
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        QuickContainer(
-          shape: QuickContainerShape.circle,
-          w: 16.wPercent(context),
-          h: 16.wPercent(context),
-          color: context.colors.surfaceDim,
-          border: Border.all(color: context.colors.primary, width: 1.5),
-          alignment: Alignment.center,
-          child: logoUrl != null
-              ? ClipOval(
-                  child: isNetwork
-                      ? AppImage.network(
-                          imageUrl: logoUrl,
-                          width: 54,
-                          height: 54,
-                          fit: BoxFit.cover,
-                        )
-                      : AppImage.asset(
-                          assetPath: logoUrl,
-                          width: 54,
-                          height: 54,
-                          fit: BoxFit.cover,
-                        ),
-                )
-              : Text(
-                  company.initials ?? company.name.getInitials(),
-                  style: context.textTheme.titleMedium?.bold().colour(
-                    context.colors.primary,
-                  ),
-                ),
-        ),
+        if (onAvatarTap != null)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onAvatarTap,
+            child: avatarContainer,
+          )
+        else
+          avatarContainer,
         if (company.isOnline)
           Positioned(
             right: 0,
@@ -173,7 +208,7 @@ class CompanyCard extends StatelessWidget {
               ),
               AppSpacing.xs.w,
               Text(
-                '${company.activeGuards} Guards Active',
+                '${company.activeGuards.toCountBucketText} Guards Active',
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.success,
                 ),
@@ -185,7 +220,7 @@ class CompanyCard extends StatelessWidget {
 
         if (onBookNow != null)
           AppButton(
-            text: 'Book now',
+            text: context.l10n.bookNow,
             isFlexible: true,
             type: ButtonType.secondaryPrimary,
             size: ButtonSize.small,
@@ -198,9 +233,7 @@ class CompanyCard extends StatelessWidget {
             backgroundColor: context.colors.primary.withValues(alpha: 0.08),
             foregroundColor: context.colors.primary,
             borderRadius: AppRadius.sm.toBorderRadius,
-            onPressed:
-                onBookNow ??
-                () => context.push(AppRoutes.customerBooking, extra: company),
+            onPressed: onBookNow,
           ),
       ],
     );
@@ -239,7 +272,7 @@ class CompanyCard extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            company.experienceYears,
+            company.experienceYearsFormatted,
             style: context.textTheme.labelSmall?.regular().colour(
               context.colors.primary.withValues(alpha: 0.7),
             ),

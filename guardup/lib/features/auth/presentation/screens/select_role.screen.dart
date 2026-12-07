@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '/app/routes/app_routes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle_extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
-import '/features/auth/data/enum/user_role.enum.dart';
+import '/features/auth/data/enums/user_role.enum.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/selection/app_selectable_card.dart';
 import '/shared/widgets/selection/selection.controller.dart';
+import '/features/auth/presentation/screens/login.screen.dart';
+import '/features/auth/presentation/screens/signup.screen.dart';
 
 class SelectRoleScreen extends StatefulWidget {
   static const route = '/select-role';
@@ -39,8 +40,8 @@ class _SelectRoleScreenState extends State<SelectRoleScreen> {
 
   void _handleContinue() {
     final selectedRole = _roleController.selectedItem ?? UserRole.customer;
-    sl<AuthBloc>().add(AuthSetSessionRoleRequested(selectedRole));
-    context.push(AppRoutes.signup, extra: selectedRole);
+    context.read<AuthBloc>().add(AuthRoleSelected(selectedRole));
+    context.push(SignUpScreen.route, extra: selectedRole);
   }
 
   @override
@@ -71,11 +72,11 @@ class _SelectRoleScreenState extends State<SelectRoleScreen> {
                         textAlign: TextAlign.center,
                         spans: [
                           AppTextSpan(
-                            text: 'Welcome to ',
+                            text: context.l10n.welcomeTo,
                             style: context.textTheme.headlineMedium?.bold(),
                           ),
                           AppTextSpan(
-                            text: 'GUARDUP',
+                            text: context.l10n.guardup,
                             style: context.textTheme.headlineMedium
                                 ?.bold()
                                 .colour(context.colors.primary),
@@ -131,7 +132,7 @@ class _SelectRoleScreenState extends State<SelectRoleScreen> {
                                 if (context.canPop()) {
                                   context.pop();
                                 } else {
-                                  context.go(AppRoutes.login);
+                                  context.go(LoginScreen.route);
                                 }
                               },
                             ),

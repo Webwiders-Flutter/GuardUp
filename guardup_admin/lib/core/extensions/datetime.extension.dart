@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '/gen/app_localizations_en.dart';
@@ -254,4 +255,10 @@ extension DateTimeX on DateTime {
 
     return fullDateTime;
   }
+}
+
+extension TimeOfDayX on TimeOfDay {
+  /// "9:00 AM", without needing a [BuildContext].
+  String get time12h =>
+      DateFormat.jm().format(DateTime(2000, 1, 1, hour, minute));
 }

@@ -18,6 +18,11 @@ function roleLabel(role?: string): string {
   }
 }
 
+/** Deployed web host (admin Firebase Hosting), without a trailing slash. */
+function normalizeBaseUrl(deeplinkBaseUrl?: string | null): string {
+  return deeplinkBaseUrl?.trim().replace(/\/+$/, "") || "";
+}
+
 /** Reads support contacts and app links from admin_settings, with defaults. */
 async function loadSupportSettings(
   supabaseAdmin: ReturnType<typeof createClient>,
@@ -28,12 +33,14 @@ async function loadSupportSettings(
     supportWhatsapp: "",
     androidAppUrl: "",
     iosAppUrl: "",
+    openAppUrl: "",
+    logoUrl: "",
   };
 
   const { data, error } = await supabaseAdmin
     .from("admin_settings")
     .select(
-      "support_email, support_call_phone_number, support_whatsapp_phone_number, android_app_url, ios_app_url",
+      "support_email, support_call_phone_number, support_whatsapp_phone_number, android_app_url, ios_app_url, deeplink_base_url",
     )
     .limit(1)
     .maybeSingle();
@@ -43,12 +50,19 @@ async function loadSupportSettings(
     return settings;
   }
 
+  // `/download` opens the installed app via App Links / Universal Links;
+  // falls back to the Play Store URL when no base URL is set.
+  // The logo is the web app icon hosted on the same domain.
+  const baseUrl = normalizeBaseUrl(data?.deeplink_base_url);
+
   return {
     supportEmail: data?.support_email || settings.supportEmail,
     supportPhone: data?.support_call_phone_number || "",
     supportWhatsapp: data?.support_whatsapp_phone_number || "",
     androidAppUrl: data?.android_app_url || "",
     iosAppUrl: data?.ios_app_url || "",
+    openAppUrl: baseUrl ? `${baseUrl}/download` : data?.android_app_url || "",
+    logoUrl: baseUrl ? `${baseUrl}/icons/icon-192.png` : "",
   };
 }
 
@@ -77,7 +91,7 @@ Deno.serve(async (req) => {
     }
 
     const payload: UserLifecyclePayload = await req.json();
-    const { event, user_id, email, name, role } = payload;
+    const { event, user_id, email, name, role, rejection_reason, rejected_documents } = payload;
 
     if (!EMAIL_EVENTS.includes(event)) {
       return json(
@@ -97,6 +111,8 @@ Deno.serve(async (req) => {
       name: name || "there",
       roleLabel: roleLabel(role),
       support,
+      rejectionReason: rejection_reason,
+      rejectedDocuments: rejected_documents,
     });
 
     const result = await sendEmail({

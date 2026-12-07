@@ -23,6 +23,24 @@ enum NotificationType {
   @JsonValue('NEW_USER_REGISTRATION')
   newUserRegistration('NEW_USER_REGISTRATION'),
 
+  @JsonValue('BOOKING_CREATED')
+  bookingCreated('BOOKING_CREATED'),
+
+  @JsonValue('BOOKING_CONFIRMED')
+  bookingConfirmed('BOOKING_CONFIRMED'),
+
+  @JsonValue('BOOKING_REJECTED')
+  bookingRejected('BOOKING_REJECTED'),
+
+  @JsonValue('BOOKING_CANCELLED')
+  bookingCancelled('BOOKING_CANCELLED'),
+
+  @JsonValue('PROMOTION_SUSPENDED')
+  promotionSuspended('PROMOTION_SUSPENDED'),
+
+  @JsonValue('PROMOTION_RESTORED')
+  promotionRestored('PROMOTION_RESTORED'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -43,6 +61,18 @@ enum NotificationType {
         return 'Account Deleted';
       case NotificationType.newUserRegistration:
         return 'New User Registration';
+      case NotificationType.bookingCreated:
+        return 'Booking Created';
+      case NotificationType.bookingConfirmed:
+        return 'Booking Confirmed';
+      case NotificationType.bookingRejected:
+        return 'Booking Rejected';
+      case NotificationType.bookingCancelled:
+        return 'Booking Cancelled';
+      case NotificationType.promotionSuspended:
+        return 'Ad Suspended';
+      case NotificationType.promotionRestored:
+        return 'Ad Restored';
       case NotificationType.system:
         return 'System';
     }
@@ -53,12 +83,19 @@ enum NotificationType {
     switch (this) {
       case NotificationType.accountApproved:
       case NotificationType.accountUnblocked:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.promotionRestored:
         return colors.success;
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
       case NotificationType.accountDeleted:
+      case NotificationType.bookingRejected:
+      case NotificationType.promotionSuspended:
         return colors.error;
+      case NotificationType.bookingCancelled:
+        return colors.warning;
       case NotificationType.newUserRegistration:
+      case NotificationType.bookingCreated:
         return colors.info;
       case NotificationType.system:
         return colors.primary;
@@ -79,6 +116,18 @@ enum NotificationType {
         return Icons.person_remove_rounded;
       case NotificationType.newUserRegistration:
         return Icons.person_add_alt_1_rounded;
+      case NotificationType.bookingCreated:
+        return Icons.calendar_today_rounded;
+      case NotificationType.bookingConfirmed:
+        return Icons.event_available_rounded;
+      case NotificationType.bookingRejected:
+        return Icons.event_busy_rounded;
+      case NotificationType.bookingCancelled:
+        return Icons.cancel_outlined;
+      case NotificationType.promotionSuspended:
+        return Icons.block_rounded;
+      case NotificationType.promotionRestored:
+        return Icons.campaign_rounded;
       case NotificationType.system:
         return Icons.notifications_rounded;
     }

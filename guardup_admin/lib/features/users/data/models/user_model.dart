@@ -1,40 +1,43 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/features/services/data/models/service.model.dart';
-import '/features/users/data/enums/business_type.enum.dart';
+import '/features/users/data/enums/gender_type.enum.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
-import '/features/users/data/enums/verification_status.enum.dart';
+import 'bodyguard.model.dart';
+import 'company.model.dart';
+import 'user_availability.model.dart';
+import 'user_bank_account.model.dart';
 import 'user_document.model.dart';
 
 part 'user_model.freezed.dart';
 part 'user_model.g.dart';
 
-List<ServiceModel>? _serviceListFromJson(dynamic json) {
-  if (json == null) return null;
+/// Embedded `user_services(id, service:services(...))` rows as services.
+List<ServiceModel>? _servicesFromJson(dynamic json) {
   if (json is! List) return null;
-  return json
-      .map((e) {
-        if (e is! Map<String, dynamic>) return null;
-        final sMap = e['service'] is Map<String, dynamic>
-            ? e['service'] as Map<String, dynamic>
-            : e;
-        return ServiceModel.fromJson(sMap);
-      })
-      .whereType<ServiceModel>()
-      .toList();
+  return [
+    for (final row in json)
+      if (row is Map<String, dynamic> && row['service'] is Map<String, dynamic>)
+        ServiceModel.fromJson(row['service'] as Map<String, dynamic>),
+  ];
 }
 
+/// A login account (`public.users`): every role.
+///
+/// The role profile is a separate model, set by role:
+/// - COMPANY: [company] (`public.companies`)
+/// - GUARD: [bodyguard] (`public.bodyguards`, self-registered)
+/// - CUSTOMER / ADMIN: none (a customer has no profile table; the account is
+///   the customer)
 @freezed
 abstract class UserModel with _$UserModel {
-  const UserModel._();
-
   const factory UserModel({
     required String id,
     required String name,
     required String email,
     String? phoneNumber,
-    @JsonKey(defaultValue: '+91') String? phoneCode,
+    @Default('+91') String phoneCode,
     @Default(UserRoleType.customer)
     @JsonKey(unknownEnumValue: UserRoleType.customer)
     UserRoleType role,
@@ -46,59 +49,29 @@ abstract class UserModel with _$UserModel {
     /// document reasons live on each [UserDocumentModel]).
     String? rejectionReason,
     String? profileImageUrl,
-    double? hourlyRate,
-    String? bio,
-    @JsonKey(name: 'user_services', fromJson: _serviceListFromJson)
-    List<ServiceModel>? serviceListData,
-    double? rating,
-    String? companyName,
-    String? businessEmail,
     @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
-    BusinessType? companyType,
+    GenderType? gender,
+    @Default(true) bool isPushNotificationEnabled,
     Map<String, dynamic>? metadata,
     DateTime? createdAt,
     DateTime? updatedAt,
-    // Joined / related documents
+
+    // Role profiles (`user_profiles` view columns / details query embeds)
+    CompanyModel? company,
+    BodyguardModel? bodyguard,
+
+    // Embedded relations of the account (details query only; see UsersRepository)
+    @JsonKey(
+      name: 'user_services',
+      fromJson: _servicesFromJson,
+      includeToJson: false,
+    )
+    List<ServiceModel>? serviceListData,
     List<UserDocumentModel>? documents,
+    List<UserBankAccountModel>? bankAccounts,
+    List<UserAvailabilityModel>? availabilities,
   }) = _UserModel;
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>
       _$UserModelFromJson(json);
-
-  // Backward-compatible services list as strings
-  List<String> get services =>
-      serviceListData?.map((s) => s.name).where((n) => n.isNotEmpty).toList() ??
-      const [];
-
-  // Backward-compatible getters for UI & Admin Shell
-  String get fullName => name.isNotEmpty ? name : (companyName ?? email);
-  String get mobileNumber => phoneNumber ?? '';
-  String? get businessName => companyName;
-  UserStatus get registrationStatus => status;
-
-  String get displayPhone {
-    if (phoneNumber == null || phoneNumber!.isEmpty) return '—';
-    final code = phoneCode?.isNotEmpty == true ? phoneCode! : '+91';
-    return '$code $phoneNumber';
-  }
-
-  String get displayCompanyType => companyType?.label() ?? '—';
-
-  bool get isApproved => status == UserStatus.active;
-  bool get isPendingApproval => status == UserStatus.approvalPending;
-  bool get isBlocked => status == UserStatus.blocked;
-  bool get isRejected => status == UserStatus.rejected;
-
-  /// Pending or rejected applications can be reviewed (documents approved /
-  /// rejected, profile approved / rejected).
-  bool get isUnderReview => isPendingApproval || isRejected;
-
-  /// The profile can be approved only once every document is approved.
-  bool get allDocumentsApproved => (documents ?? const []).every(
-    (doc) => doc.verificationStatus == VerificationStatus.verified,
-  );
-  bool get isCustomer => role == UserRoleType.customer;
-  bool get isGuard => role == UserRoleType.guard;
-  bool get isCompany => role == UserRoleType.company;
-  bool get isAdmin => role == UserRoleType.admin;
 }

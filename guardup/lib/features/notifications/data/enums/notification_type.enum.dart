@@ -2,98 +2,104 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/gen/assets.gen.dart';
 
-/// Semantic notification type categorizing notifications and determining icons and category filters.
+/// Semantic notification type mirroring Postgres `public.notification_type` enum.
 enum NotificationType {
-  @JsonValue('BOOKING_REQUEST')
-  bookingRequest('BOOKING_REQUEST'),
+  @JsonValue('ACCOUNT_APPROVED')
+  accountApproved('ACCOUNT_APPROVED'),
 
-  @JsonValue('BOOKING_REMINDER')
-  bookingReminder('BOOKING_REMINDER'),
+  @JsonValue('ACCOUNT_REJECTED')
+  accountRejected('ACCOUNT_REJECTED'),
 
-  @JsonValue('CUSTOMER_MESSAGE')
-  customerMessage('CUSTOMER_MESSAGE'),
+  @JsonValue('ACCOUNT_BLOCKED')
+  accountBlocked('ACCOUNT_BLOCKED'),
 
-  @JsonValue('PAYOUT_PROCESSED')
-  payoutProcessed('PAYOUT_PROCESSED'),
+  @JsonValue('ACCOUNT_UNBLOCKED')
+  accountUnblocked('ACCOUNT_UNBLOCKED'),
 
-  @JsonValue('DOCUMENT_VERIFIED')
-  documentVerified('DOCUMENT_VERIFIED'),
+  @JsonValue('ACCOUNT_DELETED')
+  accountDeleted('ACCOUNT_DELETED'),
 
-  @JsonValue('PROFILE_UPDATE')
-  profileUpdate('PROFILE_UPDATE'),
+  @JsonValue('NEW_USER_REGISTRATION')
+  newUserRegistration('NEW_USER_REGISTRATION'),
 
-  // Legacy mappings for backwards compatibility
-  @JsonValue('TRIP_CREATED')
-  tripCreated('TRIP_CREATED'),
+  @JsonValue('BOOKING_CREATED')
+  bookingCreated('BOOKING_CREATED'),
 
-  @JsonValue('DOCUMENT_APPROVED')
-  documentApproved('DOCUMENT_APPROVED'),
+  @JsonValue('BOOKING_CONFIRMED')
+  bookingConfirmed('BOOKING_CONFIRMED'),
 
-  @JsonValue('PAYMENT_RECEIVED')
-  paymentReceived('PAYMENT_RECEIVED'),
+  @JsonValue('BOOKING_REJECTED')
+  bookingRejected('BOOKING_REJECTED'),
 
-  @JsonValue('ORDER_UPDATED')
-  orderUpdated('ORDER_UPDATED');
+  @JsonValue('BOOKING_CANCELLED')
+  bookingCancelled('BOOKING_CANCELLED'),
+
+  @JsonValue('DOCUMENT_EXPIRY')
+  documentExpiry('DOCUMENT_EXPIRY'),
+
+  @JsonValue('DOCUMENT_RESUBMIT_REJECTED')
+  documentResubmitRejected('DOCUMENT_RESUBMIT_REJECTED'),
+
+  @JsonValue('PROMOTION_SUSPENDED')
+  promotionSuspended('PROMOTION_SUSPENDED'),
+
+  @JsonValue('PROMOTION_RESTORED')
+  promotionRestored('PROMOTION_RESTORED'),
+
+  @JsonValue('SYSTEM')
+  system('SYSTEM');
 
   final String apiValue;
 
   const NotificationType(this.apiValue);
 
-  static NotificationType fromApiValue(String? value) {
-    if (value == null) return NotificationType.bookingRequest;
-    return NotificationType.values.firstWhere(
-      (e) => e.apiValue.toUpperCase() == value.toUpperCase().trim(),
-      orElse: () => NotificationType.bookingRequest,
-    );
-  }
-
-  static NotificationType? tryFromApiValue(String? value) {
-    if (value == null) return null;
-    try {
-      return NotificationType.values.firstWhere(
-        (e) => e.apiValue.toUpperCase() == value.toUpperCase().trim(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// The SVG icon corresponding to this notification type.
   SvgGenImage get svgIcon {
     switch (this) {
-      case NotificationType.bookingRequest:
-      case NotificationType.bookingReminder:
-      case NotificationType.tripCreated:
-        return Assets.svg.calender;
-      case NotificationType.customerMessage:
-        return Assets.svg.chat;
-      case NotificationType.payoutProcessed:
-      case NotificationType.paymentReceived:
-        return Assets.svg.payout;
-      case NotificationType.documentVerified:
-      case NotificationType.documentApproved:
+      case NotificationType.accountApproved:
+      case NotificationType.accountUnblocked:
+      case NotificationType.promotionRestored:
         return Assets.svg.verified;
-      case NotificationType.profileUpdate:
-      case NotificationType.orderUpdated:
+      case NotificationType.accountRejected:
+      case NotificationType.accountBlocked:
+      case NotificationType.accountDeleted:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
+      case NotificationType.promotionSuspended:
         return Assets.svg.profileUpdate;
+      case NotificationType.newUserRegistration:
+        return Assets.svg.user;
+      case NotificationType.bookingCreated:
+        return Assets.svg.calenderPlus;
+      case NotificationType.bookingConfirmed:
+        return Assets.svg.checked;
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
+        return Assets.svg.calender;
+      case NotificationType.system:
+        return Assets.svg.notificationBell;
     }
   }
 
   /// Filter category mapping: All, Booking, Payment, Account.
   NotificationCategory get category {
     switch (this) {
-      case NotificationType.bookingRequest:
-      case NotificationType.bookingReminder:
-      case NotificationType.tripCreated:
+      case NotificationType.bookingCreated:
+      case NotificationType.bookingConfirmed:
+      case NotificationType.bookingRejected:
+      case NotificationType.bookingCancelled:
         return NotificationCategory.booking;
-      case NotificationType.payoutProcessed:
-      case NotificationType.paymentReceived:
-        return NotificationCategory.payment;
-      case NotificationType.customerMessage:
-      case NotificationType.documentVerified:
-      case NotificationType.documentApproved:
-      case NotificationType.profileUpdate:
-      case NotificationType.orderUpdated:
+      case NotificationType.accountApproved:
+      case NotificationType.accountRejected:
+      case NotificationType.accountBlocked:
+      case NotificationType.accountUnblocked:
+      case NotificationType.accountDeleted:
+      case NotificationType.newUserRegistration:
+      case NotificationType.documentExpiry:
+      case NotificationType.documentResubmitRejected:
+      case NotificationType.promotionSuspended:
+      case NotificationType.promotionRestored:
+      case NotificationType.system:
         return NotificationCategory.account;
     }
   }
@@ -116,25 +122,6 @@ enum NotificationCategory {
   final String apiValue;
 
   const NotificationCategory(this.apiValue);
-
-  static NotificationCategory fromApiValue(String? value) {
-    if (value == null) return NotificationCategory.all;
-    return NotificationCategory.values.firstWhere(
-      (e) => e.apiValue.toUpperCase() == value.toUpperCase().trim(),
-      orElse: () => NotificationCategory.all,
-    );
-  }
-
-  static NotificationCategory? tryFromApiValue(String? value) {
-    if (value == null) return null;
-    try {
-      return NotificationCategory.values.firstWhere(
-        (e) => e.apiValue.toUpperCase() == value.toUpperCase().trim(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
 
   String get label {
     switch (this) {

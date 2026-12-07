@@ -27,6 +27,35 @@ enum UserStatus {
 
   const UserStatus(this.apiValue);
 
+  bool get isIncomplete => this == UserStatus.incomplete;
+  bool get isApproved => this == UserStatus.active;
+  bool get isPendingApproval => this == UserStatus.approvalPending;
+  bool get isRejected => this == UserStatus.rejected;
+  bool get isBlocked => this == UserStatus.blocked;
+  bool get isDeleted => this == UserStatus.deleted;
+
+  /// Pending or rejected applications can be reviewed (documents approved /
+  /// rejected, profile approved / rejected).
+  bool get isUnderReview => isPendingApproval || isRejected;
+
+  /// URL path segment for user-list routes (e.g. `/users/bodyguard/pending`).
+  String get slug {
+    switch (this) {
+      case UserStatus.incomplete:
+        return 'incomplete';
+      case UserStatus.active:
+        return 'verified';
+      case UserStatus.approvalPending:
+        return 'pending';
+      case UserStatus.rejected:
+        return 'rejected';
+      case UserStatus.blocked:
+        return 'blocked';
+      case UserStatus.deleted:
+        return 'deleted';
+    }
+  }
+
   String label([AppLocalizations? l10n]) {
     switch (this) {
       case UserStatus.incomplete:
