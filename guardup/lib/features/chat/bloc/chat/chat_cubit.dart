@@ -230,7 +230,7 @@ class ChatCubit extends Cubit<ChatState> {
         ),
       );
       // The chat may have been closed meanwhile.
-      await _refreshConversation();
+      await refreshConversation();
     }
   }
 
@@ -288,7 +288,7 @@ class ChatCubit extends Cubit<ChatState> {
         ),
       );
       // The chat may have been closed meanwhile.
-      await _refreshConversation();
+      await refreshConversation();
     }
   }
 
@@ -369,11 +369,11 @@ class ChatCubit extends Cubit<ChatState> {
       _messages.watchDeleted().listen(_remove),
       _conversations
           .watchChanges(conversationId: conversation.id)
-          .listen((_) => _refreshConversation()),
+          .listen((_) => refreshConversation()),
       if (conversation.referenceType == ConversationReferenceType.booking)
         _conversations
             .watchBooking(conversation.referenceId)
-            .listen((_) => _refreshConversation()),
+            .listen((_) => refreshConversation()),
     ]);
   }
 
@@ -415,7 +415,8 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
-  Future<void> _refreshConversation() async {
+  /// Reloads the conversation, e.g. after something changed whether it is open.
+  Future<void> refreshConversation() async {
     final id = _conversationId;
     if (id == null) return;
     try {

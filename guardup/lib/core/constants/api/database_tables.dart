@@ -29,6 +29,9 @@ final class DatabaseTables {
   /// Reports against a booking party (see documentation/user_reports.md).
   static const String userReports = "user_reports";
 
+  /// Who blocked whom (see documentation/user_blocks.md).
+  static const String userBlocks = "user_blocks";
+
   /// Customer saved bodyguards / companies ("My Guards").
   static const String saved = "saved";
 

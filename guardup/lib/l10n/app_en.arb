@@ -1883,5 +1883,15 @@
   "reportSubmitted": "Report submitted.",
   "@reportSubmitted": {"description": "User reports"},
   "reportAlreadySubmitted": "You already have an open report for this booking.",
-  "@reportAlreadySubmitted": {"description": "User reports"}
+  "@reportAlreadySubmitted": {"description": "User reports"},
+  "blockUserTitle": "Block {name}?",
+  "@blockUserTitle": {"description": "User blocking", "placeholders": {"name": {"type": "String"}}},
+  "blockUserMessage": "Neither of you will be able to send messages until you unblock. They will see that you blocked them.",
+  "@blockUserMessage": {"description": "User blocking"},
+  "chatYouBlocked": "You blocked {name}. You can't send messages.",
+  "@chatYouBlocked": {"description": "User blocking", "placeholders": {"name": {"type": "String"}}},
+  "chatBlockedYou": "{name} has blocked you. You can't send messages.",
+  "@chatBlockedYou": {"description": "User blocking", "placeholders": {"name": {"type": "String"}}},
+  "blockUserPendingMessage": "Blocking will reject these pending bookings with them. Unblocking will not bring them back.",
+  "@blockUserPendingMessage": {"description": "User blocking"}
 }

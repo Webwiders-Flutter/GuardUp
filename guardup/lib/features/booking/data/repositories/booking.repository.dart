@@ -231,4 +231,19 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
         .map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  /// PENDING bookings between the signed-in user and [userId], which blocking
+  /// them rejects.
+  Future<List<BookingModel>> getPendingBookingsWith(String userId) async {
+    final rows = await client
+        .rpc<List<Map<String, dynamic>>>(
+          DatabaseFunctions.getPendingBookingsWith,
+          params: {JsonKeys.pUserId: userId},
+        )
+        .select(_selectColumns);
+
+    return (rows as List<dynamic>)
+        .map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 }

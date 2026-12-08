@@ -21,6 +21,7 @@ import '/features/customer/di/customer.di.dart';
 import '/features/documents/di/documents.di.dart';
 import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
+import '/features/blocking/di/blocking.di.dart';
 import '/features/chat/di/chat.di.dart';
 import '/features/reports/di/reports.di.dart';
 import '/features/notifications/notifications.dart';
@@ -88,6 +89,7 @@ Future<void> initDependencies() async {
   registerBodyguardDependencies(sl);
   registerBookingDependencies(sl);
   registerChatDependencies(sl);
+  registerBlockingDependencies(sl);
   registerReportsDependencies(sl);
   registerCompanyDependencies(sl);
   registerCustomerDependencies(sl);

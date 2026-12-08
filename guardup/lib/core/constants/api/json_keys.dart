@@ -227,4 +227,8 @@ final class JsonKeys {
   static const String reporterId = 'reporter_id';
   static const String reportedUserId = 'reported_user_id';
   static const String reason = 'reason';
+
+  // User blocks
+  static const String blockerId = 'blocker_id';
+  static const String blockedId = 'blocked_id';
 }

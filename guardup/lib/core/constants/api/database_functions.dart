@@ -53,6 +53,9 @@ final class DatabaseFunctions {
   static const String getConflictingPendingBookings =
       'get_conflicting_pending_bookings';
 
+  /// PENDING bookings that blocking a user would reject.
+  static const String getPendingBookingsWith = 'get_pending_bookings_with';
+
   /// Returns bodyguards available for every slot in `p_slots`.
   static const String bodyguardsAvailableForSlots =
       'bodyguards_available_for_slots';

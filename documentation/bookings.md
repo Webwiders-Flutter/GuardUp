@@ -14,7 +14,10 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 | `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended in the booking's `timezone`. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
 | `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` whose weekly schedule (`listing_availabilities`) covers every slot in `p_slots` and who have no overlapping `CONFIRMED` booking. |
+| `trg_bookings_confirm_only_pending` | Only a `PENDING` booking can become `CONFIRMED`; a rejected, cancelled or expired one raises an error (`20261210000010_only_pending_bookings_can_be_confirmed.sql`). |
 | `trg_bookings_confirmed_conflicts` | Trigger on `bookings` status → `CONFIRMED`: raises an error (`23P01`) if any slot overlaps an already-`CONFIRMED` booking for the same guard, and sets other overlapping `PENDING` bookings for those guards to `REJECTED`. |
+
+Blocking an account rejects the pending bookings between the two: see [user_blocks.md](user_blocks.md).
 
 RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see all. The RLS policies still let admins update and delete bookings, but the admin panel does neither.
 

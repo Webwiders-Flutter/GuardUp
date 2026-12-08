@@ -16,7 +16,10 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
+import '/features/blocking/bloc/user_block/user_block_cubit.dart';
+import '/features/booking/data/models/booking.model.dart';
 import '/features/booking/presentation/screens/booking_detail.screen.dart';
+import '/features/booking/presentation/widgets/booking_summary_list.widget.dart';
 import '/features/reports/presentation/widgets/report_user_sheet.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -44,14 +47,17 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userId = context.read<AuthBloc>().state.user?.id ?? '';
-    return BlocProvider(
-      create: (_) => sl<ChatCubit>(param1: userId)..open(args),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => sl<ChatCubit>(param1: userId)..open(args)),
+        BlocProvider(create: (_) => sl<UserBlockCubit>(param1: userId)),
+      ],
       child: ChatView(args: args, userId: userId),
     );
   }
 }
 
-/// The chat UI, driven by the [ChatCubit] above it.
+/// The chat UI, driven by the [ChatCubit] and [UserBlockCubit] above it.
 class ChatView extends StatelessWidget {
   const ChatView({super.key, required this.args, required this.userId});
 
@@ -64,6 +70,28 @@ class ChatView extends StatelessWidget {
       listeners: [
         _errorListener((state) => state.sendStatus),
         _errorListener((state) => state.deleteStatus),
+        // The other account is known once the conversation has loaded.
+        BlocListener<ChatCubit, ChatState>(
+          listenWhen: (p, c) =>
+              p.conversation.dataOrNull?.id != c.conversation.dataOrNull?.id,
+          listener: (context, state) {
+            final conversation = state.conversation.dataOrNull;
+            if (conversation == null) return;
+            context.read<UserBlockCubit>().open(conversation.peerIdFor(userId));
+          },
+        ),
+        // Blocking changes whether the chat is open, for both sides.
+        BlocListener<UserBlockCubit, UserBlockState>(
+          listenWhen: (p, c) =>
+              p.blocks.isSuccess && c.blocks.isSuccess && p.blocks != c.blocks,
+          listener: (context, _) =>
+              context.read<ChatCubit>().refreshConversation(),
+        ),
+        BlocListener<UserBlockCubit, UserBlockState>(
+          listenWhen: (p, c) => p.action != c.action && c.action.isFailure,
+          listener: (context, state) =>
+              AppSnackbar.error(context.apiErrorText(state.action.errorOrNull)),
+        ),
       ],
       child: BlocBuilder<ChatCubit, ChatState>(
         builder: (context, state) {
@@ -100,15 +128,80 @@ class ChatView extends StatelessWidget {
   );
 
   Widget _menu(BuildContext context, ConversationModel conversation) {
-    return PopupMenuButton<void>(
-      icon: const Icon(Icons.more_vert_rounded),
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          onTap: () => _report(context, conversation),
-          child: Text(context.l10n.report),
-        ),
-      ],
+    return BlocBuilder<UserBlockCubit, UserBlockState>(
+      builder: (context, block) {
+        if (block.action.isLoading) {
+          return Padding(
+            padding: AppSpacing.md.allPadding,
+            child: const SizedBox.square(
+              dimension: AppSizes.iconSm,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        }
+        final cubit = context.read<UserBlockCubit>();
+        return PopupMenuButton<void>(
+          icon: const Icon(Icons.more_vert_rounded),
+          onOpened: () {
+            if (block.blocks.isFailure) cubit.load();
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              onTap: () => _report(context, conversation),
+              child: Text(context.l10n.report),
+            ),
+            PopupMenuItem(
+              // Unknown until the blocks have loaded.
+              enabled: block.blocks.isSuccess,
+              onTap: () => block.isBlockedByMe
+                  ? cubit.unblock()
+                  : _confirmBlock(context, conversation),
+              child: Text(
+                block.isBlockedByMe ? context.l10n.unblock : context.l10n.block,
+              ),
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  /// Asks before blocking, listing the pending bookings it will reject.
+  Future<void> _confirmBlock(
+    BuildContext context,
+    ConversationModel conversation,
+  ) async {
+    final cubit = context.read<UserBlockCubit>();
+    final List<BookingModel> pending;
+    try {
+      pending = await cubit.getPendingBookings();
+    } on ApiException catch (e) {
+      if (context.mounted) AppSnackbar.error(context.apiErrorText(e));
+      return;
+    }
+    if (!context.mounted) return;
+
+    final result = await AppPopup.show(
+      context: context,
+      title: context.l10n.blockUserTitle(
+        conversation.peerName ?? context.l10n.chatUnknownName,
+      ),
+      message: pending.isEmpty
+          ? context.l10n.blockUserMessage
+          : context.l10n.blockUserPendingMessage,
+      icon: pending.isEmpty ? Icons.block_rounded : Icons.warning_amber_rounded,
+      variant: PopupVariant.danger,
+      extraContent: pending.isEmpty
+          ? null
+          : BookingSummaryList(
+              bookings: pending,
+              titleOf: (booking) => booking.bookingNumber,
+              slotsOf: (booking) => booking.slots ?? const [],
+            ),
+    );
+    if (result?.action == PopupAction.confirm && !cubit.isClosed) {
+      await cubit.block();
+    }
   }
 
   void _report(BuildContext context, ConversationModel conversation) {
@@ -168,23 +261,46 @@ class ChatView extends StatelessWidget {
             userId: userId,
           ),
         ),
-        if (state.canSend)
-          ChatInputBar(
-            onSend: context.read<ChatCubit>().send,
-            onAttach: () => _attach(context),
-          )
-        else
-          Padding(
-            padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
-            child: Text(
-              context.l10n.chatReadOnlyNotice,
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodySmall?.colour(
-                context.colors.onSurfaceVariant,
-              ),
-            ),
-          ),
+        BlocBuilder<UserBlockCubit, UserBlockState>(
+          builder: (context, block) {
+            final name = conversation.peerName ?? context.l10n.chatUnknownName;
+            if (block.isBlockedByMe) {
+              return _ChatNotice(context.l10n.chatYouBlocked(name));
+            }
+            if (block.hasBlockedMe) {
+              return _ChatNotice(context.l10n.chatBlockedYou(name));
+            }
+            if (!state.canSend) {
+              return _ChatNotice(context.l10n.chatReadOnlyNotice);
+            }
+            return ChatInputBar(
+              onSend: context.read<ChatCubit>().send,
+              onAttach: () => _attach(context),
+            );
+          },
+        ),
       ],
+    );
+  }
+}
+
+/// Shown in place of the input when messages cannot be sent.
+class _ChatNotice extends StatelessWidget {
+  const _ChatNotice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: context.textTheme.bodySmall?.colour(
+          context.colors.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

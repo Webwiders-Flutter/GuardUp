@@ -1,17 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:quick_container/quick_container.dart';
 
-import '/core/constants/app_radius.dart';
-import '/core/constants/app_spacing.dart';
 import '/core/error/api_exception.dart';
 import '/core/extensions/api_error.extension.dart';
-import '/core/extensions/context.extension.dart';
-import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
-import '/core/extensions/spacing.extension.dart';
-import '/core/extensions/textstyle.extension.dart';
 import '/core/extensions/booking.extension.dart';
 import '/features/chat/chat.dart';
 import '/features/rating_and_reviews/rating_and_reviews.dart';
@@ -21,9 +14,9 @@ import '../../bloc/booking_action/booking_action_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
-import '../screens/booking_detail.screen.dart';
 import '../screens/company_booking.screen.dart';
 import '../screens/guard_booking.screen.dart';
+import 'booking_summary_list.widget.dart';
 
 /// Shared UI action handlers for booking cards and booking detail screens.
 abstract final class BookingActionHelper {
@@ -205,7 +198,6 @@ class _ConflictingBookingsList extends StatelessWidget {
   List<BookingSlotModel> _conflictingSlots(BookingModel conflict) {
     final targetSlots = target.slots ?? const <BookingSlotModel>[];
     final conflictSlots = conflict.slots ?? const <BookingSlotModel>[];
-    final seen = <String>{};
     final result = <BookingSlotModel>[];
 
     for (final cs in conflictSlots) {
@@ -247,89 +239,22 @@ class _ConflictingBookingsList extends StatelessWidget {
               return csStartMin < tsEndMin && csEndMin > tsStartMin;
             });
 
-      if (!overlaps) continue;
-      final key =
-          '${cs.startDate.year}-${cs.startDate.month}-${cs.startDate.day}|'
-          '${cs.startTime.hour}:${cs.startTime.minute}|'
-          '${cs.endTime.hour}:${cs.endTime.minute}';
-      if (seen.add(key)) {
-        result.add(cs);
-      }
+      if (overlaps) result.add(cs);
     }
     return result;
   }
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 220),
-      child: ListView.separated(
-        shrinkWrap: true,
-        itemCount: conflicts.length,
-        separatorBuilder: (_, _) => AppSpacing.sm.h,
-        itemBuilder: (context, index) {
-          final conflict = conflicts[index];
-          final slots = _conflictingSlots(conflict);
-          final customerName = conflict.customer?.name ?? '';
-          final title = customerName.isNotEmpty
-              ? '${conflict.bookingNumber} · $customerName'
-              : conflict.bookingNumber;
-
-          return QuickContainer(
-            px: AppSpacing.md,
-            py: AppSpacing.sm,
-            radius: AppRadius.md,
-            color: context.colors.surfaceContainer,
-            borderColor: context.colors.outlineVariant,
-            borderWidth: 1,
-            onTap: () {
-              final router = GoRouter.of(context);
-              if (context.canPop()) {
-                context.pop(
-                  const PopupResult<dynamic>(action: PopupAction.dismiss),
-                );
-              }
-              router.push(BookingDetailScreen.routeFor(conflict.id));
-            },
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.labelMedium?.semiBold().colour(
-                          context.colors.onSurface,
-                        ),
-                      ),
-                      for (final slot in slots) ...[
-                        AppSpacing.xxs.h,
-                        Text(
-                          '${slot.startDate.shortDayMonth} · '
-                          '${slot.startTime.format(context)} – '
-                          '${slot.endTime.format(context)}',
-                          style: context.textTheme.bodySmall?.colour(
-                            context.colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                AppSpacing.xs.w,
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: context.colors.onSurfaceVariant,
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    return BookingSummaryList(
+      bookings: conflicts,
+      slotsOf: _conflictingSlots,
+      titleOf: (conflict) {
+        final customerName = conflict.customer?.name ?? '';
+        return customerName.isNotEmpty
+            ? '${conflict.bookingNumber} · $customerName'
+            : conflict.bookingNumber;
+      },
     );
   }
 }

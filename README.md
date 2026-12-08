@@ -55,6 +55,8 @@ For chat between customers and providers (tables, access rules, read-only state,
 
 For reporting a booking party (tables, chat evidence, admin access), see [user_reports.md](documentation/user_reports.md).
 
+For blocking another account (table, access, effect on chat), see [user_blocks.md](documentation/user_blocks.md).
+
 For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
 
 For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).

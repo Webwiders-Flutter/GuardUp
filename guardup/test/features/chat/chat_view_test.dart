@@ -9,6 +9,8 @@ import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/features/reports/bloc/report_user/report_user_cubit.dart';
 import 'package:guardup/features/reports/data/repositories/user_report.repository.dart';
 import 'package:guardup/core/state/api_state.dart';
+import 'package:guardup/features/blocking/bloc/user_block/user_block_cubit.dart';
+import 'package:guardup/features/blocking/data/models/user_block.model.dart';
 import 'package:guardup/features/booking/data/models/booking.model.dart';
 import 'package:guardup/features/chat/bloc/chat/chat_cubit.dart';
 import 'package:guardup/features/chat/data/models/chat_args.model.dart';
@@ -21,6 +23,9 @@ import 'package:guardup/gen/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockReports extends Mock implements UserReportRepository {}
+
+class _MockBlockCubit extends MockCubit<UserBlockState>
+    implements UserBlockCubit {}
 
 class _MockChatCubit extends MockCubit<ChatState> implements ChatCubit {}
 
@@ -54,15 +59,26 @@ MessageModel _message(String id, String sender) => MessageModel(
 
 void main() {
   late _MockChatCubit cubit;
+  late _MockBlockCubit blockCubit;
 
   setUp(() {
     cubit = _MockChatCubit();
+    blockCubit = _MockBlockCubit();
+    when(() => blockCubit.state).thenReturn(const UserBlockState(userId: 'me'));
     when(() => cubit.send(any())).thenAnswer((_) async {});
     when(() => cubit.retry(any())).thenAnswer((_) async {});
     when(() => cubit.loadOlder()).thenAnswer((_) async {});
     when(() => cubit.delete(any())).thenAnswer((_) async {});
     when(() => cubit.isClosed).thenReturn(false);
   });
+
+  Widget chatView() => MultiBlocProvider(
+    providers: [
+      BlocProvider<ChatCubit>.value(value: cubit),
+      BlocProvider<UserBlockCubit>.value(value: blockCubit),
+    ],
+    child: const ChatView(args: ChatArgs.conversation('c1'), userId: 'me'),
+  );
 
   Widget app(Widget child) => MaterialApp(
     theme: AppTheme.lightTheme,
@@ -77,17 +93,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     when(() => cubit.state).thenReturn(state);
-    await tester.pumpWidget(
-      app(
-        BlocProvider<ChatCubit>.value(
-          value: cubit,
-          child: const ChatView(
-            args: ChatArgs.conversation('c1'),
-            userId: 'me',
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(app(chatView()));
     await tester.pump();
   }
 
@@ -185,18 +191,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: GoRouter(
-          routes: [
-            GoRoute(
-              path: '/',
-              builder: (_, _) => BlocProvider<ChatCubit>.value(
-                value: cubit,
-                child: const ChatView(
-                  args: ChatArgs.conversation('c1'),
-                  userId: 'me',
-                ),
-              ),
-            ),
-          ],
+          routes: [GoRoute(path: '/', builder: (_, _) => chatView())],
         ),
       ),
     );
@@ -238,5 +233,81 @@ void main() {
 
     expect(find.text('Report Vikram Singh'), findsOneWidget);
     expect(find.text('Submit report'), findsOneWidget);
+  });
+
+  testWidgets('a block replaces the input with a notice, both ways', (
+    tester,
+  ) async {
+    UserBlockState blocked(String by, String of) => UserBlockState(
+      userId: 'me',
+      blocks: ApiState.success([
+        UserBlockModel(id: 'x', blockerId: by, blockedId: of),
+      ]),
+    );
+
+    when(() => blockCubit.state).thenReturn(blocked('me', 'peer'));
+    await pumpChat(tester, loaded());
+    expect(find.byType(ChatInputBar), findsNothing);
+    expect(find.textContaining('You blocked Vikram Singh'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Unblock'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    when(() => blockCubit.state).thenReturn(blocked('peer', 'me'));
+    await pumpChat(tester, loaded());
+    expect(find.byType(ChatInputBar), findsNothing);
+    expect(find.textContaining('Vikram Singh has blocked you'), findsOneWidget);
+  });
+
+  testWidgets('blocking first lists the pending bookings', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    when(() => cubit.state).thenReturn(loaded());
+    when(() => blockCubit.state).thenReturn(
+      const UserBlockState(userId: 'me', blocks: ApiState.success([])),
+    );
+    when(() => blockCubit.isClosed).thenReturn(false);
+    when(() => blockCubit.block()).thenAnswer((_) async {});
+    when(() => blockCubit.getPendingBookings()).thenAnswer(
+      (_) async => [
+        BookingModel(
+          id: 'b2',
+          bookingNumber: 'BK-PENDING',
+          customerId: 'me',
+          createdAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    // The popup closes itself through GoRouter.
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(
+          routes: [GoRoute(path: '/', builder: (_, _) => chatView())],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Block'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('BK-PENDING'), findsOneWidget);
+    expect(find.textContaining('will reject'), findsOneWidget);
+    verifyNever(() => blockCubit.block());
+
+    await tester.tap(find.text('Confirm'));
+    await tester.pump(const Duration(seconds: 1));
+
+    verify(() => blockCubit.block()).called(1);
   });
 }

@@ -44,7 +44,7 @@ RPC `mark_conversation_read(p_conversation_id)` clears the caller's unread count
 | `TRUE` | Read-only |
 | `FALSE` | Open, whatever the booking status is |
 
-A chat is also read-only when either account is `BLOCKED` or `DELETED`. A conversation can only be created while its chat is open. History stays readable when it is read-only.
+A chat is also read-only when either account is `BLOCKED` or `DELETED`, or when one party has [blocked](user_blocks.md) the other. A conversation can only be created while its chat is open. History stays readable when it is read-only.
 
 ## Access
 
