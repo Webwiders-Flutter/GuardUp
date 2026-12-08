@@ -13,6 +13,7 @@ import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
 import '/features/notifications/presentation/screens/notification_management.screen.dart';
 import '/features/promotions/presentation/screens/promotions_management.screen.dart';
+import '/features/reports/presentation/screens/user_reports_management.screen.dart';
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
 import '/features/users/data/enums/user_role.enum.dart';
@@ -49,9 +50,16 @@ final class AdminNavigation {
     description: 'Company banner ads: schedule, fee and suspension',
   );
 
+  static const AdminNavItem reports = AdminNavItem(
+    icon: Icons.flag_outlined,
+    label: 'Reports',
+    route: UserReportsManagementScreen.route,
+    description: 'User reports against booking parties and their review',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
-    (title: 'Operations', items: const [bookings, ads]),
+    (title: 'Operations', items: const [bookings, reports, ads]),
     (
       title: 'Users',
       items: [

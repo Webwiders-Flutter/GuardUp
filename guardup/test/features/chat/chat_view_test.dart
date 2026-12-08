@@ -4,7 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:guardup/app/theme/app_theme.dart';
+import 'package:guardup/core/di/injection_container.dart';
 import 'package:guardup/core/error/api_exception.dart';
+import 'package:guardup/features/reports/bloc/report_user/report_user_cubit.dart';
+import 'package:guardup/features/reports/data/repositories/user_report.repository.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/booking/data/models/booking.model.dart';
 import 'package:guardup/features/chat/bloc/chat/chat_cubit.dart';
@@ -16,6 +19,8 @@ import 'package:guardup/features/chat/presentation/widgets/chat_input_bar.widget
 import 'package:guardup/features/chat/presentation/widgets/conversation_card.widget.dart';
 import 'package:guardup/gen/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
+
+class _MockReports extends Mock implements UserReportRepository {}
 
 class _MockChatCubit extends MockCubit<ChatState> implements ChatCubit {}
 
@@ -217,5 +222,21 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Delete'), findsNothing);
+  });
+
+  testWidgets('the header menu opens the report form', (tester) async {
+    sl.registerFactory<ReportUserCubit>(() => ReportUserCubit(_MockReports()));
+    addTearDown(sl.reset);
+    await pumpChat(tester, loaded(isReadOnly: true));
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Report'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Report Vikram Singh'), findsOneWidget);
+    expect(find.text('Submit report'), findsOneWidget);
   });
 }

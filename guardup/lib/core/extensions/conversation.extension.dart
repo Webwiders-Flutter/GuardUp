@@ -2,6 +2,10 @@ import '/features/chat/data/models/conversation.model.dart';
 import '/features/chat/data/models/message.model.dart';
 
 extension ConversationModelX on ConversationModel {
+  /// The other party's account id, seen from [userId].
+  String peerIdFor(String userId) =>
+      userId == customerId ? providerId : customerId;
+
   /// Unread messages for [userId], one of the two parties.
   int unreadCountFor(String userId) =>
       userId == customerId ? customerUnreadCount : providerUnreadCount;

@@ -51,7 +51,7 @@ A chat is also read-only when either account is `BLOCKED` or `DELETED`. A conver
 | Who | Can |
 |---|---|
 | The two parties | Read the conversation and messages, create the conversation, send while open, delete their own messages while open |
-| Admin | Not read chats. Can set `bookings.chat_read_only` |
+| Admin | Read the chat of a [reported](user_reports.md) booking only. Can set `bookings.chat_read_only` |
 | Anyone else | Nothing |
 
 The app inserts rows itself. `can_start_conversation` and `can_send_message` check every insert, and insert is limited to the basic columns, so counters, last message and timestamps come from the database. Nothing can be updated by a client, and only messages can be deleted (see below). Deleting a booking deletes its conversation.
@@ -60,7 +60,7 @@ Only admins can change `chat_read_only` (trigger `trg_bookings_chat_read_only`);
 
 ## Deleting messages
 
-A sender can delete their own message while the chat is open. It is removed permanently for both parties, together with its image. A read-only chat keeps its history. Conversations cannot be deleted.
+A sender can delete their own message while the chat is open. It is removed permanently for both parties, together with its image. A [reported](user_reports.md) chat keeps its own copy. A read-only chat keeps its history. Conversations cannot be deleted.
 
 - Trigger `trg_messages_deleted` recalculates `last_message*` and both unread counts. A conversation with no messages left drops out of the chat list.
 - In the app: long press the message, choose **Delete** and confirm (`ChatCubit.delete`). A message that failed to send can be discarded the same way.

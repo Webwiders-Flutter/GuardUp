@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
@@ -15,6 +16,9 @@ import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/company_bodyguards/presentation/widgets/company_bodyguard_avatar.widget.dart';
 import '/features/company_bodyguards/presentation/widgets/company_bodyguard_review.panel.dart';
+import '/features/reports/data/models/user_report_filters.model.dart';
+import '/features/reports/di/user_report.providers.dart';
+import '/features/reports/presentation/screens/user_reports_management.screen.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
@@ -97,13 +101,32 @@ class _BookingDetailsBody extends StatelessWidget {
   }
 }
 
-class _BookingHeader extends StatelessWidget {
+class _BookingHeader extends ConsumerWidget {
   const _BookingHeader({required this.booking});
 
   final BookingModel booking;
 
+  /// The reports list, filtered to this booking.
+  void _openReports(BuildContext context) {
+    final router = GoRouter.of(context);
+    // This panel may sit on another one (a report's details): close them all.
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route is! PopupRoute);
+    router.go(
+      UserReportsManagementScreen.route,
+      extra: ReportBookingFilter(
+        id: booking.id,
+        bookingNumber: booking.bookingNumber,
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reportCount =
+        ref.watch(bookingReportCountProvider(booking.id)).value ?? 0;
     final colors = context.colors;
     final createdAt = booking.createdAt;
     final cancelledAt = booking.cancelledAt;
@@ -148,6 +171,12 @@ class _BookingHeader extends StatelessWidget {
           ),
       ],
       links: [
+        if (reportCount > 0)
+          AppDetailLink(
+            label: 'See Reports ($reportCount)',
+            icon: Icons.flag_outlined,
+            onPressed: () => _openReports(context),
+          ),
         if (booking.status.isCancelled && cancelledBy.isNotBlank)
           AppDetailLink(
             label: 'View who cancelled',

@@ -17,6 +17,7 @@ import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/booking/presentation/screens/booking_detail.screen.dart';
+import '/features/reports/presentation/widgets/report_user_sheet.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -80,6 +81,7 @@ class ChatView extends StatelessWidget {
                       onTap: () => _openReference(context, conversation),
                       child: _ChatTitle(conversation: conversation),
                     ),
+              actions: [if (conversation != null) _menu(context, conversation)],
             ),
             body: SafeArea(top: false, child: _body(context, state)),
           );
@@ -96,6 +98,31 @@ class ChatView extends StatelessWidget {
     listener: (context, state) =>
         AppSnackbar.error(context.apiErrorText(status(state).errorOrNull)),
   );
+
+  Widget _menu(BuildContext context, ConversationModel conversation) {
+    return PopupMenuButton<void>(
+      icon: const Icon(Icons.more_vert_rounded),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          onTap: () => _report(context, conversation),
+          child: Text(context.l10n.report),
+        ),
+      ],
+    );
+  }
+
+  void _report(BuildContext context, ConversationModel conversation) {
+    switch (conversation.referenceType) {
+      case ConversationReferenceType.booking:
+        ReportUserSheet.show(
+          context,
+          reporterId: userId,
+          reportedUserId: conversation.peerIdFor(userId),
+          reportedName: conversation.peerName ?? context.l10n.chatUnknownName,
+          bookingId: conversation.referenceId,
+        );
+    }
+  }
 
   /// Opens what the chat is about.
   void _openReference(BuildContext context, ConversationModel conversation) {

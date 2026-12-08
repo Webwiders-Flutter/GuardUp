@@ -40,4 +40,10 @@ final class DatabaseTables {
   /// Company ads (see documentation/promotions.md).
   static const String promotions = "promotions";
   static const String bookingSlots = "booking_slots";
+
+  /// Reports and the chats they are about (see documentation/user_reports.md).
+  static const String userReports = "user_reports";
+  static const String userReportMessages = "user_report_messages";
+  static const String conversations = "conversations";
+  static const String messages = "messages";
 }

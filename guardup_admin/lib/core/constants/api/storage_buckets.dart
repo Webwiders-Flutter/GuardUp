@@ -3,6 +3,9 @@ final class StorageBuckets {
 
   static const String admin = "admin";
   static const String user = "user";
+
+  /// Private; open files with a signed link.
+  static const String chat = "chat";
 }
 
 final class StorageFolders {

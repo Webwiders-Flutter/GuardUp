@@ -222,4 +222,9 @@ final class JsonKeys {
   static const String peerName = 'peer_name';
   static const String peerImageUrl = 'peer_image_url';
   static const String isReadOnly = 'is_read_only';
+
+  // User reports
+  static const String reporterId = 'reporter_id';
+  static const String reportedUserId = 'reported_user_id';
+  static const String reason = 'reason';
 }

@@ -26,6 +26,9 @@ final class DatabaseTables {
   static const String conversations = "conversations";
   static const String messages = "messages";
 
+  /// Reports against a booking party (see documentation/user_reports.md).
+  static const String userReports = "user_reports";
+
   /// Customer saved bodyguards / companies ("My Guards").
   static const String saved = "saved";
 

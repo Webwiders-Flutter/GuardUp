@@ -14,6 +14,8 @@ import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
+import '/features/reports/data/models/user_report_filters.model.dart';
+import '/features/reports/presentation/screens/user_reports_management.screen.dart';
 import '/features/promotions/data/models/promotion_filters.model.dart';
 import '/features/promotions/presentation/screens/promotions_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
@@ -138,6 +140,21 @@ final class AppRouter {
                       state.uri.queryParameters[BookingsManagementScreen
                           .statusQueryParam],
                     ),
+                  ),
+                ),
+              ],
+            ),
+
+            // User reports (Operations)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: UserReportsManagementScreen.route,
+                  builder: (context, state) => UserReportsManagementScreen(
+                    bookingFilter: switch (state.extra) {
+                      final ReportBookingFilter filter => filter,
+                      _ => null,
+                    },
                   ),
                 ),
               ],

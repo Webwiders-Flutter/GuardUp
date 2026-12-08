@@ -317,4 +317,14 @@ final class JsonKeys {
   static const String text = 'text';
   static const String pApiKey = 'p_api_key';
   static const String pModel = 'p_model';
+
+  // User reports
+  static const String conversationId = 'conversation_id';
+  static const String reportId = 'report_id';
+  static const String reporterId = 'reporter_id';
+  static const String reportedUserId = 'reported_user_id';
+  static const String reason = 'reason';
+  static const String adminNote = 'admin_note';
+  static const String reportSearchText = 'report_search_text';
+  static const String sentAt = 'sent_at';
 }
