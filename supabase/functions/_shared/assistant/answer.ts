@@ -12,8 +12,8 @@ export interface Answer {
 }
 
 const DEFAULT_TEXT =
-  "Sorry, I couldn't answer that. Try asking about approvals, documents, bookings or " +
-  'settings, or use the menu to find the page.';
+  "Sorry, I couldn't answer that. Try asking about approvals, documents, bookings, reports " +
+  'or settings, or use the menu to find the page.';
 
 /** Why there is no Gemini answer, as a warning card. */
 const notice = (title: string, description: string, fixInSettings = false): Block => ({

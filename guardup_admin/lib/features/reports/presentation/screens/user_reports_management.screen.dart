@@ -31,9 +31,27 @@ import 'user_report_details.screen.dart';
 class UserReportsManagementScreen extends ConsumerStatefulWidget {
   static const route = '/reports';
 
-  const UserReportsManagementScreen({super.key, this.bookingFilter});
+  /// Query parameter holding the status chip to preselect (`?status=PENDING`).
+  static const statusQueryParam = 'status';
+
+  /// Location of the listing with [status]'s filter chip selected.
+  static String location(UserReportStatus? status) => status == null
+      ? route
+      : Uri(
+          path: route,
+          queryParameters: {statusQueryParam: status.apiValue},
+        ).toString();
+
+  const UserReportsManagementScreen({
+    super.key,
+    this.bookingFilter,
+    this.initialStatus,
+  });
 
   final ReportBookingFilter? bookingFilter;
+
+  /// Status chip selected when the screen is opened (null = All).
+  final UserReportStatus? initialStatus;
 
   @override
   ConsumerState<UserReportsManagementScreen> createState() =>
@@ -53,18 +71,19 @@ class _UserReportsManagementScreenState
     super.initState();
     _searchController = TextEditingController();
     _listKeyNotifier = ValueNotifier<UserReportListKey>((
-      status: null,
+      status: widget.initialStatus,
       booking: widget.bookingFilter,
     ));
   }
 
-  /// The shell keeps this screen alive: a new "See Reports" navigation only
-  /// changes [UserReportsManagementScreen.bookingFilter].
+  /// The shell keeps this screen alive: a new navigation only changes the
+  /// widget's filters.
   @override
   void didUpdateWidget(covariant UserReportsManagementScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.bookingFilter != widget.bookingFilter) {
-      _showList((status: null, booking: widget.bookingFilter));
+    if (oldWidget.bookingFilter != widget.bookingFilter ||
+        oldWidget.initialStatus != widget.initialStatus) {
+      _showList((status: widget.initialStatus, booking: widget.bookingFilter));
     }
   }
 

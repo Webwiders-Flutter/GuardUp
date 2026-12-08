@@ -21,6 +21,10 @@ enum AssistantPage {
   companyBodyguards,
   @JsonValue('bookings')
   bookings,
+  @JsonValue('reports')
+  reports,
+  @JsonValue('report')
+  report,
   @JsonValue('ads')
   ads,
   @JsonValue('help_support')

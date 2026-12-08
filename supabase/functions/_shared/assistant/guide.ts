@@ -65,6 +65,16 @@ export const GUIDE = {
       'ended shows as completed. Confirming one rejects other pending bookings that overlap ' +
       'for the same bodyguard.',
   },
+  reports: {
+    title: 'User reports',
+    page: 'reports',
+    text:
+      'A customer, bodyguard or company can report the other side of a booking from its chat. ' +
+      'Open the report to read the statement and the chat. Move it from **Pending** to **In ' +
+      'Review**, then **Action Taken** or **Dismissed**; closing needs a note, and a closed ' +
+      'report can be reopened. Action Taken only records the outcome: block the account from ' +
+      'its own details. The reported person is not told about the report.',
+  },
   statuses: {
     title: 'Account statuses',
     text:

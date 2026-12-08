@@ -1471,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @askGuardUpWelcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask about approvals, user statuses or where to find something in the admin panel.'**
+  /// **'Ask about approvals, bookings, revenue, reports or where to find something in the admin panel.'**
   String get askGuardUpWelcomeSubtitle;
 
   /// No description provided for @askGuardUpInputHint.
@@ -1521,6 +1521,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Where do I change the commission?'**
   String get askGuardUpSuggestionCommission;
+
+  /// No description provided for @askGuardUpSuggestionReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Are there any pending reports?'**
+  String get askGuardUpSuggestionReports;
 
   /// No description provided for @askGuardUpOpen.
   ///

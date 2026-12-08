@@ -63,7 +63,7 @@ sealed class AssistantDestination with _$AssistantDestination {
     @JsonKey(unknownEnumValue: AssistantPage.unknown)
     required AssistantPage page,
 
-    /// Record to open, for a user, company bodyguard or booking.
+    /// Record to open, for a user, company bodyguard, booking or report.
     String? id,
 
     /// Database value to preselect: a listing's status, or the policy page.

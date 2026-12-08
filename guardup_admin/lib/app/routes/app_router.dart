@@ -14,6 +14,7 @@ import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
+import '/features/reports/data/enums/user_report_status.enum.dart';
 import '/features/reports/data/models/user_report_filters.model.dart';
 import '/features/reports/presentation/screens/user_reports_management.screen.dart';
 import '/features/promotions/data/models/promotion_filters.model.dart';
@@ -155,6 +156,10 @@ final class AppRouter {
                       final ReportBookingFilter filter => filter,
                       _ => null,
                     },
+                    initialStatus: UserReportStatus.fromApi(
+                      state.uri.queryParameters[UserReportsManagementScreen
+                          .statusQueryParam],
+                    ),
                   ),
                 ),
               ],

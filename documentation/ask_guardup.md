@@ -18,7 +18,7 @@ Chats are kept in memory only. **New chat**, a page refresh or sign-out clears t
 
 ### Preset answers
 
-Greetings, how-to questions (approve, reject, block, delete, featured, ads, bookings, statuses), pending approvals, document problems, booking counts, lists and upcoming ones (with today, yesterday, this / last week, this / last month, last 7 / 30 days), account counts and lists by status, featured and top accounts, platform overview, ads, support requests, settings values, "where is …" and policy pages, `find <name or email>` and a booking number (`BK-…`).
+Greetings, how-to questions (approve, reject, block, delete, featured, ads, bookings, statuses), pending approvals, document problems, user reports (counts, pending, dismissed, how to handle one), booking counts, lists and upcoming ones (with today, yesterday, this / last week, this / last month, last 7 / 30 days), account counts and lists by status, featured and top accounts, platform overview, ads, support requests, settings values, "where is …" and policy pages, `find <name or email>` and a booking number (`BK-…`).
 
 A question about what a policy **says** ("do the terms cover account deletion?") is never a preset: Gemini reads the published text first.
 
@@ -26,7 +26,7 @@ A preset matches only when it understands **every word**. One unknown word sends
 
 ## Setup
 
-1. Apply the `20261208…` migrations (`supabase db push`).
+1. Apply the `20261208…` migrations and `20261210000013_ask_guardup_reports_and_insights.sql` (`supabase db push`).
 2. Deploy: `supabase functions deploy ask-guardup`.
 3. In the admin panel, open **Settings → Ask GuardUp** and paste a Gemini API key.
 
@@ -49,6 +49,12 @@ A preset matches only when it understands **every word**. One unknown word sends
 | `list_bookings` | `assistant_bookings` | records |
 | `get_booking_details` | `assistant_booking_details` | details |
 | `list_upcoming_bookings` | `assistant_upcoming_bookings` | records |
+| `get_booking_trend` | `assistant_booking_trend` | records |
+| `get_revenue_summary` | `assistant_revenue` | stats |
+| `get_report_stats` | `assistant_report_stats` | stats, records |
+| `list_reports` | `assistant_reports` | records |
+| `get_report_details` | `assistant_report_details` | details |
+| `get_service_coverage` | `assistant_service_coverage` | records |
 | `get_ad_overview` | `assistant_ad_overview` | stats, records |
 | `list_ads` | `assistant_ads` | records |
 | `get_support_requests` | `assistant_support_requests` | records |
@@ -66,6 +72,9 @@ A preset matches only when it understands **every word**. One unknown word sends
 
 - Every database function is `STABLE` (Postgres rejects writes inside it), `SECURITY INVOKER` (row level security applies) and admin only. `anon` cannot execute them.
 - Account and booking results never contain emails, phone numbers, addresses, special instructions, bank details, file URLs or support message text. Policy text is already public and is sent as written, including any contact details in it. `search_accounts` matches an email but does not return it.
+- A report's description is shown on its card but removed from what the model receives, and the reported chat is never read. The admin note is sent.
+- All money is US dollars.
+- Not covered: who has blocked whom (admins cannot read `user_blocks`), and reviews.
 - Results do contain names, company names, ad titles, and rejection, cancellation and suspension reasons. These reach the model provider, so use a paid tier that does not train on them. Some of this text is written by users: treat it as data, not instructions.
 - A failed lookup returns an error to the model, never zeros or an empty list.
 
@@ -77,4 +86,4 @@ Tools return `{ data, blocks }`. `data` goes to the model; `blocks` go to the ap
 
 **Records on screen.** The app adds an `On screen:` note with record ids to earlier answers in the history, so follow-ups like "open that one" work. The function moves the note to the next question before calling Gemini, and removes any such line from the answer.
 
-Single records open in a side panel (user, company bodyguard, booking). Listings, settings and policy pages open as pages.
+Single records open in a side panel (user, company bodyguard, booking, report). Listings, settings and policy pages open as pages.

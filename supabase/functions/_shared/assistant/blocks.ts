@@ -16,6 +16,8 @@ export type Page =
   | 'companies'
   | 'company_bodyguards'
   | 'bookings'
+  | 'reports'
+  | 'report'
   | 'ads'
   | 'help_support'
   | 'settings'
@@ -28,14 +30,14 @@ export type Page =
 
 export interface Destination {
   page: Page;
-  /** Record to open, for `user`, `company_bodyguard` and `booking`. */
+  /** Record to open, for `user`, `company_bodyguard`, `booking` and `report`. */
   id?: string;
   /** Database value to preselect: a listing's status, or the policy page. */
   status?: string;
 }
 
 export interface Badge {
-  kind: 'user_status' | 'booking_status' | 'document_status' | 'support_status';
+  kind: 'user_status' | 'booking_status' | 'document_status' | 'support_status' | 'report_status';
   value: string;
 }
 

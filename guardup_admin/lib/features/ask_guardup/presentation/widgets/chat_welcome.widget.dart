@@ -18,6 +18,7 @@ class ChatWelcome extends StatelessWidget {
     final suggestions = [
       l10n.askGuardUpSuggestionOverview,
       l10n.askGuardUpSuggestionPending,
+      l10n.askGuardUpSuggestionReports,
       l10n.askGuardUpSuggestionCommission,
     ];
 

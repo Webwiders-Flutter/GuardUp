@@ -49,6 +49,10 @@ void main() {
       '/bookings?status=CONFIRMED',
     );
     expect(location(AssistantPage.ads, 'EXPIRED'), '/promotions?expired=true');
+    expect(
+      location(AssistantPage.reports, 'PENDING'),
+      '/reports?status=PENDING',
+    );
     // Customers have no pending list, so the role's default list opens.
     expect(
       location(AssistantPage.customers, 'PENDING_APPROVAL'),

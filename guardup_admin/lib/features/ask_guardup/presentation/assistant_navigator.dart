@@ -15,6 +15,9 @@ import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
 import '/features/promotions/presentation/screens/promotions_management.screen.dart';
+import '/features/reports/data/enums/user_report_status.enum.dart';
+import '/features/reports/presentation/screens/user_report_details.screen.dart';
+import '/features/reports/presentation/screens/user_reports_management.screen.dart';
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/models/settings_section.enum.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
@@ -47,6 +50,8 @@ final class AssistantNavigator {
         context: context,
         bookingId: id,
       ),
+      AssistantPage.report when id != null =>
+        () => UserReportDetailsScreen.show(context: context, reportId: id),
       _ => null,
     };
     if (panel != null) return panel;
@@ -75,6 +80,9 @@ final class AssistantNavigator {
       AssistantPage.bookings => BookingsManagementScreen.location(
         BookingStatus.fromApi(status),
       ),
+      AssistantPage.reports => UserReportsManagementScreen.location(
+        UserReportStatus.fromApi(status),
+      ),
       AssistantPage.ads => PromotionsManagementScreen.location((
         status: PromotionStatus.fromApi(status),
         expired: status == _expiredAds,
@@ -93,6 +101,7 @@ final class AssistantNavigator {
       AssistantPage.user ||
       AssistantPage.companyBodyguard ||
       AssistantPage.booking ||
+      AssistantPage.report ||
       AssistantPage.unknown => null,
     };
   }

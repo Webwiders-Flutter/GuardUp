@@ -67,6 +67,9 @@ const SYNONYMS: Record<string, string> = {
   settings: 'setting',
   statuses: 'status',
   statistics: 'stats',
+  reports: 'report',
+  complaint: 'report',
+  complaints: 'report',
   types: 'type',
   canceled: 'cancelled',
   policies: 'policy',
@@ -192,8 +195,8 @@ const INTENTS: Intent[] = [
     need: [words('hi hello hey help')],
     allow: words('there help how'),
     run: fixed(
-      'I can look up accounts, approvals, documents, bookings, ads, support requests, ' +
-        'platform settings and policy pages, explain how the admin panel works, and open ' +
+      'I can look up accounts, approvals, documents, bookings, revenue, user reports, ads, ' +
+        'support requests, platform settings and policy pages, explain how the admin panel works, and open ' +
         'the right page for you. I cannot change anything.',
     ),
   },
@@ -232,6 +235,28 @@ const INTENTS: Intent[] = [
     need: [words('how'), words('cancel confirm reject'), words('booking')],
     allow: words('to'),
     run: guide('bookings'),
+  },
+  {
+    need: [words('how'), words('handle review close dismiss resolve reopen'), words('report')],
+    allow: words('to user'),
+    run: guide('reports'),
+  },
+  {
+    need: [words('report')],
+    allow: words(
+      'how many count number any exist exists regarding about related booking user pending ' +
+        'dismissed recent new',
+    ),
+    run: (question, client) => {
+      const status = ['pending', 'dismissed'].find((word) => question.words.has(word));
+      const args = { status: status?.toUpperCase() };
+      return lookup(client, 'list_reports', args, (data) => {
+        const name = status ? `${status} user report` : 'user report';
+        return data.total === 0
+          ? `There are no ${name}s.`
+          : `${thereAre(data.total, name)}.`;
+      });
+    },
   },
   {
     need: [words('status'), words('mean meaning explain')],
@@ -433,6 +458,7 @@ const INTENTS: Intent[] = [
     [
       ['settings', 'setting', 'Settings'],
       ['services', 'service', 'Services'],
+      ['reports', 'report', 'Reports'],
       ['document_types', 'type', 'Document Types'],
       ['membership_plans', 'plan membership', 'Membership Plans'],
       ['help_support', 'support', 'Help & Support'],

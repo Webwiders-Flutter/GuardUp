@@ -58,6 +58,19 @@ const ACCOUNT_STATUSES = [
   'BLOCKED',
   'DELETED',
 ];
+const REPORT_STATUSES: Record<string, string> = {
+  PENDING: 'Pending',
+  IN_REVIEW: 'In review',
+  ACTION_TAKEN: 'Action taken',
+  DISMISSED: 'Dismissed',
+};
+const REPORT_REASONS: Record<string, string> = {
+  HARASSMENT: 'Harassment or abuse',
+  FRAUD: 'Fraud or scam',
+  NO_SHOW: 'Did not show up',
+  UNPROFESSIONAL: 'Unprofessional behaviour',
+  OTHER: 'Something else',
+};
 const AD_STATES: Record<string, string> = {
   ACTIVE: 'Active',
   DEACTIVE: 'Deactivated',
@@ -85,6 +98,7 @@ const PAGES: Record<string, string> = {
   companies: 'Companies',
   company_bodyguards: 'Company Bodyguards',
   bookings: 'Bookings',
+  reports: 'Reports',
   ads: 'Ads',
   help_support: 'Help & Support',
   settings: 'Settings',
@@ -114,7 +128,15 @@ const LIST_PAGES: Record<string, Page> = {
 const label = (value: string) =>
   value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ');
 
-const money = (value: unknown) => `$${Number(value ?? 0).toLocaleString('en-US')}`;
+// US dollars, written like the rest of the panel: $43 or $451.50.
+const money = (value: unknown) => {
+  const amount = Number(value ?? 0);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return `$${amount.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`;
+};
 
 const day = (value: string) => value.slice(0, 10);
 
@@ -355,11 +377,14 @@ const tools: Record<string, Tool> = {
   list_bookings: {
     description:
       'Latest bookings, optionally by status, booking number or account. For the bookings ' +
-      'of a person or company, find the account id with search_accounts first.',
+      'of a person or company, find the account id with search_accounts first. Dates filter ' +
+      'by the day the booking was made.',
     properties: {
       status: choice(BOOKING_STATUSES, 'Only bookings with this status.'),
       booking_number: text('Full or partial booking number.'),
       account_id: text('Customer, bodyguard or company account id.'),
+      from,
+      to,
       limit,
     },
     async run(client, args) {
@@ -368,6 +393,8 @@ const tools: Record<string, Tool> = {
         p_booking_number: args.booking_number ?? null,
         p_limit: args.limit ?? 5,
         p_account_id: args.account_id ?? null,
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
       });
       const items = data.items.map((row: any) => bookingRecord(row, day(row.created_at)));
       return {
@@ -376,10 +403,210 @@ const tools: Record<string, Tool> = {
           'Bookings',
           items,
           data.total,
-          // The listing cannot be filtered by account, so no "see all" for one.
-          args.account_id ? undefined : { page: 'bookings', status: args.status as string },
+          // The listing cannot be filtered by account or date, so no "see all" then.
+          args.account_id || args.from || args.to
+            ? undefined
+            : { page: 'bookings', status: args.status as string },
         ),
       };
+    },
+  },
+
+  get_report_stats: {
+    description:
+      'User reports (complaints one side of a booking files against the other): counts by ' +
+      'status and reason, and the most reported accounts. Use for "are there any reports" ' +
+      'and "who is reported most". Dates filter by the day the report was filed.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await query(client, 'assistant_report_stats', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      const stats: Block = {
+        type: 'stats',
+        title: 'Reports',
+        items: Object.entries(REPORT_STATUSES).map(([status, name]) => ({
+          label: name,
+          value: String(countOf(data.counts, status)),
+          destination: { page: 'reports', status },
+        })),
+      };
+      const reported = data.most_reported.map((row: any) =>
+        accountRecord(
+          row,
+          `${KINDS[row.kind]} · ${row.total} ${row.total === 1 ? 'report' : 'reports'}` +
+            (row.open > 0 ? ` · ${row.open} open` : ''),
+        )
+      );
+      return {
+        data,
+        blocks: [stats, ...records('Most reported', reported, reported.length)],
+      };
+    },
+  },
+
+  list_reports: {
+    description:
+      'User reports, newest first, with who reported whom, the reason and the booking. Can ' +
+      'be limited by status, reason, booking number, date or account (find the account id ' +
+      'with search_accounts). For a bodyguard of a company, the company is what gets reported.',
+    properties: {
+      status: choice(
+        ['OPEN', ...Object.keys(REPORT_STATUSES)],
+        'OPEN means pending or in review.',
+      ),
+      reason: choice(Object.keys(REPORT_REASONS), 'Only this reason.'),
+      account_id: text('Only reports involving this account.'),
+      side: choice(
+        ['REPORTED', 'REPORTER'],
+        'With account_id: REPORTED is against it, REPORTER is filed by it. Omit for both.',
+      ),
+      booking_number: text('Full or partial booking number.'),
+      from,
+      to,
+      limit,
+    },
+    async run(client, args) {
+      const data = await query(client, 'assistant_reports', {
+        p_status: args.status ?? null,
+        p_reason: args.reason ?? null,
+        p_account_id: args.account_id ?? null,
+        p_side: args.side ?? null,
+        p_booking_number: args.booking_number ?? null,
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+        p_limit: args.limit ?? 5,
+      });
+      const items = data.items.map((row: any) => ({
+        title: `${row.reporter_name ?? 'Deleted account'} reported ` +
+          `${row.reported_name ?? 'a deleted account'}`,
+        subtitle: [REPORT_REASONS[row.reason], row.booking_number, day(row.created_at)]
+          .filter(Boolean)
+          .join(' · '),
+        badge: { kind: 'report_status', value: row.status },
+        destination: { page: 'report' as Page, id: row.id },
+      }));
+      // "See all" only when the listing page can show the same set.
+      const narrowed = args.reason || args.account_id || args.booking_number || args.from ||
+        args.to || args.status === 'OPEN';
+      return {
+        data,
+        blocks: records(
+          'Reports',
+          items,
+          data.total,
+          narrowed ? undefined : { page: 'reports', status: args.status as string | undefined },
+        ),
+      };
+    },
+  },
+
+  get_report_details: {
+    description:
+      'One report: both accounts, reason, status, booking, the admin note and how many other ' +
+      'reports the reported account has. The written description is shown on the card only, ' +
+      'so show the card when the admin wants to know what was said.',
+    properties: { id: text('Report id from list_reports.') },
+    required: ['id'],
+    async run(client, args) {
+      const data = await query(client, 'assistant_report_details', { p_id: args.id });
+      if (!data) return { data: { error: 'Report not found' }, blocks: [] };
+      // Free text about an incident stays out of what the model provider receives.
+      const { description, ...shared } = data;
+
+      const fields = [
+        { label: 'Reported by', value: data.reporter?.name ?? 'Deleted account' },
+        { label: 'Reported account', value: data.reported?.name ?? 'Deleted account' },
+        { label: 'Reason', value: REPORT_REASONS[data.reason] },
+        { label: 'Description', value: description ?? '' },
+        { label: 'Booking', value: data.booking_number ?? '' },
+        { label: 'Filed on', value: day(data.created_at) },
+        { label: 'Other reports against account', value: String(data.other_reports_against) },
+        { label: 'Admin note', value: data.admin_note ?? '' },
+      ].filter((field) => field.value !== '');
+
+      return {
+        data: { ...shared, has_description: Boolean(description) },
+        blocks: [
+          {
+            type: 'details',
+            title: 'Report',
+            badge: { kind: 'report_status', value: data.status },
+            fields,
+            destination: { page: 'report', id: data.id },
+          },
+        ],
+      };
+    },
+  },
+
+  get_booking_trend: {
+    description:
+      'Bookings made per day, week or month, with confirmed count, value and commission. Use ' +
+      'for trends and comparing periods. Periods without bookings are not listed (they are ' +
+      'zero). Without "from" it covers the last 6 months.',
+    properties: {
+      group: choice(['DAY', 'WEEK', 'MONTH'], 'Size of each period (default MONTH).'),
+      from,
+      to,
+    },
+    async run(client, args) {
+      const data = await query(client, 'assistant_booking_trend', {
+        p_group: args.group ?? 'MONTH',
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      const items = data.items.map((row: any) => ({
+        title: args.group === 'DAY' || args.group === 'WEEK'
+          ? `${args.group === 'WEEK' ? 'Week of ' : ''}${row.period}`
+          : row.period.slice(0, 7),
+        subtitle: `${row.bookings} booked · ${row.confirmed} confirmed · ` +
+          `${money(row.confirmed_amount)} · ${money(row.commission)} commission`,
+      }));
+      return { data, blocks: records('Booking trend', items, items.length) };
+    },
+  },
+
+  get_revenue_summary: {
+    description:
+      'Money in a period: confirmed booking value, platform commission, tax, discounts and ' +
+      'ad fees. Ad fees are not verified by a payment gateway yet, and registration fees ' +
+      'and membership payments are not recorded.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await query(client, 'assistant_revenue', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      const items = [
+        { label: 'Confirmed bookings', value: String(data.confirmed_bookings) },
+        { label: 'Booking value', value: money(data.booking_value) },
+        { label: 'Commission', value: money(data.commission) },
+        { label: 'Tax', value: money(data.tax) },
+        { label: 'Discounts', value: money(data.discount) },
+        { label: `Ad fees (${data.ads})`, value: money(data.ad_fees) },
+      ];
+      return {
+        data: { currency: 'USD', ...data },
+        blocks: [{ type: 'stats', title: 'Revenue', items }],
+      };
+    },
+  },
+
+  get_service_coverage: {
+    description:
+      'How many approved bodyguards and companies offer each service. Use for "which service ' +
+      'is most offered" and "how many guards do X".',
+    async run(client) {
+      const data = await query(client, 'assistant_service_coverage');
+      const items = data.items.map((row: any) => ({
+        title: row.name,
+        subtitle: `${row.bodyguards} bodyguards · ${row.companies} companies` +
+          (row.is_active ? '' : ' · inactive'),
+        destination: { page: 'services' as Page },
+      }));
+      return { data, blocks: records('Services offered', items, items.length) };
     },
   },
 
