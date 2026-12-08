@@ -191,6 +191,7 @@ final class JsonKeys {
 
   /// Computed field `is_saved(public.bodyguards)`.
   static const String isSaved = 'is_saved';
+  static const String isBlockedForMe = 'is_blocked_for_me';
 
   static const String isFeatured = 'is_featured';
 

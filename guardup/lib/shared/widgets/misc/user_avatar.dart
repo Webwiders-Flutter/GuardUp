@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:guardup/core/extensions/number.extension.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/number.extension.dart';
 import '/shared/widgets/sections/app_image.dart';
 
-/// Round photo of a chat party, with a person icon when there is none.
-class ChatAvatar extends StatelessWidget {
-  const ChatAvatar({super.key, required this.imageUrl, required this.size});
+/// Round photo of an account, with a person icon when there is none.
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({super.key, required this.imageUrl, required this.size});
 
   final String? imageUrl;
   final double size;

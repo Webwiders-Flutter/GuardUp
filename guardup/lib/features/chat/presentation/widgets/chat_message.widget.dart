@@ -14,7 +14,7 @@ import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '../../data/models/message.model.dart';
-import 'chat_avatar.widget.dart';
+import '/shared/widgets/misc/user_avatar.dart';
 
 /// Delivery state of a message the signed-in user sent.
 enum ChatDelivery { sending, failed, sent, read }
@@ -157,7 +157,7 @@ class ChatMessageWidget extends StatelessWidget {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          ChatAvatar(imageUrl: peerImageUrl, size: AppSizes.avatarSm),
+          UserAvatar(imageUrl: peerImageUrl, size: AppSizes.avatarSm),
           AppSpacing.sm.w,
           Flexible(
             child: Column(

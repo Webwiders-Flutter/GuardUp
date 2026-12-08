@@ -134,6 +134,7 @@ QuickContainer(
 | | `AppMediaPickerSheet` | pick photo / file (camera, gallery, files) |
 | | `AppAddressPickerSheet` | address search and pick |
 | | `DocumentUploadCard` | upload slot for a required document with status |
+| `misc/` | `UserAvatar` | round photo of an account, person icon when there is none |
 | `misc/` | `AppFieldLabel` | label above an input (required / optional marker) |
 | | `AppRichText` + `AppTextSpan` | mixed-style text and inline links (never raw `RichText`) |
 | | `AppExpandableText`, `AppShowMoreText` | long text with "read more" |

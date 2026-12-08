@@ -53,6 +53,9 @@ final class DatabaseFunctions {
   static const String getConflictingPendingBookings =
       'get_conflicting_pending_bookings';
 
+  /// The accounts the caller has blocked, with name and photo.
+  static const String getMyBlockedUsers = 'get_my_blocked_users';
+
   /// PENDING bookings that blocking a user would reject.
   static const String getPendingBookingsWith = 'get_pending_bookings_with';
 

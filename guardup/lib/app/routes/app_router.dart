@@ -7,6 +7,7 @@ import '/app/routes/redirect.dart';
 import '/app/screens/main_navigation.screen.dart';
 import '/app/screens/not_found.screen.dart';
 import '/core/di/injection_container.dart';
+import '/features/blocking/blocking.dart';
 import '/features/promotions/promotions.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
@@ -451,6 +452,10 @@ final class AppRouter {
               state.pathParameters['id'] ?? (state.extra as String? ?? '');
           return BookingDetailScreen(bookingId: id);
         },
+      ),
+      GoRoute(
+        path: BlockedUsersScreen.route,
+        builder: (context, state) => const BlockedUsersScreen(),
       ),
       GoRoute(
         path: ContactUsScreen.route,

@@ -55,11 +55,14 @@ final class _BodyguardSavedChanged extends PaginationEvent {
 /// failure (`actionStatus` carries the error). Saves made on other screens
 /// arrive through `SavedRepository.changes`; with `savedOnly` filters an
 /// unsaved guard leaves the list and a newly saved one reloads it.
+///
+/// A block or unblock (`blockChanges`) reloads lists with `excludeBlocked`.
 class BodyguardsBloc extends PaginatedBloc<BodyGuardModel, BodyguardFilters> {
   BodyguardsBloc(
     this._repository, {
     required this._savedRepository,
     required this._getCurrentUserId,
+    Stream<void>? blockChanges,
     super.initialFilters = BodyguardFilters.customerDefault,
     super.pageSize,
   }) {
@@ -73,12 +76,16 @@ class BodyguardsBloc extends PaginatedBloc<BodyGuardModel, BodyguardFilters> {
     _savedSubscription = _savedRepository.changes
         .where((change) => change.referenceType.isGuard)
         .listen((change) => add(_BodyguardSavedChanged(change)));
+    _blockSubscription = blockChanges?.listen((_) {
+      if (state.filters.excludeBlocked) add(const PaginationLoadRequested());
+    });
   }
 
   final BodyguardRepository _repository;
   final SavedRepository _savedRepository;
   final String? Function() _getCurrentUserId;
   late final StreamSubscription<SavedChange> _savedSubscription;
+  StreamSubscription<void>? _blockSubscription;
 
   @override
   Future<({List<BodyGuardModel> data, int total})> fetchPage({
@@ -164,6 +171,7 @@ class BodyguardsBloc extends PaginatedBloc<BodyGuardModel, BodyguardFilters> {
   @override
   Future<void> close() async {
     await _savedSubscription.cancel();
+    await _blockSubscription?.cancel();
     return super.close();
   }
 }

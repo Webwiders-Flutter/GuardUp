@@ -18,6 +18,7 @@ import '/features/auth/bloc/account/account_bloc.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/bloc/auth_state.dart';
+import '/features/blocking/blocking.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -207,6 +208,11 @@ class ProfileScreen extends StatelessWidget {
                     //     context.push(NotificationsScreen.route);
                     //   },
                     // ),
+                    _ProfileMenuCard(
+                      title: context.l10n.blockedUsers.toUpperCase(),
+                      icon: Icons.block_rounded,
+                      onTap: () => context.push(BlockedUsersScreen.route),
+                    ),
                     _ProfileMenuCard(
                       title: context.l10n.privacyPolicy,
                       icon: Icons.privacy_tip_outlined,

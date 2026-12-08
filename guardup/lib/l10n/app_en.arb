@@ -1893,5 +1893,13 @@
   "chatBlockedYou": "{name} has blocked you. You can't send messages.",
   "@chatBlockedYou": {"description": "User blocking", "placeholders": {"name": {"type": "String"}}},
   "blockUserPendingMessage": "Blocking will reject these pending bookings with them. Unblocking will not bring them back.",
-  "@blockUserPendingMessage": {"description": "User blocking"}
+  "@blockUserPendingMessage": {"description": "User blocking"},
+  "blockedUsers": "Blocked Users",
+  "@blockedUsers": {"description": "User blocking"},
+  "noBlockedUsers": "No blocked users",
+  "@noBlockedUsers": {"description": "User blocking"},
+  "noBlockedUsersHint": "People you block from a chat appear here.",
+  "@noBlockedUsersHint": {"description": "User blocking"},
+  "blockedOn": "Blocked on {date}",
+  "@blockedOn": {"description": "User blocking", "placeholders": {"date": {"type": "String"}}}
 }

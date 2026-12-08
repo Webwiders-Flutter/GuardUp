@@ -122,6 +122,9 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
     if (filters.excludeExpiredDocuments) {
       query = query.eq(JsonKeys.hasExpiredDocuments, false);
     }
+    if (filters.excludeBlocked) {
+      query = query.eq(JsonKeys.isBlockedForMe, false);
+    }
     if (customQuery != null) {
       query = customQuery(query);
     }

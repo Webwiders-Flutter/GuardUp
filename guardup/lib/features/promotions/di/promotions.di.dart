@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/services/file_storage/file_storage.service.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
+import '/features/blocking/data/repositories/user_block.repository.dart';
 import '../bloc/ad_creation/ad_creation_cubit.dart';
 import '../bloc/featured_promotions/featured_promotions_bloc.dart';
 import '../bloc/promotion_form/promotion_form_bloc.dart';
@@ -16,7 +17,10 @@ void registerPromotionsDependencies(GetIt sl) {
     () => PromotionRepository(sl<SupabaseClient>()),
   );
   sl.registerFactory<FeaturedPromotionsBloc>(
-    () => FeaturedPromotionsBloc(sl<PromotionRepository>()),
+    () => FeaturedPromotionsBloc(
+      sl<PromotionRepository>(),
+      blockChanges: sl<UserBlockRepository>().changes,
+    ),
   );
   sl.registerFactoryParam<AdCreationCubit, String, void>(
     (companyId, _) =>

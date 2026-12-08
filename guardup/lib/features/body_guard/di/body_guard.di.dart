@@ -8,6 +8,7 @@ import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
 import '/features/auth/data/repositories/user.repository.dart';
+import '/features/blocking/data/repositories/user_block.repository.dart';
 import '/features/saved/saved.dart';
 import '/features/services/data/repositories/services.repository.dart';
 import '/shared/models/record_owner.model.dart';
@@ -38,6 +39,7 @@ void registerBodyguardDependencies(GetIt sl) {
   sl.registerFactoryParam<BodyguardsBloc, BodyguardFilters?, int?>(
     (initialFilters, pageSize) => BodyguardsBloc(
       sl<BodyguardRepository>(),
+      blockChanges: sl<UserBlockRepository>().changes,
       savedRepository: sl<SavedRepository>(),
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       initialFilters: initialFilters ?? BodyguardFilters.customerDefault,

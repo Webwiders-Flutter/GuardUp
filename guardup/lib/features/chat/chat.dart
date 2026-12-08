@@ -14,7 +14,6 @@ export 'data/repositories/conversation.repository.dart';
 export 'data/repositories/message.repository.dart';
 export 'presentation/screens/chat.screen.dart';
 export 'presentation/screens/conversations.screen.dart';
-export 'presentation/widgets/chat_avatar.widget.dart';
 export 'presentation/widgets/chat_input_bar.widget.dart';
 export 'presentation/widgets/chat_message.widget.dart';
 export 'presentation/widgets/conversation_card.widget.dart';

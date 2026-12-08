@@ -37,6 +37,45 @@ Creating a block sets every `PENDING` booking between the two to `REJECTED` (tri
 
 The chat's three-dot menu has **Block** (asks for confirmation) or **Unblock**. A blocked chat shows who blocked whom in place of the input, updating live for both.
 
+## Effect on customer listings
+
+`supabase/migrations/20261210000011_hide_blocked_from_listings.sql`
+
+While either side has blocked the other, the customer does not see the blocked
+party in:
+
+| Where | How |
+|---|---|
+| Companies and top companies, company picker | `CompanyFilters.excludeBlocked` → `is_blocked_for_me = false` |
+| Solo and top guards, search, a company's guards, My Guards | `BodyguardFilters.excludeBlocked`, same field. A company's guard follows the company's block |
+| Guard selection while booking (slot search) | inside `bodyguards_available_for_slots` |
+| Home ad slider | inside `get_random_live_promotions` |
+
+- `excludeBlocked` is set by the `customerDefault` and `myGuards` presets. A new
+  customer listing should start from a preset.
+- This is a listing filter, not row level security: bookings, chats and detail
+  screens reached from them still load the other party.
+- Saved records are kept, so an unblocked guard returns to My Guards.
+- Blocking or unblocking reloads open listings on that device
+  (`UserBlockRepository.changes`). The other side sees it on its next load.
+
+## No new bookings
+
+`supabase/migrations/20261210000012_blocked_booking_rule_and_list.sql`
+
+`trg_bookings_not_blocked` refuses a new booking while the customer and the
+company, or one of the guards (or that guard's company), have a block between
+them. This covers "Book Again" and screens that were open before the block. The
+app shows the database message.
+
+## Blocked users screen
+
+Profile → **Blocked Users** (`BlockedUsersScreen`, all roles) lists the accounts
+the signed-in user has blocked, with an Unblock button. It is the way back when
+the chat can no longer be opened. `BlockedUsersCubit` reads
+`get_my_blocked_users()`, which returns the name and photo because `users` is
+not readable by the other side. Blocks made against the user are not listed.
+
 ## Using blocks elsewhere
 
 - App: provide `UserBlockCubit` (`sl<UserBlockCubit>(param1: userId)`) and call `open(otherId)`, or use the repository from another state holder.

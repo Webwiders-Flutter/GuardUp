@@ -250,6 +250,10 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       query = query.eq(JsonKeys.isSaved, true);
     }
 
+    if (filters.excludeBlocked && !isSlotsRpc) {
+      query = query.eq(JsonKeys.isBlockedForMe, false);
+    }
+
     if (filterByServices) {
       query = query.inFilter(
         '$_serviceFilter.${JsonKeys.serviceId}',

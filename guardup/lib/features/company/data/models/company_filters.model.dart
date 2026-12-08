@@ -11,6 +11,7 @@ class CompanyFilters extends Equatable {
   const CompanyFilters({
     this.statuses,
     this.excludeExpiredDocuments = false,
+    this.excludeBlocked = false,
     this.origin,
     this.sort = BodyguardSort.newest,
   });
@@ -20,6 +21,7 @@ class CompanyFilters extends Equatable {
   static const customerDefault = CompanyFilters(
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,
+    excludeBlocked: true,
     sort: BodyguardSort.recommended,
   );
 
@@ -31,6 +33,10 @@ class CompanyFilters extends Equatable {
   /// Excludes companies with any already-expired document (`has_expired_documents = false`).
   final bool excludeExpiredDocuments;
 
+  /// Excludes companies the signed-in user has blocked or been blocked by
+  /// (`is_blocked_for_me = false`).
+  final bool excludeBlocked;
+
   /// Where distances (`distance_km`) are measured from.
   final GeoPoint? origin;
 
@@ -38,11 +44,14 @@ class CompanyFilters extends Equatable {
   final BodyguardSort sort;
 
   bool get hasActiveFilters =>
-      (statuses?.isNotEmpty ?? false) || excludeExpiredDocuments;
+      (statuses?.isNotEmpty ?? false) ||
+      excludeExpiredDocuments ||
+      excludeBlocked;
 
   CompanyFilters copyWith({
     Object? statuses = _sentinel,
     bool? excludeExpiredDocuments,
+    bool? excludeBlocked,
     Object? origin = _sentinel,
     BodyguardSort? sort,
   }) {
@@ -52,11 +61,18 @@ class CompanyFilters extends Equatable {
           : statuses as List<UserStatus>?,
       excludeExpiredDocuments:
           excludeExpiredDocuments ?? this.excludeExpiredDocuments,
+      excludeBlocked: excludeBlocked ?? this.excludeBlocked,
       origin: identical(origin, _sentinel) ? this.origin : origin as GeoPoint?,
       sort: sort ?? this.sort,
     );
   }
 
   @override
-  List<Object?> get props => [statuses, excludeExpiredDocuments, origin, sort];
+  List<Object?> get props => [
+    statuses,
+    excludeExpiredDocuments,
+    excludeBlocked,
+    origin,
+    sort,
+  ];
 }

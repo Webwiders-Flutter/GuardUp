@@ -1,16 +1,24 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/realtime_changes.dart';
+import '../models/blocked_user.model.dart';
 import '../models/user_block.model.dart';
 
 /// Repository for `public.user_blocks`. [userId] is always the signed-in user;
 /// row level security shows only the blocks that involve them.
 class UserBlockRepository {
-  const UserBlockRepository(this._client);
+  UserBlockRepository(this._client);
 
   final SupabaseClient _client;
+  final _changes = StreamController<void>.broadcast();
+
+  /// Fires after [block] or [unblock] on this device, so open listings reload.
+  Stream<void> get changes => _changes.stream;
 
   static const String _table = DatabaseTables.userBlocks;
 
@@ -56,6 +64,16 @@ class UserBlockRepository {
     };
   }
 
+  /// The accounts the signed-in user has blocked, newest first.
+  Future<List<BlockedUserModel>> getBlockedUsers() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      DatabaseFunctions.getMyBlockedUsers,
+    );
+    return rows
+        .map((row) => BlockedUserModel.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Safe to repeat.
   Future<void> block(String userId, String otherId) async {
     try {
@@ -66,6 +84,7 @@ class UserBlockRepository {
     } on PostgrestException catch (e) {
       if (e.code != _uniqueViolation) rethrow;
     }
+    _changes.add(null);
   }
 
   /// Removes only [userId]'s block; one made by [otherId] stays. Safe to repeat.
@@ -75,6 +94,7 @@ class UserBlockRepository {
         .delete()
         .eq(JsonKeys.blockerId, userId)
         .eq(JsonKeys.blockedId, otherId);
+    _changes.add(null);
   }
 
   /// Blocks or unblocks [otherId]; returns whether they are now blocked.

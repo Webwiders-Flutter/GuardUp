@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -16,12 +18,22 @@ export 'featured_promotions_state.dart';
 /// paginated: one request, no total count.
 class FeaturedPromotionsBloc
     extends Bloc<FeaturedPromotionsEvent, FeaturedPromotionsState> {
-  FeaturedPromotionsBloc(this._repository)
+  FeaturedPromotionsBloc(this._repository, {Stream<void>? blockChanges})
     : super(const FeaturedPromotionsState()) {
     on<FeaturedPromotionsRequested>(_onRequested, transformer: restartable());
+    _blockSubscription = blockChanges?.listen(
+      (_) => add(const FeaturedPromotionsRequested()),
+    );
   }
 
   final PromotionRepository _repository;
+  StreamSubscription<void>? _blockSubscription;
+
+  @override
+  Future<void> close() async {
+    await _blockSubscription?.cancel();
+    return super.close();
+  }
 
   Future<void> _onRequested(
     FeaturedPromotionsRequested event,

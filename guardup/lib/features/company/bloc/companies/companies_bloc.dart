@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import '/shared/bloc/pagination/paginated_bloc.dart';
@@ -17,10 +19,12 @@ final class CompanyFiltersChanged extends PaginationEvent {
   List<Object?> get props => [filters];
 }
 
-/// Paginated bloc for listing security companies.
+/// Paginated bloc for listing security companies. A block or unblock
+/// (`blockChanges`) reloads lists with `excludeBlocked`.
 class CompaniesBloc extends PaginatedBloc<CompanyModel, CompanyFilters> {
   CompaniesBloc(
     this._repository, {
+    Stream<void>? blockChanges,
     super.initialFilters = CompanyFilters.customerDefault,
     super.pageSize,
   }) {
@@ -28,9 +32,19 @@ class CompaniesBloc extends PaginatedBloc<CompanyModel, CompanyFilters> {
       (event, emit) => applyFilters(event.filters, emit),
       transformer: restartable(),
     );
+    _blockSubscription = blockChanges?.listen((_) {
+      if (state.filters.excludeBlocked) add(const PaginationLoadRequested());
+    });
   }
 
   final CompanyRepository _repository;
+  StreamSubscription<void>? _blockSubscription;
+
+  @override
+  Future<void> close() async {
+    await _blockSubscription?.cancel();
+    return super.close();
+  }
 
   @override
   Future<({List<CompanyModel> data, int total})> fetchPage({

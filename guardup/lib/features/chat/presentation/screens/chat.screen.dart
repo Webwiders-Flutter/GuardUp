@@ -32,7 +32,7 @@ import '../../data/enums/conversation_reference_type.enum.dart';
 import '../../data/models/chat_args.model.dart';
 import '../../data/models/conversation.model.dart';
 import '../../data/models/message.model.dart';
-import '../widgets/chat_avatar.widget.dart';
+import '/shared/widgets/misc/user_avatar.dart';
 import '../widgets/chat_input_bar.widget.dart';
 import '../widgets/chat_message.widget.dart';
 
@@ -315,7 +315,7 @@ class _ChatTitle extends StatelessWidget {
     final bookingNumber = conversation.booking?.bookingNumber;
     return Row(
       children: [
-        ChatAvatar(
+        UserAvatar(
           imageUrl: conversation.peerImageUrl,
           size: AppSizes.avatarMd,
         ),

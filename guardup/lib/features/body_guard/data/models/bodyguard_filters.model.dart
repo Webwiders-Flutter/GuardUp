@@ -30,6 +30,7 @@ class BodyguardFilters extends Equatable {
     this.gender,
     this.excludeExpiredDocuments = false,
     this.savedOnly = false,
+    this.excludeBlocked = false,
     this.slots,
   });
 
@@ -40,6 +41,7 @@ class BodyguardFilters extends Equatable {
   static const customerDefault = BodyguardFilters(
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,
+    excludeBlocked: true,
     sort: BodyguardSort.recommended,
     // availability: BodyguardAvailabilityStatus.available,
   );
@@ -50,6 +52,7 @@ class BodyguardFilters extends Equatable {
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,
     savedOnly: true,
+    excludeBlocked: true,
   );
 
   /// Only these verification statuses (`bodyguards.status`).
@@ -97,6 +100,11 @@ class BodyguardFilters extends Equatable {
   /// Only bodyguards the signed-in customer saved (`is_saved = true`).
   final bool savedOnly;
 
+  /// Excludes guards the signed-in user has blocked or been blocked by, for a
+  /// company's guard through the company (`is_blocked_for_me = false`). The
+  /// slot search applies this itself, whatever the value.
+  final bool excludeBlocked;
+
   /// Only bodyguards available for every scheduled slot in this list.
   final List<BookingSlotWindow>? slots;
 
@@ -113,6 +121,7 @@ class BodyguardFilters extends Equatable {
       gender != null ||
       excludeExpiredDocuments ||
       savedOnly ||
+      excludeBlocked ||
       (slots?.isNotEmpty ?? false);
 
   /// Whether the user has applied any search/filter criteria beyond the
@@ -153,6 +162,7 @@ class BodyguardFilters extends Equatable {
     Object? gender = _sentinel,
     bool? excludeExpiredDocuments,
     bool? savedOnly,
+    bool? excludeBlocked,
     Object? slots = _sentinel,
   }) {
     return BodyguardFilters(
@@ -189,6 +199,7 @@ class BodyguardFilters extends Equatable {
       excludeExpiredDocuments:
           excludeExpiredDocuments ?? this.excludeExpiredDocuments,
       savedOnly: savedOnly ?? this.savedOnly,
+      excludeBlocked: excludeBlocked ?? this.excludeBlocked,
       slots: identical(slots, _sentinel)
           ? this.slots
           : slots as List<BookingSlotWindow>?,
@@ -211,6 +222,7 @@ class BodyguardFilters extends Equatable {
     gender,
     excludeExpiredDocuments,
     savedOnly,
+    excludeBlocked,
     slots,
   ];
 }

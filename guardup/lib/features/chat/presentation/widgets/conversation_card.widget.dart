@@ -12,7 +12,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/conversation.model.dart';
-import 'chat_avatar.widget.dart';
+import '/shared/widgets/misc/user_avatar.dart';
 
 /// One row of the chat list: other party, booking, last message and unread count.
 class ConversationCard extends StatelessWidget {
@@ -47,7 +47,7 @@ class ConversationCard extends StatelessWidget {
       padding: AppSpacing.lg.allPadding,
       child: Row(
         children: [
-          ChatAvatar(
+          UserAvatar(
             imageUrl: conversation.peerImageUrl,
             size: AppSizes.avatarLg,
           ),

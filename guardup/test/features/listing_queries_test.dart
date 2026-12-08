@@ -54,6 +54,39 @@ String _select(Uri uri) =>
     _params(uri)['select']!.replaceAll(RegExp(r'\s+'), '');
 
 void main() {
+  group('blocked accounts', () {
+    test('customer presets exclude them', () async {
+      final c = _capturingClient([]);
+      await CompanyRepository(c.client).getPaginated(
+        page: 1,
+        pageSize: 10,
+        filters: CompanyFilters.customerDefault,
+      );
+      for (final filters in [
+        BodyguardFilters.customerDefault,
+        BodyguardFilters.myGuards,
+      ]) {
+        await BodyguardRepository(c.client)
+            .getPaginated(page: 1, pageSize: 10, filters: filters);
+      }
+
+      expect(c.requests, hasLength(3));
+      for (final uri in c.requests) {
+        expect(_params(uri)['is_blocked_for_me'], 'eq.false');
+      }
+    });
+
+    test('are not filtered out of an unfiltered listing', () async {
+      final c = _capturingClient([]);
+      await CompanyRepository(c.client).getPaginated(page: 1, pageSize: 10);
+      await BodyguardRepository(c.client).getPaginated(page: 1, pageSize: 10);
+
+      for (final uri in c.requests) {
+        expect(_params(uri).keys, isNot(contains('is_blocked_for_me')));
+      }
+    });
+  });
+
   group('CompanyRepository.getPaginated', () {
     test(
       'filters status through account_status, never an inner users join',

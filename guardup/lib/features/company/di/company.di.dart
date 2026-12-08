@@ -7,6 +7,7 @@ import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
 import '/features/auth/data/repositories/user.repository.dart';
 import '/core/constants/app_constants.dart';
+import '/features/blocking/data/repositories/user_block.repository.dart';
 import '../bloc/companies/companies_bloc.dart';
 import '../bloc/company_details/company_details_bloc.dart';
 import '../bloc/company_profile/company_profile_bloc.dart';
@@ -21,6 +22,7 @@ void registerCompanyDependencies(GetIt sl) {
   sl.registerFactoryParam<CompaniesBloc, CompanyFilters?, int?>(
     (filters, pageSize) => CompaniesBloc(
       sl<CompanyRepository>(),
+      blockChanges: sl<UserBlockRepository>().changes,
       initialFilters: filters ?? CompanyFilters.customerDefault,
       pageSize: pageSize ?? AppConstants.paginationLimit,
     ),
