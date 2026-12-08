@@ -56,10 +56,11 @@ The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen ope
 
 Company home or profile → "Promote your company" → the list of its ads (paginated), in three tabs: **Active** (live and scheduled), **Off** (switched off or blocked) and **Expired**.
 
-- **Create:** banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image is uploaded and the row is created.
+- **Create:** banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **Next** returns to the ad list.
 - **Edit:** image, title and description only, free of charge.
 - **Turn off / on:** sets `DEACTIVE` / `ACTIVE`. The end date does not move.
 - **Repost** (expired ads): opens a new ad prefilled with the old title, description and banner. It is paid like any new ad.
+- **One ad at a time:** while the company has an ad that has not passed its end date (live, scheduled, off or blocked), **Create ad** is disabled with a note and **Repost** is disabled. Both are hidden until the check succeeds; pull to refresh retries it. The database refuses a second such ad too (migration `20261209000003_one_unexpired_ad_per_company.sql`, date in IST).
 - Expired and blocked ads cannot be changed in the app.
 
 ## Banner storage
@@ -70,8 +71,8 @@ Public bucket `promotions` (migration `20261207000006_create_promotions_bucket.s
 
 Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads** on a company's details.
 
-- Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title and description.
-- The details panel shows the banner as customers see it, then status (and suspension reason), schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
+- Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title, description and company name (`company_name(promotions)` computed field, migration `20261209000004_promotion_company_name_computed_field.sql`).
+- The details panel shows the banner beside the status, title and description (long text opens with **Show more**, and the banner opens full screen), with any suspension reason below, then schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
 - The dashboard's **Ads** card counts ads created in the chosen period under Active, Off, Suspended and Expired; tapping one opens the list on that chip.
 - **Suspend** asks for a reason and sets `BLOCKED`; **Restore** sets `ACTIVE` and the reason is cleared.
 

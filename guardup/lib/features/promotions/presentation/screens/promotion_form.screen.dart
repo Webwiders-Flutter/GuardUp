@@ -19,6 +19,9 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/utils/validators.dart';
 import '/features/auth/auth.dart';
+import '/features/payments/data/enums/transaction_type.enum.dart';
+import '/features/payments/data/models/transaction.model.dart';
+import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/features/settings/settings.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -187,6 +190,30 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
     );
   }
 
+  /// The receipt of a paid ad; "Next" (or back) then returns to the ad list.
+  Future<void> _showPaymentSuccess(PromotionModel ad) async {
+    await context.push(
+      PaymentSuccessScreen.route,
+      extra: PaymentSuccessArgs(
+        subtitle: context.l10n.adPublished,
+        popOnNext: true,
+        transaction: TransactionModel(
+          id: ad.id,
+          amount: ad.amount,
+          type: TransactionType.debit,
+          title: ad.title,
+          dateTime: DateTime.now(),
+          referenceId: '#AD-${ad.id.split('-').first.toUpperCase()}',
+          scheduleText:
+              '${ad.startDate.readableDate} – ${ad.endDate.readableDate}',
+          // No membership discount applies to ads.
+          discountNote: '',
+        ),
+      ),
+    );
+    if (mounted) context.pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The price shown must be the real one, so a new ad waits for it.
@@ -197,6 +224,11 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
           previous.submitStatus != current.submitStatus,
       listener: (context, state) {
         if (state.submitStatus.isSuccess) {
+          final saved = state.submitStatus.dataOrNull;
+          if (_isNew && saved != null && saved.amount > 0) {
+            _showPaymentSuccess(saved);
+            return;
+          }
           AppSnackbar.success(
             _isNew ? context.l10n.adPublished : context.l10n.adUpdated,
           );

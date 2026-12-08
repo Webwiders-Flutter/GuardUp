@@ -30,7 +30,8 @@ import '/core/extensions/company.extension.dart';
 
 /// Route arguments for [PaymentSuccessScreen]. The action button opens
 /// [nextRoute] with [nextExtra]: replacing the stack (`go`) by default, or on
-/// top of it when [pushNext] is true.
+/// top of it when [pushNext] is true. With [popOnNext] it only closes this
+/// screen, for the caller that pushed it to carry on.
 final class PaymentSuccessArgs {
   const PaymentSuccessArgs({
     this.transaction,
@@ -40,6 +41,8 @@ final class PaymentSuccessArgs {
     this.nextExtra,
     this.pushNext = false,
     this.bookingRequest,
+    this.subtitle,
+    this.popOnNext = false,
   });
 
   final TransactionModel? transaction;
@@ -49,6 +52,10 @@ final class PaymentSuccessArgs {
   final Object? nextExtra;
   final bool pushNext;
   final CreateBookingRequest? bookingRequest;
+
+  /// What was paid for; defaults to the booking confirmation line.
+  final String? subtitle;
+  final bool popOnNext;
 }
 
 /// Screen displaying a luxury payment confirmation receipt matching GuardUp design standards.
@@ -64,6 +71,8 @@ class PaymentSuccessScreen extends StatelessWidget {
   final Object? nextExtra;
   final bool pushNext;
   final CreateBookingRequest? bookingRequest;
+  final String? subtitle;
+  final bool popOnNext;
 
   const PaymentSuccessScreen({
     super.key,
@@ -74,6 +83,8 @@ class PaymentSuccessScreen extends StatelessWidget {
     this.nextExtra,
     this.pushNext = false,
     this.bookingRequest,
+    this.subtitle,
+    this.popOnNext = false,
   });
 
   PaymentSuccessScreen.fromArgs(PaymentSuccessArgs? args, {super.key})
@@ -83,7 +94,9 @@ class PaymentSuccessScreen extends StatelessWidget {
       nextRoute = args?.nextRoute,
       nextExtra = args?.nextExtra,
       pushNext = args?.pushNext ?? false,
-      bookingRequest = args?.bookingRequest;
+      bookingRequest = args?.bookingRequest,
+      subtitle = args?.subtitle,
+      popOnNext = args?.popOnNext ?? false;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +225,7 @@ class PaymentSuccessScreen extends StatelessWidget {
 
                             // 3. Subtitle: "Your Booking has been confirmed."
                             Text(
-                              context.l10n.bookingConfirmedSubtitle,
+                              subtitle ?? context.l10n.bookingConfirmedSubtitle,
                               textAlign: TextAlign.center,
                               style: context.textTheme.bodyMedium?.colour(
                                 context.colors.onSurfaceVariant,
@@ -374,10 +387,12 @@ class PaymentSuccessScreen extends StatelessWidget {
                               valueWidget: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    gateway,
-                                    style: context.textTheme.bodySmall
-                                        ?.medium(),
+                                  Flexible(
+                                    child: Text(
+                                      gateway,
+                                      style: context.textTheme.bodySmall
+                                          ?.medium(),
+                                    ),
                                   ),
                                   AppSpacing.sm.w,
                                   Assets.svg.paymentVerified.svg(
@@ -415,14 +430,16 @@ class PaymentSuccessScreen extends StatelessWidget {
                                           ?.bold()
                                           .colour(context.colors.primary),
                                     ),
-                                    AppSpacing.xs.h,
-                                    Text(
-                                      discountNote,
-                                      style: context.textTheme.bodySmall
-                                          ?.colour(
-                                            context.colors.onSurfaceVariant,
-                                          ),
-                                    ),
+                                    if (discountNote.isNotEmpty) ...[
+                                      AppSpacing.xs.h,
+                                      Text(
+                                        discountNote,
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(
+                                              context.colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -486,6 +503,10 @@ class PaymentSuccessScreen extends StatelessWidget {
                         AppButton(
                           text: effectiveButtonText,
                           onPressed: () {
+                            if (popOnNext) {
+                              context.pop();
+                              return;
+                            }
                             final target =
                                 nextRoute ?? AdminApprovalScreen.route;
                             if (pushNext) {
@@ -521,7 +542,8 @@ class PaymentSuccessScreen extends StatelessWidget {
             context.colors.onSurfaceVariant,
           ),
         ),
-        valueWidget,
+        AppSpacing.md.w,
+        Flexible(child: valueWidget),
       ],
     );
   }

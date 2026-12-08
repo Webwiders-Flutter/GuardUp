@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,8 +7,10 @@ import 'package:go_router/go_router.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
+import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -16,13 +20,15 @@ import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/state/app_state_view.dart';
+import '../../bloc/ad_creation/ad_creation_cubit.dart';
 import '../../bloc/promotions/promotions_bloc.dart';
 import '../../data/enums/promotion_tab.enum.dart';
 import '../../data/models/promotion.model.dart';
 import '../widgets/promotion_card.widget.dart';
 import 'promotion_form.screen.dart';
 
-/// A company's own ads, with a button to create one.
+/// A company's own ads, with a button to create one while it has no unexpired
+/// ad.
 class PromotionsScreen extends StatelessWidget {
   static const route = '/promotions';
 
@@ -42,10 +48,17 @@ class PromotionsScreen extends StatelessWidget {
       );
     }
 
-    return BlocProvider(
-      create: (_) =>
-          sl<PromotionsBloc>(param1: companyId, param2: initialTab)
-            ..add(const PaginationLoadRequested()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              sl<PromotionsBloc>(param1: companyId, param2: initialTab)
+                ..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(
+          create: (_) => sl<AdCreationCubit>(param1: companyId)..check(),
+        ),
+      ],
       child: const _PromotionsView(),
     );
   }
@@ -74,7 +87,10 @@ class _PromotionsViewState extends State<_PromotionsView>
     )..addListener(_onTabChanged);
     _paginationController = PaginationController<PromotionModel>(
       initialState: bloc.state.pagination,
-      onRefresh: () async => bloc.add(const PaginationLoadRequested()),
+      onRefresh: () async {
+        bloc.add(const PaginationLoadRequested());
+        await context.read<AdCreationCubit>().check();
+      },
       onLoadMore: () async => bloc.add(const PaginationNextPageRequested()),
     );
   }
@@ -100,7 +116,10 @@ class _PromotionsViewState extends State<_PromotionsView>
       PromotionFormScreen.route,
       extra: args,
     );
-    if (saved != true || !mounted) return;
+    if (!mounted) return;
+    // Also after a failed save: the company may already have an ad by now.
+    unawaited(context.read<AdCreationCubit>().check());
+    if (saved != true) return;
     // A newly published ad is under "Active"; show it there.
     if (args.promotion == null &&
         _tabController.index != PromotionTab.active.index) {
@@ -112,6 +131,8 @@ class _PromotionsViewState extends State<_PromotionsView>
 
   @override
   Widget build(BuildContext context) {
+    final canCreate = context.watch<AdCreationCubit>().state.dataOrNull;
+
     return MultiBlocListener(
       listeners: [
         BlocListener<PromotionsBloc, PromotionsState>(
@@ -167,7 +188,7 @@ class _PromotionsViewState extends State<_PromotionsView>
                     final tab = PromotionTab.values[_tabController.index];
                     return AppStateView.empty(
                       message: tab.emptyMessage(context.l10n),
-                      subtitle: tab == PromotionTab.active
+                      subtitle: tab == PromotionTab.active && canCreate == true
                           ? context.l10n.noAdsYetHint
                           : null,
                       icon: Icons.campaign_outlined,
@@ -175,6 +196,7 @@ class _PromotionsViewState extends State<_PromotionsView>
                   },
                   itemBuilder: (context, promotion, index) => PromotionCard(
                     promotion: promotion,
+                    canRepost: canCreate,
                     onEdit: () =>
                         _openForm(PromotionFormArgs(promotion: promotion)),
                     onRepost: () =>
@@ -188,11 +210,40 @@ class _PromotionsViewState extends State<_PromotionsView>
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
-            child: AppButton(text: context.l10n.createAd, onPressed: _openForm),
-          ),
+        bottomNavigationBar: canCreate == null
+            ? null
+            : _CreateAdBar(onCreate: canCreate ? _openForm : null),
+      ),
+    );
+  }
+}
+
+/// The create button. Without [onCreate] it is disabled and says why.
+class _CreateAdBar extends StatelessWidget {
+  const _CreateAdBar({required this.onCreate});
+
+  final VoidCallback? onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppButton(text: context.l10n.createAd, onPressed: onCreate),
+            if (onCreate == null) ...[
+              AppSpacing.sm.h,
+              Text(
+                context.l10n.singleAdLimitNote,
+                textAlign: TextAlign.center,
+                style: context.textTheme.bodySmall?.colour(
+                  context.colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

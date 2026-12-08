@@ -12,7 +12,6 @@ abstract class TransactionModel with _$TransactionModel {
   const factory TransactionModel({
     required String id,
     required double amount,
-    @Default('USD') String currency,
     required TransactionType type,
     required String title,
     required DateTime dateTime,

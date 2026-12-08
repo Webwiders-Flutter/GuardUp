@@ -12,6 +12,7 @@ export 'data/models/promotion_request.model.dart';
 export 'data/repositories/promotion.repository.dart';
 
 // Bloc
+export 'bloc/ad_creation/ad_creation_cubit.dart';
 export 'bloc/featured_promotions/featured_promotions_bloc.dart';
 export 'bloc/promotion_form/promotion_form_bloc.dart';
 export 'bloc/promotions/promotions_bloc.dart';

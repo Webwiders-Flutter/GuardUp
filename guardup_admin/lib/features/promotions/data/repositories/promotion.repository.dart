@@ -19,7 +19,12 @@ final class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         tableName: DatabaseTables.promotions,
         fromJson: PromotionModel.fromJson,
         entityName: 'ad',
-        searchFields: const [JsonKeys.title, JsonKeys.description],
+        searchFields: const [
+          JsonKeys.title,
+          JsonKeys.description,
+          // Computed field `company_name(promotions)`.
+          JsonKeys.companyName,
+        ],
         selectColumns: _selectColumns,
         primarySortColumn: JsonKeys.createdAt,
         primarySortAscending: false,

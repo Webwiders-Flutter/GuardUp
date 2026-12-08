@@ -49,6 +49,6 @@ class PromotionFilters {
 
   final PromotionCompanyFilter? company;
 
-  /// Matched against the title and the description.
+  /// Matched against the title, the description and the company name.
   final String? search;
 }

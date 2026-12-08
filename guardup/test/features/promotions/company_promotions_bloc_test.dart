@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/extensions/promotion.extension.dart';
+import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
 import 'package:guardup/features/promotions/promotions.dart';
@@ -111,6 +112,48 @@ void main() {
         PromotionActiveToggled(_promotion(status: PromotionStatus.blocked)),
       ),
       expect: () => <PromotionsState>[],
+    );
+  });
+
+  group('AdCreationCubit', () {
+    AdCreationCubit build() => AdCreationCubit(repository, companyId: 'c1');
+
+    blocTest<AdCreationCubit, ApiState<bool>>(
+      'allows a new ad when none is running',
+      build: () {
+        when(() => repository.hasUnexpired('c1'))
+            .thenAnswer((_) async => false);
+        return build();
+      },
+      act: (cubit) => cubit.check(),
+      expect: () => const [
+        ApiState<bool>.loading(),
+        ApiState<bool>.success(true),
+      ],
+    );
+
+    blocTest<AdCreationCubit, ApiState<bool>>(
+      'refuses a second ad',
+      build: () {
+        when(() => repository.hasUnexpired('c1')).thenAnswer((_) async => true);
+        return build();
+      },
+      act: (cubit) => cubit.check(),
+      verify: (cubit) => expect(cubit.state.dataOrNull, isFalse),
+    );
+
+    blocTest<AdCreationCubit, ApiState<bool>>(
+      'knows nothing when the check fails',
+      build: () {
+        when(() => repository.hasUnexpired('c1'))
+            .thenThrow(ApiException('nope'));
+        return build();
+      },
+      act: (cubit) => cubit.check(),
+      verify: (cubit) {
+        expect(cubit.state.isFailure, isTrue);
+        expect(cubit.state.dataOrNull, isNull);
+      },
     );
   });
 

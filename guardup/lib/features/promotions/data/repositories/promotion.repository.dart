@@ -106,6 +106,18 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
     String? id,
   }) => addOrUpdate(request.toJson(), id: id);
 
+  /// Whether the company has an ad that has not passed its end date, whatever
+  /// its status. A company may have only one such ad.
+  Future<bool> hasUnexpired(String companyId) async {
+    final rows = await client
+        .from(tableName)
+        .select(JsonKeys.id)
+        .eq(JsonKeys.companyId, companyId)
+        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd)
+        .limit(1);
+    return rows.isNotEmpty;
+  }
+
   /// Whether any ad still shows the banner at [url] (a repost shares it).
   Future<bool> isBannerInUse(String url) async {
     final rows = await client

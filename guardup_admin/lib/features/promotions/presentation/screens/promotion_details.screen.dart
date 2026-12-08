@@ -7,20 +7,17 @@ import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
-import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_detail_page.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
-import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '../../data/enums/promotion_phase.enum.dart';
 import '../../data/models/promotion.model.dart';
 import '../../di/promotion.providers.dart';
-import '../widgets/promo_banner.widget.dart';
-import '../widgets/promotion_status_chip.widget.dart';
+import '../widgets/ad_summary_card.widget.dart';
 
 /// Side panel with one ad: its banner, schedule, fee and company. The admin
 /// can suspend or restore it and open the company.
@@ -56,40 +53,6 @@ class PromotionDetailsScreen extends ConsumerWidget {
         onAction: () => ref.invalidate(promotionDetailsProvider(promotionId)),
       ),
       data: (promotion) => _PromotionBody(promotion: promotion),
-    );
-  }
-}
-
-/// The ad as customers see it; "Book Now" opens the company, as it does there.
-class _Banner extends StatelessWidget {
-  const _Banner({required this.promotion});
-
-  final PromotionModel promotion;
-
-  @override
-  Widget build(BuildContext context) {
-    final userId = promotion.company?.userId;
-
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: PromoBanner(
-        image: AppImage.network(
-          imageUrl: promotion.bannerUrl,
-          width: double.infinity,
-          height: double.infinity,
-        ),
-        title: promotion.title,
-        description: promotion.description,
-        companyName: promotion.company == null
-            ? null
-            : promotion.companyDisplayName,
-        onBookNow: userId == null
-            ? null
-            : () => UserDetailsScreen.showAsSidebar(
-                context: context,
-                userId: userId,
-              ),
-      ),
     );
   }
 }
@@ -150,7 +113,6 @@ class _PromotionBody extends ConsumerWidget {
         .isLoading;
     final phase = promotion.phaseOn(DateTime.now());
     final isBlocked = promotion.status.isBlocked;
-    final description = promotion.description ?? '';
 
     return AppDetailPage(
       actions: [
@@ -169,17 +131,7 @@ class _PromotionBody extends ConsumerWidget {
           ),
       ],
       children: [
-        _Banner(promotion: promotion),
-        AppDetailHeader(
-          title: promotion.title,
-          chips: [PromotionStatusChip(promotion: promotion)],
-          // The banner can cut a long description off.
-          meta: description,
-          notes: [
-            if (promotion.suspensionReason case final reason?)
-              RejectionReasonNote(label: 'Suspension reason', reason: reason),
-          ],
-        ),
+        AdSummaryCard(promotion: promotion),
         _ScheduleSection(promotion: promotion),
         _CompanySection(promotion: promotion),
       ],

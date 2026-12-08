@@ -1784,6 +1784,8 @@
   "@myAds": {"description": "Company ads"},
   "createAd": "Create ad",
   "@createAd": {"description": "Company ads"},
+  "singleAdLimitNote": "You can run only one ad at a time. You can create a new one after your current ad expires.",
+  "@singleAdLimitNote": {"description": "Company ads, under the disabled create button"},
   "editAd": "Edit ad",
   "@editAd": {"description": "Company ads"},
   "noAdsYet": "No ads yet",

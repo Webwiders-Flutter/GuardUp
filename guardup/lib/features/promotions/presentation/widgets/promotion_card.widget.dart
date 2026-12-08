@@ -26,12 +26,17 @@ class PromotionCard extends StatelessWidget {
     required this.onEdit,
     required this.onToggle,
     required this.onRepost,
+    required this.canRepost,
   });
 
   final PromotionModel promotion;
   final VoidCallback onEdit;
   final VoidCallback onToggle;
   final VoidCallback onRepost;
+
+  /// A repost is a new ad. `null` (not known yet) hides the button and `false`
+  /// disables it.
+  final bool? canRepost;
 
   @override
   Widget build(BuildContext context) {
@@ -77,13 +82,13 @@ class PromotionCard extends StatelessWidget {
               context.colors.onSurfaceVariant,
             ),
           ),
-          if (phase == PromotionPhase.expired) ...[
+          if (phase == PromotionPhase.expired && canRepost != null) ...[
             AppSpacing.md.h,
             AppButton(
               text: context.l10n.repostAd,
               size: ButtonSize.small,
               type: ButtonType.secondaryPrimary,
-              onPressed: onRepost,
+              onPressed: canRepost == true ? onRepost : null,
             ),
           ],
           if (phase.isManageable) ...[
