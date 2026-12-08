@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:guardup/app/theme/app_theme.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/state/api_state.dart';
@@ -54,6 +55,8 @@ void main() {
     when(() => cubit.send(any())).thenAnswer((_) async {});
     when(() => cubit.retry(any())).thenAnswer((_) async {});
     when(() => cubit.loadOlder()).thenAnswer((_) async {});
+    when(() => cubit.delete(any())).thenAnswer((_) async {});
+    when(() => cubit.isClosed).thenReturn(false);
   });
 
   Widget app(Widget child) => MaterialApp(
@@ -151,5 +154,68 @@ void main() {
     expect(find.text('Vikram Singh'), findsOneWidget);
     expect(find.text('On my way'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('long press on an own message offers delete', (tester) async {
+    await pumpChat(tester, loaded());
+
+    await tester.longPress(find.text('text 1'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Delete'), findsNothing);
+
+    await tester.longPress(find.text('text 2'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
+  testWidgets('delete asks for confirmation first', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    when(() => cubit.state).thenReturn(loaded());
+    // The popup closes itself through GoRouter.
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => BlocProvider<ChatCubit>.value(
+                value: cubit,
+                child: const ChatView(
+                  args: ChatArgs.conversation('c1'),
+                  userId: 'me',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.longPress(find.text('text 2'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Delete'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Delete message'), findsOneWidget);
+    verifyNever(() => cubit.delete(any()));
+
+    await tester.tap(find.text('Delete').last);
+    await tester.pump(const Duration(seconds: 1));
+
+    verify(() => cubit.delete('2')).called(1);
+  });
+
+  testWidgets('a read-only chat offers no delete', (tester) async {
+    await pumpChat(tester, loaded(isReadOnly: true));
+
+    await tester.longPress(find.text('text 2'));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Delete'), findsNothing);
   });
 }

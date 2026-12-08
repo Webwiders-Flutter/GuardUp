@@ -5,6 +5,8 @@ import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/constants/api/storage_buckets.dart';
 import '/core/constants/app_constants.dart';
+import '/core/error/api_exception.dart';
+import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/repositories/realtime_changes.dart';
 import '/core/services/file_storage/file_storage.service.dart';
@@ -71,6 +73,42 @@ class MessageRepository extends BaseSupabaseRepository<MessageModel> {
     }
   }
 
+  /// Permanently deletes the caller's own [message] and its image. Safe to
+  /// repeat, and fine for a message that was never saved.
+  Future<void> deleteMessage(MessageModel message) async {
+    final deleted = await client
+        .from(tableName)
+        .delete()
+        .eq(JsonKeys.id, message.id)
+        .select(JsonKeys.id);
+    if (deleted.isEmpty) {
+      // Row level security refuses by deleting nothing, without an error.
+      final remaining = await client
+          .from(tableName)
+          .select(JsonKeys.id)
+          .eq(JsonKeys.id, message.id)
+          .maybeSingle();
+      if (remaining != null) {
+        throw ApiException(
+          'This message can no longer be deleted.',
+          type: ApiErrorType.forbidden,
+        );
+      }
+    }
+
+    final path = message.attachmentUrl;
+    if (path == null) return;
+    try {
+      await _storage.deleteSingleFile(bucket: StorageBuckets.chat, path: path);
+    } on Exception catch (e) {
+      // The message is gone; a leftover file must not report a failure.
+      AppLogger.w(
+        'Failed to delete a chat image: $e',
+        tag: 'MessageRepository',
+      );
+    }
+  }
+
   /// Uploads a chat image to [path]. Safe to repeat for the same path.
   Future<void> uploadImage({required String path, required XFile file}) async {
     final extension = path.split('.').last;
@@ -95,6 +133,10 @@ class MessageRepository extends BaseSupabaseRepository<MessageModel> {
     path: path,
     expiresIn: AppConstants.chatImageLinkLifetime.inSeconds,
   );
+
+  /// Ids of deleted messages, of any conversation.
+  Stream<String> watchDeleted() =>
+      watchRowDeletes(client, table: tableName, column: JsonKeys.id);
 
   /// New messages of a conversation; `null` after a (re)connect.
   Stream<MessageModel?> watch(String conversationId) => watchRowChanges(

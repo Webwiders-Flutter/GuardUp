@@ -28,6 +28,10 @@ class ChatMessageWidget extends StatelessWidget {
   final String? peerImageUrl;
   final VoidCallback? onRetry;
 
+  /// Offered in a menu on long press; `null` when it cannot be deleted.
+  final VoidCallback? onDelete;
+  final bool isDeleting;
+
   /// Source of an image message: the picked file, or else a link.
   final XFile? localImage;
   final String? imageUrl;
@@ -38,11 +42,47 @@ class ChatMessageWidget extends StatelessWidget {
     this.delivery,
     this.peerImageUrl,
     this.onRetry,
+    this.onDelete,
+    this.isDeleting = false,
     this.localImage,
     this.imageUrl,
   });
 
   bool get _isMine => delivery != null;
+
+  Future<void> _showMenu(BuildContext context, Offset position) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final delete = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromRect(
+        overlay.globalToLocal(position) & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          value: true,
+          child: Row(
+            children: [
+              Icon(
+                Icons.delete_outline_rounded,
+                size: AppSizes.iconSm,
+                color: context.colors.error,
+              ),
+              AppSpacing.sm.w,
+              Text(
+                context.l10n.delete,
+                style: context.textTheme.bodyMedium?.colour(
+                  context.colors.error,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (delete ?? false) onDelete?.call();
+  }
 
   Widget _image(BuildContext context) {
     final size = 60.wPercent(context);
@@ -133,7 +173,10 @@ class ChatMessageWidget extends StatelessWidget {
     return Align(
       alignment: Alignment.centerRight,
       child: GestureDetector(
-        onTap: failed ? onRetry : null,
+        onTap: failed && !isDeleting ? onRetry : null,
+        onLongPressStart: onDelete == null
+            ? null
+            : (details) => _showMenu(context, details.globalPosition),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -152,20 +195,26 @@ class ChatMessageWidget extends StatelessWidget {
                 else
                   time,
                 AppSpacing.xs.w,
-                Icon(
-                  switch (delivery!) {
-                    ChatDelivery.sending => Icons.schedule_rounded,
-                    ChatDelivery.failed => Icons.error_outline_rounded,
-                    ChatDelivery.sent => Icons.done_rounded,
-                    ChatDelivery.read => Icons.done_all_rounded,
-                  },
-                  size: AppSizes.iconXs,
-                  color: switch (delivery!) {
-                    ChatDelivery.failed => context.colors.error,
-                    ChatDelivery.read => context.colors.success,
-                    _ => context.colors.onSurfaceVariant,
-                  },
-                ),
+                if (isDeleting)
+                  const SizedBox.square(
+                    dimension: AppSizes.iconXs,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Icon(
+                    switch (delivery!) {
+                      ChatDelivery.sending => Icons.schedule_rounded,
+                      ChatDelivery.failed => Icons.error_outline_rounded,
+                      ChatDelivery.sent => Icons.done_rounded,
+                      ChatDelivery.read => Icons.done_all_rounded,
+                    },
+                    size: AppSizes.iconXs,
+                    color: switch (delivery!) {
+                      ChatDelivery.failed => context.colors.error,
+                      ChatDelivery.read => context.colors.success,
+                      _ => context.colors.onSurfaceVariant,
+                    },
+                  ),
               ],
             ),
           ],

@@ -90,8 +90,13 @@ class ConversationsBloc extends PaginatedBloc<ConversationModel, Null> {
   }) {
     final items = {for (final item in state.pagination.items) item.id: item};
     var added = 0;
+    var removed = 0;
     for (final conversation in changed) {
-      if (conversation.lastMessageAt == null) continue;
+      // Its last message was deleted: the list only shows chats with messages.
+      if (conversation.lastMessageAt == null) {
+        if (items.remove(conversation.id) != null) removed++;
+        continue;
+      }
       final isKnown = items.containsKey(conversation.id);
       // A search result set only changes the rows it already has.
       if (!isKnown && state.search.isNotEmpty) continue;
@@ -104,7 +109,7 @@ class ConversationsBloc extends PaginatedBloc<ConversationModel, Null> {
       state.copyWith(
         pagination: state.pagination.copyWith(
           items: sorted,
-          total: total ?? state.pagination.total + added,
+          total: total ?? state.pagination.total + added - removed,
         ),
       ),
     );

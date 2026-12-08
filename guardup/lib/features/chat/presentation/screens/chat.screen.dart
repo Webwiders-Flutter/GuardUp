@@ -14,9 +14,11 @@ import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/booking/presentation/screens/booking_detail.screen.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_media_picker_sheet.dart';
 import '/shared/widgets/sections/app_appbar.dart';
@@ -57,32 +59,43 @@ class ChatView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ChatCubit, ChatState>(
-      listenWhen: (p, c) =>
-          p.sendStatus != c.sendStatus && c.sendStatus.isFailure,
-      listener: (context, state) =>
-          AppSnackbar.error(context.apiErrorText(state.sendStatus.errorOrNull)),
-      builder: (context, state) {
-        final conversation = state.conversation.dataOrNull;
-        return Scaffold(
-          backgroundColor: context.colors.transparent,
-          appBar: AppAppBar.transparent(
-            showBackIcon: true,
-            alignTitle: AlignTitle.left,
-            height: AppSizes.avatarXl,
-            titleWidget: conversation == null
-                ? null
-                : GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _openReference(context, conversation),
-                    child: _ChatTitle(conversation: conversation),
-                  ),
-          ),
-          body: SafeArea(top: false, child: _body(context, state)),
-        );
-      },
+    return MultiBlocListener(
+      listeners: [
+        _errorListener((state) => state.sendStatus),
+        _errorListener((state) => state.deleteStatus),
+      ],
+      child: BlocBuilder<ChatCubit, ChatState>(
+        builder: (context, state) {
+          final conversation = state.conversation.dataOrNull;
+          return Scaffold(
+            backgroundColor: context.colors.transparent,
+            appBar: AppAppBar.transparent(
+              showBackIcon: true,
+              alignTitle: AlignTitle.left,
+              height: AppSizes.avatarXl,
+              titleWidget: conversation == null
+                  ? null
+                  : GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _openReference(context, conversation),
+                      child: _ChatTitle(conversation: conversation),
+                    ),
+            ),
+            body: SafeArea(top: false, child: _body(context, state)),
+          );
+        },
+      ),
     );
   }
+
+  /// Shows a snackbar each time the action behind [status] fails.
+  BlocListener<ChatCubit, ChatState> _errorListener(
+    ApiState<void> Function(ChatState state) status,
+  ) => BlocListener<ChatCubit, ChatState>(
+    listenWhen: (p, c) => status(p) != status(c) && status(c).isFailure,
+    listener: (context, state) =>
+        AppSnackbar.error(context.apiErrorText(status(state).errorOrNull)),
+  );
 
   /// Opens what the chat is about.
   void _openReference(BuildContext context, ConversationModel conversation) {
@@ -209,6 +222,17 @@ class _MessageList extends StatelessWidget {
         : ChatDelivery.sent;
   }
 
+  Future<void> _confirmDelete(BuildContext context, String messageId) async {
+    final cubit = context.read<ChatCubit>();
+    final result = await AppPopup.showDeleteConfirmation(
+      context,
+      deleteItemName: context.l10n.chatMessageItem,
+    );
+    if (result?.action == PopupAction.confirm && !cubit.isClosed) {
+      await cubit.delete(messageId);
+    }
+  }
+
   String _dayLabel(BuildContext context, DateTime date) {
     final local = date.toLocal();
     if (local.isToday) return context.l10n.today;
@@ -255,7 +279,7 @@ class _MessageList extends StatelessWidget {
         padding: context.horizontalEdgeInsets + AppSpacing.sm.yPadding,
         // One extra row at the top for older-message progress.
         itemCount: messages.length + 1,
-        itemBuilder: (context, index) {
+        itemBuilder: (itemContext, index) {
           if (index == messages.length) {
             if (state.olderStatus.isFailure) {
               return AppButton(
@@ -290,6 +314,11 @@ class _MessageList extends StatelessWidget {
                   delivery: _delivery(message),
                   peerImageUrl: conversation.peerImageUrl,
                   onRetry: () => cubit.retry(message.id),
+                  // The list's context outlives the row while the popup is up.
+                  onDelete: state.canDelete(message, userId)
+                      ? () => _confirmDelete(context, message.id)
+                      : null,
+                  isDeleting: state.deletingIds.contains(message.id),
                   localImage: state.localImages[message.id],
                   imageUrl: state.imageUrls[message.attachmentUrl],
                 ),

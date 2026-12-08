@@ -4,7 +4,7 @@ A one-to-one chat between a customer and a provider about one **reference** (`re
 
 Status: text, images and push are built in the mobile app. The admin lock has no control yet.
 
-Migrations: `20261210000000_create_chat.sql`, `20261210000003_chat_images.sql`, `20261210000004_chat_push.sql`.
+Migrations: `20261210000000_create_chat.sql`, `20261210000003_chat_images.sql`, `20261210000004_chat_push.sql`, `20261210000005_chat_message_delete.sql`.
 
 ## Parties
 
@@ -50,13 +50,22 @@ A chat is also read-only when either account is `BLOCKED` or `DELETED`. A conver
 
 | Who | Can |
 |---|---|
-| The two parties | Read the conversation and messages, create the conversation, send while open |
+| The two parties | Read the conversation and messages, create the conversation, send while open, delete their own messages while open |
 | Admin | Not read chats. Can set `bookings.chat_read_only` |
 | Anyone else | Nothing |
 
-The app inserts rows itself. `can_start_conversation` and `can_send_message` check every insert, and insert is limited to the basic columns, so counters, last message and timestamps come from the database. Nothing can be updated or deleted by a client. Deleting a booking deletes its conversation.
+The app inserts rows itself. `can_start_conversation` and `can_send_message` check every insert, and insert is limited to the basic columns, so counters, last message and timestamps come from the database. Nothing can be updated by a client, and only messages can be deleted (see below). Deleting a booking deletes its conversation.
 
 Only admins can change `chat_read_only` (trigger `trg_bookings_chat_read_only`); booking parties can update their bookings but not this column.
+
+## Deleting messages
+
+A sender can delete their own message while the chat is open. It is removed permanently for both parties, together with its image. A read-only chat keeps its history. Conversations cannot be deleted.
+
+- Trigger `trg_messages_deleted` recalculates `last_message*` and both unread counts. A conversation with no messages left drops out of the chat list.
+- In the app: long press the message, choose **Delete** and confirm (`ChatCubit.delete`). A message that failed to send can be discarded the same way.
+- Realtime cannot filter delete events or apply row level security to them: every open chat receives the deleted message id (nothing else) and ignores ids it does not show.
+- A push already sent for the message is not withdrawn.
 
 ## Admin lock (not built yet)
 
@@ -69,9 +78,9 @@ The admin panel has no control for this yet. To add it, update `bookings.chat_re
 | Piece | Does |
 |---|---|
 | `ConversationRepository` | Paginated list (search by `peer_name`), `getDetails`, `getOrCreate`, `markRead`, `getUnreadCount`, change streams |
-| `MessageRepository` | `getHistory` (older than a time), `send`, new-message stream |
+| `MessageRepository` | `getHistory` (older than a time), `send`, `deleteMessage`, new and deleted message streams |
 | `ConversationsBloc` | Chat list, updated in place when a conversation changes |
-| `ChatCubit` | One open chat: history, send, retry, live messages, read state, read-only state |
+| `ChatCubit` | One open chat: history, send, retry, delete, live messages, read state, read-only state |
 | `UnreadMessageCountCubit` | Total unread messages, for the Chat tab badge |
 
 - Open a chat with `ChatArgs.reference(booking.conversationRequest)` (`core/extensions/booking.extension.dart`) or `ChatArgs.conversation(id)`. The request is `null` when the booking's company or guard account is not loaded.
@@ -97,7 +106,7 @@ Not built yet: the admin lock control, and image captions.
 | Bucket | `chat`, private, 10 MB, JPEG / PNG / WebP |
 | Path (`messages.attachment_url`) | `<conversation_id>/<message_id>.<ext>` |
 | Read | The two parties, through a signed link valid for one day |
-| Upload | The two parties while the chat is open. No overwrite or delete. |
+| Upload | The two parties while the chat is open. No overwrite. The uploader can delete a file no message points at, while the chat is open. |
 
 The app resizes photos to 1600 px wide before uploading, uploads first and then saves the message. Images are cached by path, so a new link does not download them again.
 

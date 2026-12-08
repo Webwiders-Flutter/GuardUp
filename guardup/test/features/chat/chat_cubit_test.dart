@@ -39,10 +39,12 @@ void main() {
   late _MockConversations conversations;
   late _MockMessages messages;
   late StreamController<MessageModel?> incoming;
+  late StreamController<String> deleted;
   late ChatCubit cubit;
 
   setUpAll(() {
     registerFallbackValue(XFile(''));
+    registerFallbackValue(_message('', 0));
     registerFallbackValue(
       const SendMessageRequest(id: '', conversationId: '', senderId: ''),
     );
@@ -68,6 +70,8 @@ void main() {
     when(() => conversations.watchBooking('b1'))
         .thenAnswer((_) => const Stream.empty());
     when(() => messages.watch('c1')).thenAnswer((_) => incoming.stream);
+    deleted = StreamController<String>.broadcast();
+    when(() => messages.watchDeleted()).thenAnswer((_) => deleted.stream);
     when(() => messages.getHistory(conversationId: 'c1', pageSize: 2))
         .thenAnswer(
           (_) async =>
@@ -78,6 +82,7 @@ void main() {
   tearDown(() async {
     await cubit.close();
     await incoming.close();
+    await deleted.close();
   });
 
   Future<void> open() => cubit.open(const ChatArgs.conversation('c1'));
@@ -237,5 +242,81 @@ void main() {
 
     expect(ids(), ['m3', 'm2', 'm1']);
     verify(() => conversations.markRead('c1')).called(1);
+  });
+
+  void historyWithOwnMessage({bool hasMore = false}) {
+    when(() => messages.getHistory(conversationId: 'c1', pageSize: 2))
+        .thenAnswer(
+          (_) async => (
+            data: [
+              _message('mine', 2, sender: 'me'),
+              _message('m1', 1),
+            ],
+            hasMore: hasMore,
+          ),
+        );
+  }
+
+  test('delete shows progress, then removes the message', () async {
+    historyWithOwnMessage();
+    final response = Completer<void>();
+    when(() => messages.deleteMessage(any()))
+        .thenAnswer((_) => response.future);
+    await open();
+
+    final deleting = cubit.delete('mine');
+    expect(cubit.state.deletingIds, {'mine'});
+    expect(cubit.state.deleteStatus.isLoading, isTrue);
+    await cubit.delete('mine'); // A second tap does nothing.
+    response.complete();
+    await deleting;
+    incoming.add(_message('mine', 2, sender: 'me')); // A late echo.
+    await pumpEventQueue();
+
+    expect(ids(), ['m1']);
+    expect(cubit.state.deletingIds, isEmpty);
+    expect(cubit.state.deleteStatus.isSuccess, isTrue);
+    verify(() => messages.deleteMessage(any())).called(1);
+  });
+
+  test('a failed delete keeps the message', () async {
+    historyWithOwnMessage();
+    when(() => messages.deleteMessage(any()))
+        .thenThrow(ApiException('offline'));
+    await open();
+
+    await cubit.delete('mine');
+
+    expect(ids(), ['mine', 'm1']);
+    expect(cubit.state.deletingIds, isEmpty);
+    expect(cubit.state.deleteStatus.errorMessageOrNull, 'offline');
+  });
+
+  test("the other party's message cannot be deleted", () async {
+    await open();
+
+    await cubit.delete('m1');
+
+    verifyNever(() => messages.deleteMessage(any()));
+  });
+
+  test('a message deleted by the other party disappears', () async {
+    await open();
+
+    deleted.add('m2');
+    await pumpEventQueue();
+
+    expect(ids(), ['m1']);
+  });
+
+  test('a reconnect drops messages deleted while offline', () async {
+    await open();
+    when(() => messages.getHistory(conversationId: 'c1', pageSize: 2))
+        .thenAnswer((_) async => (data: [_message('m1', 1)], hasMore: false));
+
+    incoming.add(null);
+    await pumpEventQueue();
+
+    expect(ids(), ['m1']);
   });
 }

@@ -1857,5 +1857,7 @@
   "chatNoMessagesYet": "No messages yet. Say hello.",
   "@chatNoMessagesYet": {"description": "Chat"},
   "chatNotSentTapToRetry": "Not sent. Tap to retry.",
-  "@chatNotSentTapToRetry": {"description": "Chat"}
+  "@chatNotSentTapToRetry": {"description": "Chat"},
+  "chatMessageItem": "message",
+  "@chatMessageItem": {"description": "Chat: the item named in the delete confirmation title"}
 }

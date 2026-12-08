@@ -24,8 +24,8 @@ import 'chat_state.dart';
 
 export 'chat_state.dart';
 
-/// One open chat: loads it, pages back through history, sends and retries
-/// messages, follows live changes and marks incoming messages read.
+/// One open chat: loads it, pages back through history, sends, retries and
+/// deletes messages, follows live changes and marks incoming messages read.
 class ChatCubit extends Cubit<ChatState> {
   ChatCubit({
     required ConversationRepository conversations,
@@ -50,6 +50,9 @@ class ChatCubit extends Cubit<ChatState> {
   /// Image paths whose link is being requested.
   final Set<String> _signing = {};
   String? _activeId;
+
+  /// Kept so a late response cannot bring a deleted message back.
+  final Set<String> _deletedIds = {};
 
   /// The connection opened while history was still loading.
   bool _missedConnect = false;
@@ -112,7 +115,8 @@ class ChatCubit extends Cubit<ChatState> {
   Future<void> loadOlder() async {
     final id = _conversationId;
     if (id == null || !state.hasMore || state.olderStatus.isLoading) return;
-    final oldest = state.messages.lastWhere(_isSaved).createdAt;
+    // `null` (the newest page) when every saved message on screen was deleted.
+    final oldest = state.messages.where(_isSaved).lastOrNull?.createdAt;
     emit(state.copyWith(olderStatus: const ApiState.loading()));
     try {
       final result = await asyncHandler(
@@ -200,6 +204,51 @@ class ChatCubit extends Cubit<ChatState> {
       ),
     );
     await _deliver(message);
+  }
+
+  /// Permanently deletes an own message, for both parties.
+  Future<void> delete(String messageId) async {
+    final message = state.messages.where((m) => m.id == messageId).firstOrNull;
+    if (message == null || !state.canDelete(message, _userId)) return;
+    emit(
+      state.copyWith(
+        deletingIds: {...state.deletingIds, messageId},
+        deleteStatus: const ApiState.loading(),
+      ),
+    );
+    try {
+      await asyncHandler(() => _messages.deleteMessage(message));
+      if (isClosed) return;
+      _remove(messageId);
+      emit(state.copyWith(deleteStatus: const ApiState.success(null)));
+    } on ApiException catch (e) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          deletingIds: {...state.deletingIds}..remove(messageId),
+          deleteStatus: ApiState.failure(e.message, error: e),
+        ),
+      );
+      // The chat may have been closed meanwhile.
+      await _refreshConversation();
+    }
+  }
+
+  /// Takes a deleted message off the screen.
+  void _remove(String messageId) {
+    _deletedIds.add(messageId);
+    if (!state.messages.any((m) => m.id == messageId)) return;
+    emit(
+      state.copyWith(
+        messages: state.messages.where((m) => m.id != messageId).toList(),
+        sendingIds: {...state.sendingIds}..remove(messageId),
+        failedIds: {...state.failedIds}..remove(messageId),
+        deletingIds: {...state.deletingIds}..remove(messageId),
+        localImages: {...state.localImages}..remove(messageId),
+      ),
+    );
+    // Nothing left to scroll, so fetch the older messages now.
+    if (state.messages.isEmpty) unawaited(loadOlder());
   }
 
   Future<void> _deliver(MessageModel message) async {
@@ -301,7 +350,7 @@ class ChatCubit extends Cubit<ChatState> {
     final byId = {
       for (final m in state.messages) m.id: m,
       for (final m in incoming) m.id: m,
-    };
+    }..removeWhere((id, _) => _deletedIds.contains(id));
     final unsaved = byId.values.where((m) => unsavedIds.contains(m.id)).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final saved = byId.values.where((m) => !unsavedIds.contains(m.id)).toList()
@@ -317,6 +366,7 @@ class ChatCubit extends Cubit<ChatState> {
     _cancelSubscriptions();
     _subscriptions.addAll([
       _messages.watch(conversation.id).listen(_onMessage),
+      _messages.watchDeleted().listen(_remove),
       _conversations
           .watchChanges(conversationId: conversation.id)
           .listen((_) => _refreshConversation()),
@@ -341,11 +391,21 @@ class ChatCubit extends Cubit<ChatState> {
       _missedConnect = true;
       return;
     }
+    final shown = state.messages.where(_isSaved).toList();
     try {
       final result = await asyncHandler(
         () => _messages.getHistory(conversationId: id, pageSize: _pageSize),
       );
       if (isClosed) return;
+      // Messages inside the fetched range but not returned were deleted.
+      final fetched = {for (final message in result.data) message.id};
+      for (final message in shown) {
+        if (!fetched.contains(message.id) &&
+            (!result.hasMore ||
+                message.createdAt.isAfter(result.data.last.createdAt))) {
+          _remove(message.id);
+        }
+      }
       for (final message in result.data.reversed) {
         _confirm(message);
       }

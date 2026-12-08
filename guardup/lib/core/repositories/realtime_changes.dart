@@ -56,3 +56,42 @@ Stream<Map<String, dynamic>?> watchRowChanges(
   );
   return controller.stream;
 }
+
+/// Primary keys ([column]) of rows deleted from [table].
+///
+/// Realtime cannot filter deletes or apply row level security to them, so this
+/// reports every deleted row, with its primary key only. The listener ignores
+/// the ones it does not hold.
+Stream<String> watchRowDeletes(
+  SupabaseClient client, {
+  required String table,
+  required String column,
+}) {
+  RealtimeChannel? channel;
+  // Lives as long as its listener: cancelling removes the channel.
+  // ignore: close_sinks
+  late final StreamController<String> controller;
+
+  controller = StreamController<String>(
+    onListen: () {
+      channel = client
+          .channel('$table:delete:${++_channelCount}')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.delete,
+            schema: 'public',
+            table: table,
+            callback: (payload) {
+              final key = payload.oldRecord[column];
+              if (key is String && !controller.isClosed) controller.add(key);
+            },
+          )
+          .subscribe();
+    },
+    onCancel: () async {
+      final active = channel;
+      channel = null;
+      if (active != null) await client.removeChannel(active);
+    },
+  );
+  return controller.stream;
+}

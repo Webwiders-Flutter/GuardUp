@@ -56,6 +56,26 @@ void main() {
     await bloc.close();
   });
 
+  test('a conversation with no messages left leaves the list', () async {
+    when(() => repository.getPaginated(page: 1, pageSize: 10)).thenAnswer(
+      (_) async =>
+          (data: [_conversation('a', 2), _conversation('b', 1)], total: 2),
+    );
+    when(() => repository.getDetails('a')).thenAnswer(
+      (_) async => _conversation('a', 2).copyWith(lastMessageAt: null),
+    );
+    final bloc = ConversationsBloc(repository, pageSize: 10)
+      ..add(const PaginationLoadRequested());
+    await pumpEventQueue();
+
+    changes.add('a');
+    await pumpEventQueue();
+
+    expect(bloc.state.pagination.items.map((c) => c.id), ['b']);
+    expect(bloc.state.pagination.total, 1);
+    await bloc.close();
+  });
+
   test('unread count follows changes and clears on stop', () async {
     var unread = 2;
     when(() => repository.getUnreadCount('me')).thenAnswer((_) async => unread);
