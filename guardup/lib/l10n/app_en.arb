@@ -1027,10 +1027,6 @@
   "@typeMessageHint": {
     "description": "Hint text for message input field in chat"
   },
-  "activeEscortSubtitle": "ACTIVE ESCORT • ESCALADE B6",
-  "@activeEscortSubtitle": {
-    "description": "Subtitle status in chat appbar"
-  },
   "addBodyguard": "Add Bodyguard",
   "@addBodyguard": {
     "description": "Add bodyguard screen title"
@@ -1359,7 +1355,6 @@
   "manageServices": "Manage Services",
   "selectTheSecuritySpecialtiesAndServices": "Select the security specialties and services you offer to clients.",
   "selectServices": "Select services...",
-  "noOperativeConversationsFound": "No operative conversations found.",
   "membershipPlanTitleCase": "Membership Plan",
   "passwordUpdatedSuccessfully": "Password updated successfully.",
   "updateYourSecurityCredentialsToKeep": "Update your security credentials to keep your account safe.",
@@ -1846,5 +1841,21 @@
   "ok": "OK",
   "registrationFeePaidSubtitle": "Your registration fee has been received.",
   "stripeVerified": "Stripe Verified",
-  "includesTaxesAndInsurance": "Includes all taxes & insurance"
+  "includesTaxesAndInsurance": "Includes all taxes & insurance",
+  "yesterday": "Yesterday",
+  "@yesterday": {"description": "Chat"},
+  "chatReadOnlyNotice": "This chat is read-only. You can no longer send messages.",
+  "@chatReadOnlyNotice": {"description": "Chat"},
+  "chatClosedMessage": "Chat is not available for this booking.",
+  "@chatClosedMessage": {"description": "Chat"},
+  "chatUnavailable": "Chat is not available for this booking yet.",
+  "@chatUnavailable": {"description": "Chat"},
+  "chatUnknownName": "GuardUp user",
+  "@chatUnknownName": {"description": "Chat"},
+  "chatPhoto": "Photo",
+  "@chatPhoto": {"description": "Chat"},
+  "chatNoMessagesYet": "No messages yet. Say hello.",
+  "@chatNoMessagesYet": {"description": "Chat"},
+  "chatNotSentTapToRetry": "Not sent. Tap to retry.",
+  "@chatNotSentTapToRetry": {"description": "Chat"}
 }

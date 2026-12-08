@@ -2,6 +2,8 @@ import '/core/error/api_exception.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/models/user_model.dart';
 import '/core/constants/api/database_tables.dart';
+import '/core/constants/api/json_keys.dart';
+import '/core/repositories/realtime_changes.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +11,17 @@ class AdminUserRepository {
   const AdminUserRepository(this._client);
 
   final SupabaseClient _client;
+
+  /// The account [userId] each time its row changes, and `null` when the
+  /// channel (re)connects (see [watchRowChanges]).
+  Stream<UserModel?> watchProfile(String userId) {
+    return watchRowChanges(
+      _client,
+      table: DatabaseTables.users,
+      filterColumn: JsonKeys.id,
+      filterValue: userId,
+    ).map((row) => row == null ? null : UserModel.fromJson(row));
+  }
 
   Future<UserModel?> updateProfile(Map<String, dynamic> data) async {
     final currentUserId = _client.auth.currentUser?.id;

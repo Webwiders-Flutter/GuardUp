@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:guardup/core/extensions/number.extension.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
@@ -7,219 +7,175 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/localization.extension.dart';
+import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/gen/assets.gen.dart';
-import '/shared/widgets/misc/app_rich_text.dart';
+import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
+import '/shared/widgets/sections/app_image.dart';
 import '../../data/models/message.model.dart';
+import 'chat_avatar.widget.dart';
 
-/// Reusable chat message bubble widget displaying outgoing gold bubbles or
-/// incoming dark bubbles with operative avatar, rich text highlights, vehicle badge,
-/// timestamp, and delivery receipts.
+/// Delivery state of a message the signed-in user sent.
+enum ChatDelivery { sending, failed, sent, read }
+
+/// A chat bubble: outgoing (with delivery state) or incoming (with avatar).
 class ChatMessageWidget extends StatelessWidget {
   final MessageModel message;
-  final String? senderAvatarUrl;
-  final VoidCallback? onVehicleBadgeTap;
+
+  /// `null` for a message from the other party.
+  final ChatDelivery? delivery;
+  final String? peerImageUrl;
+  final VoidCallback? onRetry;
+
+  /// Source of an image message: the picked file, or else a link.
+  final XFile? localImage;
+  final String? imageUrl;
 
   const ChatMessageWidget({
     super.key,
     required this.message,
-    this.senderAvatarUrl,
-    this.onVehicleBadgeTap,
+    this.delivery,
+    this.peerImageUrl,
+    this.onRetry,
+    this.localImage,
+    this.imageUrl,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    if (message.isMe) {
-      return _buildOutgoingMessage(context);
+  bool get _isMine => delivery != null;
+
+  Widget _image(BuildContext context) {
+    final size = 60.wPercent(context);
+    final file = localImage;
+    final url = imageUrl;
+    void view() => AppFilePreviewSheet.openInViewer<void>(
+      context,
+      // The extension tells the viewer it is an image.
+      title: '${context.l10n.chatPhoto}.jpg',
+      file: file,
+      fileUrl: file == null ? url : null,
+    );
+
+    if (file != null) {
+      return AppImage.xFile(
+        xFile: file,
+        width: size,
+        height: size,
+        borderRadius: AppRadius.md.toBorderRadius,
+        onTap: view,
+      );
     }
-    return _buildIncomingMessage(context);
-  }
-
-  Widget _buildOutgoingMessage(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Outgoing Gold Luxury Bubble
-          QuickContainer(
-            color: context.colors.primary,
-            // radius: AppRadius.lg,
-            radiusBR: message.isMe ? 0 : AppRadius.lg,
-            radiusBL: AppRadius.lg,
-            radiusTL: AppRadius.lg,
-            radiusTR: AppRadius.lg,
-
-            maxW: 75.wPercent(context),
-            p: AppSpacing.md,
-            child: Text(
-              message.content,
-              style: context.textTheme.bodyMedium
-                  ?.medium()
-                  .colour(context.colors.onPrimary)
-                  .lineHeight(1.4),
-            ),
-          ),
-          AppSpacing.xs.h,
-
-          // Metadata row (Time + Double Checkmark)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                message.customFormattedTime ?? message.createdAt.chatTime,
-                style: context.textTheme.labelSmall?.colour(
-                  context.colors.onSurfaceVariant,
-                ),
-              ),
-              AppSpacing.xs.w,
-              Icon(
-                Icons.done_all_rounded,
-                size: AppSizes.iconXs,
-                color: context.colors.success,
-              ),
-            ],
-          ),
-        ],
-      ),
+    if (url == null) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    return AppImage.network(
+      imageUrl: url,
+      cacheKey: message.attachmentUrl,
+      width: size,
+      height: size,
+      borderRadius: AppRadius.md.toBorderRadius,
+      onTap: view,
     );
   }
 
-  Widget _buildIncomingMessage(BuildContext context) {
-    final avatar = senderAvatarUrl ?? Assets.images.profilePicture2.path;
+  @override
+  Widget build(BuildContext context) {
+    final bubble = QuickContainer(
+      color: _isMine ? context.colors.primary : context.colors.surfaceContainer,
+      borderColor: _isMine ? null : context.colors.outlineVariant,
+      radiusTL: AppRadius.lg,
+      radiusTR: AppRadius.lg,
+      radiusBL: _isMine ? AppRadius.lg : AppRadius.none,
+      radiusBR: _isMine ? AppRadius.none : AppRadius.lg,
+      maxW: 75.wPercent(context),
+      p: message.messageType.isImage ? AppSpacing.xs : AppSpacing.md,
+      child: message.messageType.isImage
+          ? _image(context)
+          : Text(
+              message.message ?? '',
+              style: context.textTheme.bodyMedium
+                  ?.colour(
+                    _isMine
+                        ? context.colors.onPrimary
+                        : context.colors.onSurface,
+                  )
+                  .lineHeight(1.4),
+            ),
+    );
+    final time = Text(
+      message.createdAt.chatTime,
+      style: context.textTheme.labelSmall?.colour(
+        context.colors.onSurfaceTertiary,
+      ),
+    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
+    if (!_isMine) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          ChatAvatar(imageUrl: peerImageUrl, size: AppSizes.avatarSm),
+          AppSpacing.sm.w,
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [bubble, AppSpacing.xs.h, time],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final failed = delivery == ChatDelivery.failed;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: GestureDetector(
+        onTap: failed ? onRetry : null,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // Operative Circular Avatar aligned to bottom of bubble
-            ClipRRect(
-              borderRadius: AppRadius.full.toBorderRadius,
-              child: Image.asset(
-                avatar,
-                width: AppSizes.avatarSm,
-                height: AppSizes.avatarSm,
-                fit: BoxFit.cover,
-              ),
-            ),
-            AppSpacing.sm.w,
-
-            // Incoming Dark Bubble
-            Flexible(
-              child: QuickContainer(
-                color: context.colors.surfaceContainer,
-                border: Border.all(
-                  color: context.colors.outlineVariant.withValues(alpha: 0.35),
-                  width: 1,
+            bubble,
+            AppSpacing.xs.h,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (failed)
+                  Text(
+                    context.l10n.chatNotSentTapToRetry,
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.error,
+                    ),
+                  )
+                else
+                  time,
+                AppSpacing.xs.w,
+                Icon(
+                  switch (delivery!) {
+                    ChatDelivery.sending => Icons.schedule_rounded,
+                    ChatDelivery.failed => Icons.error_outline_rounded,
+                    ChatDelivery.sent => Icons.done_rounded,
+                    ChatDelivery.read => Icons.done_all_rounded,
+                  },
+                  size: AppSizes.iconXs,
+                  color: switch (delivery!) {
+                    ChatDelivery.failed => context.colors.error,
+                    ChatDelivery.read => context.colors.success,
+                    _ => context.colors.onSurfaceVariant,
+                  },
                 ),
-                radiusBL: !message.isMe ? 0 : AppRadius.lg,
-                radiusBR: AppRadius.lg,
-                radiusTL: AppRadius.lg,
-                radiusTR: AppRadius.lg,
-                maxW: 75.wPercent(context),
-                p: AppSpacing.md,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Text with potential highlighted text (e.g. License plate)
-                    if (message.highlightedText != null)
-                      AppRichText(
-                        spans: [
-                          AppTextSpan(
-                            text: message.content,
-                            style: context.textTheme.bodySmall
-                                ?.increaseSize(1)
-                                .lineHeight(1.3),
-                          ),
-                          AppTextSpan(
-                            text: message.highlightedText!,
-                            style: context.textTheme.bodySmall
-                                ?.bold()
-                                .colour(context.colors.primary)
-                                .increaseSize(1),
-                          ),
-                        ],
-                      )
-                    else
-                      Text(
-                        message.content,
-                        style: context.textTheme.bodySmall
-                            ?.increaseSize(1)
-                            .lineHeight(1.3),
-                      ),
-
-                    // Optional Vehicle Identification Badge
-                    if (message.vehicleBadge != null) ...[
-                      AppSpacing.sm.h,
-                      InkWell(
-                        onTap: onVehicleBadgeTap,
-                        borderRadius: AppRadius.sm.toBorderRadius,
-                        child: QuickContainer(
-                          radius: AppRadius.sm,
-                          color: context.colors.surfaceDim.withValues(
-                            alpha: 0.7,
-                          ),
-                          border: Border.all(
-                            color: context.colors.outlineVariant.withValues(
-                              alpha: 0.4,
-                            ),
-                            width: 1,
-                          ),
-                          px: AppSpacing.sm,
-                          py: AppSpacing.xs,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.directions_car_rounded,
-                                size: AppSizes.iconSm,
-                                color: context.colors.primary,
-                              ),
-                              AppSpacing.xs.w,
-                              Flexible(
-                                child: Text(
-                                  message.vehicleBadge!,
-                                  style: context.textTheme.labelSmall
-                                      ?.medium()
-                                      .colour(context.colors.onSurfaceVariant),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+              ],
             ),
           ],
         ),
-        AppSpacing.xs.h,
-
-        // Timestamp indented below the bubble
-        Padding(
-          padding: EdgeInsets.only(left: AppSizes.avatarSm + AppSpacing.sm),
-          child: Text(
-            message.customFormattedTime ?? message.createdAt.chatTime,
-            style: context.textTheme.labelSmall?.colour(
-              context.colors.onSurfaceTertiary,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// Pill widget separating messages by date / time interval (e.g. "TODAY, 9:40 AM").
+/// Pill separating the messages of different days.
 class ChatDateChip extends StatelessWidget {
   final String dateText;
 
@@ -230,11 +186,8 @@ class ChatDateChip extends StatelessWidget {
     return Center(
       child: QuickContainer(
         radius: AppRadius.full,
-        color: context.colors.surfaceContainerHigh.withValues(alpha: 0.6),
-        border: Border.all(
-          color: context.colors.outlineVariant.withValues(alpha: 0.4),
-          width: 1,
-        ),
+        color: context.colors.surfaceContainerHigh,
+        borderColor: context.colors.outlineVariant,
         px: AppSpacing.md,
         py: AppSpacing.xs,
         child: Text(

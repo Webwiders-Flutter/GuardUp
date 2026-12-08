@@ -1,0 +1,155 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup/app/theme/app_theme.dart';
+import 'package:guardup/core/error/api_exception.dart';
+import 'package:guardup/core/state/api_state.dart';
+import 'package:guardup/features/booking/data/models/booking.model.dart';
+import 'package:guardup/features/chat/bloc/chat/chat_cubit.dart';
+import 'package:guardup/features/chat/data/models/chat_args.model.dart';
+import 'package:guardup/features/chat/data/models/conversation.model.dart';
+import 'package:guardup/features/chat/data/models/message.model.dart';
+import 'package:guardup/features/chat/presentation/screens/chat.screen.dart';
+import 'package:guardup/features/chat/presentation/widgets/chat_input_bar.widget.dart';
+import 'package:guardup/features/chat/presentation/widgets/conversation_card.widget.dart';
+import 'package:guardup/gen/app_localizations.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockChatCubit extends MockCubit<ChatState> implements ChatCubit {}
+
+ConversationModel _conversation({bool isReadOnly = false}) => ConversationModel(
+  id: 'c1',
+  referenceId: 'b1',
+  customerId: 'me',
+  providerId: 'peer',
+  peerName: 'Vikram Singh',
+  isReadOnly: isReadOnly,
+  lastMessage: 'On my way',
+  lastMessageSenderId: 'peer',
+  lastMessageAt: DateTime.now(),
+  customerUnreadCount: 3,
+  createdAt: DateTime.utc(2026),
+  booking: BookingModel(
+    id: 'b1',
+    bookingNumber: 'BK-1234',
+    customerId: 'me',
+    createdAt: DateTime.utc(2026),
+  ),
+);
+
+MessageModel _message(String id, String sender) => MessageModel(
+  id: id,
+  conversationId: 'c1',
+  senderId: sender,
+  message: 'text $id',
+  createdAt: DateTime.now(),
+);
+
+void main() {
+  late _MockChatCubit cubit;
+
+  setUp(() {
+    cubit = _MockChatCubit();
+    when(() => cubit.send(any())).thenAnswer((_) async {});
+    when(() => cubit.retry(any())).thenAnswer((_) async {});
+    when(() => cubit.loadOlder()).thenAnswer((_) async {});
+  });
+
+  Widget app(Widget child) => MaterialApp(
+    theme: AppTheme.lightTheme,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: child,
+  );
+
+  Future<void> pumpChat(WidgetTester tester, ChatState state) async {
+    // A phone: the default test window is as wide as a tablet.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    when(() => cubit.state).thenReturn(state);
+    await tester.pumpWidget(
+      app(
+        BlocProvider<ChatCubit>.value(
+          value: cubit,
+          child: const ChatView(
+            args: ChatArgs.conversation('c1'),
+            userId: 'me',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  ChatState loaded({bool isReadOnly = false, Set<String> failed = const {}}) =>
+      ChatState(
+        conversation: ApiState.success(_conversation(isReadOnly: isReadOnly)),
+        history: const ApiState.success(null),
+        messages: [_message('2', 'me'), _message('1', 'peer')],
+        failedIds: failed,
+      );
+
+  testWidgets('shows the messages and sends what is typed', (tester) async {
+    await pumpChat(tester, loaded());
+
+    expect(find.text('Vikram Singh'), findsOneWidget);
+    expect(find.text('BK-1234'), findsOneWidget);
+    expect(find.text('text 1'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), ' hello ');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+
+    verify(() => cubit.send('hello')).called(1);
+  });
+
+  testWidgets('a read-only chat has no input', (tester) async {
+    await pumpChat(tester, loaded(isReadOnly: true));
+
+    expect(find.byType(ChatInputBar), findsNothing);
+    expect(find.textContaining('read-only'), findsOneWidget);
+  });
+
+  testWidgets('tapping a failed message retries it', (tester) async {
+    await pumpChat(tester, loaded(failed: {'2'}));
+
+    await tester.tap(find.text('Not sent. Tap to retry.'));
+
+    verify(() => cubit.retry('2')).called(1);
+  });
+
+  testWidgets('a refused chat explains that it is closed', (tester) async {
+    await pumpChat(
+      tester,
+      ChatState(
+        conversation: ApiState.failure(
+          'denied',
+          error: ApiException('denied', type: ApiErrorType.forbidden),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Chat is not available for this booking.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the list card shows the name, preview and unread count', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: ConversationCard(conversation: _conversation(), userId: 'me'),
+        ),
+      ),
+    );
+
+    expect(find.text('Vikram Singh'), findsOneWidget);
+    expect(find.text('On my way'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+  });
+}

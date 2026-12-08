@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:guardup/core/extensions/number.extension.dart';
 
+import '/core/constants/api/json_keys.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -13,6 +14,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/core/services/notification/push_notification_service.dart';
+import '/features/chat/data/active_chats.dart';
 import '/features/notifications/presentation/notification_navigator.dart';
 
 /// Data model representing an active in-app foreground notification banner.
@@ -127,6 +129,10 @@ class _ForegroundNotificationBannerState
     if (bannerData.title.trim().isEmpty && bannerData.body.trim().isEmpty) {
       return;
     }
+
+    // No banner for the chat that is already on screen.
+    final conversationId = message.data[JsonKeys.conversationId]?.toString();
+    if (conversationId != null && ActiveChats.contains(conversationId)) return;
 
     _autoDismissTimer?.cancel();
     _currentBannerNotifier.value = bannerData;

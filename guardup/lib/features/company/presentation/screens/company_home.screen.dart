@@ -43,7 +43,6 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/document_expiry_banner.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
-import '/features/chat/presentation/screens/chat.screen.dart';
 import '/core/extensions/company.extension.dart';
 
 /// Company operational dashboard / home screen presenting:
@@ -170,10 +169,6 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
     if (didMutate == true && mounted) {
       context.read<BookingsBloc>().add(const PaginationLoadRequested());
     }
-  }
-
-  void _handleChatBooking(BookingModel booking) {
-    context.push(ChatScreen.route);
   }
 
   void _handleShareLocation(BookingModel booking) {
@@ -447,7 +442,8 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                             BookingActionHelper.acceptBooking(context, booking),
                         onReject: () =>
                             BookingActionHelper.rejectBooking(context, booking),
-                        onChat: () => _handleChatBooking(booking),
+                        onChat: () =>
+                            BookingActionHelper.openChat(context, booking),
                         onShareLocation: () => _handleShareLocation(booking),
                       );
                     },

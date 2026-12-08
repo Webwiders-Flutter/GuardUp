@@ -370,7 +370,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               child: AppButton(
                 text: context.l10n.navChat,
                 type: ButtonType.secondaryOff,
-                onPressed: () => BookingActionHelper.openChat(context),
+                onPressed: () => BookingActionHelper.openChat(context, booking),
               ),
             ),
           ],
@@ -420,7 +420,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               child: AppButton(
                 text: context.l10n.navChat,
                 type: ButtonType.primary,
-                onPressed: () => BookingActionHelper.openChat(context),
+                onPressed: () => BookingActionHelper.openChat(context, booking),
               ),
             ),
             if (!booking.isCompleted) ...[

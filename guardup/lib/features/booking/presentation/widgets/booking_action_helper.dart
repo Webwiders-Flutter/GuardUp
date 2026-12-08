@@ -12,6 +12,7 @@ import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/booking.extension.dart';
 import '/features/chat/chat.dart';
 import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -154,8 +155,13 @@ abstract final class BookingActionHelper {
   }
 
   /// Opens chat for the booking.
-  static void openChat(BuildContext context) {
-    context.push(ChatScreen.route);
+  static void openChat(BuildContext context, BookingModel booking) {
+    final request = booking.conversationRequest;
+    if (request == null) {
+      AppSnackbar.error(context.l10n.chatUnavailable);
+      return;
+    }
+    context.push(ChatScreen.route, extra: ChatArgs.reference(request));
   }
 
   /// Shows live location tracking feedback.

@@ -1,21 +1,12 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-/// Semantic type of content sent in a chat message.
+/// Content of a chat message (`public.message_type`).
 enum MessageType {
   @JsonValue('TEXT')
   text('TEXT'),
 
   @JsonValue('IMAGE')
-  image('IMAGE'),
-
-  @JsonValue('FILE')
-  file('FILE'),
-
-  @JsonValue('LOCATION')
-  location('LOCATION'),
-
-  @JsonValue('AUDIO')
-  audio('AUDIO');
+  image('IMAGE');
 
   final String apiValue;
 
@@ -23,7 +14,4 @@ enum MessageType {
 
   bool get isText => this == MessageType.text;
   bool get isImage => this == MessageType.image;
-  bool get isFile => this == MessageType.file;
-  bool get isLocation => this == MessageType.location;
-  bool get isAudio => this == MessageType.audio;
 }

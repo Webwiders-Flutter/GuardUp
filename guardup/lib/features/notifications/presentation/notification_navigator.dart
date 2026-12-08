@@ -6,6 +6,7 @@ import '/features/auth/presentation/screens/splash.screen.dart';
 import '/features/body_guard/presentation/screens/company_bodyguards.screen.dart';
 import '/features/body_guard/presentation/screens/guard_detail.screen.dart';
 import '/features/booking/presentation/screens/booking_detail.screen.dart';
+import '/features/chat/chat.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
 import '/features/notifications/presentation/screens/notifications.screen.dart';
@@ -19,6 +20,7 @@ import '/core/utils/json_converters/enum.jsonconverter.dart';
 ///
 /// | Notification                                   | Opens                                   |
 /// |------------------------------------------------|-----------------------------------------|
+/// | chat message push (`data.conversation_id`)     | that chat                               |
 /// | `data.route`                                   | that route                              |
 /// | company bodyguard event (`data.bodyguard_id`)  | the bodyguard's details                 |
 /// | company bodyguard removed (`BODYGUARD_DELETED`)| the company's bodyguards list           |
@@ -53,6 +55,18 @@ abstract final class NotificationNavigator {
     Map<String, dynamic> data, {
     required UnreadNotificationCountCubit unreadCount,
   }) {
+    // Chat pushes have no notification row and no notification type.
+    final conversationId = _string(data, JsonKeys.conversationId);
+    if (conversationId != null) {
+      if (!ActiveChats.contains(conversationId)) {
+        AppRouter.router.push(
+          ChatScreen.route,
+          extra: ChatArgs.conversation(conversationId),
+        );
+      }
+      return;
+    }
+
     final notificationId = _string(data, JsonKeys.notificationId);
     if (notificationId != null) {
       unawaited(unreadCount.markAsRead(notificationId));

@@ -86,7 +86,7 @@ Generated in `gen/assets.gen.dart`: `Assets.svg.<name>.svg(width:, height:, colo
 | `datetime.extension.dart` | `.ddMMyyyy`, `.ddMMMMyyyy`, `.yyyyMMdd`, `.monthYear`, `.readableDate`, `.fullReadableDate`, `.shortDate`, `.compactDate`, `.postDate`, `.time12h`, `.time24h`, `.chatTime`, `.fullDateTime`, `.dateWithTime`, `.formattedDateTime` |
 | `list.extension.dart` | `.updateItem(id:, item:)`, `.reorderWithSortOrder(...)` |
 | `file_object.extension.dart` | file name / size / storage path helpers for `XFile` |
-| Model extensions | `bodyguard.extension.dart` (`BodyGuardModelX`), `company.extension.dart` (`CompanyModelX`), `availability.extension.dart`, `service.extension.dart`, `business_type.extension.dart` |
+| Model extensions | `bodyguard.extension.dart` (`BodyGuardModelX`), `company.extension.dart` (`CompanyModelX`), `availability.extension.dart`, `service.extension.dart`, `business_type.extension.dart`, `booking.extension.dart` (`BookingChatX`), `conversation.extension.dart` (`ConversationModelX`) |
 
 Validation: `core/utils/validators.dart` → `Validators.required`, `.email`, `.password`, `.strongPassword`, `.name`, `.minLength`, `.maxLength`, … (localised messages).
 

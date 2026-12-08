@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/notification/push_notification_service.dart';
@@ -28,6 +29,8 @@ class UnreadNotificationCountCubit extends Cubit<int> {
     _pushSubscription = PushNotificationService.onForegroundMessage.listen((
       message,
     ) {
+      // Chat messages have their own badge and no notification row.
+      if (message.data.containsKey(JsonKeys.conversationId)) return;
       AppLogger.d(
         'New push notification received in foreground. Incrementing unread count.',
         tag: 'UnreadNotificationCountCubit',

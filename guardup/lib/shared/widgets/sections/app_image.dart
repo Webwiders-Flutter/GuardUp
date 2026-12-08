@@ -26,6 +26,9 @@ class AppImage extends StatelessWidget {
 
   // Image sources
   final String? imageUrl;
+
+  /// Cache identity of a network image whose URL changes, e.g. a signed link.
+  final String? cacheKey;
   final String? assetPath;
   final io.File? file;
   final XFile? xFile;
@@ -59,6 +62,7 @@ class AppImage extends StatelessWidget {
     super.key,
     required this.type,
     this.imageUrl,
+    this.cacheKey,
     this.assetPath,
     this.file,
     this.xFile,
@@ -90,6 +94,7 @@ class AppImage extends StatelessWidget {
   const AppImage.network({
     super.key,
     required this.imageUrl,
+    this.cacheKey,
     this.width,
     this.height,
     this.fit = BoxFit.cover,
@@ -134,6 +139,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.asset,
+       cacheKey = null,
        imageUrl = null,
        file = null,
        xFile = null,
@@ -160,6 +166,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.file,
+       cacheKey = null,
        imageUrl = null,
        assetPath = null,
        xFile = null,
@@ -187,6 +194,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.xFile,
+       cacheKey = null,
        imageUrl = null,
        assetPath = null,
        file = null,
@@ -214,6 +222,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.memory,
+       cacheKey = null,
        imageUrl = null,
        assetPath = null,
        file = null,
@@ -242,6 +251,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.svgAsset,
+       cacheKey = null,
        imageUrl = null,
        file = null,
        xFile = null,
@@ -270,6 +280,7 @@ class AppImage extends StatelessWidget {
     this.fallbackImage,
     this.errorWidget,
   }) : type = AppImageType.svgNetwork,
+       cacheKey = null,
        assetPath = null,
        file = null,
        xFile = null,
@@ -576,6 +587,7 @@ class AppImage extends StatelessWidget {
         }
         return CachedNetworkImage(
           imageUrl: url,
+          cacheKey: cacheKey,
           width: width,
           height: height,
           fit: fit,

@@ -1,0 +1,241 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:guardup/core/error/api_exception.dart';
+import 'package:guardup/features/chat/bloc/chat/chat_cubit.dart';
+import 'package:guardup/features/chat/data/active_chats.dart';
+import 'package:guardup/features/chat/data/models/chat_args.model.dart';
+import 'package:guardup/features/chat/data/models/conversation.model.dart';
+import 'package:guardup/features/chat/data/models/message.model.dart';
+import 'package:guardup/features/chat/data/models/send_message_request.model.dart';
+import 'package:guardup/features/chat/data/repositories/conversation.repository.dart';
+import 'package:guardup/features/chat/data/repositories/message.repository.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockConversations extends Mock implements ConversationRepository {}
+
+class _MockMessages extends Mock implements MessageRepository {}
+
+ConversationModel _conversation({bool isReadOnly = false}) => ConversationModel(
+  id: 'c1',
+  referenceId: 'b1',
+  customerId: 'me',
+  providerId: 'peer',
+  createdAt: DateTime.utc(2026),
+  isReadOnly: isReadOnly,
+);
+
+MessageModel _message(String id, int minute, {String sender = 'peer'}) =>
+    MessageModel(
+      id: id,
+      conversationId: 'c1',
+      senderId: sender,
+      message: id,
+      createdAt: DateTime.utc(2026, 1, 1, 10, minute),
+    );
+
+void main() {
+  late _MockConversations conversations;
+  late _MockMessages messages;
+  late StreamController<MessageModel?> incoming;
+  late ChatCubit cubit;
+
+  setUpAll(() {
+    registerFallbackValue(XFile(''));
+    registerFallbackValue(
+      const SendMessageRequest(id: '', conversationId: '', senderId: ''),
+    );
+  });
+
+  setUp(() {
+    conversations = _MockConversations();
+    messages = _MockMessages();
+    incoming = StreamController<MessageModel?>.broadcast();
+    cubit = ChatCubit(
+      conversations: conversations,
+      messages: messages,
+      userId: 'me',
+      newId: () => 'new',
+      pageSize: 2,
+    );
+
+    when(() => conversations.getDetails('c1'))
+        .thenAnswer((_) async => _conversation());
+    when(() => conversations.markRead(any())).thenAnswer((_) async {});
+    when(() => conversations.watchChanges(conversationId: 'c1'))
+        .thenAnswer((_) => const Stream.empty());
+    when(() => conversations.watchBooking('b1'))
+        .thenAnswer((_) => const Stream.empty());
+    when(() => messages.watch('c1')).thenAnswer((_) => incoming.stream);
+    when(() => messages.getHistory(conversationId: 'c1', pageSize: 2))
+        .thenAnswer(
+          (_) async =>
+              (data: [_message('m2', 2), _message('m1', 1)], hasMore: true),
+        );
+  });
+
+  tearDown(() async {
+    await cubit.close();
+    await incoming.close();
+  });
+
+  Future<void> open() => cubit.open(const ChatArgs.conversation('c1'));
+
+  List<String> ids() => cubit.state.messages.map((m) => m.id).toList();
+
+  test('open loads the newest messages and marks them read', () async {
+    await open();
+
+    expect(ids(), ['m2', 'm1']);
+    expect(cubit.state.hasMore, isTrue);
+    expect(cubit.state.canSend, isTrue);
+    verify(() => conversations.markRead('c1')).called(1);
+  });
+
+  test('open reports a failure', () async {
+    when(() => conversations.getDetails('c1')).thenThrow(ApiException('nope'));
+
+    await open();
+
+    expect(cubit.state.conversation.errorMessageOrNull, 'nope');
+    expect(cubit.state.canSend, isFalse);
+  });
+
+  test('loadOlder appends messages older than the oldest one', () async {
+    when(
+      () => messages.getHistory(
+        conversationId: 'c1',
+        pageSize: 2,
+        before: _message('m1', 1).createdAt,
+      ),
+    ).thenAnswer((_) async => (data: [_message('m0', 0)], hasMore: false));
+    await open();
+
+    await cubit.loadOlder();
+
+    expect(ids(), ['m2', 'm1', 'm0']);
+    expect(cubit.state.hasMore, isFalse);
+  });
+
+  test('send shows the message once, also after its realtime echo', () async {
+    final saved = _message('new', 3, sender: 'me');
+    when(() => messages.send(any())).thenAnswer((_) async => saved);
+    await open();
+
+    await cubit.send('  hello ');
+    incoming.add(saved);
+    await pumpEventQueue();
+
+    expect(ids(), ['new', 'm2', 'm1']);
+    expect(cubit.state.sendingIds, isEmpty);
+  });
+
+  test('a failed send can be retried', () async {
+    when(() => messages.send(any())).thenThrow(ApiException('offline'));
+    await open();
+
+    await cubit.send('hello');
+    expect(cubit.state.failedIds, {'new'});
+    expect(cubit.state.sendStatus.errorMessageOrNull, 'offline');
+
+    when(() => messages.send(any()))
+        .thenAnswer((_) async => _message('new', 3, sender: 'me'));
+    await cubit.retry('new');
+
+    expect(cubit.state.failedIds, isEmpty);
+    expect(ids(), ['new', 'm2', 'm1']);
+  });
+
+  test(
+    'nothing is sent while the chat is read-only or text is blank',
+    () async {
+      await open();
+      await cubit.send('   ');
+      when(() => conversations.getDetails('c1'))
+          .thenAnswer((_) async => _conversation(isReadOnly: true));
+      await cubit.close();
+      cubit = ChatCubit(
+        conversations: conversations,
+        messages: messages,
+        userId: 'me',
+        pageSize: 2,
+      );
+      await incoming.close();
+      incoming = StreamController<MessageModel?>.broadcast();
+      await open();
+
+      await cubit.send('hello');
+
+      verifyNever(() => messages.send(any()));
+    },
+  );
+
+  test('an image is uploaded before its message is saved', () async {
+    final calls = <String>[];
+    when(
+      () => messages.uploadImage(
+        path: any(named: 'path'),
+        file: any(named: 'file'),
+      ),
+    ).thenAnswer((i) async => calls.add('upload ${i.namedArguments[#path]}'));
+    when(() => messages.send(any())).thenAnswer((_) async {
+      calls.add('send');
+      return _message('new', 3, sender: 'me');
+    });
+    await open();
+
+    await cubit.sendImage(XFile('/tmp/photo.png'));
+
+    expect(calls, ['upload c1/new.png', 'send']);
+    expect(cubit.state.localImages.keys, ['new']);
+    expect(cubit.state.sendingIds, isEmpty);
+  });
+
+  test('a failed upload saves no message and can be retried', () async {
+    when(
+      () => messages.uploadImage(
+        path: any(named: 'path'),
+        file: any(named: 'file'),
+      ),
+    ).thenThrow(ApiException('offline'));
+    await open();
+
+    await cubit.sendImage(XFile('/tmp/photo.jpg'));
+
+    verifyNever(() => messages.send(any()));
+    expect(cubit.state.failedIds, {'new'});
+  });
+
+  test('a received image gets a temporary link', () async {
+    when(() => messages.getImageUrl('c1/m3.jpg'))
+        .thenAnswer((_) async => 'https://signed');
+    await open();
+
+    incoming.add(
+      _message('m3', 3).copyWith(attachmentUrl: 'c1/m3.jpg', message: null),
+    );
+    await pumpEventQueue();
+
+    expect(cubit.state.imageUrls, {'c1/m3.jpg': 'https://signed'});
+  });
+
+  test('the chat counts as on screen until it is closed', () async {
+    await open();
+    expect(ActiveChats.contains('c1'), isTrue);
+
+    await cubit.close();
+    expect(ActiveChats.contains('c1'), isFalse);
+  });
+
+  test('an incoming message is added and marked read', () async {
+    await open();
+    clearInteractions(conversations);
+
+    incoming.add(_message('m3', 3));
+    await pumpEventQueue();
+
+    expect(ids(), ['m3', 'm2', 'm1']);
+    verify(() => conversations.markRead('c1')).called(1);
+  });
+}

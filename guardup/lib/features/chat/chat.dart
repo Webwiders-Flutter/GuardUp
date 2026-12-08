@@ -1,14 +1,20 @@
-// PROTOTYPE: UI only. No backend table yet; data comes from data/fixtures.
-export 'data/enums/conversation_type.enum.dart';
-export 'data/enums/message_status.enum.dart';
+// Chat between customers and providers. See documentation/chat.md.
+export 'bloc/chat/chat_cubit.dart';
+export 'bloc/conversations/conversations_bloc.dart';
+export 'bloc/unread_count/unread_message_count_cubit.dart';
+export 'data/active_chats.dart';
+export 'data/enums/conversation_reference_type.enum.dart';
 export 'data/enums/message_type.enum.dart';
-export 'data/fixtures/chat.fixtures.dart';
+export 'data/models/chat_args.model.dart';
 export 'data/models/conversation.model.dart';
-export 'data/models/guard_chat_list_item.model.dart';
+export 'data/models/create_conversation_request.model.dart';
 export 'data/models/message.model.dart';
-export 'data/models/participant.model.dart';
-export 'presentation/screens/conversations.screen.dart';
-export 'presentation/screens/guard_chat_list.screen.dart';
+export 'data/models/send_message_request.model.dart';
+export 'data/repositories/conversation.repository.dart';
+export 'data/repositories/message.repository.dart';
 export 'presentation/screens/chat.screen.dart';
-export 'presentation/widgets/conversation_card.dart';
+export 'presentation/screens/conversations.screen.dart';
+export 'presentation/widgets/chat_avatar.widget.dart';
+export 'presentation/widgets/chat_input_bar.widget.dart';
 export 'presentation/widgets/chat_message.widget.dart';
+export 'presentation/widgets/conversation_card.widget.dart';

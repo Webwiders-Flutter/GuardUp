@@ -205,18 +205,7 @@ final class AppRouter {
             routes: [
               GoRoute(
                 path: ConversationsScreen.route,
-                builder: (context, state) => BlocBuilder<AuthBloc, AuthState>(
-                  builder: (context, authState) {
-                    if (authState.sessionRole == UserRole.guard) {
-                      return const GuardChatListScreen(
-                        key: ValueKey(UserRole.guard),
-                      );
-                    }
-                    return const ConversationsScreen(
-                      key: ValueKey('customer_company_chat'),
-                    );
-                  },
-                ),
+                builder: (context, state) => const ConversationsScreen(),
               ),
             ],
           ),
@@ -364,9 +353,9 @@ final class AppRouter {
       ),
       GoRoute(
         path: ChatScreen.route,
-        builder: (context, state) {
-          return ChatScreen(conversation: state.extra as ConversationModel?);
-        },
+        redirect: (_, state) =>
+            state.extra is ChatArgs ? null : ConversationsScreen.route,
+        builder: (context, state) => ChatScreen(args: state.extra! as ChatArgs),
       ),
       GoRoute(
         path: ChangePasswordScreen.route,

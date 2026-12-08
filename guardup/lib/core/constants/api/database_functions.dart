@@ -65,4 +65,7 @@ final class DatabaseFunctions {
 
   /// `companies` -> `user_documents`, for company account documents.
   static const String listingDocuments = 'listing_documents';
+
+  /// Clears the caller's unread count of `p_conversation_id`.
+  static const String markConversationRead = 'mark_conversation_read';
 }

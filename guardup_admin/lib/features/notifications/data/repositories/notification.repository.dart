@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
+import '/core/repositories/realtime_changes.dart';
 import '../models/notification.model.dart';
 import '../models/notification_filters.model.dart';
 
@@ -92,13 +93,14 @@ final class NotificationRepository
         .eq(JsonKeys.isRead, false);
   }
 
-  /// Real-time stream of notifications for [userId].
-  Stream<List<NotificationModel>> watchUserNotifications(String userId) {
-    return client
-        .from(tableName)
-        .stream(primaryKey: [JsonKeys.id])
-        .eq(JsonKeys.userId, userId)
-        .order(JsonKeys.createdAt, ascending: false)
-        .map((rows) => rows.map((json) => fromJson(json)).toList());
+  /// New or changed notifications of [userId], and `null` when the channel
+  /// (re)connects (see [watchRowChanges]).
+  Stream<NotificationModel?> watchUserNotifications(String userId) {
+    return watchRowChanges(
+      client,
+      table: tableName,
+      filterColumn: JsonKeys.userId,
+      filterValue: userId,
+    ).map((row) => row == null ? null : fromJson(row));
   }
 }

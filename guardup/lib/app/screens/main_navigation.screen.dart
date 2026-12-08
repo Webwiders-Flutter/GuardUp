@@ -11,6 +11,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/features/chat/bloc/unread_count/unread_message_count_cubit.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 
@@ -122,8 +123,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          BlocBuilder<UnreadNotificationCountCubit, int>(
-                            builder: (context, unreadCount) {
+                          Builder(
+                            builder: (context) {
+                              final unreadCount = switch (item.branchIndex) {
+                                2 =>
+                                  context
+                                      .watch<UnreadMessageCountCubit>()
+                                      .state,
+                                3 =>
+                                  context
+                                      .watch<UnreadNotificationCountCubit>()
+                                      .state,
+                                _ => 0,
+                              };
                               final iconSvg = item.svg.svg(
                                 width: item.size ?? 23,
                                 height: item.size ?? 23,
@@ -132,17 +144,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                   BlendMode.srcIn,
                                 ),
                               );
-
-                              if (item.branchIndex == 3 && unreadCount > 0) {
-                                return Badge.count(
-                                  count: unreadCount,
-                                  maxCount: 99,
-                                  backgroundColor: context.colors.error,
-                                  textColor: Colors.white,
-                                  child: iconSvg,
-                                );
-                              }
-                              return iconSvg;
+                              if (unreadCount <= 0) return iconSvg;
+                              return Badge.count(
+                                count: unreadCount,
+                                maxCount: 99,
+                                backgroundColor: context.colors.error,
+                                textColor: context.colors.onError,
+                                child: iconSvg,
+                              );
                             },
                           ),
                           AppSpacing.xs.h,

@@ -21,6 +21,7 @@ import '/shared/functionalities/connectivity/connectivity.dart';
 import '/shared/functionalities/language/language.dart';
 import '/shared/widgets/feedbacks/feedback.service.dart';
 import '/features/services/services.dart';
+import '/features/chat/bloc/unread_count/unread_message_count_cubit.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -36,6 +37,9 @@ class App extends StatelessWidget {
           BlocProvider<ConnectivityCubit>.value(value: sl<ConnectivityCubit>()),
           BlocProvider<UnreadNotificationCountCubit>.value(
             value: sl<UnreadNotificationCountCubit>(),
+          ),
+          BlocProvider<UnreadMessageCountCubit>.value(
+            value: sl<UnreadMessageCountCubit>(),
           ),
           BlocProvider<UserDeviceCubit>.value(value: sl<UserDeviceCubit>()),
           BlocProvider<AdminSettingsCubit>.value(

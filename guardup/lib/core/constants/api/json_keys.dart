@@ -177,6 +177,7 @@ final class JsonKeys {
   static const String endTime = 'end_time';
   static const String hours = 'hours';
   static const String isCompleted = 'is_completed';
+  static const String timezone = 'timezone';
   static const String pBodyguardIds = 'p_bodyguard_ids';
   static const String pDate = 'p_date';
   static const String pSlots = 'p_slots';
@@ -202,4 +203,23 @@ final class JsonKeys {
   static const String pLimit = 'p_limit';
   static const String promotionId = 'promotion_id';
   static const String suspensionReason = 'suspension_reason';
+
+  // Chat (`conversations`, `messages`)
+  static const String conversationId = 'conversation_id';
+  static const String providerId = 'provider_id';
+  static const String lastMessage = 'last_message';
+  static const String lastMessageType = 'last_message_type';
+  static const String lastMessageSenderId = 'last_message_sender_id';
+  static const String lastMessageAt = 'last_message_at';
+  static const String customerUnreadCount = 'customer_unread_count';
+  static const String providerUnreadCount = 'provider_unread_count';
+  static const String customerLastReadAt = 'customer_last_read_at';
+  static const String providerLastReadAt = 'provider_last_read_at';
+  static const String messageType = 'message_type';
+  static const String attachmentUrl = 'attachment_url';
+  static const String senderId = 'sender_id';
+  static const String booking = 'booking';
+  static const String peerName = 'peer_name';
+  static const String peerImageUrl = 'peer_image_url';
+  static const String isReadOnly = 'is_read_only';
 }

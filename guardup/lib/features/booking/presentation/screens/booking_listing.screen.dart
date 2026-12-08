@@ -251,7 +251,8 @@ class _BookingListingViewState extends State<_BookingListingView>
                           BookingActionHelper.rateAndReview(context, booking),
                       onBookAgain: () =>
                           BookingActionHelper.bookAgain(context, booking),
-                      onChat: () => BookingActionHelper.openChat(context),
+                      onChat: () =>
+                          BookingActionHelper.openChat(context, booking),
                       onTrackLocation: () =>
                           BookingActionHelper.trackLiveLocation(context),
                       onShareLocation: () =>

@@ -103,5 +103,5 @@ grep -rn "catch (_) {}" --include='*.dart' .
 - **Customers cannot read `public.users`.** Listing queries use the computed fields (`account_status`, `listing_services`, `listing_availabilities`); an `!inner` join to `users` silently empties the list. See `documentation/user_profiles.md`.
 - **Persist `apiValue`, not labels.** Labels are translated; the database is not.
 - **Do not show `e.toString()`.** `ApiException.toString()` is a multi-line debug dump.
-- **Prototype features** (`booking`, `chat`, `rating_and_reviews`, wallet in `payments`) have no tables yet: UI + fixtures only, no repositories.
+- **Prototype features** (`booking`, `rating_and_reviews`, wallet in `payments`) have no tables yet: UI + fixtures only, no repositories.
 - **`rules.md` exists twice** (root and `guardup/`). Keep both copies identical.

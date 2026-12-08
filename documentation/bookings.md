@@ -4,19 +4,27 @@ A customer books one or more bodyguards, either independent guards or a company'
 
 ## Schema
 
-Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`.
+Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`.
 
 | Object | Notes |
 |---|---|
 | `public.bookings` | `customer_id` → `users.id`, `bodyguard_ids UUID[]` → `bodyguards.id`, `company_id` → `companies.id` (null for independent guards), pricing columns, `address`, `rejection_reason`, `cancellation_reason` / `cancelled_by` / `cancelled_at`. |
 | `public.booking_slots` | One row per date/time window (`start_date`, `end_date`, `start_time`, `end_time`, `hours`, optional `bodyguard_id`). Cascades with the booking. |
 | `public.booking_status` | `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`. There is no ongoing or completed status. |
-| `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended. Select it by name (`is_completed`). |
+| `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended in the booking's `timezone`. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
 | `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` whose weekly schedule (`listing_availabilities`) covers every slot in `p_slots` and who have no overlapping `CONFIRMED` booking. |
 | `trg_bookings_confirmed_conflicts` | Trigger on `bookings` status → `CONFIRMED`: raises an error (`23P01`) if any slot overlaps an already-`CONFIRMED` booking for the same guard, and sets other overlapping `PENDING` bookings for those guards to `REJECTED`. |
 
 RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see all. The RLS policies still let admins update and delete bookings, but the admin panel does neither.
+
+## Time zones
+
+Slot dates and times are wall-clock values at the booking location. The apps show them as stored; do not convert them with `toLocal()` or `toUtc()`.
+
+`bookings.timezone` holds the location's IANA name (e.g. `Europe/London`). `buildCreateBookingRequest` derives it from the booking coordinates (`lat_lng_to_timezone`, offline). Without a zone the database uses `Asia/Kolkata`, which also covers bookings made before this column. Unknown names are rejected, and only an admin can change the zone of an existing booking.
+
+Completion, pending booking expiry and expiry reminders all use this zone. Still fixed to `Asia/Kolkata`: guard "available now" and promotion dates.
 
 ## Mobile app company booking flow (`guardup/lib/features/booking/`)
 

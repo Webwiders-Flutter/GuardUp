@@ -15,9 +15,39 @@ class AdminUserController extends AsyncNotifier<UserModel?> {
   AuthRepository get _authRepo => ref.read(authRepositoryProvider);
 
   @override
-  FutureOr<UserModel?> build() async {
-    await refreshProfile();
-    return state.value;
+  FutureOr<UserModel?> build() {
+    // Rebuilds (and resubscribes) when another admin signs in.
+    final userId = ref.watch(
+      authControllerProvider.select((auth) => auth.value?.id),
+    );
+    if (userId == null) return null;
+
+    final subscription = _repo
+        .watchProfile(userId)
+        .listen(
+          _onProfileChanged,
+          onError: (Object error) => AppLogger.w(
+            'Profile realtime error: $error',
+            tag: 'AdminUserController',
+          ),
+        );
+    ref.onDispose(subscription.cancel);
+
+    return asyncHandler(() => _repo.getProfile());
+  }
+
+  /// Applies a changed row, or fetches the profile after a (re)connect. Neither
+  /// shows a loading state, and a failed fetch keeps the current profile.
+  Future<void> _onProfileChanged(UserModel? changed) async {
+    if (changed != null) {
+      state = AsyncData(changed);
+      return;
+    }
+
+    final result = await AsyncValue.guard(
+      () => asyncHandler(() => _repo.getProfile()),
+    );
+    if (ref.mounted && result.hasValue) state = result;
   }
 
   Future<void> updateProfile({

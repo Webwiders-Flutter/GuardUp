@@ -57,6 +57,8 @@ dependencies:
   in_app_update: ^5.0.0
   bloc_concurrency: ^0.3.1
   geolocator: ^14.0.1
+  lat_lng_to_timezone: ^0.2.0
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:

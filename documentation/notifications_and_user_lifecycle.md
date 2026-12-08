@@ -121,6 +121,7 @@ Who can do what:
 - Users can **see, mark as read and delete** their own notifications.
 - Only **admins** (and the system) can **create** notifications.
 - Realtime is enabled, so the app can show new notifications instantly.
+- Admin panel: table subscriptions go through `watchRowChanges` (`core/repositories/realtime_changes.dart`, the same helper as the app). `AdminUserRepository.watchProfile` keeps the signed-in admin's profile live. `NotificationRepository.watchUserNotifications` is ready but has no listener; the unread badge still counts foreground pushes.
 
 ### `public.user_devices` – where to send pushes
 
@@ -288,6 +289,7 @@ the in-app list, the foreground banner and a tapped push behave the same.
 
 | Notification | Opens |
 |---|---|
+| chat message push (`data.conversation_id`, not stored in the list, see [chat.md](chat.md#push)) | that chat |
 | `data.route` set | that route |
 | company bodyguard event (`data.bodyguard_id`) | the bodyguard's details (`GuardDetailScreen`) |
 | company bodyguard removed (`data.event = BODYGUARD_DELETED`) | the company's bodyguards list |

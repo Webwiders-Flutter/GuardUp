@@ -24,6 +24,10 @@ class AppMediaPickerSheet extends StatefulWidget {
   final List<String>? allowedFileExtensions;
   final bool allowCrop;
 
+  /// Compression and size limit applied to a picked image.
+  final int imageQuality;
+  final double? maxWidth;
+
   const AppMediaPickerSheet({
     super.key,
     this.aspectRatioPresets,
@@ -32,6 +36,8 @@ class AppMediaPickerSheet extends StatefulWidget {
     this.allowFile = false,
     this.allowedFileExtensions,
     this.allowCrop = false,
+    this.imageQuality = 100,
+    this.maxWidth,
   });
 
   /// Displays the [AppMediaPickerSheet] in a bottom sheet using [AppSheet].
@@ -43,6 +49,8 @@ class AppMediaPickerSheet extends StatefulWidget {
     bool allowCrop = false,
     List<CropAspectRatioPreset>? aspectRatioPresets,
     bool lockAspectRatio = false,
+    int imageQuality = 100,
+    double? maxWidth,
   }) {
     return AppSheet.show<XFile?>(
       title: allowFile
@@ -61,6 +69,8 @@ class AppMediaPickerSheet extends StatefulWidget {
         allowCrop: allowCrop,
         aspectRatioPresets: aspectRatioPresets,
         lockAspectRatio: lockAspectRatio,
+        imageQuality: imageQuality,
+        maxWidth: maxWidth,
       ),
     );
   }
@@ -77,7 +87,11 @@ class _CustomImagePickerSheetState extends State<AppMediaPickerSheet> {
 
     final pickedFile = widget.isVideo
         ? await MediaPickerService.pickVideo(source)
-        : await MediaPickerService.pickImage(source);
+        : await MediaPickerService.pickImage(
+            source,
+            imageQuality: widget.imageQuality,
+            maxWidth: widget.maxWidth,
+          );
 
     if (!mounted || pickedFile == null) return;
 
