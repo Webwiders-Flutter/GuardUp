@@ -30,7 +30,7 @@ CompanyBookingScreen                 CompanyGuardSelectionScreen
                                      - sticky bar: count, total, Book
                                                │
                                                ▼
-                                     PaymentSuccessScreen ─▶ BookingConfirmedScreen
+                                     PaymentSuccessScreen
 ```
 
 ## 3. Business rules (agreed)
@@ -153,7 +153,7 @@ GRANT EXECUTE ON FUNCTION public.bodyguards_available_for_slots(jsonb) TO authen
   - Search field with debounce, as in the current screen. Add a filter button if we want the rate and rating filters here too.
   - `AppPagination.list` of `BodyGuardCard`s with checkboxes. It is the screen's own scroll view, not `shrinkWrap`.
   - Sticky bottom bar: "*N* guards selected · total", and a **Book** button. Tapping the total, or Book, shows the payment summary as an `AppPopup` or bottom sheet before continuing. Move `_buildPaymentSummaryCard` here.
-- **Book** reuses the current `_handleNext` logic: `buildCreateBookingRequest`, then `PaymentSuccessScreen` with `BookingConfirmedArgs`.
+- **Book** reuses the current `_handleNext` logic: `buildCreateBookingRequest`, then `PaymentSuccessScreen`.
 - States:
   - loading: skeleton;
   - error: `AppStateView` with `context.apiErrorText`;

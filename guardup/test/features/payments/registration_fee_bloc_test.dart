@@ -7,6 +7,7 @@ import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/auth/data/enums/user_role.enum.dart';
 import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 import 'package:guardup/features/payments/bloc/registration_fee/registration_fee_bloc.dart';
+import 'package:guardup/features/payments/data/enums/transaction_reference_type.enum.dart';
 import 'package:guardup/features/payments/data/enums/transaction_type.enum.dart';
 import 'package:guardup/features/settings/bloc/admin_settings_cubit.dart';
 
@@ -50,67 +51,55 @@ void main() {
       ],
     );
 
-    test(
-      'Submitted uses AdminSettingsCubit role fee, records payment, invokes callback, and returns TransactionModel',
-      () async {
-        var callbackCount = 0;
-        when(
-          () => adminSettingsCubit.getRegistrationFee(UserRole.company),
-        ).thenReturn(199.0);
-        when(
-          () => userRepository.recordRegistrationPayment(
-            userId: 'user-1',
-            paymentId: any(named: 'paymentId'),
-            referenceId: any(named: 'referenceId'),
-            amount: 199.0,
-            currency: 'USD',
-            paidAt: any(named: 'paidAt'),
-          ),
-        ).thenAnswer((_) async {});
+    test('Submitted uses AdminSettingsCubit role fee, records payment, invokes callback, and returns TransactionModel', () async {
+      var callbackCount = 0;
+      when(() => adminSettingsCubit.getRegistrationFee(UserRole.company))
+          .thenReturn(199.0);
+      when(
+        () => userRepository.recordRegistrationPayment(
+          userId: 'user-1',
+          paymentId: any(named: 'paymentId'),
+          referenceId: any(named: 'referenceId'),
+          amount: 199.0,
+          paidAt: any(named: 'paidAt'),
+        ),
+      ).thenAnswer((_) async {});
 
-        final bloc = buildBloc(
-          role: UserRole.company,
-          onPaymentRecorded: () => callbackCount++,
-        );
+      final bloc = buildBloc(
+        role: UserRole.company,
+        onPaymentRecorded: () => callbackCount++,
+      );
 
-        bloc.add(
-          const RegistrationFeeSubmitted(discountNote: 'Discount included'),
-        );
+      bloc.add(const RegistrationFeeSubmitted());
 
-        await expectLater(
-          bloc.stream,
-          emitsThrough(
-            predicate<RegistrationFeeState>(
-              (s) => s.paymentStatus.isSuccess,
-            ),
-          ),
-        );
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<RegistrationFeeState>((s) => s.paymentStatus.isSuccess),
+        ),
+      );
 
-        final tx = bloc.state.paymentStatus.dataOrNull!;
-        expect(tx.amount, 199.0);
-        expect(tx.currency, 'USD');
-        expect(tx.type, TransactionType.debit);
-        expect(tx.discountNote, 'Discount included');
-        expect(tx.referenceId, startsWith('#GD-'));
-        expect(callbackCount, 1);
+      final tx = bloc.state.paymentStatus.dataOrNull!;
+      expect(tx.amount, 199.0);
+      expect(tx.type, TransactionType.debit);
+      expect(tx.referenceType, TransactionReferenceType.registration);
+      expect(tx.referenceId, startsWith('#GD-'));
+      expect(callbackCount, 1);
 
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
 
     blocTest<RegistrationFeeBloc, RegistrationFeeState>(
       'Submitted emits failure carrying ApiException when repository throws',
       build: () {
-        when(
-          () => adminSettingsCubit.getRegistrationFee(UserRole.guard),
-        ).thenReturn(49.0);
+        when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
+            .thenReturn(49.0);
         when(
           () => userRepository.recordRegistrationPayment(
             userId: 'user-1',
             paymentId: any(named: 'paymentId'),
             referenceId: any(named: 'referenceId'),
             amount: 49.0,
-            currency: 'USD',
             paidAt: any(named: 'paidAt'),
           ),
         ).thenThrow(ApiException('Payment write failed'));
@@ -129,4 +118,3 @@ void main() {
     );
   });
 }
-

@@ -25,6 +25,10 @@ Company bookings are split into two screens:
 1. `CompanyBookingScreen` (`/company-booking`): shows the company card, `BookingSlotSelector(openSchedule: true)` (00:00–24:00 without guard intersection, disabling start hours that cannot fit `minimumBookingHours` before midnight), and `BookingLocationField`.
 2. `CompanyGuardSelectionScreen` (`/company-guard-selection`): receives `CompanyGuardSelectionArgs` (company, slots, address/coordinates, optional `initialBodyguard`), loads `BodyguardsBloc` with `BodyguardFilters(slots: ...)` backed by `bodyguards_available_for_slots`, pre-selects `initialBodyguard` when available (or shows a note if unavailable for those slots), and shows a sticky bar + payment summary sheet before proceeding to `PaymentSuccessScreen`.
 
+Both flows create the booking (`BookingActionCubit`) **before** opening `PaymentSuccessScreen`, so the receipt shows the stored booking number, amount and date. There is no separate confirmation screen: **Go Back** leaves the receipt and the booking form(s), returning to where the booking was started.
+
+`PaymentSuccessScreen` is shared by bookings, ads and the registration fee. `PaymentSuccessArgs` takes the `transaction` (`referenceType` + `referenceId`, optionally the `booking` or `promotion`), the paying `user`, and optionally `buttonText`, `nextRoute` and `nextExtra`. With a `nextRoute` the button reads **Next** and opens it; without one it reads **OK** and pops. Back is disabled.
+
 ## Admin panel (`guardup_admin/lib/features/bookings/`)
 
 The admin only **views** bookings. The customer, guard or company creates, confirms, rejects and cancels them in the app. The admin panel makes no writes to bookings: `BookingRepository` throws on `addOrUpdate`, `updateMany`, `delete` and `deleteMany`.

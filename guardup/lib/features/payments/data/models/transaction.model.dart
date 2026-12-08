@@ -1,5 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '/features/booking/data/models/booking.model.dart';
+import '/features/promotions/data/models/promotion.model.dart';
+import '../enums/transaction_reference_type.enum.dart';
 import '../enums/transaction_status.enum.dart';
 import '../enums/transaction_type.enum.dart';
 
@@ -16,12 +19,14 @@ abstract class TransactionModel with _$TransactionModel {
     required String title,
     required DateTime dateTime,
     @Default(TransactionStatus.completed) TransactionStatus status,
-    String? bookingId,
-    String? formattedDate,
     String? referenceId,
+    @JsonKey(unknownEnumValue: TransactionReferenceType.other)
+    TransactionReferenceType? referenceType,
     String? gateway,
-    String? scheduleText,
-    String? discountNote,
+
+    /// The record paid for, matching [referenceType].
+    BookingModel? booking,
+    PromotionModel? promotion,
   }) = _TransactionModel;
 
   factory TransactionModel.fromJson(Map<String, dynamic> json) =>

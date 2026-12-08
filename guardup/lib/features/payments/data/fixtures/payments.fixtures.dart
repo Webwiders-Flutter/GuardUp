@@ -1,3 +1,4 @@
+import '../enums/transaction_reference_type.enum.dart';
 import '../enums/transaction_type.enum.dart';
 import '../models/user_bank_account.model.dart';
 import '../enums/discount_type.enum.dart';
@@ -74,30 +75,26 @@ final List<TransactionModel> transactionFixtures = [
   TransactionModel(
     id: 'tx_1',
     amount: 250.0,
-    currency: 'USD',
     type: TransactionType.credit,
     title: 'Received from booking ID #f23234',
-    bookingId: '#f23234',
+    referenceId: '#f23234',
+    referenceType: TransactionReferenceType.booking,
     dateTime: DateTime(2026, 3, 23, 18, 36),
-    formattedDate: '23 March 2026, 06:36pm',
   ),
   TransactionModel(
     id: 'tx_2',
     amount: 250.0,
-    currency: 'USD',
     type: TransactionType.debit,
     title: 'Bank Withdraw',
     dateTime: DateTime(2026, 3, 23, 18, 36),
-    formattedDate: '23 March 2026, 06:36pm',
   ),
   TransactionModel(
     id: 'tx_3',
     amount: 250.0,
-    currency: 'USD',
     type: TransactionType.credit,
     title: 'Received from booking ID #f23234',
-    bookingId: '#f23234',
+    referenceId: '#f23234',
+    referenceType: TransactionReferenceType.booking,
     dateTime: DateTime(2026, 3, 23, 18, 36),
-    formattedDate: '23 March 2026, 06:36pm',
   ),
 ];

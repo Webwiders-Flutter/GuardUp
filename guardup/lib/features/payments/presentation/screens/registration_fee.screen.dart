@@ -57,14 +57,13 @@ class _RegistrationFeeView extends StatelessWidget {
       listenWhen: (prev, curr) => prev.paymentStatus != curr.paymentStatus,
       listener: (context, state) {
         if (state.paymentStatus.isSuccess) {
-          final transaction = state.paymentStatus.dataOrNull;
+          final transaction = state.paymentStatus.dataOrNull!;
           final user = context.read<AuthBloc>().state.user;
           context.go(
             PaymentSuccessScreen.route,
             extra: PaymentSuccessArgs(
               transaction: transaction,
               user: user,
-              buttonText: context.l10n.next,
               nextRoute: AdminApprovalScreen.route,
             ),
           );
@@ -232,10 +231,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                   makeItGlow: true,
                                   onPressed: () {
                                     context.read<RegistrationFeeBloc>().add(
-                                      RegistrationFeeSubmitted(
-                                        discountNote:
-                                            context.l10n.incMembershipDiscount,
-                                      ),
+                                      const RegistrationFeeSubmitted(),
                                     );
                                   },
                                 ),

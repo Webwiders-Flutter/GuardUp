@@ -21,9 +21,9 @@ class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
       final created = await asyncHandler(
         () => _repository.createBooking(request),
       );
-      emit(ApiState.success(created));
+      if (!isClosed) emit(ApiState.success(created));
     } on ApiException catch (e) {
-      emit(ApiState.failure(e.message, error: e));
+      if (!isClosed) emit(ApiState.failure(e.message, error: e));
     }
   }
 

@@ -132,8 +132,11 @@ final class AppRouter {
       ),
       GoRoute(
         path: PaymentSuccessScreen.route,
+        // A receipt cannot be rebuilt without its transaction.
+        redirect: (context, state) =>
+            state.extra is PaymentSuccessArgs ? null : CustomerHomeScreen.route,
         builder: (context, state) =>
-            PaymentSuccessScreen.fromArgs(state.extra as PaymentSuccessArgs?),
+            PaymentSuccessScreen(args: state.extra! as PaymentSuccessArgs),
       ),
       GoRoute(
         path: AdminApprovalScreen.route,
@@ -449,23 +452,6 @@ final class AppRouter {
             startTime: const TimeOfDay(hour: 10, minute: 0),
             endDate: DateTime.now(),
             endTime: const TimeOfDay(hour: 14, minute: 0),
-          );
-        },
-      ),
-      GoRoute(
-        path: BookingConfirmedScreen.route,
-        builder: (context, state) {
-          final args = state.extra as BookingConfirmedArgs?;
-          return BookingConfirmedScreen(
-            bodyguard: args?.bodyguard,
-            guardName: args?.guardName,
-            guardPhoto: args?.guardPhoto,
-            startDate: args?.startDate,
-            startTime: args?.startTime,
-            endDate: args?.endDate,
-            endTime: args?.endTime,
-            hourlyRate: args?.hourlyRate,
-            bookingId: args?.bookingId,
           );
         },
       ),

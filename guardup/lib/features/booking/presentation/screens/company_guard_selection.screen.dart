@@ -10,14 +10,19 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/transaction.extension.dart';
+import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/booking/bloc/booking_action/booking_action_cubit.dart';
+import '/features/booking/data/models/booking.model.dart';
 import '/features/booking/data/models/create_booking_request.model.dart';
 import '/features/company/company.dart';
 import '/features/customer/presentation/screens/search_bodyguards.screen.dart';
@@ -35,7 +40,6 @@ import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/shared/widgets/state/app_state_view.dart';
-import 'booking_confirmed.screen.dart';
 
 /// Typed route arguments for [CompanyGuardSelectionScreen].
 class CompanyGuardSelectionArgs {
@@ -74,16 +78,21 @@ class CompanyGuardSelectionScreen extends StatelessWidget {
         ? GeoPlace(label: args.address, point: GeoPoint(lat, lng))
         : null;
 
-    return BlocProvider(
-      create: (_) => sl<BodyguardsBloc>(
-        param1: BodyguardFilters(
-          companyId: companyId,
-          ownership: BodyguardOwnership.companyManaged,
-          statuses: const [UserStatus.active],
-          excludeExpiredDocuments: true,
-          slots: args.slots.map((s) => s.toWindow()).toList(),
-        ).withArea(bookingArea),
-      )..add(const PaginationLoadRequested()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<BodyguardsBloc>(
+            param1: BodyguardFilters(
+              companyId: companyId,
+              ownership: BodyguardOwnership.companyManaged,
+              statuses: const [UserStatus.active],
+              excludeExpiredDocuments: true,
+              slots: args.slots.map((s) => s.toWindow()).toList(),
+            ).withArea(bookingArea),
+          )..add(const PaginationLoadRequested()),
+        ),
+        BlocProvider(create: (_) => sl<BookingActionCubit>()),
+      ],
       child: _CompanyGuardSelectionView(args: args),
     );
   }
@@ -158,14 +167,16 @@ class _CompanyGuardSelectionViewState
     _selectedGuardsNotifier.value = updated;
   }
 
-  void _handleBook(List<BodyGuardModel> selectedGuards) {
+  Future<void> _handleBook(List<BodyGuardModel> selectedGuards) async {
     if (selectedGuards.isEmpty) {
       AppSnackbar.error(context.l10n.pleaseSelectAtLeastOneBodyguard);
       return;
     }
 
-    final customerId = context.read<AuthBloc>().state.user?.id ?? '';
-    if (customerId.isEmpty) return;
+    final user = context.read<AuthBloc>().state.user;
+    final customerId = user?.id ?? '';
+    final cubit = context.read<BookingActionCubit>();
+    if (customerId.isEmpty || cubit.state.isLoading) return;
 
     final settings = context.read<AdminSettingsCubit>().settings;
     final slots = widget.args.slots;
@@ -182,28 +193,20 @@ class _CompanyGuardSelectionViewState
       longitude: widget.args.longitude,
     );
 
-    final primaryGuard = selectedGuards.first;
-    final firstSlot = slots.first;
+    await cubit.createBooking(request);
+    final booking = cubit.state.dataOrNull;
+    if (booking == null || !mounted) return;
 
-    context.push(
+    await context.push(
       PaymentSuccessScreen.route,
       extra: PaymentSuccessArgs(
-        buttonText: context.l10n.next,
-        nextRoute: BookingConfirmedScreen.route,
-        pushNext: true,
-        bookingRequest: request,
-        nextExtra: BookingConfirmedArgs(
-          bodyguard: primaryGuard,
-          guardName: widget.args.company?.companyName ?? primaryGuard.name,
-          guardPhoto: primaryGuard.profileImageUrl,
-          startDate: firstSlot.date,
-          startTime: firstSlot.startTime,
-          endDate: firstSlot.date,
-          endTime: firstSlot.endTime,
-          hourlyRate: primaryGuard.hourlyRate,
-        ),
+        transaction: booking.paymentTransaction,
+        user: user,
+        buttonText: context.l10n.goBack,
       ),
     );
+    // Booked: tells the booking form to close as well.
+    if (mounted) context.pop(true);
   }
 
   void _showPaymentSummarySheet(List<BodyGuardModel> selectedGuards) {
@@ -258,246 +261,264 @@ class _CompanyGuardSelectionViewState
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<BodyguardsBloc, BodyguardsState>(
-      listenWhen: (previous, current) =>
-          previous.pagination != current.pagination,
+    return BlocListener<BookingActionCubit, ApiState<BookingModel>>(
       listener: (context, state) {
-        final pagination = state.pagination;
-        _paginationController.updateState(pagination);
-
-        final initial = widget.args.initialBodyguard;
-        if (!_hasCheckedInitialGuard &&
-            initial != null &&
-            pagination.status.isSuccess) {
-          _hasCheckedInitialGuard = true;
-          final matched = pagination.items.cast<BodyGuardModel?>().firstWhere(
-            (g) => g?.id == initial.id,
-            orElse: () => null,
+        if (state.isFailure) {
+          AppSnackbar.error(
+            context.apiErrorText(
+              state.errorOrNull,
+              fallback: state.errorMessageOrNull,
+            ),
           );
-          if (matched != null) {
-            _toggleGuard(matched, forceSelected: true);
-            _initialGuardMissingNotifier.value = false;
-          } else {
-            _initialGuardMissingNotifier.value = true;
-          }
         }
       },
-      child: Scaffold(
-        appBar: AppAppBar.transparent(
-          title: context.l10n.selectGuards,
-          showBackIcon: true,
-          alignTitle: AlignTitle.right,
-        ),
-        bottomNavigationBar: _StickyBookingBar(
-          selectedGuardsNotifier: _selectedGuardsNotifier,
-          totalHours: _totalHours,
-          onShowSummary: _showPaymentSummarySheet,
-        ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: context.horizontalEdgeInsets + AppSpacing.sm.tPadding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SlotSummaryCard(
-                      slots: widget.args.slots,
-                      totalHours: _totalHours,
-                      onEdit: () => context.pop(),
-                    ),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: _initialGuardMissingNotifier,
-                      builder: (context, isMissing, _) {
-                        final name = widget.args.initialBodyguard?.name;
-                        if (!isMissing || name == null || name.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: AppSpacing.sm.tPadding,
-                          child: QuickContainer(
-                            px: AppSpacing.md,
-                            py: AppSpacing.sm,
-                            radius: AppRadius.md,
-                            color: context.colors.warningContainer,
-                            borderColor: context.colors.warning.withValues(
-                              alpha: 0.4,
-                            ),
-                            borderWidth: 1,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  size: AppSizes.iconSm,
-                                  color: context.colors.warning,
-                                ),
-                                AppSpacing.sm.w,
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.guardUnavailableForSlots(name),
-                                    style: context.textTheme.bodySmall
-                                        ?.medium()
-                                        .colour(context.colors.onSurface),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    AppSpacing.md.h,
-                    AppTextField.search(
-                      controller: _searchController,
-                      size: AppInputSize.small,
-                      decoration: InputDecoration(
-                        hintText: context.l10n.searchBodyguardsNearYou,
+      child: BlocListener<BodyguardsBloc, BodyguardsState>(
+        listenWhen: (previous, current) =>
+            previous.pagination != current.pagination,
+        listener: (context, state) {
+          final pagination = state.pagination;
+          _paginationController.updateState(pagination);
 
-                        suffixIcon: Builder(
-                          builder: (context) {
-                            final hasFilters = context
-                                .select<BodyguardsBloc, bool>(
-                                  (bloc) => bloc.state.filters.hasUserFilters(
-                                    ignoreCompany: true,
-                                    ignoreArea: true,
-                                    baselineAvailability:
-                                        BodyguardAvailabilityStatus.available,
-                                  ),
-                                );
-                            return Padding(
-                              padding: AppSpacing.sm.allPadding,
-                              child: Stack(
-                                clipBehavior: Clip.none,
+          final initial = widget.args.initialBodyguard;
+          if (!_hasCheckedInitialGuard &&
+              initial != null &&
+              pagination.status.isSuccess) {
+            _hasCheckedInitialGuard = true;
+            final matched = pagination.items.cast<BodyGuardModel?>().firstWhere(
+              (g) => g?.id == initial.id,
+              orElse: () => null,
+            );
+            if (matched != null) {
+              _toggleGuard(matched, forceSelected: true);
+              _initialGuardMissingNotifier.value = false;
+            } else {
+              _initialGuardMissingNotifier.value = true;
+            }
+          }
+        },
+        child: Scaffold(
+          appBar: AppAppBar.transparent(
+            title: context.l10n.selectGuards,
+            showBackIcon: true,
+            alignTitle: AlignTitle.right,
+          ),
+          bottomNavigationBar: _StickyBookingBar(
+            selectedGuardsNotifier: _selectedGuardsNotifier,
+            totalHours: _totalHours,
+            onShowSummary: _showPaymentSummarySheet,
+          ),
+          body: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding:
+                      context.horizontalEdgeInsets + AppSpacing.sm.tPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SlotSummaryCard(
+                        slots: widget.args.slots,
+                        totalHours: _totalHours,
+                        onEdit: () => context.pop(),
+                      ),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _initialGuardMissingNotifier,
+                        builder: (context, isMissing, _) {
+                          final name = widget.args.initialBodyguard?.name;
+                          if (!isMissing || name == null || name.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: AppSpacing.sm.tPadding,
+                            child: QuickContainer(
+                              px: AppSpacing.md,
+                              py: AppSpacing.sm,
+                              radius: AppRadius.md,
+                              color: context.colors.warningContainer,
+                              borderColor: context.colors.warning.withValues(
+                                alpha: 0.4,
+                              ),
+                              borderWidth: 1,
+                              child: Row(
                                 children: [
-                                  QuickContainer(
-                                    onTap: () async {
-                                      final currentFilters = context
-                                          .read<BodyguardsBloc>()
-                                          .state
-                                          .filters;
-                                      final updatedFilters = await context
-                                          .push<BodyguardFilters>(
-                                            SearchBodyguardsScreen.route,
-                                            extra: SearchBodyguardsArgs(
-                                              initialFilters: currentFilters,
-                                              returnResult: true,
-                                              lockCompany: true,
-                                              lockArea:
-                                                  currentFilters.area != null,
-                                              lockAvailability: true,
-                                            ),
-                                          );
-                                      if (updatedFilters != null &&
-                                          context.mounted) {
-                                        context.read<BodyguardsBloc>().add(
-                                          BodyguardsFiltersChanged(
-                                            updatedFilters
-                                                .copyWith(
-                                                  slots: currentFilters.slots,
-                                                  ownership:
-                                                      currentFilters.ownership,
-                                                  companyId:
-                                                      currentFilters.companyId,
-                                                  availability: currentFilters
-                                                      .availability,
-                                                )
-                                                .withArea(currentFilters.area),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    w: AppSizes.buttonSm,
-                                    h: AppSizes.buttonSm,
-                                    radius: AppRadius.md,
-                                    color: context.colors.primary.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    border: Border.all(
-                                      color: context.colors.primary.withValues(
-                                        alpha: 0.35,
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: AppSizes.iconSm,
+                                    color: context.colors.warning,
+                                  ),
+                                  AppSpacing.sm.w,
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.guardUnavailableForSlots(
+                                        name,
                                       ),
-                                      width: 1.0,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.tune_rounded,
-                                      color: context.colors.primary,
-                                      size: AppSizes.iconSm,
+                                      style: context.textTheme.bodySmall
+                                          ?.medium()
+                                          .colour(context.colors.onSurface),
                                     ),
                                   ),
-                                  if (hasFilters)
-                                    Positioned(
-                                      top: -2,
-                                      right: -2,
-                                      child: Container(
-                                        width: AppSpacing.sm,
-                                        height: AppSpacing.sm,
-                                        decoration: BoxDecoration(
-                                          color: context.colors.primary,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
                                 ],
                               ),
-                            );
-                          },
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: AppRadius.xl.toBorderRadius,
-                          borderSide: BorderSide(
-                            color: context.colors.outlineVariant,
-                          ),
-                        ),
-                        fillColor: context.colors.onPrimary,
+                            ),
+                          );
+                        },
                       ),
-                      style: TextStyle(color: context.colors.onSurface),
-                    ),
-                    AppSpacing.sm.h,
-                  ],
-                ),
-              ),
-              Expanded(
-                child: AppPagination<BodyGuardModel>.list(
-                  controller: _paginationController,
-                  padding:
-                      context.horizontalEdgeInsets + AppSpacing.md.yPadding,
-                  initialLoaderBuilder: (_) =>
-                      const BodyGuardListSkeleton(itemCount: 4),
-                  separatorBuilder: (context, index) => AppSpacing.md.h,
-                  errorBuilder: (context, errorMessage) => AppStateView.error(
-                    message: errorMessage ?? context.l10n.somethingWentWrong,
-                    onAction: () => context.read<BodyguardsBloc>().add(
-                      const PaginationLoadRequested(),
-                    ),
-                  ),
-                  emptyBuilder: (context) => AppStateView.empty(
-                    message: context.l10n.noGuardsAvailableForSlots,
-                    subtitle: context.l10n.noGuardsAvailableForSlotsHint,
-                    actionText: context.l10n.editSlots,
-                    onAction: () => context.pop(),
-                  ),
-                  itemBuilder: (context, guard, index) {
-                    return ValueListenableBuilder<Map<String, BodyGuardModel>>(
-                      valueListenable: _selectedGuardsNotifier,
-                      builder: (context, selectedMap, _) {
-                        return BodyGuardCard(
-                          bodyguard: guard,
-                          availabilityStatus: guard.availabilityForSlots(
-                            widget.args.slots,
+                      AppSpacing.md.h,
+                      AppTextField.search(
+                        controller: _searchController,
+                        size: AppInputSize.small,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.searchBodyguardsNearYou,
+
+                          suffixIcon: Builder(
+                            builder: (context) {
+                              final hasFilters = context
+                                  .select<BodyguardsBloc, bool>(
+                                    (bloc) => bloc.state.filters.hasUserFilters(
+                                      ignoreCompany: true,
+                                      ignoreArea: true,
+                                      baselineAvailability:
+                                          BodyguardAvailabilityStatus.available,
+                                    ),
+                                  );
+                              return Padding(
+                                padding: AppSpacing.sm.allPadding,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    QuickContainer(
+                                      onTap: () async {
+                                        final currentFilters = context
+                                            .read<BodyguardsBloc>()
+                                            .state
+                                            .filters;
+                                        final updatedFilters = await context
+                                            .push<BodyguardFilters>(
+                                              SearchBodyguardsScreen.route,
+                                              extra: SearchBodyguardsArgs(
+                                                initialFilters: currentFilters,
+                                                returnResult: true,
+                                                lockCompany: true,
+                                                lockArea:
+                                                    currentFilters.area != null,
+                                                lockAvailability: true,
+                                              ),
+                                            );
+                                        if (updatedFilters != null &&
+                                            context.mounted) {
+                                          context.read<BodyguardsBloc>().add(
+                                            BodyguardsFiltersChanged(
+                                              updatedFilters
+                                                  .copyWith(
+                                                    slots: currentFilters.slots,
+                                                    ownership: currentFilters
+                                                        .ownership,
+                                                    companyId: currentFilters
+                                                        .companyId,
+                                                    availability: currentFilters
+                                                        .availability,
+                                                  )
+                                                  .withArea(
+                                                    currentFilters.area,
+                                                  ),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      w: AppSizes.buttonSm,
+                                      h: AppSizes.buttonSm,
+                                      radius: AppRadius.md,
+                                      color: context.colors.primary.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      border: Border.all(
+                                        color: context.colors.primary
+                                            .withValues(alpha: 0.35),
+                                        width: 1.0,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.tune_rounded,
+                                        color: context.colors.primary,
+                                        size: AppSizes.iconSm,
+                                      ),
+                                    ),
+                                    if (hasFilters)
+                                      Positioned(
+                                        top: -2,
+                                        right: -2,
+                                        child: Container(
+                                          width: AppSpacing.sm,
+                                          height: AppSpacing.sm,
+                                          decoration: BoxDecoration(
+                                            color: context.colors.primary,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                          isSelected: selectedMap.containsKey(guard.id),
-                          onSelectedChanged: (selected) =>
-                              _toggleGuard(guard, forceSelected: selected),
-                        );
-                      },
-                    );
-                  },
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: AppRadius.xl.toBorderRadius,
+                            borderSide: BorderSide(
+                              color: context.colors.outlineVariant,
+                            ),
+                          ),
+                          fillColor: context.colors.onPrimary,
+                        ),
+                        style: TextStyle(color: context.colors.onSurface),
+                      ),
+                      AppSpacing.sm.h,
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: AppPagination<BodyGuardModel>.list(
+                    controller: _paginationController,
+                    padding:
+                        context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+                    initialLoaderBuilder: (_) =>
+                        const BodyGuardListSkeleton(itemCount: 4),
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
+                    errorBuilder: (context, errorMessage) => AppStateView.error(
+                      message: errorMessage ?? context.l10n.somethingWentWrong,
+                      onAction: () => context.read<BodyguardsBloc>().add(
+                        const PaginationLoadRequested(),
+                      ),
+                    ),
+                    emptyBuilder: (context) => AppStateView.empty(
+                      message: context.l10n.noGuardsAvailableForSlots,
+                      subtitle: context.l10n.noGuardsAvailableForSlotsHint,
+                      actionText: context.l10n.editSlots,
+                      onAction: () => context.pop(),
+                    ),
+                    itemBuilder: (context, guard, index) {
+                      return ValueListenableBuilder<
+                        Map<String, BodyGuardModel>
+                      >(
+                        valueListenable: _selectedGuardsNotifier,
+                        builder: (context, selectedMap, _) {
+                          return BodyGuardCard(
+                            bodyguard: guard,
+                            availabilityStatus: guard.availabilityForSlots(
+                              widget.args.slots,
+                            ),
+                            isSelected: selectedMap.containsKey(guard.id),
+                            onSelectedChanged: (selected) =>
+                                _toggleGuard(guard, forceSelected: selected),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -605,6 +626,10 @@ class _StickyBookingBar extends StatelessWidget {
       (c) => c.settings.taxPercentage,
     );
 
+    final isBooking = context.select<BookingActionCubit, bool>(
+      (c) => c.state.isLoading,
+    );
+
     return ValueListenableBuilder<Map<String, BodyGuardModel>>(
       valueListenable: selectedGuardsNotifier,
       builder: (context, selectedMap, _) {
@@ -683,6 +708,7 @@ class _StickyBookingBar extends StatelessWidget {
                     child: AppButton(
                       text: context.l10n.book,
                       type: ButtonType.primary,
+                      isLoading: isBooking,
                       onPressed: () => onShowSummary(selectedGuards),
                     ),
                   ),

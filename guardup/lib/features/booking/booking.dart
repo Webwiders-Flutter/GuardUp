@@ -11,7 +11,6 @@ export 'data/models/booking_slot_window.model.dart';
 export 'data/models/create_booking_request.model.dart';
 export 'data/repositories/booking.repository.dart';
 export 'di/booking.di.dart';
-export 'presentation/screens/booking_confirmed.screen.dart';
 export 'presentation/screens/booking_detail.screen.dart';
 export 'presentation/screens/guard_booking.screen.dart';
 export 'presentation/screens/booking_listing.screen.dart';

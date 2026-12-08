@@ -56,7 +56,7 @@ The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen ope
 
 Company home or profile → "Promote your company" → the list of its ads (paginated), in three tabs: **Active** (live and scheduled), **Off** (switched off or blocked) and **Expired**.
 
-- **Create:** banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **Next** returns to the ad list.
+- **Create:** banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **OK** returns to the ad list.
 - **Edit:** image, title and description only, free of charge.
 - **Turn off / on:** sets `DEACTIVE` / `ACTIVE`. The end date does not move.
 - **Repost** (expired ads): opens a new ad prefilled with the old title, description and banner. It is paid like any new ad.

@@ -43,7 +43,7 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
     super.dispose();
   }
 
-  void _handleNext() {
+  Future<void> _handleNext() async {
     final slots = _slotsNotifier.value;
     if (slots.isEmpty) {
       AppSnackbar.error(context.l10n.pleaseSelectAtLeastOneSlot);
@@ -55,7 +55,7 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
       return;
     }
 
-    context.push(
+    final booked = await context.push<bool>(
       CompanyGuardSelectionScreen.route,
       extra: CompanyGuardSelectionArgs(
         company: widget.company,
@@ -66,6 +66,7 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
         initialBodyguard: widget.initialBodyguard,
       ),
     );
+    if (booked == true && mounted) context.pop();
   }
 
   @override

@@ -9,6 +9,7 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/repositories/user.repository.dart';
 import '/features/settings/bloc/admin_settings_cubit.dart';
+import '../../data/enums/transaction_reference_type.enum.dart';
 import '../../data/enums/transaction_type.enum.dart';
 import '../../data/models/transaction.model.dart';
 import 'registration_fee_event.dart';
@@ -79,25 +80,19 @@ class RegistrationFeeBloc
       final transaction = TransactionModel(
         id: paymentId,
         referenceId: referenceId,
-        bookingId: referenceId,
+        referenceType: TransactionReferenceType.registration,
         amount: feeAmount,
-        currency: 'USD',
         type: TransactionType.debit,
         title: 'Registration Fee',
         gateway: 'Stripe Verified',
-        scheduleText: 'Today, 2:00 PM – 4:00 PM',
         dateTime: now,
-        discountNote: event.discountNote,
       );
 
       emit(state.copyWith(paymentStatus: ApiState.success(transaction)));
     } on ApiException catch (e) {
       emit(
-        state.copyWith(
-          paymentStatus: ApiState.failure(e.message, error: e),
-        ),
+        state.copyWith(paymentStatus: ApiState.failure(e.message, error: e)),
       );
     }
   }
 }
-

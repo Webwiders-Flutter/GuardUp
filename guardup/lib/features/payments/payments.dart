@@ -1,5 +1,6 @@
 // Enums
 export 'data/enums/discount_type.enum.dart';
+export 'data/enums/transaction_reference_type.enum.dart';
 export 'data/enums/transaction_status.enum.dart';
 export 'data/enums/transaction_type.enum.dart';
 

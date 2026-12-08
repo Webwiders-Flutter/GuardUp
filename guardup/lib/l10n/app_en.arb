@@ -804,33 +804,17 @@
   "@paymentSuccessTitle": {
     "description": "Payment successful heading"
   },
-  "bookingConfirmedSubtitle": "Your Booking has been confirmed.",
-  "@bookingConfirmedSubtitle": {
-    "description": "Subtitle on payment success screen"
-  },
   "referenceId": "Reference ID",
   "@referenceId": {
     "description": "Reference ID label"
-  },
-  "dateAndSchedule": "Date & Schedule",
-  "@dateAndSchedule": {
-    "description": "Date & Schedule label"
   },
   "paymentGateway": "Payment Gateway",
   "@paymentGateway": {
     "description": "Payment Gateway label"
   },
-  "stripeVerified": "Stripe Verified",
-  "@stripeVerified": {
-    "description": "Stripe Verified label"
-  },
   "totalPaid": "Total Paid",
   "@totalPaid": {
     "description": "Total Paid label"
-  },
-  "incMembershipDiscount": "Inc. membership discount",
-  "@incMembershipDiscount": {
-    "description": "Included membership discount note"
   },
   "next": "Next",
   "@next": {
@@ -1219,8 +1203,6 @@
   "bookingWith": " booking with ",
   "applyInstantTierDiscountsAndUnlock": "Apply instant tier discounts and unlock priority rapid-escort dispatches and vetted operative pools.",
   "skip": "Skip",
-  "assignedOfficer": "ASSIGNED OFFICER",
-  "armedEscort": "Armed Escort",
   "stripe": "stripe",
   "off": "OFF",
   "instantBookingSaving": "Instant booking saving: ",
@@ -1254,7 +1236,6 @@
   "documentsAreStoredInAnEncrypted": "Documents are stored in an encrypted vault and reviewed only by authorized government compliance officers.",
   "submitForReview": "Submit for Review",
   "bookingConfirmed": "Booking confirmed",
-  "bookingRequestSubmittedTitle": "Booking Request Submitted!",
   "bookingRequestSubmittedSubtitle": "Your booking request has been submitted.\nYou will receive a notification once it is confirmed.",
   "perHourSlash": "/hr",
   "bookingId": "BOOKING ID",
@@ -1861,5 +1842,9 @@
   "adMovedToOff": "Ad turned off. Find it in the Off tab.",
   "@adMovedToOff": {"description": "Company ads"},
   "adMovedToActive": "Ad turned on. Find it in the Active tab.",
-  "@adMovedToActive": {"description": "Company ads"}
+  "@adMovedToActive": {"description": "Company ads"},
+  "ok": "OK",
+  "registrationFeePaidSubtitle": "Your registration fee has been received.",
+  "stripeVerified": "Stripe Verified",
+  "includesTaxesAndInsurance": "Includes all taxes & insurance"
 }

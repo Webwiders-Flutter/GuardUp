@@ -1,274 +1,244 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
 
-import '../../../../core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
-import '/core/di/injection_container.dart';
-import '/core/extensions/api_error.extension.dart';
+import '/core/extensions/company.extension.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
+import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/core/state/api_state.dart';
-import '/features/booking/booking.dart';
-import '/features/settings/settings.dart';
-import '/features/auth/bloc/auth_bloc.dart';
+import '/core/extensions/transaction.extension.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/models/user.model.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
-import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '../../data/enums/transaction_reference_type.enum.dart';
 import '../../data/models/transaction.model.dart';
-import '/features/auth/presentation/screens/admin_approval.screen.dart';
-import '/core/extensions/company.extension.dart';
 
-/// Route arguments for [PaymentSuccessScreen]. The action button opens
-/// [nextRoute] with [nextExtra]: replacing the stack (`go`) by default, or on
-/// top of it when [pushNext] is true. With [popOnNext] it only closes this
-/// screen, for the caller that pushed it to carry on.
+/// Route arguments for [PaymentSuccessScreen].
 final class PaymentSuccessArgs {
   const PaymentSuccessArgs({
-    this.transaction,
+    required this.transaction,
     this.user,
     this.buttonText,
     this.nextRoute,
     this.nextExtra,
-    this.pushNext = false,
-    this.bookingRequest,
-    this.subtitle,
-    this.popOnNext = false,
   });
 
-  final TransactionModel? transaction;
+  final TransactionModel transaction;
+
+  /// Who paid; shown at the top of the receipt.
   final UserModel? user;
+
+  /// Defaults to "Next" with a [nextRoute], else "OK".
   final String? buttonText;
+
+  /// Opened by the button; without it the button closes this screen.
   final String? nextRoute;
   final Object? nextExtra;
-  final bool pushNext;
-  final CreateBookingRequest? bookingRequest;
-
-  /// What was paid for; defaults to the booking confirmation line.
-  final String? subtitle;
-  final bool popOnNext;
 }
 
-/// Screen displaying a luxury payment confirmation receipt matching GuardUp design standards.
+/// Receipt shown after a payment. Back is disabled: only the button leaves it.
 class PaymentSuccessScreen extends StatelessWidget {
   static const route = '/payment-success';
 
-  final TransactionModel? transaction;
-  final UserModel? user;
-  final String? buttonText;
+  const PaymentSuccessScreen({super.key, required this.args});
 
-  /// Route opened by the action button; defaults to [AdminApprovalScreen.route].
-  final String? nextRoute;
-  final Object? nextExtra;
-  final bool pushNext;
-  final CreateBookingRequest? bookingRequest;
-  final String? subtitle;
-  final bool popOnNext;
-
-  const PaymentSuccessScreen({
-    super.key,
-    this.transaction,
-    this.user,
-    this.buttonText,
-    this.nextRoute,
-    this.nextExtra,
-    this.pushNext = false,
-    this.bookingRequest,
-    this.subtitle,
-    this.popOnNext = false,
-  });
-
-  PaymentSuccessScreen.fromArgs(PaymentSuccessArgs? args, {super.key})
-    : transaction = args?.transaction,
-      user = args?.user,
-      buttonText = args?.buttonText,
-      nextRoute = args?.nextRoute,
-      nextExtra = args?.nextExtra,
-      pushNext = args?.pushNext ?? false,
-      bookingRequest = args?.bookingRequest,
-      subtitle = args?.subtitle,
-      popOnNext = args?.popOnNext ?? false;
+  final PaymentSuccessArgs args;
 
   @override
   Widget build(BuildContext context) {
-    final authState = context.read<AuthBloc>().state;
-    final effectiveUser = user ?? authState.user;
-    final isGuard =
-        (effectiveUser?.role == UserRole.guard) || authState.isGuard;
-    final companyName = (effectiveUser?.name.isNotEmpty == true
-        ? effectiveUser!.name
-        : (authState.user?.company?.displayName ?? 'SecurePro Security Ltd.'));
-    final officerName = (effectiveUser?.name.isNotEmpty == true
-        ? effectiveUser!.name
-        : (authState.user?.name.isNotEmpty == true
-              ? authState.user!.name
-              : 'Michael Carter'));
-    final initials = companyName.isNotEmpty ? companyName.getInitials() : 'SP';
-    final referenceId =
-        transaction?.referenceId ??
-        transaction?.bookingId ??
-        (authState.user?.metadata?['payment_reference'] as String?) ??
-        '#GD-884920';
-    final scheduleText =
-        transaction?.scheduleText ??
-        transaction?.formattedDate ??
-        'Today, 2:00 PM – 4:00 PM';
-    final dynamicFee =
-        transaction?.amount ??
-        double.tryParse(
-          authState.user?.metadata?['payment_amount']?.toString() ?? '',
-        ) ??
-        context.read<AdminSettingsCubit>().getRegistrationFee(
-          isGuard ? UserRole.guard : UserRole.company,
-        );
-    final amountText = dynamicFee.toUsd;
-    final gateway = transaction?.gateway ?? context.l10n.stripeVerified;
-    final discountNote =
-        transaction?.discountNote ?? context.l10n.incMembershipDiscount;
-    final effectiveButtonText = buttonText ?? context.l10n.next;
+    final transaction = args.transaction;
+    final user = args.user;
+    final nextRoute = args.nextRoute;
+    // Static until a real payment gateway is connected.
+    final gateway = transaction.gateway ?? context.l10n.stripeVerified;
+    final subtitle = switch (transaction.referenceType) {
+      TransactionReferenceType.booking =>
+        context.l10n.bookingRequestSubmittedSubtitle,
+      TransactionReferenceType.promotion => context.l10n.adPublished,
+      TransactionReferenceType.registration =>
+        context.l10n.registrationFeePaidSubtitle,
+      TransactionReferenceType.other || null => null,
+    };
 
-    return Scaffold(
-      backgroundColor: context.colors.transparent,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: context.horizontalEdgeInsets,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    children: [
-                      AppSpacing.colossal.h,
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: context.colors.transparent,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: context.horizontalEdgeInsets,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        AppSpacing.colossal.h,
 
-                      // 1. Verified Shield Badge (Gold outline, no glow around icon)
-                      Center(
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            QuickContainer(
-                              w: 114,
-                              h: 114,
-                              radius: AppRadius.round,
-                              color: context.colors.surfaceDim,
-                              border: Border.all(
-                                color: context.colors.primary.withValues(
-                                  alpha: 0.85,
-                                ),
-                                width: 1.5,
-                              ),
-                              alignment: Alignment.center,
-                              child: Assets.svg.verifiedShieldBadge.svg(
-                                width: AppSizes.iconGiant,
-                                height: AppSizes.iconGiant,
-                              ),
-                            ),
-                            Positioned(
-                              bottom: -2,
-                              right: -2,
-                              child: Container(
-                                width: AppSizes.iconMdl,
-                                height: AppSizes.iconMdl,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: context.colors.success,
-                                  border: Border.all(
-                                    color: context.colors.surfaceDim,
-                                    width: 3,
+                        // 1. Verified Shield Badge (Gold outline, no glow around icon)
+                        Center(
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              QuickContainer(
+                                w: 114,
+                                h: 114,
+                                radius: AppRadius.round,
+                                color: context.colors.surfaceDim,
+                                border: Border.all(
+                                  color: context.colors.primary.withValues(
+                                    alpha: 0.85,
                                   ),
+                                  width: 1.5,
                                 ),
                                 alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.check,
-                                  size: AppSizes.iconSm,
-                                  color: context.colors.onSurface,
+                                child: Assets.svg.verifiedShieldBadge.svg(
+                                  width: AppSizes.iconGiant,
+                                  height: AppSizes.iconGiant,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppSpacing.xl.h,
-
-                      // 2. Heading: "Payment Successful!"
-                      QuickContainer(
-                        shadows: [
-                          // Upward subtle success glow radiating above the card
-                          BoxShadow(
-                            color: context.colors.success.withValues(
-                              alpha: 0.30,
-                            ),
-                            blurRadius: 120,
-                            spreadRadius: 8,
-                            offset: Offset(0, 10),
-                          ),
-                        ],
-                        child: Column(
-                          mainAxisSize: .min,
-                          children: [
-                            Text(
-                              context.l10n.paymentSuccessTitle,
-                              textAlign: TextAlign.center,
-                              style: context.textTheme.headlineLarge
-                                  ?.semiBold(),
-                            ),
-                            AppSpacing.xs.h,
-
-                            // 3. Subtitle: "Your Booking has been confirmed."
-                            Text(
-                              subtitle ?? context.l10n.bookingConfirmedSubtitle,
-                              textAlign: TextAlign.center,
-                              style: context.textTheme.bodyMedium?.colour(
-                                context.colors.onSurfaceVariant,
-                              ),
-                            ),
-                            AppSpacing.xl.h,
-                          ],
-                        ),
-                      ),
-
-                      // 4. Receipt Details Card via WrapperCard (Upward success glow + visible dividers)
-                      WrapperCard(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xxl,
-                          vertical: AppSpacing.xxxl,
-                        ),
-                        borderWidth: 1.2,
-
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 4a. Header Row (Guard vs Company)
-                            if (isGuard)
-                              Row(
-                                children: [
-                                  QuickContainer(
-                                    w: 14.wPercent(context),
-                                    h: 14.wPercent(context),
-                                    radius: AppRadius.full,
-                                    color: context.colors.surfaceDim,
+                              Positioned(
+                                bottom: -2,
+                                right: -2,
+                                child: Container(
+                                  width: AppSizes.iconMdl,
+                                  height: AppSizes.iconMdl,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: context.colors.success,
                                     border: Border.all(
-                                      color: context.colors.primary,
-                                      width: 1.5,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.person_rounded,
-                                      color: context.colors.primary,
-                                      size: AppSizes.iconMd,
+                                      color: context.colors.surfaceDim,
+                                      width: 3,
                                     ),
                                   ),
-                                  AppSpacing.md.w,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.check,
+                                    size: AppSizes.iconSm,
+                                    color: context.colors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppSpacing.xl.h,
+
+                        // 2. Heading: "Payment Successful!"
+                        QuickContainer(
+                          shadows: [
+                            // Upward subtle success glow radiating above the card
+                            BoxShadow(
+                              color: context.colors.success.withValues(
+                                alpha: 0.30,
+                              ),
+                              blurRadius: 120,
+                              spreadRadius: 8,
+                              offset: Offset(0, 10),
+                            ),
+                          ],
+                          child: Column(
+                            mainAxisSize: .min,
+                            children: [
+                              Text(
+                                context.l10n.paymentSuccessTitle,
+                                textAlign: TextAlign.center,
+                                style: context.textTheme.headlineLarge
+                                    ?.semiBold(),
+                              ),
+                              AppSpacing.xs.h,
+
+                              if (subtitle != null)
+                                Text(
+                                  subtitle,
+                                  textAlign: TextAlign.center,
+                                  style: context.textTheme.bodyMedium?.colour(
+                                    context.colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              AppSpacing.xl.h,
+                            ],
+                          ),
+                        ),
+
+                        // 4. Receipt Details Card via WrapperCard (Upward success glow + visible dividers)
+                        WrapperCard(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xxl,
+                            vertical: AppSpacing.xxxl,
+                          ),
+                          borderWidth: 1.2,
+
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (user != null) ...[
+                                _PayerHeader(user: user),
+                                AppSpacing.lg.h,
+                                Divider(
+                                  height: 1,
+                                  color: context.colors.outlineVariant,
+                                ),
+                                AppSpacing.lg.h,
+                              ],
+
+                              // 4c. Reference ID
+                              _buildInfoRow(
+                                context,
+                                label: context.l10n.referenceId,
+                                valueWidget: Text(
+                                  transaction.referenceLabel,
+                                  textAlign: TextAlign.end,
+                                  style: context.textTheme.bodySmall?.bold(),
+                                ),
+                              ),
+                              AppSpacing.md.h,
+
+                              _buildInfoRow(
+                                context,
+                                label: context.l10n.date,
+                                valueWidget: Text(
+                                  transaction.dateTime.readableDate,
+                                  textAlign: TextAlign.end,
+                                  style: context.textTheme.bodySmall?.medium(),
+                                ),
+                              ),
+                              AppSpacing.md.h,
+                              _buildInfoRow(
+                                context,
+                                label: context.l10n.paymentGateway,
+                                valueWidget: Text(
+                                  gateway,
+                                  textAlign: TextAlign.end,
+                                  style: context.textTheme.bodySmall?.medium(),
+                                ),
+                              ),
+                              AppSpacing.lg.h,
+
+                              // 4f. Divider above Total Paid (visible hairline)
+                              Divider(
+                                height: 1,
+                                color: context.colors.outlineVariant,
+                              ),
+                              AppSpacing.lg.h,
+
+                              // 4g. Total Paid Row
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -276,253 +246,57 @@ class PaymentSuccessScreen extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          context.l10n.assignedOfficer,
-                                          style: context.textTheme.labelSmall
-                                              ?.semiBold()
-                                              .copyWith(
-                                                color: context
-                                                    .colors
-                                                    .onSurfaceVariant,
-                                                letterSpacing: 0.8,
-                                              ),
-                                        ),
-                                        AppSpacing.xxs.h,
-                                        Text(
-                                          officerName,
+                                          context.l10n.totalPaid.toUpperCase(),
                                           style: context.textTheme.titleSmall
                                               ?.bold(),
+                                        ),
+                                        AppSpacing.xs.h,
+                                        Text(
+                                          context
+                                              .l10n
+                                              .includesTaxesAndInsurance,
+                                          style: context.textTheme.labelSmall
+                                              ?.colour(
+                                                context.colors.onSurfaceVariant,
+                                              ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  QuickContainer(
-                                    px: AppSpacing.sm,
-                                    py: AppSpacing.xxs,
-                                    radius: AppRadius.round,
-                                    color: context.colors.success.withValues(
-                                      alpha: 0.15,
-                                    ),
-                                    border: Border.all(
-                                      color: context.colors.success.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      width: 1,
-                                    ),
-                                    child: Text(
-                                      context.l10n.armedEscort,
-                                      style: context.textTheme.labelSmall
-                                          ?.semiBold()
-                                          .copyWith(
-                                            color: context.colors.success,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              Row(
-                                children: [
-                                  QuickContainer(
-                                    w: 16.wPercent(context),
-                                    h: 16.wPercent(context),
-                                    radius: AppRadius.full,
-                                    color: context.colors.surfaceDim,
-                                    border: Border.all(
-                                      color: context.colors.primary,
-                                      width: 1.5,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      initials,
-                                      style: context.textTheme.titleMedium
-                                          ?.bold()
-                                          .colour(context.colors.primary),
-                                    ),
-                                  ),
-                                  AppSpacing.lg.w,
-                                  Expanded(
-                                    child: Text(
-                                      companyName,
-                                      style: context.textTheme.titleMedium
-                                          ?.bold(),
-                                    ),
+                                  AppSpacing.md.w,
+                                  Text(
+                                    transaction.amount.toUsd,
+                                    textAlign: TextAlign.end,
+                                    style: context.textTheme.headlineMedium
+                                        ?.bold()
+                                        .colour(context.colors.primary),
                                   ),
                                 ],
                               ),
-                            AppSpacing.lg.h,
-
-                            // 4b. Divider below company header (visible hairline)
-                            Divider(
-                              height: 1,
-                              color: context.colors.outlineVariant,
-                            ),
-                            AppSpacing.lg.h,
-
-                            // 4c. Reference ID
-                            _buildInfoRow(
-                              context,
-                              label: context.l10n.referenceId,
-                              valueWidget: Text(
-                                referenceId,
-                                style: context.textTheme.bodySmall?.medium(),
-                              ),
-                            ),
-                            AppSpacing.md.h,
-
-                            // 4d. Date & Schedule
-                            _buildInfoRow(
-                              context,
-                              label: context.l10n.dateAndSchedule,
-                              valueWidget: Text(
-                                scheduleText,
-                                style: context.textTheme.bodySmall?.medium(),
-                              ),
-                            ),
-                            AppSpacing.md.h,
-
-                            // 4e. Payment Gateway (Stripe Verified)
-                            _buildInfoRow(
-                              context,
-                              label: context.l10n.paymentGateway,
-                              valueWidget: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      gateway,
-                                      style: context.textTheme.bodySmall
-                                          ?.medium(),
-                                    ),
-                                  ),
-                                  AppSpacing.sm.w,
-                                  Assets.svg.paymentVerified.svg(
-                                    height: AppSizes.iconXs,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            AppSpacing.lg.h,
-
-                            // 4f. Divider above Total Paid (visible hairline)
-                            Divider(
-                              height: 1,
-                              color: context.colors.outlineVariant,
-                            ),
-                            AppSpacing.lg.h,
-
-                            // 4g. Total Paid Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  context.l10n.totalPaid,
-                                  style: context.textTheme.titleMedium
-                                      ?.medium(),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      amountText,
-                                      style: context.textTheme.headlineMedium
-                                          ?.bold()
-                                          .colour(context.colors.primary),
-                                    ),
-                                    if (discountNote.isNotEmpty) ...[
-                                      AppSpacing.xs.h,
-                                      Text(
-                                        discountNote,
-                                        style: context.textTheme.bodySmall
-                                            ?.colour(
-                                              context.colors.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
 
-                      AppSpacing.huge.h,
+                        AppSpacing.huge.h,
 
-                      // 5. Action Button (default "Next ->")
-                      if (bookingRequest != null)
-                        BlocProvider(
-                          create: (_) => sl<BookingActionCubit>(),
-                          child:
-                              BlocConsumer<
-                                BookingActionCubit,
-                                ApiState<BookingModel>
-                              >(
-                                listener: (context, state) {
-                                  if (state.isSuccess &&
-                                      state.dataOrNull != null) {
-                                    final booking = state.dataOrNull!;
-                                    final target =
-                                        nextRoute ??
-                                        BookingConfirmedScreen.route;
-                                    final extra =
-                                        nextExtra is BookingConfirmedArgs
-                                        ? (nextExtra as BookingConfirmedArgs)
-                                              .copyWith(
-                                                bookingId:
-                                                    booking.bookingNumber,
-                                              )
-                                        : nextExtra;
-                                    if (pushNext) {
-                                      context.push(target, extra: extra);
-                                    } else {
-                                      context.go(target, extra: extra);
-                                    }
-                                  } else if (state.isFailure) {
-                                    AppSnackbar.error(
-                                      context.apiErrorText(
-                                        state.errorOrNull,
-                                        fallback: state.errorMessageOrNull,
-                                      ),
-                                    );
-                                  }
-                                },
-                                builder: (context, state) {
-                                  return AppButton(
-                                    text: effectiveButtonText,
-                                    isLoading: state.isLoading,
-                                    onPressed: () => context
-                                        .read<BookingActionCubit>()
-                                        .createBooking(bookingRequest!),
-                                  );
-                                },
-                              ),
-                        )
-                      else
                         AppButton(
-                          text: effectiveButtonText,
-                          onPressed: () {
-                            if (popOnNext) {
-                              context.pop();
-                              return;
-                            }
-                            final target =
-                                nextRoute ?? AdminApprovalScreen.route;
-                            if (pushNext) {
-                              context.push(target, extra: nextExtra);
-                            } else {
-                              context.go(target, extra: nextExtra);
-                            }
-                          },
+                          text:
+                              args.buttonText ??
+                              (nextRoute != null
+                                  ? context.l10n.next
+                                  : context.l10n.ok),
+                          onPressed: () => nextRoute != null
+                              ? context.go(nextRoute, extra: args.nextExtra)
+                              : context.pop(),
                         ),
-                      AppSpacing.huge.h,
-                    ],
+                        AppSpacing.huge.h,
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -544,6 +318,42 @@ class PaymentSuccessScreen extends StatelessWidget {
         ),
         AppSpacing.md.w,
         Flexible(child: valueWidget),
+      ],
+    );
+  }
+}
+
+/// Name and initials of who paid.
+class _PayerHeader extends StatelessWidget {
+  const _PayerHeader({required this.user});
+
+  final UserModel user;
+
+  @override
+  Widget build(BuildContext context) {
+    final company = user.role == UserRole.company ? user.company : null;
+    final name = company?.displayName ?? user.name;
+
+    return Row(
+      children: [
+        QuickContainer(
+          w: 16.wPercent(context),
+          h: 16.wPercent(context),
+          radius: AppRadius.full,
+          color: context.colors.surfaceDim,
+          border: Border.all(color: context.colors.primary, width: 1.5),
+          alignment: Alignment.center,
+          child: Text(
+            name.getInitials(),
+            style: context.textTheme.titleMedium?.bold().colour(
+              context.colors.primary,
+            ),
+          ),
+        ),
+        AppSpacing.lg.w,
+        Expanded(
+          child: Text(name, style: context.textTheme.titleMedium?.bold()),
+        ),
       ],
     );
   }

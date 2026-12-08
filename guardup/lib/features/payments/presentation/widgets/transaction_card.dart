@@ -89,8 +89,10 @@ class TransactionCard extends StatelessWidget {
                   ),
                   AppSpacing.xxs.h,
                   Text(
-                    transaction.scheduleText ??
-                        '${transaction.formattedDate ?? transaction.dateTime.formattedDateTime} • ${transaction.gateway ?? 'VIP Escort'}',
+                    [
+                      transaction.dateTime.formattedDateTime,
+                      ?transaction.gateway,
+                    ].join(' • '),
                     style: context.textTheme.labelSmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -187,8 +189,7 @@ class TransactionCard extends StatelessWidget {
                       ),
                       AppSpacing.xs.w,
                       Text(
-                        transaction.formattedDate ??
-                            transaction.dateTime.formattedDateTime,
+                        transaction.dateTime.formattedDateTime,
                         style: context.textTheme.bodySmall?.colour(
                           context.colors.onSurfaceVariant,
                         ),

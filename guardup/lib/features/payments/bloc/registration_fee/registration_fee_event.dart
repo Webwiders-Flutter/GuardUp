@@ -10,11 +10,5 @@ sealed class RegistrationFeeEvent extends Equatable {
 
 /// Processes the registration fee payment and submits the account for review.
 final class RegistrationFeeSubmitted extends RegistrationFeeEvent {
-  const RegistrationFeeSubmitted({this.discountNote});
-
-  final String? discountNote;
-
-  @override
-  List<Object?> get props => [discountNote];
+  const RegistrationFeeSubmitted();
 }
-

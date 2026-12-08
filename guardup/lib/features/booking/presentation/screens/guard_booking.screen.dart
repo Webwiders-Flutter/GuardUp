@@ -7,6 +7,8 @@ import '/core/extensions/number.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
+import '/core/extensions/transaction.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
@@ -14,6 +16,8 @@ import '/core/state/api_state.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/bloc/booked_slots/booked_slots_cubit.dart';
+import '/features/booking/bloc/booking_action/booking_action_cubit.dart';
+import '/features/booking/data/models/booking.model.dart';
 import '/features/booking/data/models/booking_slot.model.dart';
 import '/features/booking/data/models/create_booking_request.model.dart';
 import '/features/settings/settings.dart';
@@ -27,7 +31,6 @@ import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
-import 'booking_confirmed.screen.dart';
 
 /// Screen 4: Final Booking Details & Payment Summary review screen before payment authorization.
 class GuardBookingScreen extends StatefulWidget {
@@ -87,12 +90,19 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
         Assets.images.onboardingImage01.path;
     final hourlyRate = widget.hourlyRate;
 
-    return BlocProvider(
-      create: (_) => sl<BookedSlotsCubit>()
-        ..loadForDate(
-          bodyguardIds: [if (widget.bodyguard != null) widget.bodyguard!.id],
-          date: widget.startDate,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<BookedSlotsCubit>()
+            ..loadForDate(
+              bodyguardIds: [
+                if (widget.bodyguard != null) widget.bodyguard!.id,
+              ],
+              date: widget.startDate,
+            ),
         ),
+        BlocProvider(create: (_) => sl<BookingActionCubit>()),
+      ],
       child: Scaffold(
         backgroundColor: context.colors.transparent,
         appBar: AppAppBar.transparent(
@@ -478,71 +488,79 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                 padding: context.horizontalEdgeInsets.add(
                   const EdgeInsets.only(bottom: AppSpacing.lg),
                 ),
-                child: AppButton(
-                  text: context.l10n.next,
-                  height: 48,
-                  size: ButtonSize.large,
-                  trailing: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 16,
-                    color: context.colors.onPrimary,
-                  ),
-                  onPressed: () {
-                    final slots = _slotsNotifier.value;
-                    if (slots.isEmpty) {
+                child: BlocConsumer<BookingActionCubit, ApiState<BookingModel>>(
+                  listener: (context, state) {
+                    if (state.isFailure) {
                       AppSnackbar.error(
-                        context.l10n.pleaseSelectAtLeastOneSlot,
-                      );
-                      return;
-                    }
-                    if (_addressController.text.trim().isEmpty) {
-                      AppSnackbar.error(
-                        context.l10n.pleaseSelectBookingLocation,
-                      );
-                      return;
-                    }
-                    final guard = widget.bodyguard;
-                    final customerId =
-                        context.read<AuthBloc>().state.user?.id ?? '';
-                    if (guard == null || customerId.isEmpty) return;
-
-                    final settings = context
-                        .read<AdminSettingsCubit>()
-                        .settings;
-                    final request = buildCreateBookingRequest(
-                      customerId: customerId,
-                      bodyguards: [guard],
-                      companyId: guard.companyId,
-                      slots: slots,
-                      taxPercent: settings.taxPercentage,
-                      platformCommissionPercent:
-                          settings.adminCommissionPercentage,
-                      address: _addressController.text,
-                      latitude: _selectedLatitude,
-                      longitude: _selectedLongitude,
-                    );
-
-                    final firstSlot = slots.first;
-                    context.push(
-                      PaymentSuccessScreen.route,
-                      extra: PaymentSuccessArgs(
-                        buttonText: context.l10n.next,
-                        nextRoute: BookingConfirmedScreen.route,
-                        pushNext: true,
-                        bookingRequest: request,
-                        nextExtra: BookingConfirmedArgs(
-                          bodyguard: guard,
-                          guardName: guardName,
-                          guardPhoto: photoPath,
-                          startDate: firstSlot.date,
-                          startTime: firstSlot.startTime,
-                          endDate: firstSlot.date,
-                          endTime: firstSlot.endTime,
-                          hourlyRate: hourlyRate,
+                        context.apiErrorText(
+                          state.errorOrNull,
+                          fallback: state.errorMessageOrNull,
                         ),
-                      ),
-                    );
+                      );
+                    }
                   },
+                  builder: (context, state) => AppButton(
+                    text: context.l10n.next,
+                    isLoading: state.isLoading,
+                    height: 48,
+                    size: ButtonSize.large,
+                    trailing: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: context.colors.onPrimary,
+                    ),
+                    onPressed: () async {
+                      final slots = _slotsNotifier.value;
+                      if (slots.isEmpty) {
+                        AppSnackbar.error(
+                          context.l10n.pleaseSelectAtLeastOneSlot,
+                        );
+                        return;
+                      }
+                      if (_addressController.text.trim().isEmpty) {
+                        AppSnackbar.error(
+                          context.l10n.pleaseSelectBookingLocation,
+                        );
+                        return;
+                      }
+                      final guard = widget.bodyguard;
+                      final customerId =
+                          context.read<AuthBloc>().state.user?.id ?? '';
+                      if (guard == null || customerId.isEmpty) return;
+
+                      final settings = context
+                          .read<AdminSettingsCubit>()
+                          .settings;
+                      final request = buildCreateBookingRequest(
+                        customerId: customerId,
+                        bodyguards: [guard],
+                        companyId: guard.companyId,
+                        slots: slots,
+                        taxPercent: settings.taxPercentage,
+                        platformCommissionPercent:
+                            settings.adminCommissionPercentage,
+                        address: _addressController.text,
+                        latitude: _selectedLatitude,
+                        longitude: _selectedLongitude,
+                      );
+
+                      final cubit = context.read<BookingActionCubit>();
+                      await cubit.createBooking(request);
+                      final booking = cubit.state.dataOrNull;
+                      if (booking == null || !context.mounted) return;
+
+                      await context.push(
+                        PaymentSuccessScreen.route,
+                        extra: PaymentSuccessArgs(
+                          transaction: booking.paymentTransaction,
+                          user: context.read<AuthBloc>().state.user,
+                          buttonText: context.l10n.goBack,
+                        ),
+                      );
+                      // Booked: leave the form too.
+                      if (context.mounted) context.pop();
+                    },
+                  ),
                 ),
               ),
             ],
