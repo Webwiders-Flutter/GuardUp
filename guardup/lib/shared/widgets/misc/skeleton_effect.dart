@@ -63,19 +63,11 @@ abstract final class SkeletonEffect {
     Color to = AppColors.surfaceContainerHigh,
     Duration duration = const Duration(milliseconds: 1000),
   }) {
-    return PulseEffect(
-      from: from,
-      to: to,
-      duration: duration,
-    );
+    return PulseEffect(from: from, to: to, duration: duration);
   }
 
   /// Static solid container effect with zero animation overhead.
-  static PaintingEffect solid({
-    Color color = AppColors.surfaceContainer,
-  }) {
-    return SolidColorEffect(
-      color: color,
-    );
+  static PaintingEffect solid({Color color = AppColors.surfaceContainer}) {
+    return SolidColorEffect(color: color);
   }
 }

@@ -24,6 +24,7 @@ import '/features/reports/presentation/widgets/report_user_sheet.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/inputs/app_address_picker_sheet.dart';
 import '/shared/widgets/inputs/app_media_picker_sheet.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/state/app_state_view.dart';
@@ -227,19 +228,42 @@ class ChatView extends StatelessWidget {
 
   Future<void> _attach(BuildContext context) async {
     final cubit = context.read<ChatCubit>();
+    var wantsLocation = false;
     final file = await AppMediaPickerSheet.show(
       context: context,
       allowFile: true,
+      onLocation: () => wantsLocation = true,
       allowedFileExtensions: AppConstants.chatFileExtensions,
       imageQuality: AppConstants.chatImageQuality,
       maxWidth: AppConstants.chatImageMaxWidth,
     );
+    if (wantsLocation) {
+      if (context.mounted) await _shareLocation(context);
+      return;
+    }
     if (file == null || cubit.isClosed) return;
     if (await file.length() > AppConstants.chatFileMaxBytes) {
       if (context.mounted) AppSnackbar.error(context.l10n.chatFileTooLarge);
       return;
     }
     await cubit.sendAttachment(file);
+  }
+
+  /// Picks a place with the sheet used for booking addresses; choosing one
+  /// sends it.
+  Future<void> _shareLocation(BuildContext context) async {
+    final cubit = context.read<ChatCubit>();
+    final place = await AppAddressPickerSheet.show(context);
+    final latitude = place?.latitude;
+    final longitude = place?.longitude;
+    if (place == null || latitude == null || longitude == null) return;
+    if (!cubit.isClosed) {
+      await cubit.sendLocation(
+        latitude: latitude,
+        longitude: longitude,
+        address: place.description,
+      );
+    }
   }
 
   Widget _body(BuildContext context, ChatState state) {

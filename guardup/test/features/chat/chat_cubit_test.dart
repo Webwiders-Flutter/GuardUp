@@ -225,6 +225,28 @@ void main() {
     expect(request.attachmentName, 'Contract v2.PDF');
   });
 
+  test('a shared place is sent with its point and address', () async {
+    when(() => messages.send(any())).thenAnswer((_) async {
+      return _message('new', 3, sender: 'me');
+    });
+    await open();
+
+    await cubit.sendLocation(
+      latitude: 28.6139,
+      longitude: 77.209,
+      address: ' India Gate, New Delhi ',
+    );
+
+    final request =
+        verify(() => messages.send(captureAny())).captured.single
+            as SendMessageRequest;
+    expect(request.messageType, MessageType.location);
+    expect(request.latitude, 28.6139);
+    expect(request.longitude, 77.209);
+    expect(request.message, 'India Gate, New Delhi');
+    expect(request.toJson()['latitude'], 28.6139);
+  });
+
   test('a failed upload saves no message and can be retried', () async {
     when(
       () => messages.uploadAttachment(

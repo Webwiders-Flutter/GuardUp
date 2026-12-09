@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -18,8 +19,7 @@ class AppGateCubit extends Cubit<AdminSettingsModel> {
   bool _isChecking = false;
   bool _optionalUpdateDismissed = false;
 
-  AppGateCubit(this._adminSettingsCubit)
-      : super(_adminSettingsCubit.settings);
+  AppGateCubit(this._adminSettingsCubit) : super(_adminSettingsCubit.settings);
 
   /// Installed application version (e.g. '1.0.0').
   String get currentVersion => _currentVersion;

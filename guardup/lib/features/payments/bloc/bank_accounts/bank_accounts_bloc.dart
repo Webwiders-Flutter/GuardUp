@@ -14,10 +14,8 @@ export 'bank_accounts_state.dart';
 
 /// Manages the user's saved bank accounts (`public.user_bank_accounts`).
 class BankAccountsBloc extends Bloc<BankAccountsEvent, BankAccountsState> {
-  BankAccountsBloc(
-    this._repository, {
-    required this.getUserId,
-  }) : super(const BankAccountsState()) {
+  BankAccountsBloc(this._repository, {required this.getUserId})
+    : super(const BankAccountsState()) {
     on<BankAccountsStarted>(_onStarted, transformer: restartable());
     on<BankAccountAdded>(_onAdded);
     on<BankAccountUpdated>(_onUpdated);
@@ -54,11 +52,7 @@ class BankAccountsBloc extends Bloc<BankAccountsEvent, BankAccountsState> {
         ),
       );
     } on ApiException catch (e) {
-      emit(
-        state.copyWith(
-          loadStatus: ApiState.failure(e.message, error: e),
-        ),
-      );
+      emit(state.copyWith(loadStatus: ApiState.failure(e.message, error: e)));
     }
   }
 
@@ -226,4 +220,3 @@ class BankAccountsBloc extends Bloc<BankAccountsEvent, BankAccountsState> {
     }
   }
 }
-

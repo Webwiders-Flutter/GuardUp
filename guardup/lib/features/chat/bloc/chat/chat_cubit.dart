@@ -218,6 +218,35 @@ class ChatCubit extends Cubit<ChatState> {
     return name.length <= 255 ? name : name.substring(name.length - 255);
   }
 
+  /// Shows a shared place immediately and saves it in the background.
+  /// [address] is the label the sender picked.
+  Future<void> sendLocation({
+    required double latitude,
+    required double longitude,
+    String? address,
+  }) async {
+    final id = _conversationId;
+    if (id == null || !state.canSend) return;
+
+    final message = MessageModel(
+      id: _newId(),
+      conversationId: id,
+      senderId: _userId,
+      messageType: MessageType.location,
+      message: address?.trim().isEmpty ?? true ? null : address!.trim(),
+      latitude: latitude,
+      longitude: longitude,
+      createdAt: DateTime.now().toUtc(),
+    );
+    emit(
+      state.copyWith(
+        messages: [message, ...state.messages],
+        sendingIds: {...state.sendingIds, message.id},
+      ),
+    );
+    await _deliver(message);
+  }
+
   /// Sends a failed message again.
   Future<void> retry(String messageId) async {
     if (!state.failedIds.contains(messageId) || !state.canSend) return;
@@ -296,6 +325,8 @@ class ChatCubit extends Cubit<ChatState> {
             message: message.message,
             attachmentUrl: message.attachmentUrl,
             attachmentName: message.attachmentName,
+            latitude: message.latitude,
+            longitude: message.longitude,
           ),
         );
       });

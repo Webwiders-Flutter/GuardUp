@@ -11,6 +11,10 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/core/extensions/user_report.extension.dart';
+import '/core/services/launcher/app_launcher.service.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
 import '/shared/widgets/feedbacks/widgets/app_file_viewer.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '../../data/models/report_message.model.dart';
@@ -94,6 +98,11 @@ class _Bubble extends StatelessWidget {
             spacing: AppSpacing.xs,
             children: [
               Text(senderName, style: context.textTheme.bodySmall?.semiBold()),
+              if (message.latitude != null && message.longitude != null)
+                _SharedLocation(
+                  latitude: message.latitude!,
+                  longitude: message.longitude!,
+                ),
               if (path != null)
                 _ChatAttachment(path: path, name: message.attachmentName),
               if (text.isNotBlank)
@@ -107,6 +116,29 @@ class _Bubble extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A place shared in the chat, with a link to Google Maps.
+class _SharedLocation extends StatelessWidget {
+  const _SharedLocation({required this.latitude, required this.longitude});
+
+  final double latitude;
+  final double longitude;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: () => AppLauncher.launchUrlString(
+        'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+        mode: LaunchMode.externalApplication,
+      ),
+      icon: const Icon(Icons.location_on_outlined),
+      label: Text(
+        'Shared location (${latitude.toStringAsFixed(5)}, '
+        '${longitude.toStringAsFixed(5)})',
       ),
     );
   }

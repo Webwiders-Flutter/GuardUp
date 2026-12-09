@@ -6,11 +6,7 @@ typedef ServicesState = PaginatedState<ServiceModel, bool>;
 
 /// Paginated bloc for listing active security services with search.
 class ServicesBloc extends PaginatedBloc<ServiceModel, bool> {
-  ServicesBloc(
-    this._repository, {
-    super.initialFilters = true,
-    super.pageSize,
-  });
+  ServicesBloc(this._repository, {super.initialFilters = true, super.pageSize});
 
   final ServicesRepository _repository;
 

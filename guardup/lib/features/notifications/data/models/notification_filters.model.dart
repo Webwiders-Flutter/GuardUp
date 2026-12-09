@@ -39,10 +39,9 @@ class NotificationFilters {
     Object? userId = _sentinel,
   }) {
     return NotificationFilters(
-      category:
-          identical(category, _sentinel)
-              ? this.category
-              : category as NotificationCategory?,
+      category: identical(category, _sentinel)
+          ? this.category
+          : category as NotificationCategory?,
       type: identical(type, _sentinel) ? this.type : type as NotificationType?,
       isRead: identical(isRead, _sentinel) ? this.isRead : isRead as bool?,
       userId: identical(userId, _sentinel) ? this.userId : userId as String?,

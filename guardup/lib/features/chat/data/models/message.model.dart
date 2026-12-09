@@ -20,6 +20,10 @@ abstract class MessageModel with _$MessageModel {
 
     /// File name the sender picked, for a [MessageType.file] message.
     String? attachmentName,
+
+    /// Point of a [MessageType.location] message; [message] is its address.
+    double? latitude,
+    double? longitude,
     required DateTime createdAt,
     DateTime? updatedAt,
   }) = _MessageModel;

@@ -30,9 +30,5 @@ class NotificationsState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-    paginationState,
-    activeCategory,
-    actionStatus,
-  ];
+  List<Object?> get props => [paginationState, activeCategory, actionStatus];
 }

@@ -6,15 +6,11 @@ import '../auth.dart';
 
 void registerAuthDependencies(GetIt sl) {
   sl.registerLazySingleton<AuthRepository>(
-    () => AuthRepository(
-      client: sl<SupabaseClient>(),
-    ),
+    () => AuthRepository(client: sl<SupabaseClient>()),
   );
   sl.registerLazySingleton<UserRepository>(
-    () => UserRepository(
-      sl<FileStorageService>(),
-      client: sl<SupabaseClient>(),
-    ),
+    () =>
+        UserRepository(sl<FileStorageService>(), client: sl<SupabaseClient>()),
   );
   sl.registerLazySingleton<AuthBloc>(
     () => AuthBloc(
@@ -28,8 +24,7 @@ void registerAuthDependencies(GetIt sl) {
       userRepository: sl<UserRepository>(),
       onAuthenticated: () =>
           sl<AuthBloc>().add(const AuthProfileRefreshRequested()),
-      onPendingSignUp: (role, _) =>
-          sl<AuthBloc>().add(AuthRoleSelected(role)),
+      onPendingSignUp: (role, _) => sl<AuthBloc>().add(AuthRoleSelected(role)),
     ),
   );
   sl.registerFactory<AccountBloc>(
@@ -40,8 +35,7 @@ void registerAuthDependencies(GetIt sl) {
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       onAccountUpdated: () =>
           sl<AuthBloc>().add(const AuthProfileRefreshRequested()),
-      onAccountDeleted: () =>
-          sl<AuthBloc>().add(const AuthSignOutRequested()),
+      onAccountDeleted: () => sl<AuthBloc>().add(const AuthSignOutRequested()),
     ),
   );
 }

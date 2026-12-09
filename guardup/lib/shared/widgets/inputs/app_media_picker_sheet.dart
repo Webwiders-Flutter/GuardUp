@@ -24,6 +24,9 @@ class AppMediaPickerSheet extends StatefulWidget {
   final List<String>? allowedFileExtensions;
   final bool allowCrop;
 
+  /// Adds a "Share location" option; it closes the sheet and calls this.
+  final VoidCallback? onLocation;
+
   /// Compression and size limit applied to a picked image.
   final int imageQuality;
   final double? maxWidth;
@@ -36,6 +39,7 @@ class AppMediaPickerSheet extends StatefulWidget {
     this.allowFile = false,
     this.allowedFileExtensions,
     this.allowCrop = false,
+    this.onLocation,
     this.imageQuality = 100,
     this.maxWidth,
   });
@@ -47,6 +51,7 @@ class AppMediaPickerSheet extends StatefulWidget {
     bool allowFile = false,
     List<String>? allowedFileExtensions,
     bool allowCrop = false,
+    VoidCallback? onLocation,
     List<CropAspectRatioPreset>? aspectRatioPresets,
     bool lockAspectRatio = false,
     int imageQuality = 100,
@@ -67,6 +72,7 @@ class AppMediaPickerSheet extends StatefulWidget {
         allowFile: allowFile,
         allowedFileExtensions: allowedFileExtensions,
         allowCrop: allowCrop,
+        onLocation: onLocation,
         aspectRatioPresets: aspectRatioPresets,
         lockAspectRatio: lockAspectRatio,
         imageQuality: imageQuality,
@@ -148,6 +154,18 @@ class _CustomImagePickerSheetState extends State<AppMediaPickerSheet> {
 
                 if (!mounted || pickedFile == null) return;
                 context.pop<XFile?>(pickedFile);
+              },
+            ),
+          ],
+          if (widget.onLocation != null) ...[
+            AppSpacing.md.h,
+            _buildOptionTile(
+              icon: Icons.location_on_rounded,
+              title: context.l10n.chatShareLocation,
+              subtitle: context.l10n.chatShareLocationSubtitle,
+              onTap: () {
+                widget.onLocation!();
+                context.pop<XFile?>();
               },
             ),
           ],

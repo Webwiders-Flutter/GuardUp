@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '/core/logger/app_logger.dart';
@@ -12,8 +13,7 @@ class AdminSettingsCubit extends Cubit<ApiState<AdminSettingsModel>> {
   final AdminSettingsRepository _repository;
   StreamSubscription<AdminSettingsModel>? _subscription;
 
-  AdminSettingsCubit(this._repository)
-      : super(const ApiState.loading());
+  AdminSettingsCubit(this._repository) : super(const ApiState.loading());
 
   /// Returns current [AdminSettingsModel] from state, or default fallback.
   AdminSettingsModel get settings =>
@@ -71,8 +71,13 @@ class AdminSettingsCubit extends Cubit<ApiState<AdminSettingsModel>> {
       emit(ApiState.success(fresh));
     } catch (e) {
       // Keep previous data on refresh failure
-      emit(ApiState.failure('Failed to refresh admin settings',
-          previousData: state.dataOrNull, error: e));
+      emit(
+        ApiState.failure(
+          'Failed to refresh admin settings',
+          previousData: state.dataOrNull,
+          error: e,
+        ),
+      );
     }
   }
 

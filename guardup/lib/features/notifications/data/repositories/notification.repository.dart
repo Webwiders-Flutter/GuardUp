@@ -55,7 +55,10 @@ class NotificationRepository extends BaseSupabaseRepository<NotificationModel> {
             query = query.inFilter(JsonKeys.type, matchingTypes);
           } else {
             // Category has no database enum types (e.g. Booking, Payment)
-            query = query.eq(JsonKeys.id, '00000000-0000-0000-0000-000000000000');
+            query = query.eq(
+              JsonKeys.id,
+              '00000000-0000-0000-0000-000000000000',
+            );
           }
         }
 

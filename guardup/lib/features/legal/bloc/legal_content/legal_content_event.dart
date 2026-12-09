@@ -19,7 +19,7 @@ class LegalContentRequested extends LegalContentEvent {
 
   const LegalContentRequested(
     this.contentType, {
-    this.role, 
+    this.role,
     this.language = 'en',
     this.forceRefresh = false,
   });

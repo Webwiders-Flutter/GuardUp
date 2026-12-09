@@ -2,9 +2,9 @@
 
 A one-to-one chat between a customer and a provider about one **reference** (`reference_type` + `reference_id`). The only reference type is `BOOKING`.
 
-Status: text, images, files and push are built in the mobile app. The admin lock has no control yet.
+Status: text, images, files, shared locations and push are built in the mobile app. The admin lock has no control yet.
 
-Migrations: `20261210000000_create_chat.sql`, `20261210000003_chat_images.sql`, `20261210000004_chat_push.sql`, `20261210000005_chat_message_delete.sql`, `20261210000014_chat_file_message_type.sql`, `20261210000015_chat_files.sql`.
+Migrations: `20261210000000_create_chat.sql`, `20261210000003_chat_images.sql`, `20261210000004_chat_push.sql`, `20261210000005_chat_message_delete.sql`, `20261210000014_chat_file_message_type.sql`, `20261210000015_chat_files.sql`, `20261210000016_chat_location_message_type.sql`, `20261210000017_chat_location.sql`.
 
 ## Parties
 
@@ -20,9 +20,9 @@ There is no participants table, because there are no group chats. Each booking h
 | Object | Notes |
 |---|---|
 | `public.conversations` | Reference, both parties, `last_message*`, an unread count and `last_read_at` per side. Unique on (`reference_type`, `reference_id`). |
-| `public.messages` | `conversation_id`, `sender_id`, `message_type`, `message`, `attachment_url`, `attachment_name`. `TEXT` needs `message`; `IMAGE` needs `attachment_url` (`message` is an optional caption); `FILE` needs `attachment_url` and `attachment_name`. Up to 4000 characters. |
+| `public.messages` | `conversation_id`, `sender_id`, `message_type`, `message`, `attachment_url`, `attachment_name`. `TEXT` needs `message`; `IMAGE` needs `attachment_url` (`message` is an optional caption); `FILE` needs `attachment_url` and `attachment_name`; `LOCATION` needs `latitude` and `longitude` (`message` holds its address). Up to 4000 characters. |
 | `conversation_reference_type` | `BOOKING` |
-| `message_type` | `TEXT`, `IMAGE`, `FILE` |
+| `message_type` | `TEXT`, `IMAGE`, `FILE`, `LOCATION` |
 | `bookings.chat_read_only` | Admin override, see below. |
 
 Computed fields on `conversations` (select them by name):
@@ -124,6 +124,15 @@ Documents are sent like images, as `FILE` messages in the same `chat` bucket and
 | Access | Same as images: the two parties, a signed link valid for one day, uploaded only while the chat is open |
 
 The attach button opens the picker sheet with gallery, camera and **Choose file**. `ChatCubit.sendAttachment` sends a PDF or Office file as a `FILE` and anything else as an image. A file bubble shows the name; tapping it opens the shared `AppFilePreviewSheet` (the same preview as a guard's documents): the file's icon and name, with **Open document**, which opens it in another app from the signed link or the picked file. The chat list shows "Document" as the preview. Older app versions show an empty bubble for a file.
+
+## Shared locations
+
+Anyone in an open chat can send one place; it is a single point, not live tracking.
+
+- The attach sheet (gallery, camera, **Choose file**) has a **Share location** option that opens `AppAddressPickerSheet`, the same sheet as the booking address. Choosing a result (or "Use current location") sends it: there is no separate submit step. `ChatCubit.sendLocation` saves a `LOCATION` message with the point and the address.
+- The bubble shows a map picture and the address; tapping opens Google Maps (`AppLauncher.openGoogleMaps`). The picture is a Google **Static Maps** image built from `GOOGLE_PLACES_API_KEY` (`GeoPoint.staticMapUrl`): **enable the Maps Static API (with billing) on that key**, otherwise the bubble shows a pin placeholder (the Google Maps link still works).
+- The chat list preview says "Location"; push says "Shared a location".
+- Admin: a reported chat shows the shared point as a Google Maps link.
 
 ## Push
 

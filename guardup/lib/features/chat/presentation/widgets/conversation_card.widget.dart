@@ -41,6 +41,7 @@ class ConversationCard extends StatelessWidget {
         switch (conversation.lastMessageType) {
           MessageType.image => context.l10n.chatPhoto,
           MessageType.file => context.l10n.chatFile,
+          MessageType.location => context.l10n.chatLocation,
           _ => '',
         };
 

@@ -149,9 +149,7 @@ String? resolveRedirect({
         final isGuardOnboarding =
             location == BodyGuardCompleteProfileScreen.route ||
             location == BodyGuardUploadDocumentsScreen.route;
-        return isGuardOnboarding
-            ? null
-            : BodyGuardCompleteProfileScreen.route;
+        return isGuardOnboarding ? null : BodyGuardCompleteProfileScreen.route;
       }
       if (authState.isCompany) {
         final isCompanyOnboarding =

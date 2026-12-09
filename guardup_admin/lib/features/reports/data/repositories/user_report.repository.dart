@@ -160,7 +160,8 @@ final class UserReportRepository
         .from(DatabaseTables.messages)
         .select(
           'message_id:${JsonKeys.id}, sender_id, ${JsonKeys.message}, '
-          'attachment_url, attachment_name, ${JsonKeys.sentAt}:${JsonKeys.createdAt}',
+          'attachment_url, attachment_name, latitude, longitude, '
+          '${JsonKeys.sentAt}:${JsonKeys.createdAt}',
         )
         .eq(JsonKeys.conversationId, conversation[JsonKeys.id] as String)
         .order(JsonKeys.createdAt, ascending: false)

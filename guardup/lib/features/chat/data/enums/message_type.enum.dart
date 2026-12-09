@@ -9,7 +9,10 @@ enum MessageType {
   image('IMAGE'),
 
   @JsonValue('FILE')
-  file('FILE');
+  file('FILE'),
+
+  @JsonValue('LOCATION')
+  location('LOCATION');
 
   final String apiValue;
 
@@ -18,4 +21,5 @@ enum MessageType {
   bool get isText => this == MessageType.text;
   bool get isImage => this == MessageType.image;
   bool get isFile => this == MessageType.file;
+  bool get isLocation => this == MessageType.location;
 }

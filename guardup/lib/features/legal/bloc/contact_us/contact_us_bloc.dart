@@ -16,8 +16,8 @@ class ContactUsBloc extends Bloc<ContactUsEvent, ContactUsState> {
     ContactUsRepository? repository,
     this.getCurrentUserId,
     this.getCurrentRole,
-  })  : _repository = repository ?? sl<ContactUsRepository>(),
-        super(const ContactUsState()) {
+  }) : _repository = repository ?? sl<ContactUsRepository>(),
+       super(const ContactUsState()) {
     on<SubmitContactUsRequested>(_onSubmitContactUsRequested);
   }
 
@@ -60,9 +60,7 @@ class ContactUsBloc extends Bloc<ContactUsEvent, ContactUsState> {
         error: e,
       );
       emit(
-        state.copyWith(
-          submissionState: ApiState.failure(e.message, error: e),
-        ),
+        state.copyWith(submissionState: ApiState.failure(e.message, error: e)),
       );
     } catch (e, st) {
       AppLogger.d(

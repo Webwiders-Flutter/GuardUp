@@ -6,14 +6,15 @@ import '/core/repositories/base.repository.dart';
 import '../models/admin_settings.model.dart';
 
 /// Repository managing platform global admin settings from `public.admin_settings`.
-class AdminSettingsRepository extends BaseSupabaseRepository<AdminSettingsModel> {
+class AdminSettingsRepository
+    extends BaseSupabaseRepository<AdminSettingsModel> {
   AdminSettingsRepository(SupabaseClient client)
-      : super(
-          client: client,
-          tableName: DatabaseTables.adminSettings,
-          fromJson: AdminSettingsModel.fromJson,
-          entityName: 'admin settings',
-        );
+    : super(
+        client: client,
+        tableName: DatabaseTables.adminSettings,
+        fromJson: AdminSettingsModel.fromJson,
+        entityName: 'admin settings',
+      );
 
   /// Fetches the singleton platform admin settings record once.
   Future<AdminSettingsModel> getSettings() async {
@@ -39,14 +40,11 @@ class AdminSettingsRepository extends BaseSupabaseRepository<AdminSettingsModel>
 
   /// Realtime stream emitting updated [AdminSettingsModel] whenever settings change in Supabase.
   Stream<AdminSettingsModel> streamSettings() {
-    return client
-        .from(tableName)
-        .stream(primaryKey: ['id'])
-        .map((records) {
-          if (records.isEmpty) {
-            return AdminSettingsModel.initial();
-          }
-          return fromJson(records.first);
-        });
+    return client.from(tableName).stream(primaryKey: ['id']).map((records) {
+      if (records.isEmpty) {
+        return AdminSettingsModel.initial();
+      }
+      return fromJson(records.first);
+    });
   }
 }

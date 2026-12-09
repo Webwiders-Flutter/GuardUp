@@ -24,5 +24,4 @@ enum LanguageType {
   }
 
   Locale get locale => Locale(code);
-
 }

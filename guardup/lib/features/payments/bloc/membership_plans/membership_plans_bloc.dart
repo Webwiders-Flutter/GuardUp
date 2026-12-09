@@ -47,11 +47,7 @@ class MembershipPlansBloc
         ),
       );
     } on ApiException catch (e) {
-      emit(
-        state.copyWith(
-          loadStatus: ApiState.failure(e.message, error: e),
-        ),
-      );
+      emit(state.copyWith(loadStatus: ApiState.failure(e.message, error: e)));
     }
   }
 
@@ -74,4 +70,3 @@ class MembershipPlansBloc
     return plans.firstWhereOrNull((p) => p.isPopular) ?? plans.first;
   }
 }
-

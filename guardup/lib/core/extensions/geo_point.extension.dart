@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '/core/config/config.dart';
 import '/shared/models/geo_point.model.dart';
 
 /// Client-side geometry for [GeoPoint].
@@ -27,5 +28,23 @@ extension DistanceKmFormatX on double {
     if (this < 1) return '<1';
     if (this < 10) return toStringAsFixed(1);
     return toStringAsFixed(0);
+  }
+}
+
+/// A static map picture of a point, from the Google Static Maps API.
+extension GeoPointStaticMapX on GeoPoint {
+  /// The Static Maps API must be enabled on the app's Google key; without it
+  /// the request fails and callers show a placeholder.
+  String staticMapUrl({int width = 400, int height = 240, int zoom = 15}) {
+    final point =
+        '${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)}';
+    return Uri.https('maps.googleapis.com', '/maps/api/staticmap', {
+      'center': point,
+      'zoom': '$zoom',
+      'size': '${width}x$height',
+      'scale': '2',
+      'markers': 'color:red|$point',
+      'key': AppEnvironment.config.googlePlacesApiKey,
+    }).toString();
   }
 }

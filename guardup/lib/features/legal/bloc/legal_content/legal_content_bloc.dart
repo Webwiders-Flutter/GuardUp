@@ -10,11 +10,9 @@ import 'legal_content_event.dart';
 import 'legal_content_state.dart';
 
 class LegalContentBloc extends Bloc<LegalContentEvent, LegalContentState> {
-  LegalContentBloc({
-    LegalContentRepository? repository,
-    this.getCurrentRole,
-  })  : _repository = repository ?? sl<LegalContentRepository>(),
-        super(const LegalContentState()) {
+  LegalContentBloc({LegalContentRepository? repository, this.getCurrentRole})
+    : _repository = repository ?? sl<LegalContentRepository>(),
+      super(const LegalContentState()) {
     on<LegalContentRequested>(_onLegalContentRequested);
   }
 

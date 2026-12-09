@@ -8,8 +8,7 @@ final List<NotificationModel> notificationPlaceholders = [
     userId: 'placeholder',
     type: NotificationType.accountApproved,
     title: 'Account Approved',
-    body:
-        'Your profile has been approved by admin. You can now access all services.',
+    body: 'Your profile has been approved by admin. You can now access all services.',
     isRead: false,
     createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
     updatedAt: DateTime.now().subtract(const Duration(minutes: 5)),
@@ -32,8 +31,7 @@ final List<NotificationModel> notificationPlaceholders = [
     userId: 'placeholder',
     type: NotificationType.system,
     title: 'System Security Notice',
-    body:
-        'GuardUp security protocols and identity verification guidelines have been updated.',
+    body: 'GuardUp security protocols and identity verification guidelines have been updated.',
     isRead: true,
     createdAt: DateTime.now().subtract(const Duration(hours: 1)),
     updatedAt: DateTime.now().subtract(const Duration(hours: 1)),

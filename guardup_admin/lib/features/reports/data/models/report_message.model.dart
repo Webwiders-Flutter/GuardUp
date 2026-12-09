@@ -17,6 +17,10 @@ abstract class ReportMessageModel with _$ReportMessageModel {
 
     /// Name the sender picked for a file; null for an image.
     String? attachmentName,
+
+    /// Point of a shared location; [message] is its address.
+    double? latitude,
+    double? longitude,
     required DateTime sentAt,
   }) = _ReportMessageModel;
 

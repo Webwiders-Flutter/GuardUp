@@ -13,10 +13,7 @@ sealed class AuthFormEvent extends Equatable {
 
 /// Attempts email + password sign-in.
 final class LoginSubmitted extends AuthFormEvent {
-  const LoginSubmitted({
-    required this.email,
-    required this.password,
-  });
+  const LoginSubmitted({required this.email, required this.password});
 
   final String email;
   final String password;
@@ -65,10 +62,7 @@ final class OtpSubmitted extends AuthFormEvent {
 
 /// Resends an OTP code for the given target and type.
 final class OtpResendRequested extends AuthFormEvent {
-  const OtpResendRequested({
-    required this.target,
-    this.type = OtpType.email,
-  });
+  const OtpResendRequested({required this.target, this.type = OtpType.email});
 
   final String target;
   final OtpType type;

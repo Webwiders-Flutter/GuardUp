@@ -125,7 +125,9 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
 
     emit(state.copyWith(status: const ApiState.loading()));
     try {
-      final profile = await asyncHandler(() => userRepository.getProfile(userId));
+      final profile = await asyncHandler(
+        () => userRepository.getProfile(userId),
+      );
       onAccountUpdated?.call();
       emit(
         state.copyWith(

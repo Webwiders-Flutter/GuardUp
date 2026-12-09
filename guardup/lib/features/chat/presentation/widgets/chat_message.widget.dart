@@ -11,6 +11,9 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/extensions/geo_point.extension.dart';
+import '/core/services/launcher/app_launcher.service.dart';
+import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '../../data/models/message.model.dart';
@@ -122,6 +125,62 @@ class ChatMessageWidget extends StatelessWidget {
     );
   }
 
+  /// A shared place: a map picture and its address. Tapping opens Google Maps.
+  Widget _location(BuildContext context) {
+    final point = GeoPoint(message.latitude ?? 0, message.longitude ?? 0);
+    final width = 60.wPercent(context);
+    final address = message.message;
+    final color = context.colors.onSurface;
+
+    // Shown while the map picture cannot load (e.g. Static Maps is not enabled
+    // on the API key).
+    final placeholder = QuickContainer(
+      w: width,
+      h: width * 0.6,
+      radius: AppRadius.md,
+      color: context.colors.surfaceContainerHigh,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.location_on_rounded,
+        size: AppSizes.iconXl,
+        color: context.colors.primary,
+      ),
+    );
+
+    return InkWell(
+      onTap: () => AppLauncher.openGoogleMaps(point.latitude, point.longitude),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppImage.network(
+            imageUrl: point.staticMapUrl(),
+            cacheKey: 'map_${point.toHeaderValue()}',
+            width: width,
+            height: width * 0.6,
+            borderRadius: AppRadius.md.toBorderRadius,
+            errorWidget: placeholder,
+          ),
+          AppSpacing.xs.h,
+          if (address != null && address.isNotEmpty)
+            SizedBox(
+              width: width,
+              child: Text(
+                address,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.bodySmall?.colour(color),
+              ),
+            ),
+          Text(
+            context.l10n.chatOpenInMaps,
+            style: context.textTheme.labelSmall?.semiBold().colour(color),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// A document: icon and name, opened outside the app.
   Widget _file(BuildContext context) {
     final file = localAttachment;
@@ -168,16 +227,25 @@ class ChatMessageWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bubble = QuickContainer(
-      color: _isMine ? context.colors.primary : context.colors.surfaceContainer,
-      borderColor: _isMine ? null : context.colors.outlineVariant,
+      // A place is a card in a neutral colour, whoever sent it.
+      color: _isMine && !message.messageType.isLocation
+          ? context.colors.primary
+          : context.colors.surfaceContainer,
+      borderColor: _isMine && !message.messageType.isLocation
+          ? null
+          : context.colors.outlineVariant,
       radiusTL: AppRadius.lg,
       radiusTR: AppRadius.lg,
       radiusBL: _isMine ? AppRadius.lg : AppRadius.none,
       radiusBR: _isMine ? AppRadius.none : AppRadius.lg,
       maxW: 75.wPercent(context),
-      p: message.messageType.isImage ? AppSpacing.xs : AppSpacing.md,
+      p: message.messageType.isImage || message.messageType.isLocation
+          ? AppSpacing.xs
+          : AppSpacing.md,
       child: message.messageType.isImage
           ? _image(context)
+          : message.messageType.isLocation
+          ? _location(context)
           : message.messageType.isFile
           ? _file(context)
           : Text(
