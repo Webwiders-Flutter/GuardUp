@@ -454,6 +454,11 @@ final class AppRouter {
         },
       ),
       GoRoute(
+        path: BookingTrackingScreen.route,
+        builder: (context, state) =>
+            BookingTrackingScreen(bookingId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
         path: BlockedUsersScreen.route,
         builder: (context, state) => const BlockedUsersScreen(),
       ),

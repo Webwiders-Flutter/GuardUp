@@ -19,10 +19,7 @@ class MockNotificationRepository extends Mock
 
 class FakeNotificationFilters extends Fake implements NotificationFilters {}
 
-NotificationModel _makeNotification({
-  required String id,
-  bool isRead = false,
-}) {
+NotificationModel _makeNotification({required String id, bool isRead = false}) {
   return NotificationModel(
     id: id,
     userId: 'user-1',

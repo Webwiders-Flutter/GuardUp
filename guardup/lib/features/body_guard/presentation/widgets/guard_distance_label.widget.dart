@@ -8,7 +8,7 @@ import '/core/extensions/geo_point.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/features/customer/bloc/customer_location/customer_location_cubit.dart';
+import '/shared/functionalities/device_location/device_location.dart';
 import '/shared/models/geo_point.model.dart';
 import '../../data/models/body_guard.model.dart';
 
@@ -26,7 +26,7 @@ class GuardDistanceLabel extends StatelessWidget {
     final lng = bodyguard.longitude;
     if (lat == null || lng == null) return const SizedBox.shrink();
 
-    final origin = context.select<CustomerLocationCubit, GeoPoint?>(
+    final origin = context.select<DeviceLocationCubit, GeoPoint?>(
       (c) => c.state.point,
     );
     if (origin == null) return const SizedBox.shrink();

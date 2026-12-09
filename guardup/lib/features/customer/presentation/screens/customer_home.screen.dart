@@ -27,7 +27,7 @@ import '../widgets/customer_header.widget.dart';
 import '../widgets/customer_services_row.widget.dart';
 import 'all_services.screen.dart';
 import 'bodyguards_list.screen.dart';
-import '../../bloc/customer_location/customer_location_cubit.dart';
+import '/shared/functionalities/device_location/device_location.dart';
 import '../widgets/customer_origin_listener.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -50,7 +50,7 @@ class CustomerHomeScreen extends StatelessWidget {
             // Solo guards only (no company); company-managed guards are
             // listed through their company. Featured → rating → nearest to
             // the customer; waits for the location (CustomerOriginListener).
-            final location = context.read<CustomerLocationCubit>().state;
+            final location = context.read<DeviceLocationCubit>().state;
             final bloc = sl<BodyguardsBloc>(
               param1: BodyguardFilters.customerDefault
                   .copyWith(ownership: BodyguardOwnership.solo)
@@ -63,7 +63,7 @@ class CustomerHomeScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (context) {
-            final location = context.read<CustomerLocationCubit>().state;
+            final location = context.read<DeviceLocationCubit>().state;
             final bloc = sl<CompaniesBloc>(
               param1: CompanyFilters.customerDefault.copyWith(
                 origin: location.point,
@@ -114,7 +114,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
     );
 
     // Asks for location permission the first time (network fallback).
-    context.read<CustomerLocationCubit>().resolve();
+    context.read<DeviceLocationCubit>().resolve();
 
     final bodyguardsBloc = context.read<BodyguardsBloc>();
     _bodyguardsPaginationController = PaginationController<BodyGuardModel>(

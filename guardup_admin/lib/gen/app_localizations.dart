@@ -1701,6 +1701,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A key ending in {hint} is saved. Leave blank to keep it.'**
   String assistantApiKeySaved(String hint);
+
+  /// No description provided for @shareLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your live location'**
+  String get shareLocationTitle;
+
+  /// No description provided for @shareLocationIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{company} asked you to share your live location for booking {booking}. It is only shared until the booking ends.'**
+  String shareLocationIntro(String company, String booking);
+
+  /// No description provided for @shareLocationIntroNoCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'You were asked to share your live location for booking {booking}. It is only shared until the booking ends.'**
+  String shareLocationIntroNoCompany(String booking);
+
+  /// No description provided for @shareLocationGuardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guard: {name}'**
+  String shareLocationGuardName(String name);
+
+  /// No description provided for @shareLocationStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sharing'**
+  String get shareLocationStart;
+
+  /// No description provided for @shareLocationStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareLocationStop;
+
+  /// No description provided for @shareLocationRequesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for location permission…'**
+  String get shareLocationRequesting;
+
+  /// No description provided for @shareLocationSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your live location'**
+  String get shareLocationSharing;
+
+  /// No description provided for @shareLocationKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this page open and your screen on. Sharing stops if you close the page or lock your phone.'**
+  String get shareLocationKeepOpen;
+
+  /// No description provided for @shareLocationLastSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sent {time}'**
+  String shareLocationLastSent(String time);
+
+  /// No description provided for @shareLocationNotSentYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your first position…'**
+  String get shareLocationNotSentYet;
+
+  /// No description provided for @shareLocationSendFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Trying again…'**
+  String get shareLocationSendFailing;
+
+  /// No description provided for @shareLocationEndedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing has ended'**
+  String get shareLocationEndedTitle;
+
+  /// No description provided for @shareLocationEndedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This link no longer shares your location. The booking ended, or sharing was paused.'**
+  String get shareLocationEndedMessage;
+
+  /// No description provided for @shareLocationInvalidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link not valid'**
+  String get shareLocationInvalidTitle;
+
+  /// No description provided for @shareLocationInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is wrong or was replaced. Ask your company for a new one.'**
+  String get shareLocationInvalidMessage;
+
+  /// No description provided for @shareLocationPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission was blocked. Allow location for this site in your browser settings, then tap Start sharing again.'**
+  String get shareLocationPermissionDenied;
+
+  /// No description provided for @shareLocationServiceDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off. Turn on GPS, then tap Start sharing again.'**
+  String get shareLocationServiceDisabled;
+
+  /// No description provided for @shareLocationLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this link. Check your connection and try again.'**
+  String get shareLocationLoadFailed;
+
+  /// No description provided for @shareLocationRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get shareLocationRetry;
 }
 
 class _AppLocalizationsDelegate

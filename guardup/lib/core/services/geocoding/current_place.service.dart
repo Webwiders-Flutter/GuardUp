@@ -1,8 +1,8 @@
 import '/core/logger/app_logger.dart';
 import '/shared/models/geo_point.model.dart';
-import 'address_search_service.dart';
-import 'location.service.dart';
-import 'network_location.service.dart';
+import 'address_search.service.dart';
+import '/core/services/location/geolocator_location.service.dart';
+import '/core/services/location/network_location.service.dart';
 
 /// The device's current place (address + coordinates), e.g. to give a newly
 /// registered bodyguard a default service area.
@@ -17,7 +17,7 @@ class CurrentPlaceService {
     required this._addresses,
   });
 
-  final LocationService _location;
+  final GeolocatorLocationService _location;
   final NetworkLocationService _network;
   final AddressSearchService _addresses;
 

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '/core/error/api_exception.dart';
+import '/features/auth/auth.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/booking.extension.dart';
@@ -11,9 +12,12 @@ import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '../../bloc/booking_action/booking_action_cubit.dart';
+import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
+import '../../data/enums/shared_location_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
+import '../screens/booking_tracking.screen.dart';
 import '../screens/company_booking.screen.dart';
 import '../screens/guard_booking.screen.dart';
 import 'booking_summary_list.widget.dart';
@@ -157,14 +161,103 @@ abstract final class BookingActionHelper {
     context.push(ChatScreen.route, extra: ChatArgs.reference(request));
   }
 
-  /// Shows live location tracking feedback.
-  static void trackLiveLocation(BuildContext context) {
-    AppSnackbar.info(context.l10n.liveTrackingComingSoon);
+  /// Customer tapped **Track Live Location** on a booking.
+  ///
+  /// `paused` and `rejected` send the request (→ `pending`; a rejection reason
+  /// stays visible until approval); `pending` repeats the confirmation without
+  /// writing; `approved` opens the live map.
+  static void trackLocation(BuildContext context, BookingModel booking) {
+    switch (booking.sharedLocationStatus) {
+      case SharedLocationStatus.paused:
+      case SharedLocationStatus.rejected:
+        context.read<SharedLocationCubit>().request(booking.id);
+      case SharedLocationStatus.pending:
+        AppSnackbar.info(context.l10n.locationRequestSent);
+      case SharedLocationStatus.approved:
+        context.push(BookingTrackingScreen.routeFor(booking.id));
+    }
   }
 
-  /// Shows live location sharing feedback.
-  static void shareLocation(BuildContext context) {
-    AppSnackbar.info(context.l10n.liveSharingComingSoon);
+  /// Provider approves the customer's `pending` location request.
+  ///
+  /// A guard also needs GPS and background access, checked by the cubit; a
+  /// company only flips the status.
+  static void approveLocation(BuildContext context, BookingModel booking) {
+    final auth = context.read<AuthBloc>().state;
+    context.read<SharedLocationCubit>().approve(
+      booking.id,
+      guardUserId: auth.sessionRole == UserRole.guard ? auth.user?.id : null,
+    );
+  }
+
+  /// Explains a refused location check and offers the settings that fix it.
+  static Future<void> showLocationAccessNeeded(
+    BuildContext context,
+    ApiException error,
+  ) async {
+    final cubit = context.read<SharedLocationCubit>();
+    final result = await AppPopup.show(
+      context: context,
+      title: context.l10n.locationAccessNeededTitle,
+      message: error.message,
+      icon: Icons.location_on_outlined,
+      variant: PopupVariant.warning,
+    );
+    if (result?.action != PopupAction.confirm) return;
+    if (error.type == ApiErrorType.serviceDisabled) {
+      await cubit.openLocationSettings();
+    } else {
+      await cubit.openAppSettings();
+    }
+  }
+
+  /// Provider pauses an `approved` location share.
+  static void pauseLocation(BuildContext context, BookingModel booking) =>
+      context.read<SharedLocationCubit>().pause(booking.id);
+
+  /// Prompts for a required reason and rejects the location request.
+  static Future<void> rejectLocation(
+    BuildContext context,
+    BookingModel booking,
+  ) async {
+    final result = await AppPopup.showReasonInput(
+      context: context,
+      title: context.l10n.rejectLocationTitle,
+      message: context.l10n.rejectLocationMessage,
+      hintText: context.l10n.rejectLocationReasonHint,
+      confirmText: context.l10n.reject,
+      validationMessage: context.l10n.rejectLocationReasonRequired,
+      icon: Icons.location_off_outlined,
+      variant: PopupVariant.danger,
+    );
+    final reason = result?.data;
+    if (result?.action != PopupAction.confirm ||
+        reason == null ||
+        reason.trim().isEmpty ||
+        !context.mounted) {
+      return;
+    }
+    await context.read<SharedLocationCubit>().reject(
+      booking.id,
+      reason: reason,
+    );
+  }
+
+  /// Localized success snackbar for a completed location-sharing transition.
+  static void showSharedLocationSuccessSnackbar(
+    BuildContext context,
+    SharedLocationStatus status,
+  ) {
+    switch (status) {
+      case SharedLocationStatus.pending:
+        AppSnackbar.success(context.l10n.locationRequestSent);
+      case SharedLocationStatus.approved:
+        AppSnackbar.success(context.l10n.locationRequestApprovedSuccess);
+      case SharedLocationStatus.rejected:
+        AppSnackbar.success(context.l10n.locationRequestRejectedSuccess);
+      case SharedLocationStatus.paused:
+        AppSnackbar.success(context.l10n.locationSharingPausedSuccess);
+    }
   }
 
   /// Shows a localized success snackbar for a completed status transition.

@@ -36,6 +36,7 @@ import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/document_expiry_banner.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '/core/extensions/localization.extension.dart';
+import '/features/booking/presentation/widgets/location_sharing_resume_scope.widget.dart';
 
 /// Operative dashboard / home screen presenting:
 /// - Header profile in [AppAppBar] with online status badge and notifications
@@ -71,7 +72,7 @@ class BodyGuardHomeScreen extends StatelessWidget {
         ),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
       ],
-      child: const _BodyGuardHomeView(),
+      child: const LocationSharingResumeScope(child: _BodyGuardHomeView()),
     );
   }
 }
@@ -132,10 +133,6 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
     if (didMutate == true && mounted) {
       context.read<BookingsBloc>().add(const PaginationLoadRequested());
     }
-  }
-
-  void _handleShareLocation(BookingModel booking) {
-    AppSnackbar.info(context.l10n.liveSharingComingSoon);
   }
 
   @override
@@ -298,7 +295,6 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                             BookingActionHelper.rejectBooking(context, booking),
                         onChat: () =>
                             BookingActionHelper.openChat(context, booking),
-                        onShareLocation: () => _handleShareLocation(booking),
                       );
                     },
                   ),

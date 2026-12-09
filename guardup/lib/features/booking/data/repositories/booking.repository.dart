@@ -8,8 +8,10 @@ import '/core/extensions/datetime.extension.dart';
 import '/core/repositories/base.repository.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '../enums/booking_status.enum.dart';
+import '../enums/shared_location_status.enum.dart';
 import '../models/booking.model.dart';
 import '../models/booking_filters.model.dart';
+import '../models/booking_location_share.model.dart';
 import '../models/booking_slot.model.dart';
 import '../models/create_booking_request.model.dart';
 
@@ -32,6 +34,7 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     *,
     ${JsonKeys.isCompleted},
     slots:${DatabaseTables.bookingSlots}(*),
+    ${JsonKeys.locationShares}:${DatabaseTables.bookingLocationShares}(*),
     company:${DatabaseTables.companies}(*),
     customer:${DatabaseFunctions.customerInfo}
   ''';
@@ -173,6 +176,95 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
 
     await client.from(tableName).update(updates).eq(JsonKeys.id, bookingId);
     return getDetails(bookingId);
+  }
+
+  /// Changes the live-location sharing of a booking.
+  ///
+  /// [SharedLocationStatus.pending] is the customer's request (every guard of
+  /// the booking gets a row). The other statuses are the provider's answer:
+  /// `approved` / `rejected` (with [reason]) for open requests, `paused` for
+  /// approved ones. The database enforces who may do what.
+  Future<BookingModel> updateSharedLocationStatus({
+    required String bookingId,
+    required SharedLocationStatus status,
+    String? reason,
+  }) async {
+    if (status.isPending) {
+      await client.rpc(
+        DatabaseFunctions.requestLocationShare,
+        params: {JsonKeys.pBookingId: bookingId},
+      );
+    } else {
+      await client.rpc(
+        DatabaseFunctions.respondLocationShare,
+        params: {
+          JsonKeys.pBookingId: bookingId,
+          JsonKeys.pStatus: status.apiValue,
+          JsonKeys.pReason: reason?.trim(),
+        },
+      );
+    }
+    return getDetails(bookingId);
+  }
+
+  /// A new share-location link token for [bodyguardId] on [bookingId] (company
+  /// only). It replaces the guard's previous link for this booking.
+  Future<String> createLocationShareLink({
+    required String bookingId,
+    required String bodyguardId,
+  }) async {
+    final token = await client.rpc(
+      DatabaseFunctions.createLocationShareLink,
+      params: {
+        JsonKeys.pBookingId: bookingId,
+        JsonKeys.pBodyguardId: bodyguardId,
+      },
+    );
+    return token as String;
+  }
+
+  /// Live rows of `booking_location_shares` for [bookingId]: the current rows
+  /// first, then every change. Cancel the subscription to stop it.
+  Stream<List<BookingLocationShareModel>> watchLocationShares(
+    String bookingId,
+  ) {
+    return client
+        .from(DatabaseTables.bookingLocationShares)
+        .stream(primaryKey: [JsonKeys.id])
+        .eq(JsonKeys.bookingId, bookingId)
+        .map((rows) => rows.map(BookingLocationShareModel.fromJson).toList());
+  }
+
+  /// Writes the signed-in guard's position to every approved, unexpired share.
+  /// Returns how many were updated; 0 means nothing is shared any more.
+  Future<int> pushMyLocation({
+    required double latitude,
+    required double longitude,
+    double? accuracy,
+  }) async {
+    final updated = await client.rpc(
+      DatabaseFunctions.pushMyLocation,
+      params: {
+        JsonKeys.pLat: latitude,
+        JsonKeys.pLng: longitude,
+        JsonKeys.pAccuracy: accuracy,
+      },
+    );
+    return (updated as num?)?.toInt() ?? 0;
+  }
+
+  /// Ids of the bookings the signed-in guard is sharing: approved and not yet
+  /// expired.
+  Future<List<String>> getMySharingBookingIds() async {
+    final rows = await client.rpc(DatabaseFunctions.mySharingBookingIds);
+    return (rows as List<dynamic>).map((e) => e as String).toList();
+  }
+
+  /// Pauses every approved, unexpired share of the signed-in guard (their
+  /// positions are cleared). Returns how many.
+  Future<int> stopMyLocationSharing() async {
+    final count = await client.rpc(DatabaseFunctions.stopMyLocationSharing);
+    return (count as num?)?.toInt() ?? 0;
   }
 
   /// Fetches scheduled slots for [bodyguardIds] on or after [fromDate].

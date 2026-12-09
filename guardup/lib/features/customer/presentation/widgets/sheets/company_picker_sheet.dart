@@ -175,8 +175,10 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                         color: context.colors.outlineVariant,
                       ),
                     ),
+
                     fillColor: context.colors.surface,
                   ),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
               ),
               AppSpacing.sm.h,

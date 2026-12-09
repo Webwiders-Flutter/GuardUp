@@ -12,7 +12,10 @@ void main() {
   });
 
   test('owners of different kinds with the same id are not equal', () {
-    expect(const AccountOwner('x') == const ManagedBodyguardOwner('x'), isFalse);
+    expect(
+      const AccountOwner('x') == const ManagedBodyguardOwner('x'),
+      isFalse,
+    );
     expect(const AccountOwner('x'), const AccountOwner('x'));
   });
 }

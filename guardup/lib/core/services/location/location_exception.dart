@@ -1,39 +1,20 @@
-import '/core/error/api_exception.dart';
-import '/gen/app_localizations_en.dart';
 import 'models/location_types.dart';
 
-/// A location read that failed, with the [reason] the UI can act on
+/// A location read that failed, with the [reason] callers can act on
 /// (e.g. show "Open settings" for [LocationFailure.permissionDeniedForever]).
 ///
-/// Extends [ApiException] so it passes through `asyncHandler` unchanged and
-/// `context.apiErrorText` shows its message.
-final class LocationException extends ApiException {
-  LocationException(this.reason, {super.raw, super.stackTrace})
-    : super(_message(reason), type: _type(reason));
+/// Deliberately plain: no messages, no translations and no app error types, so
+/// this folder can be reused in another project. The app turns it into its own
+/// error type at one place (`core/error/location_error.dart`).
+final class LocationException implements Exception {
+  const LocationException(this.reason, {this.cause, this.stackTrace});
 
   final LocationFailure reason;
 
-  static String _message(LocationFailure reason) {
-    final l10n = AppLocalizationsEn();
-    return switch (reason) {
-      LocationFailure.serviceDisabled => l10n.locationServiceDisabled,
-      LocationFailure.permissionDenied => l10n.locationPermissionDenied,
-      LocationFailure.permissionDeniedForever =>
-        l10n.locationPermissionDeniedForever,
-      LocationFailure.permissionNotConfigured => l10n.locationUnavailable,
-      LocationFailure.requestInProgress => l10n.locationRequestInProgress,
-      LocationFailure.timeout => l10n.locationTimeout,
-      LocationFailure.unavailable => l10n.locationUnavailable,
-    };
-  }
+  /// The plugin error behind it, for logs.
+  final Object? cause;
+  final StackTrace? stackTrace;
 
-  static ApiErrorType _type(LocationFailure reason) => switch (reason) {
-    LocationFailure.permissionDenied ||
-    LocationFailure.permissionDeniedForever => ApiErrorType.forbidden,
-    LocationFailure.timeout => ApiErrorType.timeout,
-    LocationFailure.serviceDisabled ||
-    LocationFailure.permissionNotConfigured ||
-    LocationFailure.requestInProgress ||
-    LocationFailure.unavailable => ApiErrorType.unknown,
-  };
+  @override
+  String toString() => 'LocationException($reason, cause: $cause)';
 }

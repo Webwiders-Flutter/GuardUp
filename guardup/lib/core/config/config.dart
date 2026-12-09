@@ -10,6 +10,10 @@ abstract class AppConfig {
   String get firebaseVapidKey;
   bool get enableLogging;
   String get googlePlacesApiKey;
+
+  /// Public web host that serves `/share-location/<token>` (the admin web
+  /// build). Override with `WEB_BASE_URL` in `.env`.
+  String get webBaseUrl;
 }
 
 final class AppEnvironment {

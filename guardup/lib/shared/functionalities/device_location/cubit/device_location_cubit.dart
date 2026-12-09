@@ -1,15 +1,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '/core/error/api_exception.dart';
+import '/core/error/location_error.dart';
 import '/core/logger/app_logger.dart';
-import '/core/services/location/location.service.dart';
+import '/core/services/location/geolocator_location.service.dart';
 import '/core/services/location/network_location.service.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/shared/models/geo_point.model.dart';
-import 'customer_location_state.dart';
+import 'device_location_state.dart';
 
-export 'customer_location_state.dart';
+export 'device_location_state.dart';
 
 /// The signed-in customer's position, shared app-wide (bodyguard distances).
 ///
@@ -17,20 +18,20 @@ export 'customer_location_state.dart';
 /// reads the device position. When permission is refused, GPS is off or no
 /// fix arrives in time, it falls back to the approximate network (IP)
 /// position. It fails only when both are unavailable.
-class CustomerLocationCubit extends Cubit<CustomerLocationState> {
-  CustomerLocationCubit({
+class DeviceLocationCubit extends Cubit<DeviceLocationState> {
+  DeviceLocationCubit({
     required this._location,
     required this._network,
     this.maxAge = const Duration(minutes: 15),
-  }) : super(const CustomerLocationState());
+  }) : super(const DeviceLocationState());
 
-  final LocationService _location;
+  final GeolocatorLocationService _location;
   final NetworkLocationService _network;
 
   /// A resolved position older than this is resolved again by [resolve].
   final Duration maxAge;
 
-  static const _tag = 'CustomerLocation';
+  static const _tag = 'DeviceLocation';
 
   /// One fix within 10 s; ~100 m is plenty for sorting by distance.
   static const _fixConfig = LocationRequestConfig(
@@ -64,9 +65,11 @@ class CustomerLocationCubit extends Cubit<CustomerLocationState> {
     final found = device ?? await _networkLocation();
 
     if (found == null) {
-      final error = LocationException(LocationFailure.unavailable);
+      final error = apiExceptionFromLocation(
+        const LocationException(LocationFailure.unavailable),
+      );
       emit(
-        CustomerLocationState(
+        DeviceLocationState(
           access: access ?? state.access,
           status: ApiState.failure(error.message, error: error),
         ),
@@ -74,7 +77,7 @@ class CustomerLocationCubit extends Cubit<CustomerLocationState> {
       return;
     }
     emit(
-      CustomerLocationState(
+      DeviceLocationState(
         access: access ?? state.access,
         status: ApiState.success(found),
       ),
@@ -90,7 +93,7 @@ class CustomerLocationCubit extends Cubit<CustomerLocationState> {
     }
   }
 
-  Future<CustomerLocation?> _deviceLocation() async {
+  Future<DeviceLocation?> _deviceLocation() async {
     try {
       final fix = await asyncHandler(
         () => _location.getBestLocation(
@@ -98,7 +101,7 @@ class CustomerLocationCubit extends Cubit<CustomerLocationState> {
           config: _fixConfig,
         ),
       );
-      return _toCustomerLocation(fix, CustomerLocationSource.device);
+      return _toDeviceLocation(fix, DeviceLocationSource.device);
     } on ApiException catch (e) {
       // GPS timeout / unavailable: the network position still works.
       AppLogger.w('Device location failed: ${e.message}', tag: _tag);
@@ -106,17 +109,17 @@ class CustomerLocationCubit extends Cubit<CustomerLocationState> {
     }
   }
 
-  Future<CustomerLocation?> _networkLocation() async {
+  Future<DeviceLocation?> _networkLocation() async {
     final fix = await _network.locate();
     return fix == null
         ? null
-        : _toCustomerLocation(fix, CustomerLocationSource.network);
+        : _toDeviceLocation(fix, DeviceLocationSource.network);
   }
 
-  static CustomerLocation _toCustomerLocation(
+  static DeviceLocation _toDeviceLocation(
     AppLocation fix,
-    CustomerLocationSource source,
-  ) => CustomerLocation(
+    DeviceLocationSource source,
+  ) => DeviceLocation(
     point: GeoPoint(fix.latitude, fix.longitude),
     source: source,
     resolvedAt: DateTime.now(),

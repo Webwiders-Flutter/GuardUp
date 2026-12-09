@@ -890,4 +890,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String assistantApiKeySaved(String hint) {
     return 'A key ending in $hint is saved. Leave blank to keep it.';
   }
+
+  @override
+  String get shareLocationTitle => 'Share your live location';
+
+  @override
+  String shareLocationIntro(String company, String booking) {
+    return '$company asked you to share your live location for booking $booking. It is only shared until the booking ends.';
+  }
+
+  @override
+  String shareLocationIntroNoCompany(String booking) {
+    return 'You were asked to share your live location for booking $booking. It is only shared until the booking ends.';
+  }
+
+  @override
+  String shareLocationGuardName(String name) {
+    return 'Guard: $name';
+  }
+
+  @override
+  String get shareLocationStart => 'Start sharing';
+
+  @override
+  String get shareLocationStop => 'Stop sharing';
+
+  @override
+  String get shareLocationRequesting => 'Waiting for location permission…';
+
+  @override
+  String get shareLocationSharing => 'Sharing your live location';
+
+  @override
+  String get shareLocationKeepOpen =>
+      'Keep this page open and your screen on. Sharing stops if you close the page or lock your phone.';
+
+  @override
+  String shareLocationLastSent(String time) {
+    return 'Last sent $time';
+  }
+
+  @override
+  String get shareLocationNotSentYet => 'Waiting for your first position…';
+
+  @override
+  String get shareLocationSendFailing => 'No connection. Trying again…';
+
+  @override
+  String get shareLocationEndedTitle => 'Sharing has ended';
+
+  @override
+  String get shareLocationEndedMessage =>
+      'This link no longer shares your location. The booking ended, or sharing was paused.';
+
+  @override
+  String get shareLocationInvalidTitle => 'Link not valid';
+
+  @override
+  String get shareLocationInvalidMessage =>
+      'This link is wrong or was replaced. Ask your company for a new one.';
+
+  @override
+  String get shareLocationPermissionDenied =>
+      'Location permission was blocked. Allow location for this site in your browser settings, then tap Start sharing again.';
+
+  @override
+  String get shareLocationServiceDisabled =>
+      'Location is turned off. Turn on GPS, then tap Start sharing again.';
+
+  @override
+  String get shareLocationLoadFailed =>
+      'Couldn\'t open this link. Check your connection and try again.';
+
+  @override
+  String get shareLocationRetry => 'Try again';
 }

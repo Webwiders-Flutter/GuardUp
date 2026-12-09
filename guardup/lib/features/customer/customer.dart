@@ -1,4 +1,4 @@
-export 'bloc/customer_location/customer_location_cubit.dart';
+export '/shared/functionalities/device_location/device_location.dart';
 export 'presentation/screens/customer_home.screen.dart';
 export 'presentation/screens/all_services.screen.dart';
 export 'presentation/screens/search_bodyguards.screen.dart';

@@ -53,7 +53,6 @@ class BookingCard extends StatelessWidget {
   // ── Guard Callbacks ────────────────────────────────────────────────────────
   final VoidCallback? onAccept;
   final VoidCallback? onReject;
-  final VoidCallback? onShareLocation;
   final VoidCallback? onViewDetails;
 
   // ── Customer Callbacks ─────────────────────────────────────────────────────
@@ -78,7 +77,6 @@ class BookingCard extends StatelessWidget {
     this.onTap,
     this.onAccept,
     this.onReject,
-    this.onShareLocation,
     this.onViewDetails,
     this.onRateAndReview,
     this.onBookAgain,

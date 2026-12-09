@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import '/core/error/error_code_parser.dart';
+import '/core/error/location_error.dart';
+import '/core/services/location/geolocator_location.service.dart';
 import '/core/logger/app_logger.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,6 +22,17 @@ Future<T> asyncHandler<T>(Future<T> Function() action) async {
       error: e,
     );
     rethrow;
+  }
+  // Device location
+  on LocationException catch (e, stackTrace) {
+    final error = apiExceptionFromLocation(e);
+    AppLogger.e(
+      error.message,
+      error: e,
+      stackTrace: stackTrace,
+      tag: error.type.toString(),
+    );
+    throw error;
   }
   // Supabase Auth
   on AuthException catch (e, stackTrace) {

@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
-import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/extensions/app_location.extension.dart';
 import 'package:guardup/core/services/location/geolocator_location.service.dart';
-import 'package:guardup/core/services/location/location.service.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -148,23 +146,23 @@ void main() {
   });
 
   group('getCurrentLocation', () {
-    test('throws a typed ApiException when permission is denied forever', () {
-      permission(LocationPermission.deniedForever);
+    test(
+      'throws a plain LocationException when permission is denied forever',
+      () {
+        permission(LocationPermission.deniedForever);
 
-      expect(
-        service.getCurrentLocation(),
-        throwsA(
-          isA<LocationException>()
-              .having(
-                (e) => e.reason,
-                'reason',
-                LocationFailure.permissionDeniedForever,
-              )
-              .having((e) => e, 'is ApiException', isA<ApiException>())
-              .having((e) => e.type, 'type', ApiErrorType.forbidden),
-        ),
-      );
-    });
+        expect(
+          service.getCurrentLocation(),
+          throwsA(
+            isA<LocationException>().having(
+              (e) => e.reason,
+              'reason',
+              LocationFailure.permissionDeniedForever,
+            ),
+          ),
+        );
+      },
+    );
 
     test('maps the fix, turning unreported values into null', () async {
       permission(LocationPermission.whileInUse);
@@ -194,9 +192,11 @@ void main() {
       expect(
         service.getCurrentLocation(),
         throwsA(
-          isA<LocationException>()
-              .having((e) => e.reason, 'reason', LocationFailure.timeout)
-              .having((e) => e.type, 'type', ApiErrorType.timeout),
+          isA<LocationException>().having(
+            (e) => e.reason,
+            'reason',
+            LocationFailure.timeout,
+          ),
         ),
       );
     });

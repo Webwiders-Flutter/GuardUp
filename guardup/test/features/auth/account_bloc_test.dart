@@ -58,72 +58,65 @@ void main() {
   );
 
   group('AccountBloc', () {
-    test(
-      'AccountProfileSaved uploads avatar, updates account without metadata writes, and triggers onAccountUpdated',
-      () async {
-        var refreshed = 0;
-        const updatedUser = UserModel(
-          id: 'u1',
-          name: 'Alex Morgan',
-          profileImageUrl: 'https://cdn.example.com/a.jpg',
-          gender: GenderType.male,
-        );
+    test('AccountProfileSaved uploads avatar, updates account without metadata writes, and triggers onAccountUpdated', () async {
+      var refreshed = 0;
+      const updatedUser = UserModel(
+        id: 'u1',
+        name: 'Alex Morgan',
+        profileImageUrl: 'https://cdn.example.com/a.jpg',
+        gender: GenderType.male,
+      );
 
-        when(
-          () => fileStorageService.uploadSingleFile(any()),
-        ).thenAnswer((_) async => 'https://cdn.example.com/a.jpg');
-        when(
-          () => userRepository.updateAccount('u1', any()),
-        ).thenAnswer((_) async => updatedUser);
+      when(() => fileStorageService.uploadSingleFile(any()))
+          .thenAnswer((_) async => 'https://cdn.example.com/a.jpg');
+      when(() => userRepository.updateAccount('u1', any()))
+          .thenAnswer((_) async => updatedUser);
 
-        final bloc = buildBloc(onAccountUpdated: () => refreshed++);
+      final bloc = buildBloc(onAccountUpdated: () => refreshed++);
 
-        bloc.add(
-          AccountProfileSaved(
-            const UserAccountRequest(
-              name: 'Alex Morgan',
-              phoneCode: '+91',
-              phoneNumber: '9876543210',
-              gender: GenderType.male,
-            ),
-            avatar: XFile('/tmp/pic.jpg'),
+      bloc.add(
+        AccountProfileSaved(
+          const UserAccountRequest(
+            name: 'Alex Morgan',
+            phoneCode: '+91',
+            phoneNumber: '9876543210',
+            gender: GenderType.male,
           ),
-        );
+          avatar: XFile('/tmp/pic.jpg'),
+        ),
+      );
 
-        await expectLater(
-          bloc.stream,
-          emitsThrough(
-            predicate<AccountState>(
-              (s) =>
-                  s.status.isSuccess &&
-                  s.status.dataOrNull == AccountAction.profileSaved &&
-                  s.updatedUser?.id == 'u1',
-            ),
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<AccountState>(
+            (s) =>
+                s.status.isSuccess &&
+                s.status.dataOrNull == AccountAction.profileSaved &&
+                s.updatedUser?.id == 'u1',
           ),
-        );
+        ),
+      );
 
-        expect(refreshed, 1);
-        final capturedUpload =
-            verify(() => fileStorageService.uploadSingleFile(captureAny()))
-                .captured
-                .single as FileUploadRequest;
-        expect(capturedUpload.bucket, StorageBuckets.avatars);
-        expect(capturedUpload.path, startsWith('u1/avatar_'));
+      expect(refreshed, 1);
+      final capturedUpload =
+          verify(() => fileStorageService.uploadSingleFile(captureAny()))
+                  .captured
+                  .single
+              as FileUploadRequest;
+      expect(capturedUpload.bucket, StorageBuckets.avatars);
+      expect(capturedUpload.path, startsWith('u1/avatar_'));
 
-        final capturedReq =
-            verify(
-                  () => userRepository.updateAccount('u1', captureAny()),
-                ).captured.single
-                as UserAccountRequest;
-        expect(
-          capturedReq.profileImageUrl,
-          'https://cdn.example.com/a.jpg',
-        );
-        expect(capturedReq.gender, GenderType.male);
+      final capturedReq =
+          verify(() => userRepository.updateAccount('u1', captureAny()))
+                  .captured
+                  .single
+              as UserAccountRequest;
+      expect(capturedReq.profileImageUrl, 'https://cdn.example.com/a.jpg');
+      expect(capturedReq.gender, GenderType.male);
 
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
 
     blocTest<AccountBloc, AccountState>(
       'AccountProfileRefreshed loads latest profile and triggers onAccountUpdated',
@@ -176,9 +169,8 @@ void main() {
     blocTest<AccountBloc, AccountState>(
       'AccountDeleteRequested emits accountDeleted and triggers callback on success, or Row 14 error on failure',
       build: () {
-        when(
-          () => authRepository.deleteAccount(),
-        ).thenThrow(ApiException('Server error'));
+        when(() => authRepository.deleteAccount())
+            .thenThrow(ApiException('Server error'));
         return buildBloc();
       },
       act: (bloc) => bloc.add(const AccountDeleteRequested()),

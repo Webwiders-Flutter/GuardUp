@@ -22,4 +22,13 @@ final class DatabaseFunctions {
   /// Pass [JsonKeys.pApiKey] and [JsonKeys.pModel]; blank keeps the value.
   static const String saveAssistantConfig = 'save_assistant_config';
   static const String removeAssistantApiKey = 'remove_assistant_api_key';
+
+  /// Public: state of a share-location link (pass [JsonKeys.pToken]).
+  /// See documentation/bookings.md ("Share links for company guards").
+  static const String locationShareInfo = 'location_share_info';
+
+  /// Public: writes the position behind a share-location link (pass
+  /// [JsonKeys.pToken], [JsonKeys.pLat], [JsonKeys.pLng], [JsonKeys.pAccuracy]).
+  /// Returns how many shares are still active; 0 means stop.
+  static const String pushLocationByToken = 'push_location_by_token';
 }

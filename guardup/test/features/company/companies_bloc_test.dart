@@ -59,8 +59,11 @@ void main() {
       },
       act: (bloc) => bloc.add(const PaginationLoadRequested()),
       expect: () => [
-        isA<CompaniesState>()
-            .having((s) => s.pagination.isLoading, 'isLoading', true),
+        isA<CompaniesState>().having(
+          (s) => s.pagination.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<CompaniesState>()
             .having((s) => s.pagination.status.isSuccess, 'isSuccess', true)
             .having((s) => s.pagination.items.length, 'items length', 1)
@@ -102,8 +105,11 @@ void main() {
           'filters.statuses',
           [UserStatus.pendingApproval],
         ),
-        isA<CompaniesState>()
-            .having((s) => s.pagination.isLoading, 'isLoading', true),
+        isA<CompaniesState>().having(
+          (s) => s.pagination.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<CompaniesState>().having(
           (s) => s.pagination.status.isSuccess,
           'isSuccess',
@@ -115,7 +121,9 @@ void main() {
           () => mockRepo.getPaginated(
             page: 1,
             pageSize: AppConstants.paginationLimit,
-            filters: const CompanyFilters(statuses: [UserStatus.pendingApproval]),
+            filters: const CompanyFilters(
+              statuses: [UserStatus.pendingApproval],
+            ),
             search: null,
           ),
         ).called(1);
@@ -163,8 +171,11 @@ void main() {
       },
       act: (bloc) => bloc.add(const PaginationLoadRequested()),
       expect: () => [
-        isA<CompaniesState>()
-            .having((s) => s.pagination.isLoading, 'isLoading', true),
+        isA<CompaniesState>().having(
+          (s) => s.pagination.isLoading,
+          'isLoading',
+          true,
+        ),
         isA<CompaniesState>().having(
           (s) => s.pagination.status,
           'status',

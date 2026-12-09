@@ -297,13 +297,18 @@ class _NotificationsViewState extends State<_NotificationsView>
                         });
                       },
                     ),
-                  AppButton(
-                    type: .text,
-                    text: context.l10n.markAllAsRead,
-                    foregroundColor: context.colors.onSurfaceTertiary,
-                    textStyle: context.textTheme.labelMedium,
-                    padding: AppSpacing.md.rPadding,
-                    onPressed: _handleMarkAllAsRead,
+                  BlocBuilder<UnreadNotificationCountCubit, int>(
+                    builder: (context, unreadCount) {
+                      if (unreadCount <= 0) return const SizedBox.shrink();
+                      return AppButton(
+                        type: .text,
+                        text: context.l10n.markAllAsRead,
+                        foregroundColor: context.colors.onSurfaceTertiary,
+                        textStyle: context.textTheme.labelMedium,
+                        padding: AppSpacing.md.rPadding,
+                        onPressed: _handleMarkAllAsRead,
+                      );
+                    },
                   ),
                 ],
               ),

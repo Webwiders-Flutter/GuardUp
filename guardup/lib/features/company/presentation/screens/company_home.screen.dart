@@ -171,10 +171,6 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
     }
   }
 
-  void _handleShareLocation(BookingModel booking) {
-    AppSnackbar.info(context.l10n.liveSharingComingSoon);
-  }
-
   Future<void> _handleEditBodyguard(BodyGuardModel bodyguard) async {
     if (bodyguard.verificationStatus == UserStatus.active) {
       await context.push(BodyGuardProfileScreen.route, extra: bodyguard);
@@ -444,7 +440,6 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                             BookingActionHelper.rejectBooking(context, booking),
                         onChat: () =>
                             BookingActionHelper.openChat(context, booking),
-                        onShareLocation: () => _handleShareLocation(booking),
                       );
                     },
                   ),

@@ -181,15 +181,37 @@ class ChatMessageWidget extends StatelessWidget {
     );
   }
 
-  /// A document: icon and name, opened outside the app.
+  /// A document: icon badge, filename, type label, and open indicator.
   Widget _file(BuildContext context) {
     final file = localAttachment;
     final url = attachmentUrl;
     final name = message.attachmentName ?? context.l10n.chatFile;
     final color = _isMine ? context.colors.onPrimary : context.colors.onSurface;
+    final subColor = _isMine
+        ? context.colors.onPrimary.withValues(alpha: 0.75)
+        : context.colors.onSurfaceVariant;
+    final badgeBg = _isMine
+        ? context.colors.onPrimary.withValues(alpha: 0.16)
+        : context.colors.primary.withValues(alpha: 0.12);
+    final badgeIconColor = _isMine
+        ? context.colors.onPrimary
+        : context.colors.primary;
     final ready = file != null || url != null;
 
+    final dotIndex = name.lastIndexOf('.');
+    final ext = (dotIndex != -1 && dotIndex < name.length - 1)
+        ? name.substring(dotIndex + 1).toUpperCase()
+        : null;
+
+    final icon = switch (ext) {
+      'PDF' => Icons.picture_as_pdf_rounded,
+      'DOC' || 'DOCX' || 'TXT' || 'RTF' => Icons.description_outlined,
+      'XLS' || 'XLSX' || 'CSV' => Icons.table_chart_outlined,
+      _ => Icons.insert_drive_file_outlined,
+    };
+
     return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: ready
           ? () => AppFilePreviewSheet.show(
               context: context,
@@ -201,24 +223,53 @@ class ChatMessageWidget extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ready
-              ? Icon(Icons.insert_drive_file_outlined, color: color)
-              : const SizedBox.square(
-                  dimension: AppSizes.iconMd,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+          QuickContainer(
+            color: badgeBg,
+            radius: AppRadius.md,
+            p: AppSpacing.sm,
+            child: ready
+                ? Icon(icon, color: badgeIconColor, size: AppSizes.iconMd)
+                : SizedBox.square(
+                    dimension: AppSizes.iconMd,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: badgeIconColor,
+                    ),
+                  ),
+          ),
           AppSpacing.sm.w,
           Flexible(
-            child: Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.bodyMedium
-                  ?.colour(color)
-                  .underline()
-                  .lineHeight(1.4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyMedium
+                      ?.semiBold()
+                      .colour(color)
+                      .lineHeight(1.3),
+                ),
+                AppSpacing.xxs.h,
+                Text(
+                  ext ?? context.l10n.chatFile,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelSmall?.colour(subColor),
+                ),
+              ],
             ),
           ),
+          if (ready) ...[
+            AppSpacing.sm.w,
+            Icon(
+              Icons.open_in_new_rounded,
+              size: AppSizes.iconSm,
+              color: subColor,
+            ),
+          ],
         ],
       ),
     );

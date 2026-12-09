@@ -1,38 +1,42 @@
 import 'package:dio/dio.dart';
 
-import '/core/config/config.dart';
-import '/core/constants/api/api_endpoints.dart';
-import '/core/logger/app_logger.dart';
 import 'models/app_location.model.dart';
+import 'models/location_types.dart';
 
 /// Approximate position from the network (the device's IP address), for when
 /// GPS / permission is not available. City-level accuracy (often km).
 ///
-/// Uses the Google Geolocation API with the app's Google key
-/// (`GOOGLE_PLACES_API_KEY`); the "Geolocation API" must be enabled on that
-/// key. No permission or dialog is involved.
+/// Uses the Google Geolocation API with the [apiKey] it is given; the
+/// "Geolocation API" must be enabled on that key. No permission or dialog is
+/// involved. Imports nothing from the host app.
 class NetworkLocationService {
-  NetworkLocationService({Dio? dio, this._apiKey}) : _dio = dio ?? Dio();
+  NetworkLocationService({
+    required this.apiKey,
+    Dio? dio,
+    this.endpoint = defaultEndpoint,
+    this.log,
+  }) : _dio = dio ?? Dio();
 
+  static const defaultEndpoint =
+      'https://www.googleapis.com/geolocation/v1/geolocate';
+
+  final String apiKey;
+  final String endpoint;
+  final LocationLog? log;
   final Dio _dio;
-  final String? _apiKey;
-
-  static const _tag = 'NetworkLocation';
-
-  String get _key => _apiKey ?? AppEnvironment.config.googlePlacesApiKey;
 
   /// The network-based position, or `null` when it cannot be resolved (no
   /// key, API disabled, offline). Never throws.
   Future<AppLocation?> locate() async {
-    final key = _key;
+    final key = apiKey;
     if (key.isEmpty) {
-      AppLogger.w('No Google API key: network location skipped', tag: _tag);
+      log?.call('No Google API key: network location skipped');
       return null;
     }
 
     try {
       final response = await _dio.post<Map<String, dynamic>>(
-        ApiEndpoints.googleGeolocate,
+        endpoint,
         queryParameters: {'key': key},
         data: const {'considerIp': true},
       );
@@ -49,9 +53,9 @@ class NetworkLocationService {
       );
     } on DioException catch (e) {
       // Optional fallback: the caller continues without a location.
-      AppLogger.w(
+      log?.call(
         'Network location failed: ${e.response?.statusCode} ${e.message}',
-        tag: _tag,
+        error: e,
       );
       return null;
     }

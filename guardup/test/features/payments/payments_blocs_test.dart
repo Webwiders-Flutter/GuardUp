@@ -31,10 +31,7 @@ UserBankAccountModel _makeAccount(String id, {bool isPrimary = false}) {
   );
 }
 
-MembershipPlanModel _makePlan(
-  String id, {
-  bool isPopular = false,
-}) {
+MembershipPlanModel _makePlan(String id, {bool isPopular = false}) {
   return MembershipPlanModel(
     id: id,
     name: 'Plan $id',
@@ -116,9 +113,9 @@ void main() {
         ),
       ],
       verify: (_) {
-        final req = verify(() => mockRepo.add('user-1', captureAny()))
-            .captured
-            .single as BankAccountRequest;
+        final req =
+            verify(() => mockRepo.add('user-1', captureAny())).captured.single
+                as BankAccountRequest;
         expect(req.isPrimary, true);
       },
     );
@@ -152,7 +149,11 @@ void main() {
             .having((s) => s.lastAction, 'lastAction', BankAccountAction.update)
             .having((s) => s.actionStatus.isLoading, 'isLoading', true),
         isA<BankAccountsState>()
-            .having((s) => s.accounts.first.bankName, 'bankName', 'Updated Bank')
+            .having(
+              (s) => s.accounts.first.bankName,
+              'bankName',
+              'Updated Bank',
+            )
             .having((s) => s.actionStatus.isSuccess, 'isSuccess', true),
       ],
     );
@@ -217,15 +218,11 @@ void main() {
       'Started loads active plans and auto-selects activePlanId if present',
       build: () {
         when(() => mockRepo.getActive()).thenAnswer(
-          (_) async => [
-            _makePlan('p1'),
-            _makePlan('p2', isPopular: true),
-          ],
+          (_) async => [_makePlan('p1'), _makePlan('p2', isPopular: true)],
         );
         return MembershipPlansBloc(mockRepo);
       },
-      act: (bloc) =>
-          bloc.add(const MembershipPlansStarted(activePlanId: 'p1')),
+      act: (bloc) => bloc.add(const MembershipPlansStarted(activePlanId: 'p1')),
       expect: () => [
         const MembershipPlansState(
           activePlanId: 'p1',
@@ -244,10 +241,7 @@ void main() {
       'Started falls back to popular plan when activePlanId is null',
       build: () {
         when(() => mockRepo.getActive()).thenAnswer(
-          (_) async => [
-            _makePlan('p1'),
-            _makePlan('p2', isPopular: true),
-          ],
+          (_) async => [_makePlan('p1'), _makePlan('p2', isPopular: true)],
         );
         return MembershipPlansBloc(mockRepo);
       },
@@ -281,4 +275,3 @@ void main() {
     );
   });
 }
-

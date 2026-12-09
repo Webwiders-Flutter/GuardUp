@@ -29,6 +29,7 @@ import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/legal/presentation/screens/faq.form.dart';
 import '/features/legal/presentation/screens/faq_management.screen.dart';
 import '/features/legal/presentation/screens/public_legal.screen.dart';
+import '/features/location_share/presentation/screens/location_share.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_details.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
 import '/features/notifications/presentation/screens/notification_management.screen.dart';
@@ -66,7 +67,8 @@ final class AppRouter {
             state.matchedLocation == PublicDownloadScreen.route;
         final isPublicRoute =
             isDownloadRoute ||
-            state.matchedLocation.startsWith(PublicLegalScreen.pathPrefix);
+            state.matchedLocation.startsWith(PublicLegalScreen.pathPrefix) ||
+            state.matchedLocation.startsWith(LocationShareScreen.pathPrefix);
 
         // Not logged in and accessing protected route
         if (!isAuthenticated && !isLoginRoute && !isPublicRoute) {
@@ -85,6 +87,12 @@ final class AppRouter {
         GoRoute(
           path: PublicDownloadScreen.route,
           builder: (context, state) => const PublicDownloadScreen(),
+        ),
+
+        GoRoute(
+          path: LocationShareScreen.route,
+          builder: (context, state) =>
+              LocationShareScreen(token: state.pathParameters['token'] ?? ''),
         ),
 
         GoRoute(

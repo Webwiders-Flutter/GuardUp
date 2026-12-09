@@ -1,7 +1,15 @@
 # Location Service (mobile app)
 
-`LocationService` (`guardup/lib/core/services/location/location.service.dart`) is
-the only place the app talks to the device location. It is backed by the
+`GeolocatorLocationService` (`guardup/lib/core/services/location/geolocator_location.service.dart`, a concrete class, no interface) is
+the only place the app talks to the device location.
+
+**Portable core.** `core/services/location/` imports only Dart, Flutter, `geolocator`,
+`equatable` and `dio`: no project types. Copy the folder into another project and
+pass what it needs through constructors (`NetworkLocationService(apiKey:, endpoint:)`,
+optional `log:` callback). It covers phone geolocation only (permissions, GPS state,
+fixes, streams, IP-based position). Address lookup lives apart in
+`core/services/geocoding/` (`AddressSearchService`, `CurrentPlaceService`). Error
+handling is bridged by the app, not owned by the core (see below). It is backed by the
 `geolocator` plugin (`GeolocatorLocationService`) and registered in
 `core/di/injection_container.dart`. State holders take it through their
 constructor; widgets never call it.
@@ -15,7 +23,7 @@ Plugin types stay inside `geolocator_location.service.dart`. Callers use:
 | `LocationPrecision` | `precise` / `approximate` (Android 12+, iOS 14+) |
 | `AppLocation` | One fix: lat/lng, timestamp, accuracy, altitude, speed (m/s), heading, floor, `isMocked`. Values the device did not report are `null`. Helpers (`speedKmh`, `isMoving`, `age`) in `core/extensions/app_location.extension.dart`. |
 | `LocationRequestConfig` | accuracy, distance filter, time limit, Android interval, optional `BackgroundLocationConfig`. Presets: `currentFix`, `tracking`. |
-| `LocationException` | Extends `ApiException`, with `reason: LocationFailure`. Goes through `asyncHandler` unchanged; `context.apiErrorText` shows its message. |
+| `LocationException` | Plain exception (`reason: LocationFailure`, `cause`), no app dependency. `asyncHandler` maps it to an `ApiException` through `core/error/location_error.dart` (`apiExceptionFromLocation`), so state holders and `context.apiErrorText` work as for any other failure. |
 
 ## Methods
 
@@ -37,7 +45,9 @@ Done (foreground location):
 - Android `AndroidManifest.xml`: `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`.
 - iOS `Info.plist`: `NSLocationWhenInUseUsageDescription`.
 
-**Not done: background ("always") location.** It brings store review requirements
+**Background ("always") location is set up for guard live location sharing** (manifest permissions, `UIBackgroundModes: location`, `ensureAlwaysAccess`, `LiveLocationTracker`). Play Store background-location declaration and App Store justification are still needed before release. Original notes:
+
+**Background ("always") location.** It brings store review requirements
 (Google Play background-location declaration and video; App Store justification), so
 add it only when a feature needs it, such as live guard tracking during a booking:
 
@@ -57,11 +67,11 @@ add it only when a feature needs it, such as live guard tracking during a bookin
 A Flutter stream stops when Android kills the app. Tracking after the app is closed
 would need a background service package.
 
-## Customer position
+## Device position
 
-`CustomerLocationCubit` (`features/customer/bloc/customer_location/`, app-level,
-provided in `app/app.dart`) holds the signed-in customer's position for sorting
-bodyguards by distance. The customer home and All Bodyguards screens call
+`DeviceLocationCubit` (`shared/functionalities/device_location/`, role-neutral,
+registered in `core/di/injection_container.dart`, provided in `app/app.dart`) holds the device's position (used by customers for sorting
+bodyguards by distance, and available to guards and companies). The customer home and All Bodyguards screens call
 `resolve()` when they open:
 
 1. `ensureAccess()`: shows the permission dialog the first time.
@@ -79,7 +89,7 @@ prompts.
 
 ## Default service area for a new bodyguard
 
-`CurrentPlaceService` (`core/services/location/current_place.service.dart`, a
+`CurrentPlaceService` (`core/services/geocoding/current_place.service.dart`, a
 singleton in `core/di/injection_container.dart`) returns the device's current place
 as a `GeoPlace` (address + coordinates). It uses the same steps as the customer
 position (permission → `getBestLocation`, else `NetworkLocationService.locate()`),
@@ -99,4 +109,4 @@ later in Key Details. Company-managed bodyguards (added by a company) do not get
 `test/core/location_service_test.dart` replaces `GeolocatorPlatform.instance` with
 a mock (dev dependencies `geolocator_platform_interface`,
 `plugin_platform_interface`). Blocs that use the service should mock
-`LocationService` instead.
+`GeolocatorLocationService` instead.

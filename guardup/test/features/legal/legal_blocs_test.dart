@@ -39,7 +39,9 @@ void main() {
       mockRepo = MockLegalContentRepository();
     });
 
-    final fallbackData = LegalContentModel.staticContent(ContentType.privacyPolicy);
+    final fallbackData = LegalContentModel.staticContent(
+      ContentType.privacyPolicy,
+    );
     final dynamicModel = LegalContentModel(
       id: 'dynamic_id',
       contentType: ContentType.privacyPolicy,
@@ -64,14 +66,13 @@ void main() {
           getCurrentRole: () => UserRole.customer,
         );
       },
-      act: (bloc) => bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
+      act: (bloc) =>
+          bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
       expect: () => [
         LegalContentState(
           contentState: ApiState.loading(previousData: fallbackData),
         ),
-        LegalContentState(
-          contentState: ApiState.success(dynamicModel),
-        ),
+        LegalContentState(contentState: ApiState.success(dynamicModel)),
       ],
       verify: (_) {
         verify(
@@ -99,14 +100,13 @@ void main() {
           getCurrentRole: () => UserRole.guard,
         );
       },
-      act: (bloc) => bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
+      act: (bloc) =>
+          bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
       expect: () => [
         LegalContentState(
           contentState: ApiState.loading(previousData: fallbackData),
         ),
-        LegalContentState(
-          contentState: ApiState.success(fallbackData),
-        ),
+        LegalContentState(contentState: ApiState.success(fallbackData)),
       ],
     );
 
@@ -125,14 +125,13 @@ void main() {
           getCurrentRole: () => UserRole.company,
         );
       },
-      act: (bloc) => bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
+      act: (bloc) =>
+          bloc.add(const LegalContentRequested(ContentType.privacyPolicy)),
       expect: () => [
         LegalContentState(
           contentState: ApiState.loading(previousData: fallbackData),
         ),
-        LegalContentState(
-          contentState: ApiState.success(fallbackData),
-        ),
+        LegalContentState(contentState: ApiState.success(fallbackData)),
       ],
     );
 
@@ -152,7 +151,10 @@ void main() {
         );
       },
       act: (bloc) => bloc.add(
-        const LegalContentRequested(ContentType.privacyPolicy, role: UserRole.guard),
+        const LegalContentRequested(
+          ContentType.privacyPolicy,
+          role: UserRole.guard,
+        ),
       ),
       verify: (_) {
         verify(

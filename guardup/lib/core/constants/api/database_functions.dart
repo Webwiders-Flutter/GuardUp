@@ -74,4 +74,23 @@ final class DatabaseFunctions {
 
   /// Clears the caller's unread count of `p_conversation_id`.
   static const String markConversationRead = 'mark_conversation_read';
+
+  /// Ids of the guard's confirmed, uncompleted bookings with approved sharing.
+  static const String mySharingBookingIds = 'my_sharing_booking_ids';
+
+  /// Pauses the guard's approved location sharing on every booking.
+  static const String stopMyLocationSharing = 'stop_my_location_sharing';
+
+  /// Company: a share-location link for one of its guards on a booking
+  /// (pass [JsonKeys.pBookingId], [JsonKeys.pBodyguardId]). Returns the token.
+  static const String createLocationShareLink = 'create_location_share_link';
+
+  /// Customer asks to track a booking's guards (rows become `pending`).
+  static const String requestLocationShare = 'request_location_share';
+
+  /// Provider approves, rejects or pauses a booking's location shares.
+  static const String respondLocationShare = 'respond_location_share';
+
+  /// Signed-in guard writes their position to every approved, unexpired share.
+  static const String pushMyLocation = 'push_my_location';
 }

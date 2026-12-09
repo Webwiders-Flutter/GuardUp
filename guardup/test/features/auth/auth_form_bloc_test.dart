@@ -62,10 +62,7 @@ void main() {
         const LoginSubmitted(email: ' Alex@Guard.io ', password: 'secret'),
       ),
       expect: () => [
-        const AuthFormState(
-          status: ApiState.loading(),
-          email: 'alex@guard.io',
-        ),
+        const AuthFormState(status: ApiState.loading(), email: 'alex@guard.io'),
         const AuthFormState(
           status: ApiState.success(AuthFormResult.signedIn),
           email: 'alex@guard.io',
@@ -104,10 +101,7 @@ void main() {
       ),
       verify: (_) => verify(() => authRepository.signOut()).called(1),
       expect: () => [
-        const AuthFormState(
-          status: ApiState.loading(),
-          email: 'del@guard.io',
-        ),
+        const AuthFormState(status: ApiState.loading(), email: 'del@guard.io'),
         predicate<AuthFormState>(
           (s) =>
               s.status.isFailure &&
@@ -205,9 +199,8 @@ void main() {
     blocTest<AuthFormBloc, AuthFormState>(
       'PasswordResetCodeRequested verifies email existence and sends reset email',
       build: () {
-        when(
-          () => userRepository.checkEmailExists('alex@guard.io'),
-        ).thenAnswer((_) async => (exists: true, errorMessage: null));
+        when(() => userRepository.checkEmailExists('alex@guard.io'))
+            .thenAnswer((_) async => (exists: true, errorMessage: null));
         when(
           () => authRepository.sendPasswordResetEmail(email: 'alex@guard.io'),
         ).thenAnswer((_) async {});
@@ -216,10 +209,7 @@ void main() {
       act: (bloc) =>
           bloc.add(const PasswordResetCodeRequested(email: 'Alex@Guard.io')),
       expect: () => [
-        const AuthFormState(
-          status: ApiState.loading(),
-          email: 'alex@guard.io',
-        ),
+        const AuthFormState(status: ApiState.loading(), email: 'alex@guard.io'),
         const AuthFormState(
           status: ApiState.success(AuthFormResult.resetCodeSent),
           email: 'alex@guard.io',
@@ -230,9 +220,8 @@ void main() {
     blocTest<AuthFormBloc, AuthFormState>(
       'NewPasswordSubmitted updates password and signs out recovery session (Row 13)',
       build: () {
-        when(
-          () => authRepository.changePassword(newPassword: 'new-password'),
-        ).thenAnswer((_) async {});
+        when(() => authRepository.changePassword(newPassword: 'new-password'))
+            .thenAnswer((_) async {});
         when(() => authRepository.signOut()).thenAnswer((_) async {});
         return buildBloc();
       },

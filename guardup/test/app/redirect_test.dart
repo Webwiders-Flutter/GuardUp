@@ -163,107 +163,122 @@ void main() {
       );
     });
 
-    test('pending approval restricts user to approval/payment/legal routes', () {
-      final state = AuthState.authenticated(
-        userWith(role: UserRole.guard, status: UserStatus.pendingApproval),
-      );
-      expect(
-        resolveRedirect(authState: state, location: AdminApprovalScreen.route),
-        isNull,
-      );
-      expect(
-        resolveRedirect(authState: state, location: PaymentSuccessScreen.route),
-        isNull,
-      );
-      expect(
-        resolveRedirect(
-          authState: state,
-          location: BodyGuardCompleteProfileScreen.route,
-        ),
-        AdminApprovalScreen.route,
-      );
-    });
-
-    test('rejected user can visit profile and rejected document upload routes', () {
-      final state = AuthState.authenticated(
-        userWith(
-          role: UserRole.guard,
-          status: UserStatus.rejected,
-          rejectionReason: 'Bad bio',
-        ),
-        userDocuments: const [
-          UserDocumentModel(
-            id: 'd1',
-            documentTypeId: 'dt1',
-            fileUrl: 'https://example.com/doc.pdf',
-            status: DocumentStatus.rejected,
+    test(
+      'pending approval restricts user to approval/payment/legal routes',
+      () {
+        final state = AuthState.authenticated(
+          userWith(role: UserRole.guard, status: UserStatus.pendingApproval),
+        );
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: AdminApprovalScreen.route,
           ),
-        ],
-      );
-      expect(
-        resolveRedirect(
-          authState: state,
-          location: BodyGuardCompleteProfileScreen.route,
-        ),
-        isNull,
-      );
-      expect(
-        resolveRedirect(
-          authState: state,
-          location: BodyGuardUploadDocumentsScreen.route,
-        ),
-        isNull,
-      );
-      expect(
-        resolveRedirect(authState: state, location: CustomerHomeScreen.route),
-        AdminApprovalScreen.route,
-      );
-    });
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: PaymentSuccessScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: BodyGuardCompleteProfileScreen.route,
+          ),
+          AdminApprovalScreen.route,
+        );
+      },
+    );
 
-    test('incomplete onboarding forces role profile/document/payment routes', () {
-      final guardIncomplete = AuthState.authenticated(
-        userWith(role: UserRole.guard, status: UserStatus.incomplete),
-      );
-      expect(
-        resolveRedirect(
-          authState: guardIncomplete,
-          location: BodyGuardCompleteProfileScreen.route,
-        ),
-        isNull,
-      );
-      expect(
-        resolveRedirect(
-          authState: guardIncomplete,
-          location: RegistrationFeeScreen.route,
-        ),
-        isNull,
-      );
-      expect(
-        resolveRedirect(
-          authState: guardIncomplete,
-          location: CustomerHomeScreen.route,
-        ),
-        BodyGuardCompleteProfileScreen.route,
-      );
+    test(
+      'rejected user can visit profile and rejected document upload routes',
+      () {
+        final state = AuthState.authenticated(
+          userWith(
+            role: UserRole.guard,
+            status: UserStatus.rejected,
+            rejectionReason: 'Bad bio',
+          ),
+          userDocuments: const [
+            UserDocumentModel(
+              id: 'd1',
+              documentTypeId: 'dt1',
+              fileUrl: 'https://example.com/doc.pdf',
+              status: DocumentStatus.rejected,
+            ),
+          ],
+        );
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: BodyGuardCompleteProfileScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: BodyGuardUploadDocumentsScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(authState: state, location: CustomerHomeScreen.route),
+          AdminApprovalScreen.route,
+        );
+      },
+    );
 
-      final companyIncomplete = AuthState.authenticated(
-        userWith(role: UserRole.company, status: UserStatus.incomplete),
-      );
-      expect(
-        resolveRedirect(
-          authState: companyIncomplete,
-          location: UploadDocumentsScreen.route,
-        ),
-        isNull,
-      );
-      expect(
-        resolveRedirect(
-          authState: companyIncomplete,
-          location: CustomerHomeScreen.route,
-        ),
-        CompanyCompleteProfileScreen.route,
-      );
-    });
+    test(
+      'incomplete onboarding forces role profile/document/payment routes',
+      () {
+        final guardIncomplete = AuthState.authenticated(
+          userWith(role: UserRole.guard, status: UserStatus.incomplete),
+        );
+        expect(
+          resolveRedirect(
+            authState: guardIncomplete,
+            location: BodyGuardCompleteProfileScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: guardIncomplete,
+            location: RegistrationFeeScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: guardIncomplete,
+            location: CustomerHomeScreen.route,
+          ),
+          BodyGuardCompleteProfileScreen.route,
+        );
+
+        final companyIncomplete = AuthState.authenticated(
+          userWith(role: UserRole.company, status: UserStatus.incomplete),
+        );
+        expect(
+          resolveRedirect(
+            authState: companyIncomplete,
+            location: UploadDocumentsScreen.route,
+          ),
+          isNull,
+        );
+        expect(
+          resolveRedirect(
+            authState: companyIncomplete,
+            location: CustomerHomeScreen.route,
+          ),
+          CompanyCompleteProfileScreen.route,
+        );
+      },
+    );
 
     test('approved company can open bodyguard onboarding/approval for managed guards, while approved customer/guard cannot', () {
       final approvedCompany = AuthState.authenticated(

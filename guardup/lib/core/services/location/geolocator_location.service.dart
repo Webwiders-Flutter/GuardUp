@@ -3,41 +3,51 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-import '/core/logger/app_logger.dart';
-import 'location.service.dart';
+import 'location_exception.dart';
+import 'models/app_location.model.dart';
+import 'models/location_types.dart';
 
-/// [LocationService] backed by the `geolocator` plugin.
+export 'location_exception.dart';
+export 'models/app_location.model.dart';
+export 'models/location_types.dart';
+
+/// Device location through the `geolocator` plugin: GPS switch, permissions,
+/// one-off fixes and live tracking. Registered in `core/di/injection_container.dart`;
+/// state holders take it through their constructor, widgets never call it.
 ///
 /// Plugin types never leave this file: callers get [AppLocation],
 /// [LocationPermissionLevel], [LocationAccess] and [LocationException].
-final class GeolocatorLocationService implements LocationService {
-  const GeolocatorLocationService();
+/// Imports nothing from the host app, so the folder can be reused elsewhere.
+class GeolocatorLocationService {
+  const GeolocatorLocationService({this.log});
 
-  static const _tag = 'LocationService';
+  /// Optional hook for recovered problems.
+  final LocationLog? log;
 
   // ---------------------------------------------------------------------------
   // STATUS
   // ---------------------------------------------------------------------------
 
-  @override
+  /// Whether location services (GPS) are switched on.
   Future<bool> isServiceEnabled() => Geolocator.isLocationServiceEnabled();
 
-  @override
+  /// Emits when the user toggles location services (GPS) on or off.
+  /// Not supported on web.
   Stream<bool> watchServiceEnabled() => Geolocator.getServiceStatusStream()
       .map((status) => status == ServiceStatus.enabled)
       .distinct();
 
-  @override
+  /// The current permission, without asking.
   Future<LocationPermissionLevel> checkPermission() async =>
       _level(await Geolocator.checkPermission());
 
-  @override
+  /// GPS switch + permission in one answer.
   Future<LocationAccess> checkAccess() async {
     if (!await isServiceEnabled()) return LocationAccess.serviceDisabled;
     return _access(await checkPermission());
   }
 
-  @override
+  /// Precise or approximate, as allowed by the user.
   Future<LocationPrecision> checkPrecision() async =>
       _precision(await Geolocator.getLocationAccuracy());
 
@@ -45,7 +55,11 @@ final class GeolocatorLocationService implements LocationService {
   // REQUESTS
   // ---------------------------------------------------------------------------
 
-  @override
+  /// Asks for foreground ("while in use") permission. Returns the result
+  /// without a dialog when it is already granted or permanently denied.
+  ///
+  /// Throws [LocationException] with [LocationFailure.permissionNotConfigured]
+  /// or [LocationFailure.requestInProgress].
   Future<LocationPermissionLevel> requestPermission() async {
     try {
       return _level(await Geolocator.requestPermission());
@@ -54,7 +68,16 @@ final class GeolocatorLocationService implements LocationService {
     }
   }
 
-  @override
+  /// Asks for background ("always") permission, getting foreground permission
+  /// first when needed (both platforms require that order).
+  ///
+  /// - iOS shows the "Change to Always Allow" prompt once; later calls return
+  ///   the current level.
+  /// - Android 11+ shows no dialog for "always": it may return
+  ///   [LocationPermissionLevel.whileInUse], and the user has to pick
+  ///   "Allow all the time" in [openAppSettings].
+  ///
+  /// Needs the background setup in documentation/location_service.md.
   Future<LocationPermissionLevel> requestAlwaysPermission() async {
     var level = await checkPermission();
     if (level.isAlways || level.isDeniedForever) return level;
@@ -67,7 +90,10 @@ final class GeolocatorLocationService implements LocationService {
     return requestPermission();
   }
 
-  @override
+  /// iOS 14+: asks for precise location once, when the user chose
+  /// approximate. [purposeKey] must exist in Info.plist
+  /// `NSLocationTemporaryUsageDescriptionDictionary`. Other platforms return
+  /// the current precision.
   Future<LocationPrecision> requestPrecise({required String purposeKey}) async {
     try {
       return _precision(
@@ -78,7 +104,11 @@ final class GeolocatorLocationService implements LocationService {
     }
   }
 
-  @override
+  /// The whole "can I read location?" flow: checks the GPS switch, asks for
+  /// permission when it can still be asked ([request] `true`), and asks for
+  /// "always" when [always] is `true`.
+  ///
+  /// Never throws for a refusal; read the returned [LocationAccess].
   Future<LocationAccess> ensureAccess({
     bool always = false,
     bool request = true,
@@ -98,21 +128,39 @@ final class GeolocatorLocationService implements LocationService {
     return _access(level);
   }
 
+  /// Like [ensureAccess] with `always: true`, but throws unless location can
+  /// be read in the background too: GPS on and "always" permission.
+  ///
+  /// Throws [LocationException]: [LocationFailure.serviceDisabled],
+  /// [LocationFailure.permissionDenied], [LocationFailure.permissionDeniedForever]
+  /// or [LocationFailure.backgroundPermissionRequired] (only "while in use").
+  Future<void> ensureAlwaysAccess() async {
+    final access = await ensureAccess(always: true);
+    if (access == LocationAccess.granted) {
+      throw const LocationException(
+        LocationFailure.backgroundPermissionRequired,
+      );
+    }
+    _throwUnlessGranted(access);
+  }
+
   // ---------------------------------------------------------------------------
   // SETTINGS
   // ---------------------------------------------------------------------------
 
-  @override
+  /// Opens the device location (GPS) settings. Returns whether it opened.
   Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 
-  @override
+  /// Opens this app's settings page (permissions). Returns whether it opened.
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
   // ---------------------------------------------------------------------------
   // POSITION
   // ---------------------------------------------------------------------------
 
-  @override
+  /// A fresh fix. Checks access first (asks for permission when it can).
+  ///
+  /// Throws [LocationException] (service disabled, denied, timeout, …).
   Future<AppLocation> getCurrentLocation({
     LocationRequestConfig config = LocationRequestConfig.currentFix,
   }) async {
@@ -127,7 +175,8 @@ final class GeolocatorLocationService implements LocationService {
     }
   }
 
-  @override
+  /// The last fix the device cached, instantly and without GPS. Can be old or
+  /// `null`. Never asks for permission (returns `null` when not granted).
   Future<AppLocation?> getLastKnownLocation() async {
     if (!(await checkPermission()).isGranted) return null;
     try {
@@ -135,12 +184,16 @@ final class GeolocatorLocationService implements LocationService {
       return position == null ? null : _location(position);
     } on Exception catch (e) {
       // A missing cache is not an error for callers: they fall back to a fix.
-      AppLogger.w('getLastKnownLocation failed: $e', tag: _tag);
+      log?.call('getLastKnownLocation failed', error: e);
       return null;
     }
   }
 
-  @override
+  /// The cached fix when it is newer than [maxAge] (and, when given, at
+  /// least as accurate as [maxAccuracyMeters]); otherwise a fresh fix.
+  /// Fast for screens that only need an approximate position.
+  ///
+  /// Throws like [getCurrentLocation].
   Future<AppLocation> getBestLocation({
     Duration maxAge = const Duration(minutes: 2),
     double? maxAccuracyMeters,
@@ -157,7 +210,9 @@ final class GeolocatorLocationService implements LocationService {
     return getCurrentLocation(config: config);
   }
 
-  @override
+  /// Live fixes. Access must be granted first ([ensureAccess]); errors arrive
+  /// on the stream as [LocationException]. Cancel the subscription to stop
+  /// (and to remove the Android background notification).
   Stream<AppLocation> watchLocation({
     LocationRequestConfig config = LocationRequestConfig.tracking,
   }) {
@@ -176,7 +231,7 @@ final class GeolocatorLocationService implements LocationService {
   // GEOMETRY
   // ---------------------------------------------------------------------------
 
-  @override
+  /// Straight-line distance in meters.
   double distanceBetween(
     double startLatitude,
     double startLongitude,
@@ -189,7 +244,7 @@ final class GeolocatorLocationService implements LocationService {
     endLongitude,
   );
 
-  @override
+  /// Initial bearing in degrees (-180…180) from start to end.
   double bearingBetween(
     double startLatitude,
     double startLongitude,
@@ -228,8 +283,8 @@ final class GeolocatorLocationService implements LocationService {
       TimeoutException() => LocationFailure.timeout,
       _ => LocationFailure.unavailable,
     };
-    AppLogger.e('Location failed: $reason', tag: _tag, error: e);
-    return LocationException(reason, raw: e, stackTrace: st);
+    log?.call('Location failed: $reason', error: e);
+    return LocationException(reason, cause: e, stackTrace: st);
   }
 
   static LocationPermissionLevel _level(LocationPermission permission) =>

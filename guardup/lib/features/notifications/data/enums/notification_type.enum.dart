@@ -34,6 +34,15 @@ enum NotificationType {
   @JsonValue('BOOKING_CANCELLED')
   bookingCancelled('BOOKING_CANCELLED'),
 
+  @JsonValue('BOOKING_LOCATION_REQUESTED')
+  bookingLocationRequested('BOOKING_LOCATION_REQUESTED'),
+
+  @JsonValue('BOOKING_LOCATION_APPROVED')
+  bookingLocationApproved('BOOKING_LOCATION_APPROVED'),
+
+  @JsonValue('BOOKING_LOCATION_REJECTED')
+  bookingLocationRejected('BOOKING_LOCATION_REJECTED'),
+
   @JsonValue('DOCUMENT_EXPIRY')
   documentExpiry('DOCUMENT_EXPIRY'),
 
@@ -76,6 +85,10 @@ enum NotificationType {
       case NotificationType.bookingRejected:
       case NotificationType.bookingCancelled:
         return Assets.svg.calender;
+      case NotificationType.bookingLocationRequested:
+      case NotificationType.bookingLocationApproved:
+      case NotificationType.bookingLocationRejected:
+        return Assets.svg.calender;
       case NotificationType.system:
         return Assets.svg.notificationBell;
     }
@@ -88,6 +101,9 @@ enum NotificationType {
       case NotificationType.bookingConfirmed:
       case NotificationType.bookingRejected:
       case NotificationType.bookingCancelled:
+      case NotificationType.bookingLocationRequested:
+      case NotificationType.bookingLocationApproved:
+      case NotificationType.bookingLocationRejected:
         return NotificationCategory.booking;
       case NotificationType.accountApproved:
       case NotificationType.accountRejected:

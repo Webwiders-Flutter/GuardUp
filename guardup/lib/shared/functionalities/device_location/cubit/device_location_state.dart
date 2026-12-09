@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
 
-import '/core/services/location/location.service.dart';
+import '/core/services/location/geolocator_location.service.dart';
 import '/core/state/api_state.dart';
 import '/shared/models/geo_point.model.dart';
 
-/// Where a [CustomerLocation] came from.
-enum CustomerLocationSource {
+/// Where a [DeviceLocation] came from.
+enum DeviceLocationSource {
   /// Device location (GPS / fused), permission granted.
   device,
 
@@ -14,8 +14,8 @@ enum CustomerLocationSource {
 }
 
 /// The signed-in customer's position, used to sort bodyguards by distance.
-class CustomerLocation extends Equatable {
-  const CustomerLocation({
+class DeviceLocation extends Equatable {
+  const DeviceLocation({
     required this.point,
     required this.source,
     required this.resolvedAt,
@@ -23,7 +23,7 @@ class CustomerLocation extends Equatable {
   });
 
   final GeoPoint point;
-  final CustomerLocationSource source;
+  final DeviceLocationSource source;
   final DateTime resolvedAt;
   final double? accuracyMeters;
 
@@ -31,15 +31,15 @@ class CustomerLocation extends Equatable {
   List<Object?> get props => [point, source, resolvedAt, accuracyMeters];
 }
 
-class CustomerLocationState extends Equatable {
-  const CustomerLocationState({
+class DeviceLocationState extends Equatable {
+  const DeviceLocationState({
     this.status = const ApiState.initial(),
     this.access,
   });
 
   /// Failure = neither the device nor the network gave a position; listings
   /// then load without distances.
-  final ApiState<CustomerLocation> status;
+  final ApiState<DeviceLocation> status;
 
   /// Result of the last permission / GPS check (null before the first one).
   /// Lets the UI offer "Turn on GPS" / "Open settings".
@@ -50,10 +50,10 @@ class CustomerLocationState extends Equatable {
   /// Finished (with or without a position): listings can load.
   bool get isSettled => status.isSuccess || status.isFailure;
 
-  CustomerLocationState copyWith({
-    ApiState<CustomerLocation>? status,
+  DeviceLocationState copyWith({
+    ApiState<DeviceLocation>? status,
     LocationAccess? access,
-  }) => CustomerLocationState(
+  }) => DeviceLocationState(
     status: status ?? this.status,
     access: access ?? this.access,
   );

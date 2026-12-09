@@ -49,6 +49,7 @@ dependencies:
   quick_container: ^0.0.3
   shimmer: ^4.0.0
   url_launcher: ^6.3.3
+  share_plus: ^13.3.1
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0
   csc_picker_plus: ^0.0.3
@@ -59,6 +60,8 @@ dependencies:
   geolocator: ^14.0.1
   lat_lng_to_timezone: ^0.2.0
   uuid: ^4.6.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

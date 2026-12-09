@@ -52,7 +52,10 @@ void main() {
       for (final s in UserStatus.values) {
         expect(UserStatus.values.fromValue(s.apiValue), s);
       }
-      expect(UserStatus.values.fromValue('pending_approval'), UserStatus.pendingApproval);
+      expect(
+        UserStatus.values.fromValue('pending_approval'),
+        UserStatus.pendingApproval,
+      );
     });
   });
 }

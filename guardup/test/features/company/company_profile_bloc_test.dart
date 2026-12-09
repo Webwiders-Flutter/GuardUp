@@ -78,9 +78,8 @@ void main() {
     blocTest<CompanyProfileBloc, CompanyProfileState>(
       'Started loads saved company record by user id',
       build: () {
-        when(
-          () => companyRepository.getByUserId('comp-user-1'),
-        ).thenAnswer((_) async => sampleCompany);
+        when(() => companyRepository.getByUserId('comp-user-1'))
+            .thenAnswer((_) async => sampleCompany);
         return buildBloc();
       },
       act: (bloc) => bloc.add(const CompanyProfileStarted()),
@@ -93,98 +92,90 @@ void main() {
       ],
     );
 
-    test(
-      'Submitted uploads logo, writes companies row before users account, submits for review when requested, and refreshes auth',
-      () async {
-        final callOrder = <String>[];
-        var refreshed = 0;
+    test('Submitted uploads logo, writes companies row before users account, submits for review when requested, and refreshes auth', () async {
+      final callOrder = <String>[];
+      var refreshed = 0;
 
-        when(
-          () => fileStorageService.uploadSingleFile(any()),
-        ).thenAnswer((_) async {
-          callOrder.add('upload');
-          return 'https://cdn.example.com/logo.png';
-        });
-        when(
-          () => companyRepository.upsertForAccount('comp-user-1', any()),
-        ).thenAnswer((_) async {
-          callOrder.add('upsertForAccount');
-        });
-        when(
-          () => userRepository.updateAccount('comp-user-1', any()),
-        ).thenAnswer((_) async {
-          callOrder.add('updateAccount');
-          return const UserModel(id: 'comp-user-1', name: 'Apex Security');
-        });
-        when(() => userRepository.submitForReview('comp-user-1')).thenAnswer((
-          _,
-        ) async {
-          callOrder.add('submitForReview');
-        });
+      when(() => fileStorageService.uploadSingleFile(any()))
+          .thenAnswer((_) async {
+            callOrder.add('upload');
+            return 'https://cdn.example.com/logo.png';
+          });
+      when(() => companyRepository.upsertForAccount('comp-user-1', any()))
+          .thenAnswer((_) async {
+            callOrder.add('upsertForAccount');
+          });
+      when(() => userRepository.updateAccount('comp-user-1', any()))
+          .thenAnswer((_) async {
+            callOrder.add('updateAccount');
+            return const UserModel(id: 'comp-user-1', name: 'Apex Security');
+          });
+      when(() => userRepository.submitForReview('comp-user-1'))
+          .thenAnswer((_) async {
+            callOrder.add('submitForReview');
+          });
 
-        final bloc = buildBloc(onAccountUpdated: () => refreshed++);
+      final bloc = buildBloc(onAccountUpdated: () => refreshed++);
 
-        bloc.add(CompanyProfileLogoPicked(XFile('/tmp/logo.png')));
-        bloc.add(
-          const CompanyProfileSubmitted(
-            CompanyProfileRequest(
-              companyName: 'Apex Security',
-              businessEmail: 'ops@apex.io',
-              companyType: BusinessType.pvtLtd,
-              companyPhoneNumber: '9876543210',
-              experienceYears: 8,
-            ),
-            resubmitForReview: true,
+      bloc.add(CompanyProfileLogoPicked(XFile('/tmp/logo.png')));
+      bloc.add(
+        const CompanyProfileSubmitted(
+          CompanyProfileRequest(
+            companyName: 'Apex Security',
+            businessEmail: 'ops@apex.io',
+            companyType: BusinessType.pvtLtd,
+            companyPhoneNumber: '9876543210',
+            experienceYears: 8,
           ),
-        );
+          resubmitForReview: true,
+        ),
+      );
 
-        await expectLater(
-          bloc.stream,
-          emitsThrough(
-            predicate<CompanyProfileState>(
-              (s) => s.submitStatus.isSuccess && s.resubmittedForReview,
-            ),
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<CompanyProfileState>(
+            (s) => s.submitStatus.isSuccess && s.resubmittedForReview,
           ),
-        );
+        ),
+      );
 
-        expect(callOrder, [
-          'upload',
-          'upsertForAccount',
-          'updateAccount',
-          'submitForReview',
-        ]);
-        expect(refreshed, 1);
+      expect(callOrder, [
+        'upload',
+        'upsertForAccount',
+        'updateAccount',
+        'submitForReview',
+      ]);
+      expect(refreshed, 1);
 
-        final capturedUpload =
-            verify(() => fileStorageService.uploadSingleFile(captureAny()))
-                .captured
-                .single as FileUploadRequest;
-        expect(capturedUpload.bucket, StorageBuckets.documents);
-        expect(capturedUpload.path, startsWith('comp-user-1/logo_'));
-        expect(capturedUpload.path, endsWith('.png'));
+      final capturedUpload =
+          verify(() => fileStorageService.uploadSingleFile(captureAny()))
+                  .captured
+                  .single
+              as FileUploadRequest;
+      expect(capturedUpload.bucket, StorageBuckets.documents);
+      expect(capturedUpload.path, startsWith('comp-user-1/logo_'));
+      expect(capturedUpload.path, endsWith('.png'));
 
-        final capturedAccount =
-            verify(
-                  () =>
-                      userRepository.updateAccount('comp-user-1', captureAny()),
-                ).captured.single
-                as UserAccountRequest;
-        expect(capturedAccount.name, 'Apex Security');
-        expect(
-          capturedAccount.profileImageUrl,
-          'https://cdn.example.com/logo.png',
-        );
+      final capturedAccount =
+          verify(
+                () => userRepository.updateAccount('comp-user-1', captureAny()),
+              ).captured.single
+              as UserAccountRequest;
+      expect(capturedAccount.name, 'Apex Security');
+      expect(
+        capturedAccount.profileImageUrl,
+        'https://cdn.example.com/logo.png',
+      );
 
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
 
     blocTest<CompanyProfileBloc, CompanyProfileState>(
       'Submitted emits failure carrying ApiException when repository throws',
       build: () {
-        when(
-          () => companyRepository.upsertForAccount('comp-user-1', any()),
-        ).thenThrow(ApiException('Save failed'));
+        when(() => companyRepository.upsertForAccount('comp-user-1', any()))
+            .thenThrow(ApiException('Save failed'));
         return buildBloc();
       },
       act: (bloc) => bloc.add(
@@ -208,4 +199,3 @@ void main() {
     );
   });
 }
-

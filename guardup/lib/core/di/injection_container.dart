@@ -3,15 +3,17 @@ import 'dart:async';
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide LocalStorage;
 
+import '/core/config/config.dart';
+import '/core/constants/api/api_endpoints.dart';
+import '/core/logger/app_logger.dart';
 import '/features/settings/di/settings.di.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/supabase_file_storage.service.dart';
 import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
-import '/core/services/location/address_search_service.dart';
-import '/core/services/location/current_place.service.dart';
+import '/core/services/geocoding/address_search.service.dart';
+import '/core/services/geocoding/current_place.service.dart';
 import '/core/services/location/geolocator_location.service.dart';
-import '/core/services/location/location.service.dart';
 import '/core/services/location/network_location.service.dart';
 import '/features/auth/di/auth.di.dart';
 import '/features/body_guard/di/body_guard.di.dart';
@@ -30,10 +32,15 @@ import '/features/promotions/di/promotions.di.dart';
 import '/features/saved/di/saved.di.dart';
 import '/features/services/di/services.di.dart';
 import '/shared/functionalities/connectivity/connectivity.dart';
+import '/shared/functionalities/device_location/device_location.dart';
 import '/shared/functionalities/language/language.dart';
 
 /// Global service locator instance.
 final sl = GetIt.instance;
+
+/// Connects the reusable location code to the app's logger.
+void _logLocation(String message, {Object? error}) =>
+    AppLogger.w(error == null ? message : '$message: $error', tag: 'Location');
 
 /// Initializes application-wide dependencies and registers them with [GetIt].
 Future<void> initDependencies() async {
@@ -47,15 +54,25 @@ Future<void> initDependencies() async {
     () => SupabaseFileStorageService(),
   );
   sl.registerLazySingleton<AddressSearchService>(() => AddressSearchService());
-  sl.registerLazySingleton<LocationService>(
-    () => const GeolocatorLocationService(),
+  sl.registerLazySingleton<GeolocatorLocationService>(
+    () => GeolocatorLocationService(log: _logLocation),
   );
   sl.registerLazySingleton<NetworkLocationService>(
-    () => NetworkLocationService(),
+    () => NetworkLocationService(
+      apiKey: AppEnvironment.config.googlePlacesApiKey,
+      endpoint: ApiEndpoints.googleGeolocate,
+      log: _logLocation,
+    ),
+  );
+  sl.registerLazySingleton<DeviceLocationCubit>(
+    () => DeviceLocationCubit(
+      location: sl<GeolocatorLocationService>(),
+      network: sl<NetworkLocationService>(),
+    ),
   );
   sl.registerLazySingleton<CurrentPlaceService>(
     () => CurrentPlaceService(
-      location: sl<LocationService>(),
+      location: sl<GeolocatorLocationService>(),
       network: sl<NetworkLocationService>(),
       addresses: sl<AddressSearchService>(),
     ),

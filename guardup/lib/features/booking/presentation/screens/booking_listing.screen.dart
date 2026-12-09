@@ -31,6 +31,7 @@ import '../widgets/booking_action_helper.dart';
 import '../widgets/booking_card.widget.dart';
 import '../widgets/booking_list_skeleton.dart';
 import 'booking_detail.screen.dart';
+import '../widgets/shared_location_scope.widget.dart';
 
 /// Screen presenting dynamic paginated booking assignments with search and
 /// status tabs (All, Confirmed, Completed, Pending).
@@ -226,39 +227,44 @@ class _BookingListingViewState extends State<_BookingListingView>
               AppTabBar.pill(controller: _tabController, tabNames: _tabNames),
               AppSpacing.md.h,
               Expanded(
-                child: AppPagination<BookingModel>.list(
-                  controller: _paginationController,
-                  padding:
-                      context.horizontalEdgeInsets + AppSpacing.md.yPadding,
-                  initialLoaderBuilder: (_) => BookingListSkeleton(role: role),
-                  separatorBuilder: (_, _) => AppSpacing.md.h,
-                  itemBuilder: (context, booking, index) {
-                    return BookingCard(
-                      booking: booking,
-                      role: role,
-                      onTap: () => _openBookingDetail(booking),
-                      onViewDetails: () => _openBookingDetail(booking),
-                      onAccept: () =>
-                          BookingActionHelper.acceptBooking(context, booking),
-                      onReject: () =>
-                          BookingActionHelper.rejectBooking(context, booking),
-                      onCancelRequest: () => BookingActionHelper.cancelBooking(
-                        context,
-                        booking,
-                        currentUserId: currentUserId,
-                      ),
-                      onRateAndReview: () =>
-                          BookingActionHelper.rateAndReview(context, booking),
-                      onBookAgain: () =>
-                          BookingActionHelper.bookAgain(context, booking),
-                      onChat: () =>
-                          BookingActionHelper.openChat(context, booking),
-                      onTrackLocation: () =>
-                          BookingActionHelper.trackLiveLocation(context),
-                      onShareLocation: () =>
-                          BookingActionHelper.shareLocation(context),
-                    );
-                  },
+                child: SharedLocationScope(
+                  onChanged: () => context.read<BookingsBloc>().add(
+                    const PaginationLoadRequested(),
+                  ),
+                  child: AppPagination<BookingModel>.list(
+                    controller: _paginationController,
+                    padding:
+                        context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+                    initialLoaderBuilder: (_) =>
+                        BookingListSkeleton(role: role),
+                    separatorBuilder: (_, _) => AppSpacing.md.h,
+                    itemBuilder: (context, booking, index) {
+                      return BookingCard(
+                        booking: booking,
+                        role: role,
+                        onTap: () => _openBookingDetail(booking),
+                        onViewDetails: () => _openBookingDetail(booking),
+                        onAccept: () =>
+                            BookingActionHelper.acceptBooking(context, booking),
+                        onReject: () =>
+                            BookingActionHelper.rejectBooking(context, booking),
+                        onCancelRequest: () =>
+                            BookingActionHelper.cancelBooking(
+                              context,
+                              booking,
+                              currentUserId: currentUserId,
+                            ),
+                        onRateAndReview: () =>
+                            BookingActionHelper.rateAndReview(context, booking),
+                        onBookAgain: () =>
+                            BookingActionHelper.bookAgain(context, booking),
+                        onChat: () =>
+                            BookingActionHelper.openChat(context, booking),
+                        onTrackLocation: () =>
+                            BookingActionHelper.trackLocation(context, booking),
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

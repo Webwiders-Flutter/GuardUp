@@ -296,7 +296,7 @@ The origin is:
   (`ServiceAreaSearchField`, a place search that returns coordinates).
   `BodyguardFilters.withArea(place)` sets `area`, `origin` and `sort: nearest`.
   This is a sort, not a filter: no bodyguard is excluded by distance.
-- **otherwise the customer's position** from `CustomerLocationCubit` (device GPS,
+- **otherwise the customer's position** from `DeviceLocationCubit` (device GPS,
   or the network / IP position when permission is refused; see
   [location_service.md](location_service.md#customer-position)).
   `CustomerOriginListener` sets it on the screen's `BodyguardsBloc` when it

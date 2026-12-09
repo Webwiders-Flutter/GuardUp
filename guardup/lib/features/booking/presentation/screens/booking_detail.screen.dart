@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_radius.dart';
@@ -30,11 +31,16 @@ import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/booking_action/booking_action_cubit.dart';
 import '../../bloc/booking_details/booking_details_cubit.dart';
+import '../../bloc/location_share_link/location_share_link_cubit.dart';
+import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/fixtures/booking.fixtures.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../widgets/booking_action_helper.dart';
+import '../widgets/booking_location_banner.widget.dart';
+import '../widgets/guard_location_link.widget.dart';
+import '../widgets/shared_location_scope.widget.dart';
 
 /// Screen fetching and displaying full details of a booking by [bookingId]:
 /// status, customer, bodyguard(s), company (if applicable), slots, location,
@@ -53,6 +59,7 @@ class BookingDetailScreen extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => sl<BookingDetailsCubit>()..load(bookingId)),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
+        BlocProvider(create: (_) => sl<LocationShareLinkCubit>()),
       ],
       child: _BookingDetailView(bookingId: bookingId),
     );
@@ -82,85 +89,125 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) context.pop(_didMutate);
       },
-      child: BlocListener<BookingActionCubit, ApiState<BookingModel>>(
-        listener: (context, actionState) {
-          if (actionState.isSuccess) {
-            _didMutate = true;
-            final updated = actionState.dataOrNull;
-            if (updated != null) {
-              BookingActionHelper.showStatusSuccessSnackbar(
-                context,
-                updated.status,
-              );
-            }
-            context.read<BookingDetailsCubit>().load(widget.bookingId);
-          } else if (actionState.isFailure) {
-            AppSnackbar.error(
-              context.apiErrorText(
-                actionState.errorOrNull,
-                fallback: actionState.errorMessageOrNull,
-              ),
-            );
-          }
+      child: SharedLocationScope(
+        onChanged: () {
+          _didMutate = true;
+          context.read<BookingDetailsCubit>().load(widget.bookingId);
         },
-        child: BlocBuilder<BookingDetailsCubit, ApiState<BookingModel>>(
-          builder: (context, state) {
-            final booking = state.dataOrNull;
-
-            return Scaffold(
-              backgroundColor: context.colors.transparent,
-              appBar: AppAppBar.transparent(
-                title: context.l10n.bookingDetails,
-                fontSize: 14,
-                showBackIcon: true,
-                alignTitle: AlignTitle.right,
-                onBackTap: () => context.pop(_didMutate),
-              ),
-              bottomNavigationBar: (state.isLoading || booking == null)
-                  ? null
-                  : _buildBottomActions(
-                      context,
-                      booking: booking,
-                      isCustomer: isCustomer,
-                      currentUserId: currentUserId,
+        child: MultiBlocListener(
+          listeners: [
+            BlocListener<LocationShareLinkCubit, ApiState<GuardShareLink>>(
+              listener: (context, linkState) {
+                final link = linkState.dataOrNull;
+                if (linkState.isSuccess && link != null) {
+                  final number = context
+                      .read<BookingDetailsCubit>()
+                      .state
+                      .dataOrNull
+                      ?.bookingNumber;
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: context.l10n.shareLocationLinkMessage(
+                        number ?? '',
+                        link.url,
+                      ),
                     ),
-              body: SafeArea(
-                child: Builder(
-                  builder: (context) {
-                    if (state.isLoading) {
-                      return Skeletonizer(
-                        effect: SkeletonEffect.adaptiveShimmer(context),
-                        enabled: true,
-                        child: _buildDetailBody(context, bookingFixtures.first),
-                      );
-                    }
-                    if (state.isFailure) {
-                      return AppStateView.error(
-                        message: context.apiErrorText(
-                          state.errorOrNull,
-                          fallback: state.errorMessageOrNull,
-                        ),
-                        actionText: context.l10n.retry,
-                        onAction: () => context
-                            .read<BookingDetailsCubit>()
-                            .load(widget.bookingId),
-                      );
-                    }
-                    if (booking == null) {
-                      return AppStateView.empty(
-                        actionText: context.l10n.retry,
-                        onAction: () => context
-                            .read<BookingDetailsCubit>()
-                            .load(widget.bookingId),
-                      );
-                    }
+                  );
+                } else if (linkState.isFailure) {
+                  AppSnackbar.error(
+                    context.apiErrorText(
+                      linkState.errorOrNull,
+                      fallback: linkState.errorMessageOrNull,
+                    ),
+                  );
+                }
+              },
+            ),
+            BlocListener<BookingActionCubit, ApiState<BookingModel>>(
+              listener: (context, actionState) {
+                if (actionState.isSuccess) {
+                  _didMutate = true;
+                  final updated = actionState.dataOrNull;
+                  if (updated != null) {
+                    BookingActionHelper.showStatusSuccessSnackbar(
+                      context,
+                      updated.status,
+                    );
+                  }
+                  context.read<BookingDetailsCubit>().load(widget.bookingId);
+                } else if (actionState.isFailure) {
+                  AppSnackbar.error(
+                    context.apiErrorText(
+                      actionState.errorOrNull,
+                      fallback: actionState.errorMessageOrNull,
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+          child: BlocBuilder<BookingDetailsCubit, ApiState<BookingModel>>(
+            builder: (context, state) {
+              final booking = state.dataOrNull;
 
-                    return _buildDetailBody(context, booking);
-                  },
+              return Scaffold(
+                backgroundColor: context.colors.transparent,
+                appBar: AppAppBar.transparent(
+                  title: context.l10n.bookingDetails,
+                  fontSize: 14,
+                  showBackIcon: true,
+                  alignTitle: AlignTitle.right,
+                  onBackTap: () => context.pop(_didMutate),
                 ),
-              ),
-            );
-          },
+                bottomNavigationBar: (state.isLoading || booking == null)
+                    ? null
+                    : _buildBottomActions(
+                        context,
+                        booking: booking,
+                        isCustomer: isCustomer,
+                        currentUserId: currentUserId,
+                      ),
+                body: SafeArea(
+                  child: Builder(
+                    builder: (context) {
+                      if (state.isLoading) {
+                        return Skeletonizer(
+                          effect: SkeletonEffect.adaptiveShimmer(context),
+                          enabled: true,
+                          child: _buildDetailBody(
+                            context,
+                            bookingFixtures.first,
+                          ),
+                        );
+                      }
+                      if (state.isFailure) {
+                        return AppStateView.error(
+                          message: context.apiErrorText(
+                            state.errorOrNull,
+                            fallback: state.errorMessageOrNull,
+                          ),
+                          actionText: context.l10n.retry,
+                          onAction: () => context
+                              .read<BookingDetailsCubit>()
+                              .load(widget.bookingId),
+                        );
+                      }
+                      if (booking == null) {
+                        return AppStateView.empty(
+                          actionText: context.l10n.retry,
+                          onAction: () => context
+                              .read<BookingDetailsCubit>()
+                              .load(widget.bookingId),
+                        );
+                      }
+
+                      return _buildDetailBody(context, booking);
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -194,6 +241,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
   }
 
   Widget _buildDetailBody(BuildContext context, BookingModel booking) {
+    final isCustomer = _isCustomer(context);
     final guards = booking.bodyguards ?? const <BodyGuardModel>[];
     final slots = _uniqueSlots(booking.slots ?? const <BookingSlotModel>[]);
 
@@ -211,6 +259,25 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               title: context.l10n.rejectionReason,
               reason: booking.rejectionReason!,
               icon: Icons.block_rounded,
+            ),
+          ],
+          if (BookingLocationBanner.isVisible(
+            booking,
+            isCustomer: isCustomer,
+          )) ...[
+            AppSpacing.lg.h,
+            BookingLocationBanner(
+              booking: booking,
+              isCustomer: isCustomer,
+              isLoading: context.select<SharedLocationCubit, bool>(
+                (cubit) => cubit.state.isLoading,
+              ),
+              onApprove: () =>
+                  BookingActionHelper.approveLocation(context, booking),
+              onReject: () =>
+                  BookingActionHelper.rejectLocation(context, booking),
+              onPause: () =>
+                  BookingActionHelper.pauseLocation(context, booking),
             ),
           ],
           if (booking.status == BookingStatus.cancelled &&
@@ -361,7 +428,11 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                   size: AppSizes.iconSm,
                   color: context.colors.onPrimary,
                 ),
-                onPressed: () => BookingActionHelper.trackLiveLocation(context),
+                isLoading: context.select<SharedLocationCubit, bool>(
+                  (cubit) => cubit.state.isLoading,
+                ),
+                onPressed: () =>
+                    BookingActionHelper.trackLocation(context, booking),
               ),
             ),
             AppSpacing.md.w,
@@ -414,26 +485,10 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
           ],
         );
       case BookingStatus.confirmed:
-        return Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                text: context.l10n.navChat,
-                type: ButtonType.primary,
-                onPressed: () => BookingActionHelper.openChat(context, booking),
-              ),
-            ),
-            if (!booking.isCompleted) ...[
-              AppSpacing.md.w,
-              Expanded(
-                child: AppButton(
-                  text: context.l10n.shareLocation,
-                  type: ButtonType.secondaryOff,
-                  onPressed: () => BookingActionHelper.shareLocation(context),
-                ),
-              ),
-            ],
-          ],
+        return AppButton(
+          text: context.l10n.navChat,
+          type: ButtonType.primary,
+          onPressed: () => BookingActionHelper.openChat(context, booking),
         );
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
@@ -723,6 +778,8 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                 ),
               ],
             ),
+            if (!_isCustomer(context))
+              GuardLocationLink(booking: booking, guard: guards[i]),
           ],
         ],
       ),

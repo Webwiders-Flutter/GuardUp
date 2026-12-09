@@ -1,5 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+/// Where the location code reports problems it recovers from. Pass the host
+/// app's logger; without one nothing is logged.
+typedef LocationLog = void Function(String message, {Object? error});
+
 /// What the user allowed the app to do with location (OS permission only;
 /// says nothing about whether GPS is switched on).
 enum LocationPermissionLevel {
@@ -44,10 +48,10 @@ enum LocationAccess {
 
   bool get isGranted => this == granted || this == grantedAlways;
 
-  /// Fixed by [LocationService.openLocationSettings].
+  /// Fixed by [GeolocatorLocationService.openLocationSettings].
   bool get needsLocationSettings => this == serviceDisabled;
 
-  /// Fixed by [LocationService.openAppSettings].
+  /// Fixed by [GeolocatorLocationService.openAppSettings].
   bool get needsAppSettings => this == deniedForever;
 }
 
@@ -87,6 +91,10 @@ enum LocationFailure {
   permissionDenied,
   permissionDeniedForever,
 
+  /// Granted only while the app is in use, but "always" is needed. Only the
+  /// app settings page can grant it on Android 11+.
+  backgroundPermissionRequired,
+
   /// AndroidManifest.xml / Info.plist is missing the location keys.
   permissionNotConfigured,
 
@@ -100,8 +108,8 @@ enum LocationFailure {
   unavailable,
 }
 
-/// Settings for one read ([LocationService.getCurrentLocation]) or a stream
-/// ([LocationService.watchLocation]).
+/// Settings for one read ([GeolocatorLocationService.getCurrentLocation]) or a stream
+/// ([GeolocatorLocationService.watchLocation]).
 class LocationRequestConfig extends Equatable {
   const LocationRequestConfig({
     this.accuracy = LocationAccuracyLevel.high,

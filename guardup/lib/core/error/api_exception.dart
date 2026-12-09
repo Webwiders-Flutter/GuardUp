@@ -8,6 +8,15 @@ enum ApiErrorType {
   conflict,
   rateLimit,
   server,
+
+  /// Device location: GPS is switched off.
+  serviceDisabled,
+
+  /// Device location: permission refused; asking again can still work.
+  permissionDenied,
+
+  /// Device location: permission refused for good; only app settings help.
+  permissionDeniedForever,
   unknown,
 }
 

@@ -1,12 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:guardup/core/services/location/location.service.dart';
+import 'package:guardup/core/services/location/geolocator_location.service.dart';
 import 'package:guardup/core/services/location/network_location.service.dart';
-import 'package:guardup/features/customer/bloc/customer_location/customer_location_cubit.dart';
+import 'package:guardup/shared/functionalities/device_location/device_location.dart';
 import 'package:guardup/shared/models/geo_point.model.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockLocationService extends Mock implements LocationService {}
+class MockLocationService extends Mock implements GeolocatorLocationService {}
 
 class MockNetworkLocationService extends Mock
     implements NetworkLocationService {}
@@ -32,8 +32,8 @@ void main() {
     network = MockNetworkLocationService();
   });
 
-  CustomerLocationCubit build() =>
-      CustomerLocationCubit(location: location, network: network);
+  DeviceLocationCubit build() =>
+      DeviceLocationCubit(location: location, network: network);
 
   void granted() =>
       when(() => location.ensureAccess())
@@ -46,7 +46,7 @@ void main() {
     ),
   ).thenAnswer((_) async => _fix(28.6, 77.2));
 
-  blocTest<CustomerLocationCubit, CustomerLocationState>(
+  blocTest<DeviceLocationCubit, DeviceLocationState>(
     'uses the device position when permission is granted',
     build: () {
       granted();
@@ -55,24 +55,24 @@ void main() {
     },
     act: (cubit) => cubit.resolve(),
     expect: () => [
-      isA<CustomerLocationState>().having(
+      isA<DeviceLocationState>().having(
         (s) => s.status.isLoading,
         'loading',
         true,
       ),
-      isA<CustomerLocationState>()
+      isA<DeviceLocationState>()
           .having((s) => s.point, 'point', const GeoPoint(28.6, 77.2))
           .having(
             (s) => s.status.dataOrNull?.source,
             'source',
-            CustomerLocationSource.device,
+            DeviceLocationSource.device,
           )
           .having((s) => s.access, 'access', LocationAccess.granted),
     ],
     verify: (_) => verifyNever(() => network.locate()),
   );
 
-  blocTest<CustomerLocationCubit, CustomerLocationState>(
+  blocTest<DeviceLocationCubit, DeviceLocationState>(
     'falls back to the network when permission is refused',
     build: () {
       when(() => location.ensureAccess())
@@ -83,12 +83,12 @@ void main() {
     act: (cubit) => cubit.resolve(),
     skip: 1,
     expect: () => [
-      isA<CustomerLocationState>()
+      isA<DeviceLocationState>()
           .having((s) => s.point, 'point', const GeoPoint(19.07, 72.87))
           .having(
             (s) => s.status.dataOrNull?.source,
             'source',
-            CustomerLocationSource.network,
+            DeviceLocationSource.network,
           )
           .having((s) => s.access, 'access', LocationAccess.deniedForever),
     ],
@@ -100,7 +100,7 @@ void main() {
     ),
   );
 
-  blocTest<CustomerLocationCubit, CustomerLocationState>(
+  blocTest<DeviceLocationCubit, DeviceLocationState>(
     'falls back to the network when GPS gives no fix in time',
     build: () {
       granted();
@@ -116,15 +116,15 @@ void main() {
     act: (cubit) => cubit.resolve(),
     skip: 1,
     expect: () => [
-      isA<CustomerLocationState>().having(
+      isA<DeviceLocationState>().having(
         (s) => s.status.dataOrNull?.source,
         'source',
-        CustomerLocationSource.network,
+        DeviceLocationSource.network,
       ),
     ],
   );
 
-  blocTest<CustomerLocationCubit, CustomerLocationState>(
+  blocTest<DeviceLocationCubit, DeviceLocationState>(
     'fails (settled, no point) when neither source works',
     build: () {
       when(() => location.ensureAccess())
@@ -135,7 +135,7 @@ void main() {
     act: (cubit) => cubit.resolve(),
     skip: 1,
     expect: () => [
-      isA<CustomerLocationState>()
+      isA<DeviceLocationState>()
           .having((s) => s.status.isFailure, 'failure', true)
           .having((s) => s.isSettled, 'settled', true)
           .having((s) => s.point, 'point', isNull)
@@ -143,7 +143,7 @@ void main() {
     ],
   );
 
-  blocTest<CustomerLocationCubit, CustomerLocationState>(
+  blocTest<DeviceLocationCubit, DeviceLocationState>(
     'a fresh position is not resolved again unless forced',
     build: () {
       granted();

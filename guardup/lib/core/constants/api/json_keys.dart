@@ -168,6 +168,12 @@ final class JsonKeys {
   static const String specialInstructions = 'special_instructions';
   static const String cancellationReason = 'cancellation_reason';
   static const String cancelledBy = 'cancelled_by';
+  static const String locationShares = 'location_shares';
+  static const String pStatus = 'p_status';
+  static const String pReason = 'p_reason';
+  static const String pLat = 'p_lat';
+  static const String pLng = 'p_lng';
+  static const String pAccuracy = 'p_accuracy';
   static const String cancelledAt = 'cancelled_at';
   static const String bookingId = 'booking_id';
   static const String pBookingId = 'p_booking_id';

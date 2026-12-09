@@ -13,8 +13,8 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/core/services/location/address_search_service.dart';
-import '/features/customer/bloc/customer_location/customer_location_cubit.dart';
+import '/core/services/geocoding/address_search.service.dart';
+import '/shared/functionalities/device_location/device_location.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 
@@ -86,7 +86,7 @@ class _AppAddressPickerSheetState extends State<AppAddressPickerSheet> {
   Future<void> _handleUseCurrentLocation() async {
     if (_isLoading) return;
     setState(() => _isLoading = true);
-    final locationCubit = context.read<CustomerLocationCubit>();
+    final locationCubit = context.read<DeviceLocationCubit>();
     await locationCubit.resolve(force: true);
     if (!mounted) return;
 

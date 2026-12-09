@@ -4,7 +4,7 @@ A customer books one or more bodyguards, either independent guards or a company'
 
 ## Schema
 
-Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`.
+Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`, `20261210000018_…` (superseded), `20261210000019_booking_location_notification_types.sql`, `20261210000022_booking_location_shares.sql`, `20261210000023_location_share_links.sql`.
 
 | Object | Notes |
 |---|---|
@@ -16,10 +16,90 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 | `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` whose weekly schedule (`listing_availabilities`) covers every slot in `p_slots` and who have no overlapping `CONFIRMED` booking. |
 | `trg_bookings_confirm_only_pending` | Only a `PENDING` booking can become `CONFIRMED`; a rejected, cancelled or expired one raises an error (`20261210000010_only_pending_bookings_can_be_confirmed.sql`). |
 | `trg_bookings_confirmed_conflicts` | Trigger on `bookings` status → `CONFIRMED`: raises an error (`23P01`) if any slot overlaps an already-`CONFIRMED` booking for the same guard, and sets other overlapping `PENDING` bookings for those guards to `REJECTED`. |
+| `public.booking_location_shares` | Live location sharing, one row per booking + guard. See [Live location sharing](#live-location-sharing). |
 
 Blocking an account rejects the pending bookings between the two: see [user_blocks.md](user_blocks.md).
 
 RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see all. The RLS policies still let admins update and delete bookings, but the admin panel does neither.
+
+## Live location sharing
+
+The customer asks to track the guard; the guard (or the company for a company booking) approves. Mobile app only, on `BookingDetailScreen` for a `CONFIRMED`, not completed booking.
+
+### Table `booking_location_shares`
+
+One row per booking + guard (`unique (booking_id, bodyguard_id)`):
+
+| Column | Meaning |
+|---|---|
+| `status` | `shared_location_status`: `paused` (default), `pending`, `rejected`, `approved` |
+| `reason` | Rejection reason. Kept through a re-request, cleared by the row trigger on `approved` |
+| `lat`, `lng`, `accuracy`, `position_updated_at` | The guard's latest position. Only kept while `approved`; any other status clears it |
+| `expires_at` | End of the booking's last slot in the booking's timezone |
+
+The apps never write the table (select-only RLS for whoever can see the booking). Everything goes through functions:
+
+| Function | Caller | Does |
+|---|---|---|
+| `request_location_share(booking)` | customer | Creates or resets a `pending` row for every guard; rows already pending or approved are left alone. One notification to the provider |
+| `respond_location_share(booking, status, reason)` | company (all rows) or guard (own row) | `approved` / `rejected` from `pending` (reason required to reject), `paused` from `approved`. Notifies the customer on approve and reject |
+| `push_my_location(lat, lng, accuracy)` | guard | Writes the position into **every** approved, unexpired row of the signed-in guard (confirmed bookings only). Returns the rows updated |
+| `my_sharing_booking_ids()` | guard | Bookings the guard is sharing (approved, unexpired) |
+| `stop_my_location_sharing()` | guard | Pauses all the guard's approved, unexpired rows |
+
+A trigger makes a row **read-only once `expires_at` has passed**. The booking-level state shown in the apps is computed from the unexpired rows (`BookingLocationShareX` in `booking.extension.dart`): `approved` beats `pending` beats `rejected`, otherwise `paused`.
+
+### Screens
+
+`BookingLocationBanner` is a compact strip on the booking detail screen only (not on cards) while the booking is confirmed and not completed. Each action names what it acts on (**Approve location**, **Reject location**, **Pause location sharing**).
+
+| Status | Customer sees | Guard / company sees |
+|---|---|---|
+| `paused` | **Track Live Location**: tap sends the request (rows → `pending`) | nothing |
+| `pending` | Banner "Location request pending"; tapping Track repeats the "request sent" message | Banner "Live location requested" with **Reject location** / **Approve location** (reason required) |
+| `rejected` | Red banner with the reason; Track sends a new request | nothing |
+| `approved` | Tap opens the live map (**TODO**: map screen) | Banner "Sharing live location" with **Pause location sharing** |
+
+The customer's **Track Live Location** button on the booking list card sends the same request. `SharedLocationScope` provides the cubit and handles results.
+
+### Tracking screen
+
+`BookingTrackingScreen` (`/booking-tracking/:id`, opened from "Track location" once the share is approved) shows a `flutter_map` map with OpenStreetMap tiles.
+
+- `BookingTrackingCubit.start(bookingId)` loads the booking (names, photos) and then subscribes to `BookingRepository.watchLocationShares`, a realtime stream of that booking's `booking_location_shares` rows. Leaving the screen closes the cubit, which cancels the stream.
+- Migration `20261210000024_booking_location_shares_realtime.sql` adds the table to the `supabase_realtime` publication.
+- `TrackedPoint.collect` turns rows with a `lat`/`lng` into markers (guard photo), plus the customer's own device position from `DeviceLocationCubit`. Tapping a marker shows the name and "updated" time using the `timeAgo` extension.
+- Public OSM tiles are for light use; move to a paid tile provider before heavy production traffic.
+
+### Guard device
+
+**Approving** (`SharedLocationCubit.approve(guardUserId:)`): first `GeolocatorLocationService.ensureAlwaysAccess()` (GPS on, "always" permission). If it fails the request stays `pending` and the app offers the settings that fix it. Once ready the rows become `approved` and `LiveLocationTracker` (singleton, background stream with a foreground notification) calls `push_my_location` at most every 10 s. **Pause** stops it when no other booking is sharing. The tracker also stops by itself when `push_my_location` returns 0 (nothing approved and unexpired is left: paused elsewhere, expired or cancelled). A company approving only changes the status; it starts no tracking.
+
+**After an app restart** (`LocationSharingResumeScope` around the guard home, `LocationSharingResumeCubit`): `my_sharing_booking_ids()` lists what is still shared. None: nothing happens. Access ready: tracking resumes silently. Access missing (for example GPS was turned off): a popup asks to turn it back on. **Confirm** requests the access or opens the settings (the app re-checks when the guard returns). **Cancel**, a refused permission, or still no access calls `stop_my_location_sharing()`. A failed lookup (offline) changes nothing.
+
+### Share links for company guards
+
+A company-managed guard has no account, so the company sends a link and the guard shares from the phone's browser.
+
+1. The company approves the request (all guard rows `approved`). In the booking detail, under each company-managed guard, **Share location link** appears (`GuardLocationLink`), with "Waiting for the guard to open the link" or "Sharing · updated 2 min ago".
+2. Tapping it calls `create_location_share_link(booking, guard)` and opens the system share sheet with `https://<web host>/share-location/<token>`. Each tap makes a **new** link and replaces the previous one for that guard on that booking. The host is `AppEnvironment.config.webBaseUrl` (`WEB_BASE_URL` in `.env`, default `https://guardup-991fd.web.app`).
+3. The guard opens the link: `LocationShareScreen` in `guardup_admin` (public route `/share-location/:token`, no login). Tapping **Start sharing** shows the browser's location prompt and starts sending a position every 5 s through `push_location_by_token`. The screen is kept on (wake lock).
+4. `push_location_by_token` writes the position into **every** approved, unexpired row of that guard. It returns how many are still shared; **0** (paused, expired, cancelled) stops the page ("Sharing has ended").
+
+| Object | Notes |
+|---|---|
+| `booking_location_share_tokens` | SHA-256 of the token per share row. No grants for any client role; only the functions read it |
+| `create_location_share_link` | Company that manages the guard, guard in the booking, row `approved` and unexpired, booking `CONFIRMED`. Returns the raw token once |
+| `location_share_info(token)` | `anon`. `active` (booking number, guard, company, expiry), `ended` or `invalid` |
+| `push_location_by_token(token, lat, lng, accuracy)` | `anon`. Rejects bad coordinates; rows written less than 2 s ago are skipped but counted |
+
+A token is deleted as soon as its row leaves `approved` (pause, reject), so approving again does not revive an old link. Anyone with a live link can send positions for that guard until then.
+
+**Limits of a web page.** It reports only while the tab is open and the browser is not suspended: a locked phone or a backgrounded tab (especially iOS Safari) stops it. The customer should read "last updated X ago" rather than assume the guard is live. iOS only opens `/download` in the app (`apple-app-site-association`), so share links always open in the browser.
+
+### Notifications
+
+Sent by the functions (once per request, not per row): `BOOKING_LOCATION_REQUESTED` to the provider (company user, or the guard users), `BOOKING_LOCATION_APPROVED` / `BOOKING_LOCATION_REJECTED` (with the reason) to the customer. Pausing sends nothing. Tapping opens the booking details (`data.booking_id`).
 
 ## Time zones
 

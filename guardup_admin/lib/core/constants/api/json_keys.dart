@@ -269,6 +269,9 @@ final class JsonKeys {
 
   /// register_user_device / update_user_device_language RPC parameters.
   static const String pToken = 'p_token';
+  static const String pLat = 'p_lat';
+  static const String pLng = 'p_lng';
+  static const String pAccuracy = 'p_accuracy';
   static const String pPlatform = 'p_platform';
   static const String pLanguageCode = 'p_language_code';
 

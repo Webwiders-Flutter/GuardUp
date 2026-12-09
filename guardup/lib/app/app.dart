@@ -11,7 +11,7 @@ import '/app/theme/app_theme.dart';
 import '/features/settings/settings.dart';
 import '/core/config/config.dart';
 import '/core/di/injection_container.dart';
-import '/core/services/location/address_search_service.dart';
+import '/core/services/geocoding/address_search.service.dart';
 import '/features/auth/auth.dart';
 import '/features/customer/customer.dart';
 import '/features/notifications/notifications.dart';
@@ -46,8 +46,8 @@ class App extends StatelessWidget {
             value: sl<AdminSettingsCubit>(),
           ),
           BlocProvider<AppGateCubit>.value(value: sl<AppGateCubit>()),
-          BlocProvider<CustomerLocationCubit>.value(
-            value: sl<CustomerLocationCubit>(),
+          BlocProvider<DeviceLocationCubit>.value(
+            value: sl<DeviceLocationCubit>(),
           ),
           BlocProvider<ServicesCatalogCubit>(
             create: (_) => sl<ServicesCatalogCubit>()..load(),

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
-import 'package:guardup/core/services/location/current_place.service.dart';
+import 'package:guardup/core/services/geocoding/current_place.service.dart';
 import 'package:guardup/features/auth/data/models/user.model.dart';
 import 'package:guardup/features/auth/data/models/user_account_request.model.dart';
 import 'package:guardup/features/auth/data/repositories/user.repository.dart';

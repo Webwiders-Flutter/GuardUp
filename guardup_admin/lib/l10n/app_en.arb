@@ -392,5 +392,37 @@
   "assistantApiKeySaved": "A key ending in {hint} is saved. Leave blank to keep it.",
   "@assistantApiKeySaved": {
     "placeholders": { "hint": { "type": "String" } }
-  }
+  },
+  "shareLocationTitle": "Share your live location",
+  "shareLocationIntro": "{company} asked you to share your live location for booking {booking}. It is only shared until the booking ends.",
+  "@shareLocationIntro": {
+    "placeholders": { "company": { "type": "String" }, "booking": { "type": "String" } }
+  },
+  "shareLocationIntroNoCompany": "You were asked to share your live location for booking {booking}. It is only shared until the booking ends.",
+  "@shareLocationIntroNoCompany": {
+    "placeholders": { "booking": { "type": "String" } }
+  },
+  "shareLocationGuardName": "Guard: {name}",
+  "@shareLocationGuardName": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "shareLocationStart": "Start sharing",
+  "shareLocationStop": "Stop sharing",
+  "shareLocationRequesting": "Waiting for location permission…",
+  "shareLocationSharing": "Sharing your live location",
+  "shareLocationKeepOpen": "Keep this page open and your screen on. Sharing stops if you close the page or lock your phone.",
+  "shareLocationLastSent": "Last sent {time}",
+  "@shareLocationLastSent": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "shareLocationNotSentYet": "Waiting for your first position…",
+  "shareLocationSendFailing": "No connection. Trying again…",
+  "shareLocationEndedTitle": "Sharing has ended",
+  "shareLocationEndedMessage": "This link no longer shares your location. The booking ended, or sharing was paused.",
+  "shareLocationInvalidTitle": "Link not valid",
+  "shareLocationInvalidMessage": "This link is wrong or was replaced. Ask your company for a new one.",
+  "shareLocationPermissionDenied": "Location permission was blocked. Allow location for this site in your browser settings, then tap Start sharing again.",
+  "shareLocationServiceDisabled": "Location is turned off. Turn on GPS, then tap Start sharing again.",
+  "shareLocationLoadFailed": "Couldn't open this link. Check your connection and try again.",
+  "shareLocationRetry": "Try again"
 }

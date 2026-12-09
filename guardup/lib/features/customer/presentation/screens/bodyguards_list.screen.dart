@@ -72,7 +72,7 @@ class BodyguardsListScreen extends StatelessWidget {
             // Solo guards only (no company) by default; custom filters can
             // specify a companyId. Distances from the chosen search area, or
             // else the customer's location (CustomerOriginListener).
-            final location = context.read<CustomerLocationCubit>().state;
+            final location = context.read<DeviceLocationCubit>().state;
             final filters = effectiveFilters.withCustomerOrigin(location.point);
             final bloc = sl<BodyguardsBloc>(param1: filters);
             if (location.isSettled || filters.area != null) {
@@ -83,7 +83,7 @@ class BodyguardsListScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (context) {
-            final location = context.read<CustomerLocationCubit>().state;
+            final location = context.read<DeviceLocationCubit>().state;
             final bloc = sl<CompaniesBloc>(
               param1: CompanyFilters.customerDefault.copyWith(
                 origin: location.point,
@@ -136,7 +136,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
       initialIndex: widget.initialTabIndex.clamp(0, _quickFilters.length - 1),
     );
 
-    context.read<CustomerLocationCubit>().resolve();
+    context.read<DeviceLocationCubit>().resolve();
 
     final guardsBloc = context.read<BodyguardsBloc>();
     _guardsPaginationController = PaginationController<BodyGuardModel>(

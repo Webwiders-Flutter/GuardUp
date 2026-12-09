@@ -6,6 +6,7 @@ import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
 import '../enums/booking_status.enum.dart';
+import 'booking_location_share.model.dart';
 import 'booking_slot.model.dart';
 
 part 'booking.model.freezed.dart';
@@ -53,6 +54,8 @@ abstract class BookingModel with _$BookingModel {
     required DateTime createdAt,
     DateTime? updatedAt,
     @JsonKey(includeToJson: false) List<BookingSlotModel>? slots,
+    @JsonKey(includeToJson: false)
+    List<BookingLocationShareModel>? locationShares,
     @JsonKey(includeToJson: false) List<BodyGuardModel>? bodyguards,
     @JsonKey(includeToJson: false) CompanyModel? company,
     @JsonKey(includeToJson: false) UserModel? customer,

@@ -6,7 +6,7 @@ import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
-import '/core/services/location/current_place.service.dart';
+import '/core/services/geocoding/current_place.service.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/models/user_account_request.model.dart';
