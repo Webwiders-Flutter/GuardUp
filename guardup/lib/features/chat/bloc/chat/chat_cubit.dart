@@ -47,7 +47,7 @@ class ChatCubit extends Cubit<ChatState> {
   final int _pageSize;
   final List<StreamSubscription<Object?>> _subscriptions = [];
 
-  /// Image paths whose link is being requested.
+  /// Attachment paths whose link is being requested.
   final Set<String> _signing = {};
   String? _activeId;
 
@@ -163,34 +163,59 @@ class ChatCubit extends Cubit<ChatState> {
     await _deliver(message);
   }
 
-  /// Shows the picked image immediately, then uploads and saves it.
-  Future<void> sendImage(XFile file) async {
-    final id = _conversationId;
-    if (id == null || !state.canSend) return;
+  /// Sends a picked image or document, chosen by its extension. Other types
+  /// are ignored: the picker does not offer them.
+  Future<void> sendAttachment(XFile file) {
+    final extension = file.name.split('.').last.toLowerCase();
+    if (AppConstants.chatFileExtensions.contains(extension)) {
+      return _sendAttachment(file, MessageType.file, extension);
+    }
+    return sendImage(file);
+  }
 
-    final messageId = _newId();
+  /// Shows the picked image immediately, then uploads and saves it.
+  Future<void> sendImage(XFile file) {
     final name = file.name.toLowerCase();
     final extension = name.endsWith('.png')
         ? 'png'
         : name.endsWith('.webp')
         ? 'webp'
         : 'jpg';
+    return _sendAttachment(file, MessageType.image, extension);
+  }
+
+  Future<void> _sendAttachment(
+    XFile file,
+    MessageType type,
+    String extension,
+  ) async {
+    final id = _conversationId;
+    if (id == null || !state.canSend) return;
+
+    final messageId = _newId();
     final message = MessageModel(
       id: messageId,
       conversationId: id,
       senderId: _userId,
-      messageType: MessageType.image,
+      messageType: type,
       attachmentUrl: '$id/$messageId.$extension',
+      attachmentName: type.isFile ? _fileName(file) : null,
       createdAt: DateTime.now().toUtc(),
     );
     emit(
       state.copyWith(
         messages: [message, ...state.messages],
         sendingIds: {...state.sendingIds, messageId},
-        localImages: {...state.localImages, messageId: file},
+        localAttachments: {...state.localAttachments, messageId: file},
       ),
     );
     await _deliver(message);
+  }
+
+  /// The picked name, cut to what the database accepts.
+  String _fileName(XFile file) {
+    final name = file.name.trim();
+    return name.length <= 255 ? name : name.substring(name.length - 255);
   }
 
   /// Sends a failed message again.
@@ -244,7 +269,7 @@ class ChatCubit extends Cubit<ChatState> {
         sendingIds: {...state.sendingIds}..remove(messageId),
         failedIds: {...state.failedIds}..remove(messageId),
         deletingIds: {...state.deletingIds}..remove(messageId),
-        localImages: {...state.localImages}..remove(messageId),
+        localAttachments: {...state.localAttachments}..remove(messageId),
       ),
     );
     // Nothing left to scroll, so fetch the older messages now.
@@ -255,9 +280,9 @@ class ChatCubit extends Cubit<ChatState> {
     emit(state.copyWith(sendStatus: const ApiState.loading()));
     try {
       final saved = await asyncHandler(() async {
-        final image = state.localImages[message.id];
+        final image = state.localAttachments[message.id];
         if (image != null) {
-          await _messages.uploadImage(
+          await _messages.uploadAttachment(
             path: message.attachmentUrl!,
             file: image,
           );
@@ -270,6 +295,7 @@ class ChatCubit extends Cubit<ChatState> {
             messageType: message.messageType,
             message: message.message,
             attachmentUrl: message.attachmentUrl,
+            attachmentName: message.attachmentName,
           ),
         );
       });
@@ -306,27 +332,33 @@ class ChatCubit extends Cubit<ChatState> {
     unawaited(_signImages());
   }
 
-  /// Requests links for images that were not picked on this device.
+  /// Requests links for attachments that were not picked on this device.
   Future<void> _signImages() async {
     final paths = [
       for (final message in state.messages)
         if (message.attachmentUrl != null &&
-            !state.localImages.containsKey(message.id) &&
-            !state.imageUrls.containsKey(message.attachmentUrl))
+            !state.localAttachments.containsKey(message.id) &&
+            !state.attachmentUrls.containsKey(message.attachmentUrl))
           message.attachmentUrl!,
     ].where(_signing.add).toList();
 
     await Future.wait(
       paths.map((path) async {
         try {
-          final url = await asyncHandler(() => _messages.getImageUrl(path));
+          final url = await asyncHandler(
+            () => _messages.getAttachmentUrl(path),
+          );
           if (!isClosed) {
-            emit(state.copyWith(imageUrls: {...state.imageUrls, path: url}));
+            emit(
+              state.copyWith(
+                attachmentUrls: {...state.attachmentUrls, path: url},
+              ),
+            );
           }
         } on ApiException catch (e) {
           // Tried again the next time the messages change.
           AppLogger.w(
-            'Failed to open an image: ${e.message}',
+            'Failed to open an attachment: ${e.message}',
             tag: 'ChatCubit',
           );
         } finally {

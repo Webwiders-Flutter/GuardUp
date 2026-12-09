@@ -227,12 +227,19 @@ class ChatView extends StatelessWidget {
 
   Future<void> _attach(BuildContext context) async {
     final cubit = context.read<ChatCubit>();
-    final image = await AppMediaPickerSheet.show(
+    final file = await AppMediaPickerSheet.show(
       context: context,
+      allowFile: true,
+      allowedFileExtensions: AppConstants.chatFileExtensions,
       imageQuality: AppConstants.chatImageQuality,
       maxWidth: AppConstants.chatImageMaxWidth,
     );
-    if (image != null && !cubit.isClosed) await cubit.sendImage(image);
+    if (file == null || cubit.isClosed) return;
+    if (await file.length() > AppConstants.chatFileMaxBytes) {
+      if (context.mounted) AppSnackbar.error(context.l10n.chatFileTooLarge);
+      return;
+    }
+    await cubit.sendAttachment(file);
   }
 
   Widget _body(BuildContext context, ChatState state) {
@@ -462,8 +469,8 @@ class _MessageList extends StatelessWidget {
                       ? () => _confirmDelete(context, message.id)
                       : null,
                   isDeleting: state.deletingIds.contains(message.id),
-                  localImage: state.localImages[message.id],
-                  imageUrl: state.imageUrls[message.attachmentUrl],
+                  localAttachment: state.localAttachments[message.id],
+                  attachmentUrl: state.attachmentUrls[message.attachmentUrl],
                 ),
               ],
             ),

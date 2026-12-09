@@ -32,9 +32,9 @@ class ChatMessageWidget extends StatelessWidget {
   final VoidCallback? onDelete;
   final bool isDeleting;
 
-  /// Source of an image message: the picked file, or else a link.
-  final XFile? localImage;
-  final String? imageUrl;
+  /// Source of an image or file message: the picked file, or else a link.
+  final XFile? localAttachment;
+  final String? attachmentUrl;
 
   const ChatMessageWidget({
     super.key,
@@ -44,8 +44,8 @@ class ChatMessageWidget extends StatelessWidget {
     this.onRetry,
     this.onDelete,
     this.isDeleting = false,
-    this.localImage,
-    this.imageUrl,
+    this.localAttachment,
+    this.attachmentUrl,
   });
 
   bool get _isMine => delivery != null;
@@ -86,8 +86,8 @@ class ChatMessageWidget extends StatelessWidget {
 
   Widget _image(BuildContext context) {
     final size = 60.wPercent(context);
-    final file = localImage;
-    final url = imageUrl;
+    final file = localAttachment;
+    final url = attachmentUrl;
     void view() => AppFilePreviewSheet.openInViewer<void>(
       context,
       // The extension tells the viewer it is an image.
@@ -122,6 +122,49 @@ class ChatMessageWidget extends StatelessWidget {
     );
   }
 
+  /// A document: icon and name, opened outside the app.
+  Widget _file(BuildContext context) {
+    final file = localAttachment;
+    final url = attachmentUrl;
+    final name = message.attachmentName ?? context.l10n.chatFile;
+    final color = _isMine ? context.colors.onPrimary : context.colors.onSurface;
+    final ready = file != null || url != null;
+
+    return InkWell(
+      onTap: ready
+          ? () => AppFilePreviewSheet.show(
+              context: context,
+              title: name,
+              file: file,
+              fileUrl: file == null ? url : null,
+            )
+          : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ready
+              ? Icon(Icons.insert_drive_file_outlined, color: color)
+              : const SizedBox.square(
+                  dimension: AppSizes.iconMd,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+          AppSpacing.sm.w,
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.bodyMedium
+                  ?.colour(color)
+                  .underline()
+                  .lineHeight(1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bubble = QuickContainer(
@@ -135,6 +178,8 @@ class ChatMessageWidget extends StatelessWidget {
       p: message.messageType.isImage ? AppSpacing.xs : AppSpacing.md,
       child: message.messageType.isImage
           ? _image(context)
+          : message.messageType.isFile
+          ? _file(context)
           : Text(
               message.message ?? '',
               style: context.textTheme.bodyMedium

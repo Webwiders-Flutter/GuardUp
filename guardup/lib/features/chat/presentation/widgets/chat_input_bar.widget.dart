@@ -62,7 +62,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ),
           prefixIcon: IconButton(
             icon: Icon(
-              Icons.add_photo_alternate_outlined,
+              Icons.attach_file_rounded,
               color: context.colors.onSurfaceTertiary,
               size: AppSizes.iconMd,
             ),

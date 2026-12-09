@@ -160,7 +160,7 @@ final class UserReportRepository
         .from(DatabaseTables.messages)
         .select(
           'message_id:${JsonKeys.id}, sender_id, ${JsonKeys.message}, '
-          'attachment_url, ${JsonKeys.sentAt}:${JsonKeys.createdAt}',
+          'attachment_url, attachment_name, ${JsonKeys.sentAt}:${JsonKeys.createdAt}',
         )
         .eq(JsonKeys.conversationId, conversation[JsonKeys.id] as String)
         .order(JsonKeys.createdAt, ascending: false)
@@ -168,7 +168,7 @@ final class UserReportRepository
     return rows.reversed.map(ReportMessageModel.fromJson).toList();
   }
 
-  /// A temporary link to a private chat image.
+  /// A temporary link to a private chat image or file.
   Future<String> getImageUrl(String path) =>
       _storage.createSignedUrl(bucket: StorageBuckets.chat, path: path);
 

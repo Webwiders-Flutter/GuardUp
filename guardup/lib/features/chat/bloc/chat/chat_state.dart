@@ -18,8 +18,8 @@ class ChatState extends Equatable {
     this.sendingIds = const {},
     this.failedIds = const {},
     this.deletingIds = const {},
-    this.localImages = const {},
-    this.imageUrls = const {},
+    this.localAttachments = const {},
+    this.attachmentUrls = const {},
   });
 
   final ApiState<ConversationModel> conversation;
@@ -43,11 +43,11 @@ class ChatState extends Equatable {
   final Set<String> failedIds;
   final Set<String> deletingIds;
 
-  /// Images picked on this device, by message id.
-  final Map<String, XFile> localImages;
+  /// Images and files picked on this device, by message id.
+  final Map<String, XFile> localAttachments;
 
-  /// Temporary links to the other images, by `attachment_url` path.
-  final Map<String, String> imageUrls;
+  /// Temporary links to the other attachments, by `attachment_url` path.
+  final Map<String, String> attachmentUrls;
 
   /// Sending is allowed only once the conversation is known to be open.
   bool get canSend => conversation.dataOrNull?.isReadOnly == false;
@@ -71,8 +71,8 @@ class ChatState extends Equatable {
     Set<String>? sendingIds,
     Set<String>? failedIds,
     Set<String>? deletingIds,
-    Map<String, XFile>? localImages,
-    Map<String, String>? imageUrls,
+    Map<String, XFile>? localAttachments,
+    Map<String, String>? attachmentUrls,
   }) => ChatState(
     conversation: conversation ?? this.conversation,
     history: history ?? this.history,
@@ -84,8 +84,8 @@ class ChatState extends Equatable {
     sendingIds: sendingIds ?? this.sendingIds,
     failedIds: failedIds ?? this.failedIds,
     deletingIds: deletingIds ?? this.deletingIds,
-    localImages: localImages ?? this.localImages,
-    imageUrls: imageUrls ?? this.imageUrls,
+    localAttachments: localAttachments ?? this.localAttachments,
+    attachmentUrls: attachmentUrls ?? this.attachmentUrls,
   );
 
   @override
@@ -100,7 +100,7 @@ class ChatState extends Equatable {
     sendingIds,
     failedIds,
     deletingIds,
-    localImages,
-    imageUrls,
+    localAttachments,
+    attachmentUrls,
   ];
 }

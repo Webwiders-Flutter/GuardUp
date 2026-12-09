@@ -11,6 +11,7 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '../../data/enums/message_type.enum.dart';
 import '../../data/models/conversation.model.dart';
 import '/shared/widgets/misc/user_avatar.dart';
 
@@ -37,9 +38,11 @@ class ConversationCard extends StatelessWidget {
     final bookingNumber = conversation.booking?.bookingNumber;
     final preview =
         conversation.lastMessage ??
-        (conversation.lastMessageType?.isImage ?? false
-            ? context.l10n.chatPhoto
-            : '');
+        switch (conversation.lastMessageType) {
+          MessageType.image => context.l10n.chatPhoto,
+          MessageType.file => context.l10n.chatFile,
+          _ => '',
+        };
 
     return WrapperCard(
       onTap: onTap,

@@ -12,8 +12,11 @@ abstract class ReportMessageModel with _$ReportMessageModel {
     required String senderId,
     String? message,
 
-    /// Path of an image in the private `chat` bucket.
+    /// Path of an image or file in the private `chat` bucket.
     String? attachmentUrl,
+
+    /// Name the sender picked for a file; null for an image.
+    String? attachmentName,
     required DateTime sentAt,
   }) = _ReportMessageModel;
 

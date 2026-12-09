@@ -6,6 +6,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/file_object.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -93,7 +94,8 @@ class _Bubble extends StatelessWidget {
             spacing: AppSpacing.xs,
             children: [
               Text(senderName, style: context.textTheme.bodySmall?.semiBold()),
-              if (path != null) _ChatImage(path: path),
+              if (path != null)
+                _ChatAttachment(path: path, name: message.attachmentName),
               if (text.isNotBlank)
                 SelectableText(text, style: context.textTheme.bodyMedium),
               Text(
@@ -110,10 +112,12 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-class _ChatImage extends ConsumerWidget {
-  const _ChatImage({required this.path});
+/// An image, or a file shown as its name that opens in the viewer.
+class _ChatAttachment extends ConsumerWidget {
+  const _ChatAttachment({required this.path, this.name});
 
   final String path;
+  final String? name;
 
   static const double _size = AppSpacing.xxxl * 4;
 
@@ -127,20 +131,35 @@ class _ChatImage extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (_, _) => Text(
-            'Image unavailable',
+            'Attachment unavailable',
             style: context.textTheme.bodySmall?.colour(context.colors.error),
           ),
-          data: (url) => AppImage.network(
-            imageUrl: url,
-            width: _size,
-            height: _size,
-            borderRadius: AppRadius.smRadius,
-            onTap: () => AppFileViewer.show(
+          data: (url) {
+            final isImage = path.isImage;
+            final title =
+                name ??
+                '${isImage ? 'Chat image' : 'Chat file'}.${path.split('.').last}';
+            void open() => AppFileViewer.show(
               context: context,
-              title: 'Chat image.${path.split('.').last}',
+              title: title,
               fileUrl: url,
-            ),
-          ),
+            );
+
+            if (!isImage) {
+              return TextButton.icon(
+                onPressed: open,
+                icon: const Icon(Icons.insert_drive_file_outlined),
+                label: Text(title, overflow: TextOverflow.ellipsis),
+              );
+            }
+            return AppImage.network(
+              imageUrl: url,
+              width: _size,
+              height: _size,
+              borderRadius: AppRadius.smRadius,
+              onTap: open,
+            );
+          },
         );
   }
 }

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/features/chat/bloc/chat/chat_cubit.dart';
 import 'package:guardup/features/chat/data/active_chats.dart';
+import 'package:guardup/features/chat/data/enums/message_type.enum.dart';
 import 'package:guardup/features/chat/data/models/chat_args.model.dart';
 import 'package:guardup/features/chat/data/models/conversation.model.dart';
 import 'package:guardup/features/chat/data/models/message.model.dart';
@@ -179,7 +180,7 @@ void main() {
   test('an image is uploaded before its message is saved', () async {
     final calls = <String>[];
     when(
-      () => messages.uploadImage(
+      () => messages.uploadAttachment(
         path: any(named: 'path'),
         file: any(named: 'file'),
       ),
@@ -193,13 +194,40 @@ void main() {
     await cubit.sendImage(XFile('/tmp/photo.png'));
 
     expect(calls, ['upload c1/new.png', 'send']);
-    expect(cubit.state.localImages.keys, ['new']);
+    expect(cubit.state.localAttachments.keys, ['new']);
     expect(cubit.state.sendingIds, isEmpty);
+  });
+
+  test('a document keeps its name and is sent as a file', () async {
+    when(
+      () => messages.uploadAttachment(
+        path: any(named: 'path'),
+        file: any(named: 'file'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => messages.send(any())).thenAnswer((_) async {
+      return _message('new', 3, sender: 'me');
+    });
+    await open();
+
+    await cubit.sendAttachment(XFile('/tmp/Contract v2.PDF'));
+
+    verify(
+      () => messages.uploadAttachment(
+        path: 'c1/new.pdf',
+        file: any(named: 'file'),
+      ),
+    ).called(1);
+    final request =
+        verify(() => messages.send(captureAny())).captured.single
+            as SendMessageRequest;
+    expect(request.messageType, MessageType.file);
+    expect(request.attachmentName, 'Contract v2.PDF');
   });
 
   test('a failed upload saves no message and can be retried', () async {
     when(
-      () => messages.uploadImage(
+      () => messages.uploadAttachment(
         path: any(named: 'path'),
         file: any(named: 'file'),
       ),
@@ -213,7 +241,7 @@ void main() {
   });
 
   test('a received image gets a temporary link', () async {
-    when(() => messages.getImageUrl('c1/m3.jpg'))
+    when(() => messages.getAttachmentUrl('c1/m3.jpg'))
         .thenAnswer((_) async => 'https://signed');
     await open();
 
@@ -222,7 +250,7 @@ void main() {
     );
     await pumpEventQueue();
 
-    expect(cubit.state.imageUrls, {'c1/m3.jpg': 'https://signed'});
+    expect(cubit.state.attachmentUrls, {'c1/m3.jpg': 'https://signed'});
   });
 
   test('the chat counts as on screen until it is closed', () async {

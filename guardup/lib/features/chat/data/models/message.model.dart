@@ -17,6 +17,9 @@ abstract class MessageModel with _$MessageModel {
     MessageType messageType,
     String? message,
     String? attachmentUrl,
+
+    /// File name the sender picked, for a [MessageType.file] message.
+    String? attachmentName,
     required DateTime createdAt,
     DateTime? updatedAt,
   }) = _MessageModel;

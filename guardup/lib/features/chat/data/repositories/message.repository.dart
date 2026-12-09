@@ -6,6 +6,7 @@ import '/core/constants/api/json_keys.dart';
 import '/core/constants/api/storage_buckets.dart';
 import '/core/constants/app_constants.dart';
 import '/core/error/api_exception.dart';
+import '/core/extensions/file_object.extension.dart';
 import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/repositories/realtime_changes.dart';
@@ -14,7 +15,7 @@ import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '../models/message.model.dart';
 import '../models/send_message_request.model.dart';
 
-/// Repository for `public.messages` and the images they point at.
+/// Repository for `public.messages` and the images and files they point at.
 class MessageRepository extends BaseSupabaseRepository<MessageModel> {
   MessageRepository(SupabaseClient client, this._storage)
     : super(
@@ -109,16 +110,18 @@ class MessageRepository extends BaseSupabaseRepository<MessageModel> {
     }
   }
 
-  /// Uploads a chat image to [path]. Safe to repeat for the same path.
-  Future<void> uploadImage({required String path, required XFile file}) async {
-    final extension = path.split('.').last;
+  /// Uploads a chat image or file to [path]. Safe to repeat for the same path.
+  Future<void> uploadAttachment({
+    required String path,
+    required XFile file,
+  }) async {
     try {
       await _storage.uploadSingleFile(
         FileUploadRequest.fromXFile(
           bucket: StorageBuckets.chat,
           path: path,
           xFile: file,
-          contentType: 'image/${extension == 'jpg' ? 'jpeg' : extension}',
+          contentType: path.resolvedMimeType,
         ),
       );
     } on StorageException catch (e) {
@@ -127,8 +130,8 @@ class MessageRepository extends BaseSupabaseRepository<MessageModel> {
     }
   }
 
-  /// A temporary link to a private chat image.
-  Future<String> getImageUrl(String path) => _storage.createSignedUrl(
+  /// A temporary link to a private chat image or file.
+  Future<String> getAttachmentUrl(String path) => _storage.createSignedUrl(
     bucket: StorageBuckets.chat,
     path: path,
     expiresIn: AppConstants.chatImageLinkLifetime.inSeconds,

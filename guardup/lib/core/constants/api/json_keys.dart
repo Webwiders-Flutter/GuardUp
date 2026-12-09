@@ -218,6 +218,7 @@ final class JsonKeys {
   static const String providerLastReadAt = 'provider_last_read_at';
   static const String messageType = 'message_type';
   static const String attachmentUrl = 'attachment_url';
+  static const String attachmentName = 'attachment_name';
   static const String senderId = 'sender_id';
   static const String booking = 'booking';
   static const String peerName = 'peer_name';

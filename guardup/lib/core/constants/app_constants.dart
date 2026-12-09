@@ -8,6 +8,22 @@ final class AppConstants {
   /// Chat photos are resized and compressed before upload.
   static const double chatImageMaxWidth = 1600;
   static const int chatImageQuality = 80;
+
+  /// Documents that can be sent in a chat (the `chat` bucket allows the same).
+  static const List<String> chatFileExtensions = [
+    'pdf',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'ppt',
+    'pptx',
+    'txt',
+    'csv',
+  ];
+
+  /// Matches the `chat` bucket's size limit.
+  static const int chatFileMaxBytes = 10 * 1024 * 1024;
   static const Duration chatImageLinkLifetime = Duration(days: 1);
 
   /// Matches the `messages.message` check in the database.

@@ -23,7 +23,7 @@ Migrations: `20261210000006_create_user_reports.sql`, `20261210000007_user_repor
 
 ## Chat evidence
 
-- Messages deleted **after** a report stay in `user_report_messages`, and their images stay in storage. Messages deleted before it are gone.
+- Messages deleted **after** a report stay in `user_report_messages` (with `attachment_name` for files), and their images and files stay in storage. Messages deleted before it are gone.
 - Messages sent after the report are only in the live chat.
 
 ## Mobile app (`guardup/lib/features/reports/`)
