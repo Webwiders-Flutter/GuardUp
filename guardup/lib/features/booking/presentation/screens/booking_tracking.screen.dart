@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:quick_container/quick_container.dart';
 
@@ -67,6 +68,13 @@ class _TrackingViewState extends State<_TrackingView> {
         fontSize: 14,
         showBackIcon: true,
         alignTitle: AlignTitle.right,
+        onBackTap: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            Navigator.of(context).maybePop();
+          }
+        },
       ),
       body: BlocBuilder<BookingTrackingCubit, BookingTrackingState>(
         builder: (context, state) {
