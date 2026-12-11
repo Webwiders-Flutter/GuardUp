@@ -1,0 +1,109 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '/core/constants/api/database_tables.dart';
+import '/core/constants/api/json_keys.dart';
+import '/core/repositories/base.repository.dart';
+import '../enums/transaction_reference_type.enum.dart';
+import '../enums/transaction_status.enum.dart';
+import '../enums/transaction_type.enum.dart';
+import '../models/transaction.model.dart';
+
+/// `public.transactions`: Wallet and payment ledger entries for users, guards,
+/// and companies.
+class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
+  TransactionRepository(SupabaseClient client)
+    : super(
+        client: client,
+        tableName: DatabaseTables.transactions,
+        fromJson: TransactionModel.fromJson,
+        entityName: 'transaction',
+        searchFields: const [JsonKeys.title],
+        primarySortColumn: JsonKeys.createdAt,
+        primarySortAscending: false,
+      );
+
+  /// Fetches paginated transactions for [userId], newest first.
+  Future<({List<TransactionModel> data, int total})> getForUser({
+    required String userId,
+    int page = 1,
+    int pageSize = 20,
+    TransactionType? type,
+    TransactionStatus? status,
+    TransactionReferenceType? referenceType,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
+  }) {
+    return getPaginated(
+      page: page,
+      pageSize: pageSize,
+      search: search,
+      customQuery: (query) {
+        var filtered = query.eq(JsonKeys.userId, userId);
+        if (type != null) {
+          filtered = filtered.eq(JsonKeys.type, type.name);
+        }
+        if (status != null) {
+          filtered = filtered.eq(JsonKeys.status, status.name);
+        }
+        if (referenceType != null) {
+          filtered = filtered.eq('reference_type', referenceType.name);
+        }
+        if (fromDate != null) {
+          filtered = filtered.gte(
+            JsonKeys.createdAt,
+            fromDate.toUtc().toIso8601String(),
+          );
+        }
+        if (toDate != null) {
+          filtered = filtered.lte(
+            JsonKeys.createdAt,
+            toDate.toUtc().toIso8601String(),
+          );
+        }
+        return filtered;
+      },
+    );
+  }
+
+  /// Fetches all transactions linked to a specific [referenceId] and
+  /// [referenceType] (e.g. a booking or promotion).
+  Future<List<TransactionModel>> getByReference({
+    required String referenceId,
+    required TransactionReferenceType referenceType,
+  }) async {
+    final rows = await client
+        .from(tableName)
+        .select()
+        .eq('reference_id', referenceId)
+        .eq('reference_type', referenceType.name)
+        .order(JsonKeys.createdAt, ascending: false);
+
+    return (rows as List<dynamic>)
+        .map((r) => TransactionModel.fromJson(r as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Computes the user's net wallet balance (`credits - debits`) across
+  /// completed transactions.
+  Future<double> getBalance(String userId) async {
+    final rows = await client
+        .from(tableName)
+        .select('${JsonKeys.amount}, ${JsonKeys.type}')
+        .eq(JsonKeys.userId, userId)
+        .eq(JsonKeys.status, TransactionStatus.completed.name);
+
+    var balance = 0.0;
+    for (final row in rows as List<dynamic>) {
+      final map = row as Map<String, dynamic>;
+      final amount = (map[JsonKeys.amount] as num?)?.toDouble() ?? 0.0;
+      final type = map[JsonKeys.type] as String?;
+      if (type == TransactionType.credit.name) {
+        balance += amount;
+      } else if (type == TransactionType.debit.name) {
+        balance -= amount;
+      }
+    }
+    return balance;
+  }
+}

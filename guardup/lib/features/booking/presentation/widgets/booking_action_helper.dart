@@ -272,7 +272,9 @@ abstract final class BookingActionHelper {
         AppSnackbar.success(context.l10n.bookingRejectedSuccess);
       case BookingStatus.cancelled:
         AppSnackbar.success(context.l10n.bookingCancelledSuccess);
+      case BookingStatus.paymentPending:
       case BookingStatus.pending:
+      case BookingStatus.completed:
       case BookingStatus.expired:
         break;
     }

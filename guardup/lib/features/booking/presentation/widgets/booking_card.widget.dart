@@ -95,7 +95,8 @@ class BookingCard extends StatelessWidget {
     if (noAction) return false;
     if (customBottomAction != null) return true;
     if (_isCustomer) {
-      return booking.status != BookingStatus.rejected &&
+      return booking.status != BookingStatus.paymentPending &&
+          booking.status != BookingStatus.rejected &&
           booking.status != BookingStatus.cancelled &&
           booking.status != BookingStatus.expired;
     }
@@ -104,6 +105,8 @@ class BookingCard extends StatelessWidget {
       case BookingStatus.pending:
       case BookingStatus.confirmed:
         return true;
+      case BookingStatus.paymentPending:
+      case BookingStatus.completed:
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
       case BookingStatus.expired:
@@ -536,41 +539,11 @@ class BookingCard extends StatelessWidget {
     switch (booking.status) {
       // 1. Confirmed State -> [Rate & Review] & [Book Again] when completed,
       //    otherwise [Track Live Location →] & [Chat]
+      case BookingStatus.completed:
+        return _buildCompletedCustomerActions(context);
       case BookingStatus.confirmed:
         if (booking.isCompleted) {
-          return Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: AppButton(
-                  text: context.l10n.rateReview,
-                  trailing: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: AppSizes.iconSm,
-                    color: context.colors.onPrimary,
-                  ),
-                  type: ButtonType.primary,
-                  size: ButtonSize.normal,
-                  onPressed: onRateAndReview,
-                ),
-              ),
-              AppSpacing.md.w,
-              Expanded(
-                flex: 2,
-                child: AppButton(
-                  text: context.l10n.bookAgain,
-                  type: ButtonType.secondaryOff,
-                  backgroundColor: context.colors.surfaceContainerHigh,
-                  foregroundColor: context.colors.onSurface,
-                  border: BorderSide(
-                    color: context.colors.outlineVariant.withValues(alpha: 0.6),
-                  ),
-                  size: ButtonSize.normal,
-                  onPressed: onBookAgain,
-                ),
-              ),
-            ],
-          );
+          return _buildCompletedCustomerActions(context);
         }
         return Row(
           children: [
@@ -620,11 +593,48 @@ class BookingCard extends StatelessWidget {
           onPressed: onCancelRequest,
         );
 
+      case BookingStatus.paymentPending:
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
       case BookingStatus.expired:
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildCompletedCustomerActions(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: AppButton(
+            text: context.l10n.rateReview,
+            trailing: Icon(
+              Icons.arrow_forward_rounded,
+              size: AppSizes.iconSm,
+              color: context.colors.onPrimary,
+            ),
+            type: ButtonType.primary,
+            size: ButtonSize.normal,
+            onPressed: onRateAndReview,
+          ),
+        ),
+        AppSpacing.md.w,
+        Expanded(
+          flex: 2,
+          child: AppButton(
+            text: context.l10n.bookAgain,
+            type: ButtonType.secondaryOff,
+            backgroundColor: context.colors.surfaceContainerHigh,
+            foregroundColor: context.colors.onSurface,
+            border: BorderSide(
+              color: context.colors.outlineVariant.withValues(alpha: 0.6),
+            ),
+            size: ButtonSize.normal,
+            onPressed: onBookAgain,
+          ),
+        ),
+      ],
+    );
   }
 
   /// Guard perspective action buttons
@@ -690,7 +700,9 @@ class BookingCard extends StatelessWidget {
           ],
         );
 
-      // 3. Cancelled State -> No action buttons
+      // 3. Cancelled / Completed / PaymentPending State -> No action buttons
+      case BookingStatus.paymentPending:
+      case BookingStatus.completed:
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
       case BookingStatus.expired:

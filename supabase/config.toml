@@ -19,3 +19,11 @@ verify_jwt = false
 # Called by the admin panel. Authorizes the ADMIN session itself, like the others.
 [functions.ask-guardup]
 verify_jwt = false
+
+# Called by Stripe directly (verified via stripe-signature header).
+[functions.stripe-webhook]
+verify_jwt = false
+
+# Called by database trigger on PENDING -> REJECTED (verified via x-internal-secret).
+[functions.refund-booking]
+verify_jwt = false

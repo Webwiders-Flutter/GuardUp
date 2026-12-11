@@ -125,11 +125,11 @@ class _BookingListingViewState extends State<_BookingListingView>
     final filters = switch (_tabController.index) {
       1 => base.copyWith(
         statuses: const [BookingStatus.confirmed],
-        isCompleted: false,
+        isCompleted: null,
       ),
       2 => base.copyWith(
-        statuses: const [BookingStatus.confirmed],
-        isCompleted: true,
+        statuses: const [BookingStatus.completed],
+        isCompleted: null,
       ),
       3 => base.copyWith(
         statuses: const [BookingStatus.pending],

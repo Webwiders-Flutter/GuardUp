@@ -38,4 +38,7 @@ final class DatabaseTables {
 
   /// Company ads (see documentation/promotions.md).
   static const String promotions = "promotions";
+
+  /// Wallet / payment ledger entries.
+  static const String transactions = "transactions";
 }

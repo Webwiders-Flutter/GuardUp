@@ -6,12 +6,16 @@ import 'package:guardup/features/booking/data/enums/booking_status.enum.dart';
 import 'package:guardup/features/booking/data/models/booking.model.dart';
 import 'package:guardup/features/booking/data/models/create_booking_request.model.dart';
 import 'package:guardup/features/booking/data/repositories/booking.repository.dart';
+import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockBookingRepository extends Mock implements BookingRepository {}
 
+class _MockStripePaymentService extends Mock implements StripePaymentService {}
+
 void main() {
   late _MockBookingRepository repository;
+  late _MockStripePaymentService stripePaymentService;
   late BookingActionCubit cubit;
 
   final sampleBooking = BookingModel(
@@ -53,7 +57,8 @@ void main() {
 
   setUp(() {
     repository = _MockBookingRepository();
-    cubit = BookingActionCubit(repository);
+    stripePaymentService = _MockStripePaymentService();
+    cubit = BookingActionCubit(repository, stripePaymentService);
   });
 
   tearDown(() async => cubit.close());
@@ -62,6 +67,8 @@ void main() {
     test('createBooking emits loading then success', () async {
       when(() => repository.createBooking(any()))
           .thenAnswer((_) async => sampleBooking);
+      when(() => stripePaymentService.payForBooking(any()))
+          .thenAnswer((_) async => const StripePaymentResult(succeeded: true));
 
       final states = <ApiState<BookingModel>>[];
       final sub = cubit.stream.listen(states.add);

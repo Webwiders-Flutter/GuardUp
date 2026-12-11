@@ -38,59 +38,13 @@ class MyBankDetailsScreen extends StatelessWidget {
   }
 }
 
-class _MyBankDetailsView extends StatefulWidget {
+class _MyBankDetailsView extends StatelessWidget {
   const _MyBankDetailsView();
 
-  @override
-  State<_MyBankDetailsView> createState() => _MyBankDetailsViewState();
-}
-
-class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
-  final _formKey = GlobalKey<FormState>();
-
-  final _accountNumberController = TextEditingController();
-  final _accountHolderController = TextEditingController();
-  final _bankNameController = TextEditingController();
-  final _branchController = TextEditingController();
-  final _ifscCodeController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    final authState = context.read<AuthBloc>().state;
-    final name = authState.user?.name ?? '';
-    if (name.isNotEmpty && name != 'User') {
-      _accountHolderController.text = name;
-    }
-  }
-
-  @override
-  void dispose() {
-    _accountNumberController.dispose();
-    _accountHolderController.dispose();
-    _bankNameController.dispose();
-    _branchController.dispose();
-    _ifscCodeController.dispose();
-    super.dispose();
-  }
-
-  void _handleAddAccount(BankAccountsState state) {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (state.actionStatus.isLoading) return;
-
-    final request = BankAccountRequest(
-      accountNumber: _accountNumberController.text.trim(),
-      accountHolder: _accountHolderController.text.trim(),
-      bankName: _bankNameController.text.trim(),
-      branch: _branchController.text.trim(),
-      ifscCode: _ifscCodeController.text.trim().toUpperCase(),
-      branchAddress: _branchController.text.trim(),
-    );
-
-    context.read<BankAccountsBloc>().add(BankAccountAdded(request));
-  }
-
-  Future<void> _handleDeleteAccount(UserBankAccountModel account) async {
+  Future<void> _handleDeleteAccount(
+    BuildContext context,
+    UserBankAccountModel account,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -127,12 +81,15 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
       ),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed == true && context.mounted) {
       context.read<BankAccountsBloc>().add(BankAccountDeleted(account.id));
     }
   }
 
-  void _showEditAccountSheet(UserBankAccountModel account) {
+  void _showBankAccountSheet(
+    BuildContext context, {
+    UserBankAccountModel? account,
+  }) {
     final bloc = context.read<BankAccountsBloc>();
     showModalBottomSheet<void>(
       context: context,
@@ -143,7 +100,7 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
       ),
       builder: (_) => BlocProvider.value(
         value: bloc,
-        child: _EditBankAccountSheet(account: account),
+        child: _BankAccountFormSheet(account: account),
       ),
     );
   }
@@ -157,12 +114,6 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
         if (state.actionStatus.isSuccess) {
           switch (state.lastAction) {
             case BankAccountAction.add:
-              _accountNumberController.clear();
-              _accountHolderController.clear();
-              _bankNameController.clear();
-              _branchController.clear();
-              _ifscCodeController.clear();
-              _formKey.currentState?.reset();
               AppSnackbar.success(context.l10n.bankAccountAddedSuccessfully);
             case BankAccountAction.update:
               AppSnackbar.success(context.l10n.bankAccountUpdatedSuccessfully);
@@ -184,167 +135,109 @@ class _MyBankDetailsViewState extends State<_MyBankDetailsView> {
       },
       builder: (context, state) {
         final isLoading = state.loadStatus.isLoading;
-        final isSubmitting =
-            state.actionStatus.isLoading &&
-            state.lastAction == BankAccountAction.add;
         final accounts = state.accounts;
 
         return Scaffold(
           appBar: AppAppBar.transparent(title: context.l10n.myBankDetailsTitle),
-          body: SingleChildScrollView(
-            padding: context.horizontalEdgeInsets,
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppSpacing.xl.h,
-
-                  // 1. Saved Bank Accounts Section
-                  if (isLoading)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xxl,
-                      ),
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: context.colors.primary,
-                        ),
-                      ),
-                    )
-                  else
-                    Column(
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: context.horizontalEdgeInsets,
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              context.l10n.savedBankAccount,
-                              style: context.textTheme.titleMedium?.bold(),
+                        AppSpacing.xl.h,
+                        if (isLoading)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.xxl,
                             ),
-                            if (accounts.isNotEmpty)
-                              Text(
-                                '${accounts.length} Saved',
-                                style: context.textTheme.labelSmall
-                                    ?.bold()
-                                    .colour(context.colors.primary),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: context.colors.primary,
                               ),
-                          ],
-                        ),
-                        AppSpacing.sm.h,
-                        if (accounts.isEmpty) ...[
-                          WrapperCard(
-                            padding: const EdgeInsets.all(AppSpacing.lg),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.account_balance_outlined,
-                                  color: context.colors.outline,
-                                  size: AppSizes.iconLg,
+                            ),
+                          )
+                        else ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                context.l10n.savedBankAccount,
+                                style: context.textTheme.titleMedium?.bold(),
+                              ),
+                              if (accounts.isNotEmpty)
+                                Text(
+                                  '${accounts.length} Saved',
+                                  style: context.textTheme.labelSmall
+                                      ?.bold()
+                                      .colour(context.colors.primary),
                                 ),
-                                AppSpacing.md.w,
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.noBankAccountsSavedYetAdd,
-                                    style: context.textTheme.bodySmall?.colour(
-                                      context.colors.onSurfaceVariant,
+                            ],
+                          ),
+                          AppSpacing.sm.h,
+                          if (accounts.isEmpty)
+                            WrapperCard(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.account_balance_outlined,
+                                    color: context.colors.outline,
+                                    size: AppSizes.iconLg,
+                                  ),
+                                  AppSpacing.md.w,
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.noBankAccountsSavedYetAdd,
+                                      style: context.textTheme.bodySmall
+                                          ?.colour(
+                                            context.colors.onSurfaceVariant,
+                                          ),
                                     ),
                                   ),
+                                ],
+                              ),
+                            )
+                          else
+                            ...accounts.map(
+                              (account) => Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.md,
                                 ),
-                              ],
-                            ),
-                          ),
-                        ] else ...[
-                          ...accounts.map(
-                            (account) => Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.md,
-                              ),
-                              child: BankAccountCard(
-                                account: account,
-                                onEdit: () => _showEditAccountSheet(account),
-                                onDelete: () => _handleDeleteAccount(account),
+                                child: BankAccountCard(
+                                  account: account,
+                                  onEdit: () => _showBankAccountSheet(
+                                    context,
+                                    account: account,
+                                  ),
+                                  onDelete: () =>
+                                      _handleDeleteAccount(context, account),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                         AppSpacing.lg.h,
                       ],
                     ),
-
-                  // 2. Add New Bank Account Section
-                  Text(
-                    context.l10n.addNewBankAccount,
-                    style: context.textTheme.titleMedium?.bold(),
                   ),
-                  AppSpacing.md.h,
-
-                  // Form fields
-                  AppTextField(
-                    controller: _accountNumberController,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.accountNumber,
-                    ),
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => Validators.required(context, value),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    context.horizontalEdgeInsets.left,
+                    AppSpacing.sm,
+                    context.horizontalEdgeInsets.right,
+                    AppSpacing.lg,
                   ),
-                  AppSpacing.md.h,
-
-                  AppTextField(
-                    controller: _accountHolderController,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.accountHolder,
-                    ),
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => Validators.required(context, value),
+                  child: AppButton(
+                    text: context.l10n.addNewBankAccount,
+                    onPressed: () => _showBankAccountSheet(context),
                   ),
-                  AppSpacing.md.h,
-
-                  AppTextField(
-                    controller: _bankNameController,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.bankName,
-                    ),
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => Validators.required(context, value),
-                  ),
-                  AppSpacing.md.h,
-
-                  AppTextField(
-                    controller: _branchController,
-                    decoration: InputDecoration(hintText: context.l10n.branch),
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => Validators.required(context, value),
-                  ),
-                  AppSpacing.md.h,
-
-                  AppTextField(
-                    controller: _ifscCodeController,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.ifscCode,
-                    ),
-                    textCapitalization: TextCapitalization.characters,
-                    textInputAction: TextInputAction.done,
-                    validator: (value) => Validators.ifsc(context, value),
-                  ),
-                  AppSpacing.xl.h,
-
-                  // Add Button
-                  AppButton(
-                    text: isSubmitting ? context.l10n.adding : context.l10n.add,
-                    isLoading: isSubmitting,
-                    onPressed: isSubmitting
-                        ? null
-                        : () => _handleAddAccount(state),
-                  ),
-                  AppSpacing.xxl.h,
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
@@ -474,17 +367,17 @@ class BankAccountCard extends StatelessWidget {
   }
 }
 
-/// Modal bottom sheet for editing an existing saved bank account.
-class _EditBankAccountSheet extends StatefulWidget {
-  final UserBankAccountModel account;
+/// Modal bottom sheet for adding or editing a bank account.
+class _BankAccountFormSheet extends StatefulWidget {
+  final UserBankAccountModel? account;
 
-  const _EditBankAccountSheet({required this.account});
+  const _BankAccountFormSheet({this.account});
 
   @override
-  State<_EditBankAccountSheet> createState() => _EditBankAccountSheetState();
+  State<_BankAccountFormSheet> createState() => _BankAccountFormSheetState();
 }
 
-class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
+class _BankAccountFormSheetState extends State<_BankAccountFormSheet> {
   final _sheetFormKey = GlobalKey<FormState>();
 
   late final TextEditingController _accountNumberController;
@@ -493,18 +386,26 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
   late final TextEditingController _branchController;
   late final TextEditingController _ifscCodeController;
 
+  bool get _isEditing => widget.account != null;
+
   @override
   void initState() {
     super.initState();
+    final account = widget.account;
+    final defaultHolder = () {
+      final name = context.read<AuthBloc>().state.user?.name ?? '';
+      return name.isNotEmpty && name != 'User' ? name : '';
+    }();
+
     _accountNumberController = TextEditingController(
-      text: widget.account.accountNumber,
+      text: account?.accountNumber ?? '',
     );
     _accountHolderController = TextEditingController(
-      text: widget.account.accountHolder,
+      text: account?.accountHolder ?? defaultHolder,
     );
-    _bankNameController = TextEditingController(text: widget.account.bankName);
-    _branchController = TextEditingController(text: widget.account.branch);
-    _ifscCodeController = TextEditingController(text: widget.account.ifscCode);
+    _bankNameController = TextEditingController(text: account?.bankName ?? '');
+    _branchController = TextEditingController(text: account?.branch ?? '');
+    _ifscCodeController = TextEditingController(text: account?.ifscCode ?? '');
   }
 
   @override
@@ -517,7 +418,7 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
     super.dispose();
   }
 
-  void _handleUpdate(bool isSaving) {
+  void _handleSubmit(bool isSaving) {
     if (!(_sheetFormKey.currentState?.validate() ?? false)) return;
     if (isSaving) return;
 
@@ -528,28 +429,34 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
       branch: _branchController.text.trim(),
       ifscCode: _ifscCodeController.text.trim().toUpperCase(),
       branchAddress: _branchController.text.trim(),
-      isPrimary: widget.account.isPrimary,
+      isPrimary: widget.account?.isPrimary ?? false,
     );
 
-    context.read<BankAccountsBloc>().add(
-      BankAccountUpdated(widget.account.id, request),
-    );
+    final bloc = context.read<BankAccountsBloc>();
+    if (_isEditing) {
+      bloc.add(BankAccountUpdated(widget.account!.id, request));
+    } else {
+      bloc.add(BankAccountAdded(request));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final targetAction = _isEditing
+        ? BankAccountAction.update
+        : BankAccountAction.add;
+
     return BlocConsumer<BankAccountsBloc, BankAccountsState>(
       listenWhen: (previous, current) =>
           previous.actionStatus != current.actionStatus &&
-          current.lastAction == BankAccountAction.update &&
+          current.lastAction == targetAction &&
           current.actionStatus.isSuccess,
       listener: (context, state) {
         Navigator.pop(context);
       },
       builder: (context, state) {
         final isSaving =
-            state.actionStatus.isLoading &&
-            state.lastAction == BankAccountAction.update;
+            state.actionStatus.isLoading && state.lastAction == targetAction;
 
         return Padding(
           padding: EdgeInsets.only(
@@ -577,7 +484,9 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
                   ),
                   AppSpacing.md.h,
                   Text(
-                    context.l10n.editBankAccount,
+                    _isEditing
+                        ? context.l10n.editBankAccount
+                        : context.l10n.addNewBankAccount,
                     style: context.textTheme.titleMedium?.bold().colour(
                       context.colors.onSurface,
                     ),
@@ -645,11 +554,13 @@ class _EditBankAccountSheetState extends State<_EditBankAccountSheet> {
                   AppSpacing.xl.h,
 
                   AppButton(
-                    text: isSaving
-                        ? context.l10n.saving
-                        : context.l10n.saveChanges,
+                    text: _isEditing
+                        ? (isSaving
+                              ? context.l10n.saving
+                              : context.l10n.saveChanges)
+                        : (isSaving ? context.l10n.adding : context.l10n.add),
                     isLoading: isSaving,
-                    onPressed: isSaving ? null : () => _handleUpdate(isSaving),
+                    onPressed: isSaving ? null : () => _handleSubmit(isSaving),
                   ),
                   AppSpacing.sm.h,
                 ],

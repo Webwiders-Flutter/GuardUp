@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
+import '/features/payments/data/services/stripe_payment.service.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/create_booking_request.model.dart';
@@ -10,20 +11,46 @@ import '../../data/repositories/booking.repository.dart';
 
 /// Cubit handling single-booking mutations (create and status updates).
 class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
-  BookingActionCubit(this._repository) : super(const ApiState.initial());
+  BookingActionCubit(this._repository, this._stripePaymentService)
+    : super(const ApiState.initial());
 
   final BookingRepository _repository;
+  final StripePaymentService _stripePaymentService;
 
-  /// Creates a booking and its scheduled slots.
+  /// Creates a `PAYMENT_PENDING` booking, runs Stripe PaymentSheet, and
+  /// cleans up the pending booking if checkout is cancelled or fails.
   Future<void> createBooking(CreateBookingRequest request) async {
     emit(const ApiState.loading());
+    BookingModel? created;
     try {
-      final created = await asyncHandler(
+      final booking = await asyncHandler(
         () => _repository.createBooking(request),
       );
-      if (!isClosed) emit(ApiState.success(created));
+      created = booking;
+      final paymentResult = await asyncHandler(
+        () => _stripePaymentService.payForBooking(booking.id),
+      );
+
+      if (paymentResult.cancelled) {
+        await _cleanupPaymentPending(booking.id);
+        if (!isClosed) emit(const ApiState.initial());
+        return;
+      }
+
+      if (!isClosed) emit(ApiState.success(booking));
     } on ApiException catch (e) {
+      if (created != null) {
+        await _cleanupPaymentPending(created.id);
+      }
       if (!isClosed) emit(ApiState.failure(e.message, error: e));
+    }
+  }
+
+  Future<void> _cleanupPaymentPending(String bookingId) async {
+    try {
+      await _repository.deletePaymentPendingBooking(bookingId);
+    } on Object {
+      // Best-effort cleanup; webhook also deletes failed/cancelled bookings.
     }
   }
 

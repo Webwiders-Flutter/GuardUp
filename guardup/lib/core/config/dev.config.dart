@@ -22,6 +22,9 @@ final class DevConfig implements AppConfig {
   String get googlePlacesApiKey => dotenv.get('GOOGLE_PLACES_API_KEY');
 
   @override
+  String get stripePublishableKey => dotenv.get('DEV_STRIPE_PUBLISHABLE_KEY');
+
+  @override
   String get webBaseUrl =>
       dotenv.maybeGet('WEB_BASE_URL') ?? 'https://guardup-991fd.web.app';
 }

@@ -385,36 +385,11 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             currentUserId: currentUserId,
           ),
         );
+      case BookingStatus.completed:
+        return _buildCompletedCustomerActions(context, booking);
       case BookingStatus.confirmed:
         if (booking.isCompleted) {
-          return Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: AppButton(
-                  text: context.l10n.rateReview,
-                  type: ButtonType.primary,
-                  trailing: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: AppSizes.iconSm,
-                    color: context.colors.onPrimary,
-                  ),
-                  onPressed: () =>
-                      BookingActionHelper.rateAndReview(context, booking),
-                ),
-              ),
-              AppSpacing.md.w,
-              Expanded(
-                flex: 2,
-                child: AppButton(
-                  text: context.l10n.bookAgain,
-                  type: ButtonType.secondaryOff,
-                  onPressed: () =>
-                      BookingActionHelper.bookAgain(context, booking),
-                ),
-              ),
-            ],
-          );
+          return _buildCompletedCustomerActions(context, booking);
         }
         return Row(
           children: [
@@ -446,11 +421,45 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             ),
           ],
         );
+      case BookingStatus.paymentPending:
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
       case BookingStatus.expired:
         return null;
     }
+  }
+
+  Widget _buildCompletedCustomerActions(
+    BuildContext context,
+    BookingModel booking,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: AppButton(
+            text: context.l10n.rateReview,
+            type: ButtonType.primary,
+            trailing: Icon(
+              Icons.arrow_forward_rounded,
+              size: AppSizes.iconSm,
+              color: context.colors.onPrimary,
+            ),
+            onPressed: () =>
+                BookingActionHelper.rateAndReview(context, booking),
+          ),
+        ),
+        AppSpacing.md.w,
+        Expanded(
+          flex: 2,
+          child: AppButton(
+            text: context.l10n.bookAgain,
+            type: ButtonType.secondaryOff,
+            onPressed: () => BookingActionHelper.bookAgain(context, booking),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget? _buildProviderActions(
@@ -490,6 +499,8 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
           type: ButtonType.primary,
           onPressed: () => BookingActionHelper.openChat(context, booking),
         );
+      case BookingStatus.paymentPending:
+      case BookingStatus.completed:
       case BookingStatus.rejected:
       case BookingStatus.cancelled:
       case BookingStatus.expired:

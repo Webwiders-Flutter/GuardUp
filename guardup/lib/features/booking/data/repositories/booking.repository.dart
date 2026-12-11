@@ -154,6 +154,15 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     return getDetails(bookingId);
   }
 
+  /// Deletes a `PAYMENT_PENDING` booking if checkout was cancelled or failed.
+  Future<void> deletePaymentPendingBooking(String bookingId) async {
+    await client
+        .from(tableName)
+        .delete()
+        .eq(JsonKeys.id, bookingId)
+        .eq(JsonKeys.status, BookingStatus.paymentPending.apiValue);
+  }
+
   /// Updates the operational [status] of a booking (and optional rejection/cancellation info).
   Future<BookingModel> updateStatus({
     required String bookingId,

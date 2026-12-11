@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
@@ -38,6 +40,10 @@ Future<void> bootstrap({
 
   AppFlavor.setFlavor(flavor);
   AppEnvironment.init(flavor);
+  if (!kIsWeb && AppEnvironment.config.stripePublishableKey.isNotEmpty) {
+    Stripe.publishableKey = AppEnvironment.config.stripePublishableKey;
+    await Stripe.instance.applySettings();
+  }
   await Future.wait([
     Supabase.initialize(
       url: AppEnvironment.config.baseUrl,

@@ -239,4 +239,7 @@ final class JsonKeys {
   // User blocks
   static const String blockerId = 'blocker_id';
   static const String blockedId = 'blocked_id';
+
+  // Transactions
+  static const String amount = 'amount';
 }

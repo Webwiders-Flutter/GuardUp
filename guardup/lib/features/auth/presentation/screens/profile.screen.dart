@@ -116,7 +116,15 @@ class ProfileScreen extends StatelessWidget {
                       },
                     ),
                     // 3. Role-Specific Menu Cards
-                    if (role == UserRole.guard) ...[
+                    if (role == UserRole.customer) ...[
+                      _ProfileMenuCard(
+                        title: context.l10n.transactionHistory.toUpperCase(),
+                        icon: Icons.receipt_long_outlined,
+                        onTap: () {
+                          context.push(MyWalletScreen.route);
+                        },
+                      ),
+                    ] else if (role == UserRole.guard) ...[
                       _ProfileMenuCard(
                         title: context.l10n.personalInformation.toUpperCase(),
                         icon: Icons.person,

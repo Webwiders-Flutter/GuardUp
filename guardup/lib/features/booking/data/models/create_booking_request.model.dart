@@ -4,6 +4,7 @@ import '/core/constants/api/json_keys.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/shared/widgets/booking/booking_slot_draft.dart';
+import '../enums/booking_status.enum.dart';
 
 /// Request payload for inserting a row into `public.booking_slots`.
 class CreateBookingSlotRequest {
@@ -87,6 +88,7 @@ class CreateBookingRequest {
 
     return <String, dynamic>{
       JsonKeys.customerId: customerId.trim(),
+      JsonKeys.status: BookingStatus.paymentPending.apiValue,
       JsonKeys.bodyguardIds: bodyguardIds,
       if (companyId != null && companyId!.trim().isNotEmpty)
         JsonKeys.companyId: companyId!.trim(),
