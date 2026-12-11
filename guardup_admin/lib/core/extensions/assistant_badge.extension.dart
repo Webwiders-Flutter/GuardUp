@@ -4,6 +4,7 @@ import '/features/ask_guardup/data/models/assistant_block.model.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/help-support/data/enums/contact_us_status.enum.dart';
 import '/features/reports/data/enums/user_report_status.enum.dart';
+import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/enums/verification_status.enum.dart';
 
@@ -39,6 +40,11 @@ extension AssistantBadgeX on AssistantBadge {
         final status = UserReportStatus.fromApi(value);
         if (status != null) {
           return (label: status.label(), color: status.color(context));
+        }
+      case AssistantBadgeKind.transactionStatus:
+        final status = TransactionStatus.fromApi(value);
+        if (status != null) {
+          return (label: status.label, color: status.color(context));
         }
       case AssistantBadgeKind.unknown:
         break;

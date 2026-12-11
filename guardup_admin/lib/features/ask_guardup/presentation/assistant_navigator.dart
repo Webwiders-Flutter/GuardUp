@@ -21,6 +21,7 @@ import '/features/reports/presentation/screens/user_reports_management.screen.da
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/models/settings_section.enum.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
@@ -83,6 +84,7 @@ final class AssistantNavigator {
       AssistantPage.reports => UserReportsManagementScreen.location(
         UserReportStatus.fromApi(status),
       ),
+      AssistantPage.transactions => TransactionsManagementScreen.route,
       AssistantPage.ads => PromotionsManagementScreen.location((
         status: PromotionStatus.fromApi(status),
         expired: status == _expiredAds,

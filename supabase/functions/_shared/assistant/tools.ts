@@ -98,6 +98,7 @@ const PAGES: Record<string, string> = {
   companies: 'Companies',
   company_bodyguards: 'Company Bodyguards',
   bookings: 'Bookings',
+  transactions: 'Transactions',
   reports: 'Reports',
   ads: 'Ads',
   help_support: 'Help & Support',
@@ -984,6 +985,158 @@ const tools: Record<string, Tool> = {
             destination: { page, status: policy },
           },
         ],
+      };
+    },
+  },
+
+  get_transaction_stats: {
+    description:
+      'Platform transaction totals and admin earnings (commissions + registration fees) ' +
+      'grouped by status and reason, optionally within a date range.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await rpc(client, 'assistant_transaction_stats', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      const volume = (data?.volume_by_reason ?? {}) as Record<string, unknown>;
+      const byStatus = (data?.by_status ?? {}) as Record<string, unknown>;
+      return {
+        data,
+        blocks: [
+          {
+            type: 'stats',
+            title: 'Transaction statistics',
+            items: [
+              {
+                label: 'Admin earnings',
+                value: money(data?.admin_earnings),
+                destination: { page: 'transactions' },
+              },
+              {
+                label: 'Booking payments',
+                value: money(volume.booking_payment),
+                destination: { page: 'transactions' },
+              },
+              {
+                label: 'Booking refunds',
+                value: money(volume.booking_refund),
+                destination: { page: 'transactions' },
+              },
+              {
+                label: 'Provider earnings',
+                value: money(volume.booking_payout),
+                destination: { page: 'transactions' },
+              },
+              {
+                label: 'Registration fees',
+                value: money(volume.registration_payment),
+                destination: { page: 'transactions' },
+              },
+              {
+                label: 'Completed / Failed',
+                value: `${byStatus.completed ?? 0} / ${byStatus.failed ?? 0}`,
+                destination: { page: 'transactions' },
+              },
+            ],
+          },
+        ],
+      };
+    },
+  },
+
+  list_transactions: {
+    description:
+      'List recent transactions, filtered by status, reason, user_id, booking_id, or date range.',
+    properties: {
+      status: choice(['completed', 'pending', 'failed', 'refunded'], 'Transaction status.'),
+      reason: choice(
+        [
+          'booking_payment',
+          'booking_refund',
+          'booking_payout',
+          'booking_commission',
+          'promotion_payment',
+          'promotion_refund',
+          'membership_payment',
+          'registration_payment',
+          'withdrawal',
+          'other',
+        ],
+        'Transaction reason.',
+      ),
+      user_id: text('Filter by user UUID.'),
+      booking_id: text('Filter by booking UUID.'),
+      from,
+      to,
+      limit,
+    },
+    async run(client, args) {
+      const data = await rpc(client, 'assistant_transactions', {
+        p_status: args.status ?? null,
+        p_reason: args.reason ?? null,
+        p_user_id: args.user_id ?? null,
+        p_booking_id: args.booking_id ?? null,
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+        p_limit: args.limit ?? 5,
+      });
+      const rows = (data?.items ?? []) as Record<string, unknown>[];
+      const items: RecordItem[] = rows.map((row) => {
+        const sign = row.type === 'credit' ? '+' : '-';
+        const refType = row.reference_type as string | undefined;
+        const refId = row.reference_id as string | undefined;
+        const dest: Destination =
+          refType === 'booking' && refId
+            ? { page: 'booking', id: refId }
+            : { page: 'user', id: String(refType === 'registration' && refId ? refId : row.user_id) };
+        return {
+          title: `${sign}${money(row.amount)} · ${row.title}`,
+          subtitle: `${row.user_name} · ${label(String(row.reason ?? 'other'))} · ${day(String(row.created_at))}`,
+          badge: { kind: 'transaction_status', value: String(row.status) },
+          destination: dest,
+        };
+      });
+      return {
+        data,
+        blocks: records('Transactions', items, Number(data?.total ?? items.length), {
+          page: 'transactions',
+        }),
+      };
+    },
+  },
+
+  list_location_shares: {
+    description:
+      'Check live location sharing status and latest guard coordinates for bookings.',
+    properties: {
+      booking_id: text('Optional booking UUID.'),
+      active_only: flag('When true (default), only approved and unexpired location shares.'),
+      limit,
+    },
+    async run(client, args) {
+      const data = await rpc(client, 'assistant_location_shares', {
+        p_booking_id: args.booking_id ?? null,
+        p_active_only: args.active_only ?? true,
+        p_limit: args.limit ?? 5,
+      });
+      const rows = (data?.items ?? []) as Record<string, unknown>[];
+      const items: RecordItem[] = rows.map((row) => {
+        const coords =
+          row.lat != null && row.lng != null
+            ? `${Number(row.lat).toFixed(4)}, ${Number(row.lng).toFixed(4)}`
+            : 'No coordinates yet';
+        return {
+          title: `${row.guard_name} · ${row.booking_number}`,
+          subtitle: `${label(String(row.status))} · ${coords}`,
+          destination: { page: 'booking', id: String(row.booking_id) },
+        };
+      });
+      return {
+        data,
+        blocks: records('Live location shares', items, Number(data?.total ?? items.length), {
+          page: 'bookings',
+        }),
       };
     },
   },

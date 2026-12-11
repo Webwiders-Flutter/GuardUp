@@ -12,5 +12,7 @@ enum AssistantBadgeKind {
   supportStatus,
   @JsonValue('report_status')
   reportStatus,
+  @JsonValue('transaction_status')
+  transactionStatus,
   unknown,
 }

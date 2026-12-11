@@ -92,4 +92,22 @@ export const GUIDE = {
       'Terms & Conditions, Privacy Policy, Delete Account, About Us and Support are edited ' +
       'in **Policies & Content**, separately for customers, bodyguards and companies.',
   },
+  transactions: {
+    title: 'Transactions, payouts & refunds',
+    page: 'transactions',
+    text:
+      'Customers pay via Stripe when creating a booking (held as PAYMENT_PENDING until payment ' +
+      'succeeds, then PENDING). If a PENDING booking is rejected or cancelled, Stripe automatically ' +
+      'refunds the customer and records a booking_refund credit. When a confirmed booking completes, ' +
+      'the guard or company is credited (booking_payout) and the platform receives its commission ' +
+      '(booking_commission). Guards and companies also pay a one-time registration_payment via Stripe.',
+  },
+  location_sharing: {
+    title: 'Live location sharing',
+    page: 'bookings',
+    text:
+      'For confirmed bookings, customers can request live location sharing. Guards (or their ' +
+      'company) can approve, pause or reject sharing; coordinates are stored per booking until ' +
+      'the last slot ends.',
+  },
 } satisfies Record<string, GuideTopic>;

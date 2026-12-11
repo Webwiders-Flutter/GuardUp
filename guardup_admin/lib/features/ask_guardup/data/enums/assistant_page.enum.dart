@@ -25,6 +25,8 @@ enum AssistantPage {
   reports,
   @JsonValue('report')
   report,
+  @JsonValue('transactions')
+  transactions,
   @JsonValue('ads')
   ads,
   @JsonValue('help_support')

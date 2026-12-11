@@ -18,6 +18,7 @@ export type Page =
   | 'bookings'
   | 'reports'
   | 'report'
+  | 'transactions'
   | 'ads'
   | 'help_support'
   | 'settings'
@@ -37,7 +38,13 @@ export interface Destination {
 }
 
 export interface Badge {
-  kind: 'user_status' | 'booking_status' | 'document_status' | 'support_status' | 'report_status';
+  kind:
+    | 'user_status'
+    | 'booking_status'
+    | 'document_status'
+    | 'support_status'
+    | 'report_status'
+    | 'transaction_status';
   value: string;
 }
 
