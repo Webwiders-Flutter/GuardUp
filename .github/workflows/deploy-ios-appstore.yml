@@ -36,17 +36,28 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Create .env File (If Secret Exists)
+      # The app reads these keys before its first frame: a missing one gives a
+      # white screen on launch, so stop the build here instead.
+      - name: Create .env File
         env:
           ENV_FILE: ${{ secrets.ENV_FILE || secrets.DOT_ENV }}
         run: |
-          if [ -n "$ENV_FILE" ]; then
-            echo "Creating .env file from repository secret..."
-            printf "%s\n" "$ENV_FILE" > .env
-            echo "Successfully generated .env file."
-          else
-            echo "No ENV_FILE or DOT_ENV secret provided. Skipping .env generation."
+          if [ -z "$ENV_FILE" ]; then
+            echo "::error::No ENV_FILE or DOT_ENV secret is set."
+            exit 1
           fi
+          printf "%s\n" "$ENV_FILE" | tr -d '\r' > .env
+
+          missing=0
+          for key in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY FIREBASE_VAPID_KEY \
+                     GOOGLE_PLACES_API_KEY PROD_STRIPE_PUBLISHABLE_KEY; do
+            if ! grep -qE "^${key}=.+" .env; then
+              echo "::error::The ENV_FILE secret is missing ${key}."
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          echo "Created .env with all required keys."
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2

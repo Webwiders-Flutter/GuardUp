@@ -21,9 +21,11 @@ class StagingConfig implements AppConfig {
   @override
   String get googlePlacesApiKey => dotenv.get('GOOGLE_PLACES_API_KEY');
 
+  /// Empty when the key is missing: bootstrap then skips Stripe instead of
+  /// failing before the first frame.
   @override
   String get stripePublishableKey =>
-      dotenv.get('STAGING_STRIPE_PUBLISHABLE_KEY');
+      dotenv.maybeGet('STAGING_STRIPE_PUBLISHABLE_KEY') ?? '';
 
   @override
   String get webBaseUrl =>
