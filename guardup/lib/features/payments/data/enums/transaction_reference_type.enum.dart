@@ -2,17 +2,17 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 /// What a transaction paid for; `referenceId` points to that record.
 enum TransactionReferenceType {
-  @JsonValue('BOOKING')
-  booking('BOOKING'),
+  @JsonValue('booking')
+  booking('booking'),
 
-  @JsonValue('PROMOTION')
-  promotion('PROMOTION'),
+  @JsonValue('promotion')
+  promotion('promotion'),
 
-  @JsonValue('REGISTRATION')
-  registration('REGISTRATION'),
+  @JsonValue('registration')
+  registration('registration'),
 
-  @JsonValue('OTHER')
-  other('OTHER');
+  @JsonValue('other')
+  other('other');
 
   final String apiValue;
 

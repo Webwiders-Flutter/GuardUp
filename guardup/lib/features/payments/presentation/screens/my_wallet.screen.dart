@@ -18,6 +18,7 @@ import '/core/state/api_state.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/shared/bloc/pagination/paginated_bloc.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
@@ -28,7 +29,6 @@ import '../../data/enums/transaction_status.enum.dart';
 import '../../data/enums/transaction_type.enum.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '../../data/models/transaction.model.dart';
-import '../widgets/sheets/withdraw_money_sheet.dart';
 import '../widgets/transaction_card.dart';
 import '../widgets/wallet_balance_card.dart';
 import 'my_bank_details.screen.dart';
@@ -100,7 +100,7 @@ class _MyWalletViewState extends State<_MyWalletView> {
   }
 
   void _handleWithdraw(double balance) {
-    WithdrawMoneySheet.show(context, balance: balance);
+    AppSnackbar.info(context.l10n.comingSoon);
   }
 
   void _handleAddBankAccount() {

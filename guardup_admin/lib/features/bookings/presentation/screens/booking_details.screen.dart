@@ -19,6 +19,9 @@ import '/features/company_bodyguards/presentation/widgets/company_bodyguard_revi
 import '/features/reports/data/models/user_report_filters.model.dart';
 import '/features/reports/di/user_report.providers.dart';
 import '/features/reports/presentation/screens/user_reports_management.screen.dart';
+import '/features/transactions/data/enums/transaction_reference_type.enum.dart';
+import '/features/transactions/data/models/transaction_filters.model.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
@@ -123,6 +126,22 @@ class _BookingHeader extends ConsumerWidget {
     );
   }
 
+  void _openTransactions(BuildContext context) {
+    final router = GoRouter.of(context);
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route is! PopupRoute);
+    router.go(
+      TransactionsManagementScreen.route,
+      extra: TransactionScopeFilter(
+        referenceType: TransactionReferenceType.booking,
+        referenceId: booking.id,
+        label: 'Booking: ${booking.bookingNumber}',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reportCount =
@@ -171,6 +190,11 @@ class _BookingHeader extends ConsumerWidget {
           ),
       ],
       links: [
+        AppDetailLink(
+          label: 'See Transactions',
+          icon: Icons.receipt_long_outlined,
+          onPressed: () => _openTransactions(context),
+        ),
         if (reportCount > 0)
           AppDetailLink(
             label: 'See Reports ($reportCount)',

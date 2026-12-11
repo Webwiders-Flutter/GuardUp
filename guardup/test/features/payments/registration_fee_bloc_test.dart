@@ -95,7 +95,7 @@ void main() {
       expect(tx.amount, 199.0);
       expect(tx.type, TransactionType.debit);
       expect(tx.referenceType, TransactionReferenceType.registration);
-      expect(tx.referenceId, 'pi_test_1');
+      expect(tx.referenceId, 'user-1');
       expect(callbackCount, 1);
 
       await bloc.close();

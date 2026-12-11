@@ -330,4 +330,8 @@ final class JsonKeys {
   static const String adminNote = 'admin_note';
   static const String reportSearchText = 'report_search_text';
   static const String sentAt = 'sent_at';
+
+  // Transactions
+  static const String gateway = 'gateway';
+  static const String gatewayId = 'gateway_id';
 }

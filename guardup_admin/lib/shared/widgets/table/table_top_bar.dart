@@ -86,7 +86,7 @@ class TableTopBar extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildTools() {
+  List<Widget> _buildTrailingTools() {
     return [
       if (showSelectionToggle)
         AppIconButton(
@@ -101,13 +101,12 @@ class TableTopBar extends StatelessWidget {
           tooltip: 'Refresh (R)',
           onPressed: onRefresh,
         ),
-      ...actions,
     ];
   }
 
   Widget _buildDefaultBar(BuildContext context, {required bool isNarrow}) {
     final heading = _Heading(title: title, subtitle: subtitle);
-    final tools = _buildTools();
+    final trailingTools = _buildTrailingTools();
 
     if (isNarrow) {
       return Column(
@@ -117,7 +116,8 @@ class TableTopBar extends StatelessWidget {
           Row(
             children: [
               Expanded(child: heading),
-              for (final tool in tools) ...[AppSpacing.sm.w, tool],
+              for (final action in actions) ...[AppSpacing.sm.w, action],
+              for (final tool in trailingTools) ...[AppSpacing.sm.w, tool],
             ],
           ),
           if (showSearchField) ...[
@@ -131,8 +131,9 @@ class TableTopBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: heading),
+        for (final action in actions) ...[AppSpacing.sm.w, action],
         if (showSearchField) ...[
-          AppSpacing.lg.w,
+          AppSpacing.md.w,
           SizedBox(
             width: AppLayout.tableSearchWidth,
             child: _SearchField(
@@ -141,7 +142,7 @@ class TableTopBar extends StatelessWidget {
             ),
           ),
         ],
-        for (final tool in tools) ...[AppSpacing.sm.w, tool],
+        for (final tool in trailingTools) ...[AppSpacing.sm.w, tool],
       ],
     );
   }

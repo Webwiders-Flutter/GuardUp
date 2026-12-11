@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
@@ -7,6 +8,9 @@ import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
+import '/features/transactions/data/enums/transaction_reference_type.enum.dart';
+import '/features/transactions/data/models/transaction_filters.model.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -116,6 +120,26 @@ class _PromotionBody extends ConsumerWidget {
 
     return AppDetailPage(
       actions: [
+        AppButton.outline(
+          text: 'See Transactions',
+          size: .small,
+          fullWidth: false,
+          icon: Icons.receipt_long_outlined,
+          onPressed: () {
+            Navigator.of(
+              context,
+              rootNavigator: true,
+            ).popUntil((route) => route is! PopupRoute);
+            context.go(
+              TransactionsManagementScreen.route,
+              extra: TransactionScopeFilter(
+                referenceType: TransactionReferenceType.promotion,
+                referenceId: promotion.id,
+                label: 'Ad: ${promotion.title}',
+              ),
+            );
+          },
+        ),
         // An expired ad is no longer shown, so there is nothing to suspend.
         if (phase != PromotionPhase.expired)
           AppButton.outline(

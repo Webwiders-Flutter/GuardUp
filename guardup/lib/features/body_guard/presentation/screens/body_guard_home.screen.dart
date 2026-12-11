@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_constants.dart';
 import '/core/constants/app_radius.dart';
@@ -71,6 +72,10 @@ class BodyGuardHomeScreen extends StatelessWidget {
           )..add(const PaginationLoadRequested()),
         ),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
+        BlocProvider(
+          create: (_) =>
+              sl<TransactionsBloc>()..add(const PaginationLoadRequested()),
+        ),
       ],
       child: const LocationSharingResumeScope(child: _BodyGuardHomeView()),
     );
@@ -99,17 +104,25 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
       onRefresh: () async => bookingsBloc.add(const PaginationLoadRequested()),
     );
 
+    final transactionsBloc = context.read<TransactionsBloc>();
     _transactionsPaginationController = PaginationController<TransactionModel>(
-      initialState: PaginationState<TransactionModel>(
-        items: transactionFixtures.take(5).toList(),
-        total: 3,
-        status: const ApiState.success(null),
-      ),
+      initialState: _transactionPreview(transactionsBloc.state.pagination),
+      onRefresh: () async =>
+          transactionsBloc.add(const PaginationLoadRequested()),
     );
   }
 
   PaginationState<BookingModel> _bookingPreview(
     PaginationState<BookingModel> state,
+  ) {
+    return state.copyWith(
+      items: state.items.take(AppConstants.homePreviewLimit).toList(),
+      explicitIsLastPage: true,
+    );
+  }
+
+  PaginationState<TransactionModel> _transactionPreview(
+    PaginationState<TransactionModel> state,
   ) {
     return state.copyWith(
       items: state.items.take(AppConstants.homePreviewLimit).toList(),
@@ -166,6 +179,14 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
             }
           },
         ),
+        BlocListener<TransactionsBloc, TransactionsState>(
+          listenWhen: (prev, curr) => prev.pagination != curr.pagination,
+          listener: (context, state) {
+            _transactionsPaginationController.updateState(
+              _transactionPreview(state.pagination),
+            );
+          },
+        ),
       ],
       child: Scaffold(
         appBar: AppAppBar.transparent(
@@ -183,6 +204,9 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
           child: RefreshIndicator(
             onRefresh: () async {
               context.read<BookingsBloc>().add(const PaginationLoadRequested());
+              context.read<TransactionsBloc>().add(
+                const PaginationLoadRequested(),
+              );
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -336,6 +360,17 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                     padding:
                         context.horizontalEdgeInsets + AppSpacing.xxl.bPadding,
                     separatorBuilder: (context, index) => AppSpacing.md.h,
+                    initialLoaderBuilder: (_) => Skeletonizer(
+                      enabled: true,
+                      child: Column(
+                        children: [
+                          for (final tx in transactionFixtures.take(3)) ...[
+                            TransactionCard.card(transaction: tx),
+                            AppSpacing.md.h,
+                          ],
+                        ],
+                      ),
+                    ),
                     emptyBuilder: (context) => Center(
                       child: Padding(
                         padding: AppSpacing.lg.allPadding,

@@ -1,5 +1,6 @@
 // Enums
 export 'data/enums/discount_type.enum.dart';
+export 'data/enums/transaction_reason.enum.dart';
 export 'data/enums/transaction_reference_type.enum.dart';
 export 'data/enums/transaction_status.enum.dart';
 export 'data/enums/transaction_type.enum.dart';
@@ -11,16 +12,21 @@ export 'data/fixtures/payments.fixtures.dart';
 export 'data/models/bank_account_request.model.dart';
 export 'data/models/membership_plan.model.dart';
 export 'data/models/transaction.model.dart';
+export 'data/models/transaction_filters.model.dart';
 export 'data/models/user_bank_account.model.dart';
 
-// Repositories
+// Repositories & Services
 export 'data/repositories/bank_account.repository.dart';
 export 'data/repositories/membership_plan.repository.dart';
+export 'data/repositories/transaction.repository.dart';
+export 'data/services/stripe_payment.service.dart';
 
 // Blocs
 export 'bloc/bank_accounts/bank_accounts_bloc.dart';
 export 'bloc/membership_plans/membership_plans_bloc.dart';
 export 'bloc/registration_fee/registration_fee_bloc.dart';
+export 'bloc/transactions/transactions_bloc.dart';
+export 'bloc/wallet_balance/wallet_balance_cubit.dart';
 
 // DI
 export 'di/payments.di.dart';

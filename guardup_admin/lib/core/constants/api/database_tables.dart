@@ -46,4 +46,7 @@ final class DatabaseTables {
   static const String userReportMessages = "user_report_messages";
   static const String conversations = "conversations";
   static const String messages = "messages";
+
+  /// Wallet / payment ledger entries.
+  static const String transactions = "transactions";
 }

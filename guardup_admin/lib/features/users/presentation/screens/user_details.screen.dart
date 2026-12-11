@@ -16,6 +16,8 @@ import '/features/users/presentation/widgets/bodyguard_details.section.dart';
 import '/features/bookings/data/enums/booking_party.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
+import '/features/transactions/data/models/transaction_filters.model.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/users/di/users.providers.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -326,6 +328,17 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
     context.go(BookingsManagementScreen.route, extra: filter);
   }
 
+  void _navigateToTransactions(BuildContext context) {
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    context.go(
+      TransactionsManagementScreen.route,
+      extra: TransactionScopeFilter(
+        userId: widget.user.id,
+        label: 'User: $_userName',
+      ),
+    );
+  }
+
   void _navigateToAds(BuildContext context) {
     final company = widget.user.company;
     if (company == null) return;
@@ -365,6 +378,12 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
           label: 'See Bookings',
           icon: Icons.calendar_month_outlined,
           onPressed: () => _navigateToBookings(context, bookingPartyFilter),
+        ),
+      if (!user.role.isAdmin)
+        AppDetailLink(
+          label: 'See Transactions',
+          icon: Icons.receipt_long_outlined,
+          onPressed: () => _navigateToTransactions(context),
         ),
     ];
   }

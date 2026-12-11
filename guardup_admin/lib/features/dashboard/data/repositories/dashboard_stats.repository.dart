@@ -7,9 +7,12 @@ import '/core/logger/app_logger.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_promotion_stats.model.dart';
+import '/features/dashboard/data/models/dashboard_transaction_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
 import '/features/promotions/presentation/models/promotion.filter_chips.dart';
+import '/features/transactions/data/enums/transaction_reason.enum.dart';
+import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -30,6 +33,12 @@ abstract interface class IDashboardStatsRepository {
   Future<DashboardPromotionStats> getPromotionStats({
     required DateFilterOption option,
     DateTimeRange? customRange,
+  });
+
+  Future<DashboardTransactionStats> getTransactionStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+    TransactionStatus? status,
   });
 }
 
@@ -338,6 +347,59 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         stackTrace: st,
       );
       return const DashboardPromotionStats.zero();
+    }
+  }
+
+  /// Totals and counts of transactions within the selected date range,
+  /// optionally filtered by [status].
+  @override
+  Future<DashboardTransactionStats> getTransactionStats({
+    required DateFilterOption option,
+    DateTimeRange? customRange,
+    TransactionStatus? status,
+  }) async {
+    try {
+      final range = option == DateFilterOption.custom && customRange != null
+          ? (start: customRange.start, end: customRange.end)
+          : option.getRange();
+
+      var query = _client
+          .from(DatabaseTables.transactions)
+          .select('${JsonKeys.amount}, ${JsonKeys.reason}');
+
+      if (range.start != null) {
+        query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
+      }
+      if (range.end != null) {
+        query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
+      }
+      if (status != null) {
+        query = query.eq(JsonKeys.status, status.apiValue);
+      }
+
+      final amountByReason = <TransactionReason, double>{};
+      final countByReason = <TransactionReason, int>{};
+
+      for (final row in await query) {
+        final txReason =
+            TransactionReason.fromApi(row[JsonKeys.reason]?.toString()) ??
+            TransactionReason.other;
+        final amount = (row[JsonKeys.amount] as num?)?.toDouble() ?? 0.0;
+        amountByReason[txReason] = (amountByReason[txReason] ?? 0.0) + amount;
+        countByReason[txReason] = (countByReason[txReason] ?? 0) + 1;
+      }
+
+      return DashboardTransactionStats(
+        amountByReason: amountByReason,
+        countByReason: countByReason,
+      );
+    } catch (e, st) {
+      AppLogger.e(
+        'Failed to fetch transaction stats from Supabase',
+        error: e,
+        stackTrace: st,
+      );
+      return const DashboardTransactionStats.zero();
     }
   }
 }

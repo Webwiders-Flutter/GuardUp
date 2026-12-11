@@ -18,7 +18,7 @@ abstract class TransactionModel with _$TransactionModel {
     required double amount,
     required TransactionType type,
     required String title,
-    required DateTime dateTime,
+    @JsonKey(name: 'created_at') required DateTime dateTime,
     @Default(TransactionStatus.completed) TransactionStatus status,
     @JsonKey(unknownEnumValue: TransactionReason.other)
     @Default(TransactionReason.other)

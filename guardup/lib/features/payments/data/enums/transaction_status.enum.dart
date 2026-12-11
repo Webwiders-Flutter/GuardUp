@@ -5,20 +5,20 @@ import '/core/extensions/context.extension.dart';
 
 /// Semantic operational status of a financial transaction.
 enum TransactionStatus {
-  @JsonValue('COMPLETED')
-  completed('COMPLETED', 'Completed'),
+  @JsonValue('completed')
+  completed('completed', 'Completed'),
 
-  @JsonValue('PENDING')
-  pending('PENDING', 'Pending'),
+  @JsonValue('pending')
+  pending('pending', 'Pending'),
 
-  @JsonValue('FAILED')
-  failed('FAILED', 'Failed'),
+  @JsonValue('failed')
+  failed('failed', 'Failed'),
 
-  @JsonValue('CANCELLED')
-  cancelled('CANCELLED', 'Cancelled'),
+  @JsonValue('cancelled')
+  cancelled('cancelled', 'Cancelled'),
 
-  @JsonValue('REFUNDED')
-  refunded('REFUNDED', 'Refunded');
+  @JsonValue('refunded')
+  refunded('refunded', 'Refunded');
 
   final String apiValue;
   final String label;

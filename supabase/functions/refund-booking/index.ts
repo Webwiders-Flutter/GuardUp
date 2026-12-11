@@ -35,8 +35,8 @@ Deno.serve(async (req) => {
 
   if (bookingError) return json({ error: bookingError.message }, 500);
   if (!booking) return json({ error: "Booking not found" }, 404);
-  if (booking.status !== "REJECTED") {
-    return json({ skipped: "Booking is not REJECTED" });
+  if (booking.status !== "REJECTED" && booking.status !== "CANCELLED") {
+    return json({ skipped: "Booking is not REJECTED or CANCELLED" });
   }
 
   // Idempotency: skip if a Stripe refund credit already exists for this booking.

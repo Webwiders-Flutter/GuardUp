@@ -10,11 +10,14 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/dashboard/data/models/dashboard_booking_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_promotion_stats.model.dart';
+import '/features/dashboard/data/models/dashboard_transaction_stats.model.dart';
 import '/features/dashboard/data/models/dashboard_user_stats.model.dart';
 import '/features/dashboard/di/dashboard.providers.dart';
 import '/features/dashboard/presentation/controllers/dashboard_booking_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_promotion_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_stats.controller.dart';
+import '/features/dashboard/presentation/controllers/dashboard_transaction_stats.controller.dart';
+import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
 import '/shared/widgets/dashboard/widgets/dashboard_dropdown_filter.dart';
@@ -54,9 +57,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         customRange: null,
       ));
 
+  final ValueNotifier<DashboardTransactionFilterParam>
+  _transactionFilterNotifier = ValueNotifier<DashboardTransactionFilterParam>((
+    option: DateFilterOption.last30Days,
+    customRange: null,
+    status: null,
+  ));
+
   @override
   void dispose() {
     _promotionFilterNotifier.dispose();
+    _transactionFilterNotifier.dispose();
     _roleFilterNotifier.dispose();
     _bookingFilterNotifier.dispose();
     super.dispose();
@@ -78,6 +89,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         .read(
           dashboardPromotionStatsControllerProvider(
             _promotionFilterNotifier.value,
+          ).notifier,
+        )
+        .refresh();
+    ref
+        .read(
+          dashboardTransactionStatsControllerProvider(
+            _transactionFilterNotifier.value,
           ).notifier,
         )
         .refresh();
@@ -103,6 +121,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 final roleCard = _buildRoleCard(context);
                 final bookingCard = _buildBookingCard(context);
                 final promotionCard = _buildPromotionCard(context);
+                final transactionCard = _buildTransactionCard(context);
 
                 if (constraints.maxWidth < AppLayout.compactBreakpoint) {
                   return Column(
@@ -112,6 +131,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       bookingCard,
                       AppSpacing.xl.h,
                       promotionCard,
+                      AppSpacing.xl.h,
+                      transactionCard,
                     ],
                   );
                 }
@@ -131,7 +152,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       children: [
                         Expanded(child: promotionCard),
                         AppSpacing.xl.w,
-                        const Spacer(),
+                        Expanded(child: transactionCard),
                       ],
                     ),
                   ],
@@ -340,6 +361,63 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
           onRefresh: () => ref
               .read(dashboardPromotionStatsControllerProvider(param).notifier)
+              .refresh(),
+        );
+      },
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Transactions by Reason Card (Status + Reason + Date Filters)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  Widget _buildTransactionCard(BuildContext context) {
+    return ValueListenableBuilder<DashboardTransactionFilterParam>(
+      valueListenable: _transactionFilterNotifier,
+      builder: (context, param, _) {
+        final txAsync = ref.watch(
+          dashboardTransactionStatsControllerProvider(param),
+        );
+        final stats = txAsync.value ?? const DashboardTransactionStats.zero();
+
+        return DashboardStatsCard(
+          chartData: stats.toReasonChartData(
+            context,
+            statusFilter: param.status,
+          ),
+          heading: 'Transactions',
+          height: 350,
+          initialChartType: ChartDisplayType.ring,
+          initialDateFilter: param.option,
+          initialCustomRange: param.customRange,
+          isLoading: txAsync.isLoading,
+          filters: [
+            DashboardDropdownFilter<TransactionStatus?>(
+              prefixLabel: 'Status',
+              selectedValue: param.status,
+              options: [
+                const DashboardDropdownOption(label: 'All', value: null),
+                for (final status in TransactionStatus.values)
+                  DashboardDropdownOption(label: status.label, value: status),
+              ],
+              onSelected: (selectedStatus) {
+                _transactionFilterNotifier.value = (
+                  option: param.option,
+                  customRange: param.customRange,
+                  status: selectedStatus,
+                );
+              },
+            ),
+          ],
+          onDateFilterChanged: (option, customRange) {
+            _transactionFilterNotifier.value = (
+              option: option,
+              customRange: customRange,
+              status: param.status,
+            );
+          },
+          onRefresh: () => ref
+              .read(dashboardTransactionStatsControllerProvider(param).notifier)
               .refresh(),
         );
       },

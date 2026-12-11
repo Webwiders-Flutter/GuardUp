@@ -90,7 +90,7 @@ class RegistrationFeeBloc
 
       final transaction = TransactionModel(
         id: paymentId,
-        referenceId: paymentId,
+        referenceId: userId,
         referenceType: TransactionReferenceType.registration,
         reason: TransactionReason.registrationPayment,
         amount: feeAmount,

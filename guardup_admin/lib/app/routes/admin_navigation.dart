@@ -4,6 +4,7 @@ import '/core/constants/app_constants.dart';
 import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
@@ -57,9 +58,16 @@ final class AdminNavigation {
     description: 'User reports against booking parties and their review',
   );
 
+  static const AdminNavItem transactions = AdminNavItem(
+    icon: Icons.receipt_long_outlined,
+    label: 'Transactions',
+    route: TransactionsManagementScreen.route,
+    description: 'Booking payments, refunds, earnings, commissions and fees',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
-    (title: 'Operations', items: const [bookings, reports, ads]),
+    (title: 'Operations', items: const [bookings, transactions, reports, ads]),
     (
       title: 'Users',
       items: [

@@ -31,4 +31,7 @@ final class DatabaseFunctions {
   /// [JsonKeys.pToken], [JsonKeys.pLat], [JsonKeys.pLng], [JsonKeys.pAccuracy]).
   /// Returns how many shares are still active; 0 means stop.
   static const String pushLocationByToken = 'push_location_by_token';
+
+  /// Admin: total platform earnings across completed commissions and fees.
+  static const String getAdminTotalEarnings = 'get_admin_total_earnings';
 }

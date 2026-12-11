@@ -3,11 +3,11 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 /// Semantic transaction type representing funds credited or debited.
 enum TransactionType {
-  @JsonValue('CREDIT')
-  credit('CREDIT'),
+  @JsonValue('credit')
+  credit('credit'),
 
-  @JsonValue('DEBIT')
-  debit('DEBIT');
+  @JsonValue('debit')
+  debit('debit');
 
   final String apiValue;
 
