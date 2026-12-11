@@ -11,6 +11,9 @@ enum TransactionReason {
   @JsonValue('booking_payout')
   bookingPayout('booking_payout', 'Booking Earnings'),
 
+  @JsonValue('booking_commission')
+  bookingCommission('booking_commission', 'Booking Commission'),
+
   @JsonValue('promotion_payment')
   promotionPayment('promotion_payment', 'Promotion Payment'),
 
@@ -19,6 +22,9 @@ enum TransactionReason {
 
   @JsonValue('membership_payment')
   membershipPayment('membership_payment', 'Membership Payment'),
+
+  @JsonValue('registration_payment')
+  registrationPayment('registration_payment', 'Registration Fee'),
 
   @JsonValue('withdrawal')
   withdrawal('withdrawal', 'Withdrawal'),

@@ -32,7 +32,7 @@ import 'promotion_form.screen.dart';
 class PromotionsScreen extends StatelessWidget {
   static const route = '/promotions';
 
-  const PromotionsScreen({super.key, this.initialTab = PromotionTab.active});
+  const PromotionsScreen({super.key, this.initialTab = PromotionTab.current});
 
   /// Tab shown on opening (an ad notification points at one).
   final PromotionTab initialTab;
@@ -120,10 +120,10 @@ class _PromotionsViewState extends State<_PromotionsView>
     // Also after a failed save: the company may already have an ad by now.
     unawaited(context.read<AdCreationCubit>().check());
     if (saved != true) return;
-    // A newly published ad is under "Active"; show it there.
+    // A newly published ad is under "Current"; show it there.
     if (args.promotion == null &&
-        _tabController.index != PromotionTab.active.index) {
-      _tabController.animateTo(PromotionTab.active.index);
+        _tabController.index != PromotionTab.current.index) {
+      _tabController.animateTo(PromotionTab.current.index);
     } else {
       context.read<PromotionsBloc>().add(const PaginationLoadRequested());
     }
@@ -147,7 +147,7 @@ class _PromotionsViewState extends State<_PromotionsView>
           listener: (context, state) {
             if (state.actionStatus.isSuccess) {
               AppSnackbar.success(
-                state.filters.tab == PromotionTab.active
+                state.filters.tab == PromotionTab.current
                     ? context.l10n.adMovedToOff
                     : context.l10n.adMovedToActive,
               );
@@ -188,7 +188,7 @@ class _PromotionsViewState extends State<_PromotionsView>
                     final tab = PromotionTab.values[_tabController.index];
                     return AppStateView.empty(
                       message: tab.emptyMessage(context.l10n),
-                      subtitle: tab == PromotionTab.active && canCreate == true
+                      subtitle: tab == PromotionTab.current && canCreate == true
                           ? context.l10n.noAdsYetHint
                           : null,
                       icon: Icons.campaign_outlined,

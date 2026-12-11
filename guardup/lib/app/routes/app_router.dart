@@ -269,7 +269,7 @@ final class AppRouter {
         builder: (context, state) => PromotionsScreen(
           initialTab: switch (state.extra) {
             final PromotionTab tab => tab,
-            _ => PromotionTab.active,
+            _ => PromotionTab.current,
           },
         ),
       ),

@@ -31,11 +31,113 @@ Deno.serve(async (req) => {
   switch (event.type) {
     case "payment_intent.succeeded": {
       const pi = event.data.object as Stripe.PaymentIntent;
-      const bookingId = pi.metadata?.booking_id;
+      const referenceType = pi.metadata?.reference_type ?? "booking";
       const userId = pi.metadata?.user_id;
+      const amount = Number(((pi.amount_received || pi.amount) / 100).toFixed(2));
+
+      if (!userId) {
+        return json({ received: true, skipped: "missing user_id metadata" });
+      }
+
+      if (referenceType === "registration") {
+        const nowIso = new Date().toISOString();
+        const { error: userUpdateError } = await adminClient
+          .from("users")
+          .update({
+            status: "PENDING_APPROVAL",
+            updated_at: nowIso,
+            metadata: {
+              payment_status: "PAID",
+              payment_id: pi.id,
+              payment_reference: pi.id,
+              payment_amount: amount,
+              payment_currency: pi.currency.toUpperCase(),
+              payment_date: nowIso,
+            },
+          })
+          .eq("id", userId)
+          .neq("status", "ACTIVE");
+
+        if (userUpdateError) {
+          return json({ error: userUpdateError.message }, 500);
+        }
+
+        const { data: existingTx } = await adminClient
+          .from("transactions")
+          .select("id")
+          .eq("gateway", "stripe")
+          .eq("gateway_id", pi.id)
+          .eq("type", "debit")
+          .maybeSingle();
+
+        if (!existingTx) {
+          const { error: txError } = await adminClient
+            .from("transactions")
+            .insert({
+              user_id: userId,
+              amount,
+              currency: pi.currency,
+              type: "debit",
+              status: "completed",
+              reason: "registration_payment",
+              title: "Registration Fee",
+              reference_type: "registration",
+              gateway: "stripe",
+              gateway_id: pi.id,
+            });
+
+          if (txError && txError.code !== "23505") {
+            return json({ error: txError.message }, 500);
+          }
+        }
+
+        // Also credit admin for the registration fee.
+        const { data: adminUser } = await adminClient
+          .from("users")
+          .select("id")
+          .eq("role", "ADMIN")
+          .neq("status", "DELETED")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (adminUser?.id) {
+          const { data: existingAdminTx } = await adminClient
+            .from("transactions")
+            .select("id")
+            .eq("gateway", "stripe")
+            .eq("gateway_id", pi.id)
+            .eq("type", "credit")
+            .maybeSingle();
+
+          if (!existingAdminTx) {
+            const { error: adminTxError } = await adminClient
+              .from("transactions")
+              .insert({
+                user_id: adminUser.id,
+                amount,
+                currency: pi.currency,
+                type: "credit",
+                status: "completed",
+                reason: "registration_payment",
+                title: "Registration Fee",
+                reference_type: "registration",
+                gateway: "stripe",
+                gateway_id: pi.id,
+              });
+
+            if (adminTxError && adminTxError.code !== "23505") {
+              return json({ error: adminTxError.message }, 500);
+            }
+          }
+        }
+        break;
+      }
+
+      const bookingId = pi.metadata?.booking_id;
       const bookingNumber = pi.metadata?.booking_number;
 
-      if (!bookingId || !userId) {
+      if (!bookingId) {
         return json({ received: true, skipped: "missing booking metadata" });
       }
 
@@ -49,8 +151,6 @@ Deno.serve(async (req) => {
       if (updateError) {
         return json({ error: updateError.message }, 500);
       }
-
-      const amount = Number(((pi.amount_received || pi.amount) / 100).toFixed(2));
 
       // Record customer debit transaction (idempotent check against partial unique index).
       const { data: existingTx } = await adminClient

@@ -1861,6 +1861,8 @@
   "@adDescriptionHint": {"description": "Company ad form hint"},
   "promotionTabActive": "Active",
   "@promotionTabActive": {"description": "Company ads"},
+  "promotionTabCurrent": "Current",
+  "@promotionTabCurrent": {"description": "Company ads current tab showing active, off, and suspended ads"},
   "repostAd": "Repost",
   "@repostAd": {"description": "Company ads"},
   "noActiveAds": "No active ads",

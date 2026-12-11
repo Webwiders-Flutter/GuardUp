@@ -85,17 +85,18 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
   }
 
   /// Computes the user's net wallet balance (`credits - debits`) across
-  /// completed transactions.
+  /// completed transactions, excluding registration fee transactions.
   Future<double> getBalance(String userId) async {
     final rows = await client
         .from(tableName)
-        .select('${JsonKeys.amount}, ${JsonKeys.type}')
+        .select('${JsonKeys.amount}, ${JsonKeys.type}, reference_type')
         .eq(JsonKeys.userId, userId)
         .eq(JsonKeys.status, TransactionStatus.completed.name);
 
     var balance = 0.0;
     for (final row in rows as List<dynamic>) {
       final map = row as Map<String, dynamic>;
+      if (map['reference_type'] == 'registration') continue;
       final amount = (map[JsonKeys.amount] as num?)?.toDouble() ?? 0.0;
       final type = map[JsonKeys.type] as String?;
       if (type == TransactionType.credit.name) {

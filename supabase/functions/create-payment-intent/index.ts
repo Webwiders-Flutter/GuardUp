@@ -24,33 +24,77 @@ Deno.serve(async (req) => {
   const user = userData.user;
 
   const body = await req.json().catch(() => null);
+  const referenceType = typeof body?.referenceType === "string"
+    ? body.referenceType.trim().toLowerCase()
+    : "booking";
   const bookingId = typeof body?.bookingId === "string" ? body.bookingId.trim() : "";
-  if (!bookingId) {
-    return json({ error: "bookingId is required" }, 400);
+
+  let amount = 0;
+  let metadata: Record<string, string> = {
+    user_id: user.id,
+    reference_type: referenceType,
+  };
+
+  if (referenceType === "registration") {
+    const { data: dbUser, error: dbUserError } = await adminClient
+      .from("users")
+      .select("id, role, status")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (dbUserError) return json({ error: dbUserError.message }, 500);
+    if (!dbUser) return json({ error: "User profile not found" }, 404);
+    if (dbUser.role !== "GUARD" && dbUser.role !== "COMPANY") {
+      return json({ error: "Registration fee is only for guards and companies" }, 400);
+    }
+
+    const { data: settings, error: settingsError } = await adminClient
+      .from("admin_settings")
+      .select("bodyguard_fee, company_fee")
+      .limit(1)
+      .maybeSingle();
+
+    if (settingsError) return json({ error: settingsError.message }, 500);
+
+    amount = Number(
+      dbUser.role === "COMPANY"
+        ? (settings?.company_fee ?? 0)
+        : (settings?.bodyguard_fee ?? 0),
+    );
+    metadata = {
+      ...metadata,
+      role: dbUser.role,
+    };
+  } else {
+    if (!bookingId) {
+      return json({ error: "bookingId is required" }, 400);
+    }
+
+    const { data: booking, error: bookingError } = await adminClient
+      .from("bookings")
+      .select("id, customer_id, status, total_amount, booking_number")
+      .eq("id", bookingId)
+      .maybeSingle();
+
+    if (bookingError) return json({ error: bookingError.message }, 500);
+    if (!booking) return json({ error: "Booking not found" }, 404);
+    if (booking.customer_id !== user.id) return json({ error: "Forbidden" }, 403);
+    if (booking.status !== "PAYMENT_PENDING") {
+      return json({ error: "Booking is not awaiting payment" }, 400);
+    }
+
+    amount = Number(booking.total_amount);
+    metadata = {
+      ...metadata,
+      booking_id: booking.id,
+      booking_number: booking.booking_number ?? "",
+      reference_type: "booking",
+    };
   }
 
-  const { data: booking, error: bookingError } = await adminClient
-    .from("bookings")
-    .select("id, customer_id, status, total_amount, booking_number")
-    .eq("id", bookingId)
-    .maybeSingle();
-
-  if (bookingError) {
-    return json({ error: bookingError.message }, 500);
-  }
-  if (!booking) {
-    return json({ error: "Booking not found" }, 404);
-  }
-  if (booking.customer_id !== user.id) {
-    return json({ error: "Forbidden" }, 403);
-  }
-  if (booking.status !== "PAYMENT_PENDING") {
-    return json({ error: "Booking is not awaiting payment" }, 400);
-  }
-
-  const amountCents = Math.round(Number(booking.total_amount) * 100);
+  const amountCents = Math.round(amount * 100);
   if (!Number.isFinite(amountCents) || amountCents <= 0) {
-    return json({ error: "Invalid booking amount" }, 400);
+    return json({ error: "Invalid payment amount" }, 400);
   }
 
   const stripe = getStripe();
@@ -80,12 +124,7 @@ Deno.serve(async (req) => {
     currency,
     customer: customerId,
     automatic_payment_methods: { enabled: true },
-    metadata: {
-      booking_id: booking.id,
-      booking_number: booking.booking_number ?? "",
-      user_id: user.id,
-      reference_type: "booking",
-    },
+    metadata,
   });
 
   return json({
@@ -93,7 +132,7 @@ Deno.serve(async (req) => {
     paymentIntentId: paymentIntent.id,
     ephemeralKey: ephemeralKey.secret,
     customerId,
-    amount: booking.total_amount,
+    amount,
     currency,
   });
 });

@@ -70,16 +70,11 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
     PromotionTab tab,
   ) {
     final today = DateTime.now().yyyyMMdd;
-    final active = PromotionStatus.active.apiValue;
-    final deactive = PromotionStatus.deactive.apiValue;
     final blocked = PromotionStatus.blocked.apiValue;
 
     return switch (tab) {
-      PromotionTab.active =>
-        query.eq(JsonKeys.status, active).gte(JsonKeys.endDate, today),
-      PromotionTab.off => query.or(
-        '${JsonKeys.status}.eq.$blocked,'
-        'and(${JsonKeys.status}.eq.$deactive,${JsonKeys.endDate}.gte.$today)',
+      PromotionTab.current => query.or(
+        '${JsonKeys.status}.eq.$blocked,${JsonKeys.endDate}.gte.$today',
       ),
       PromotionTab.expired =>
         query.neq(JsonKeys.status, blocked).lt(JsonKeys.endDate, today),

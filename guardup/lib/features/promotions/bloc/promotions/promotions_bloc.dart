@@ -39,7 +39,7 @@ class PromotionsBloc extends PaginatedBloc<PromotionModel, PromotionFilters> {
   PromotionsBloc(
     this._repository, {
     required String companyId,
-    PromotionTab initialTab = PromotionTab.active,
+    PromotionTab initialTab = PromotionTab.current,
     super.pageSize,
   }) : super(
          initialFilters: PromotionFilters(
@@ -101,10 +101,13 @@ class PromotionsBloc extends PaginatedBloc<PromotionModel, PromotionFilters> {
       );
       emit(
         state.copyWith(
-          // The ad now belongs to the other tab.
           pagination:
               state.filters.tab == PromotionTab.forStatus(updated.status)
-              ? state.pagination
+              ? state.pagination.copyWith(
+                  items: state.pagination.items
+                      .map((p) => p.id == updated.id ? updated : p)
+                      .toList(),
+                )
               : removeWhere((p) => p.id == updated.id),
           actionStatus: const ApiState.success(null),
         ),

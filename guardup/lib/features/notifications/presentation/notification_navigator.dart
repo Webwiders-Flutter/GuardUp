@@ -134,7 +134,7 @@ abstract final class NotificationNavigator {
       case NotificationType.promotionSuspended:
         return (
           location: PromotionsScreen.route,
-          extra: PromotionTab.off,
+          extra: PromotionTab.current,
           replace: false,
         );
       case NotificationType.promotionRestored:

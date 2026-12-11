@@ -9,19 +9,30 @@ import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 import 'package:guardup/features/payments/bloc/registration_fee/registration_fee_bloc.dart';
 import 'package:guardup/features/payments/data/enums/transaction_reference_type.enum.dart';
 import 'package:guardup/features/payments/data/enums/transaction_type.enum.dart';
+import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
 import 'package:guardup/features/settings/bloc/admin_settings_cubit.dart';
 
 class _MockAdminSettingsCubit extends Mock implements AdminSettingsCubit {}
 
 class _MockUserRepository extends Mock implements UserRepository {}
 
+class _MockStripePaymentService extends Mock implements StripePaymentService {}
+
 void main() {
   late _MockAdminSettingsCubit adminSettingsCubit;
   late _MockUserRepository userRepository;
+  late _MockStripePaymentService stripePaymentService;
 
   setUp(() {
     adminSettingsCubit = _MockAdminSettingsCubit();
     userRepository = _MockUserRepository();
+    stripePaymentService = _MockStripePaymentService();
+    when(() => stripePaymentService.payForRegistration()).thenAnswer(
+      (_) async => const StripePaymentResult(
+        succeeded: true,
+        paymentIntentId: 'pi_test_1',
+      ),
+    );
   });
 
   RegistrationFeeBloc buildBloc({
@@ -31,6 +42,7 @@ void main() {
   }) => RegistrationFeeBloc(
     adminSettingsCubit: adminSettingsCubit,
     userRepository: userRepository,
+    stripePaymentService: stripePaymentService,
     role: role,
     getCurrentUserId: () => currentUserId,
     onPaymentRecorded: onPaymentRecorded,
@@ -83,7 +95,7 @@ void main() {
       expect(tx.amount, 199.0);
       expect(tx.type, TransactionType.debit);
       expect(tx.referenceType, TransactionReferenceType.registration);
-      expect(tx.referenceId, startsWith('#GD-'));
+      expect(tx.referenceId, 'pi_test_1');
       expect(callbackCount, 1);
 
       await bloc.close();

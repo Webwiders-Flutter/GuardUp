@@ -55,6 +55,7 @@ void registerPaymentsDependencies(GetIt sl) {
     (role, _) => RegistrationFeeBloc(
       adminSettingsCubit: sl<AdminSettingsCubit>(),
       userRepository: sl<UserRepository>(),
+      stripePaymentService: sl<StripePaymentService>(),
       role: role,
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       onPaymentRecorded: () {

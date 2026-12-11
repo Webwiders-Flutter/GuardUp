@@ -31,10 +31,20 @@ class StripePaymentService {
   ///
   /// Returns [StripePaymentResult] with `cancelled: true` if the user closed
   /// the sheet without completing payment, or `succeeded: true` on completion.
-  Future<StripePaymentResult> payForBooking(String bookingId) async {
+  Future<StripePaymentResult> payForBooking(String bookingId) {
+    return _checkout({'referenceType': 'booking', 'bookingId': bookingId});
+  }
+
+  /// Creates a PaymentIntent for the current guard/company registration fee
+  /// and presents Stripe PaymentSheet.
+  Future<StripePaymentResult> payForRegistration() {
+    return _checkout({'referenceType': 'registration'});
+  }
+
+  Future<StripePaymentResult> _checkout(Map<String, dynamic> body) async {
     final response = await _client.functions.invoke(
       'create-payment-intent',
-      body: {'bookingId': bookingId},
+      body: body,
     );
 
     if (response.status >= 400) {

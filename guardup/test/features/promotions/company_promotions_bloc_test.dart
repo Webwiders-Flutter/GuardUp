@@ -51,7 +51,7 @@ void main() {
 
   group('PromotionsBloc', () {
     blocTest<PromotionsBloc, PromotionsState>(
-      'switches an active ad off and drops it from the Active tab',
+      'switches an active ad off and keeps it updated in the Current tab',
       build: () {
         when(
           () => repository.getPaginated(
@@ -73,7 +73,11 @@ void main() {
       },
       verify: (bloc) {
         expect(bloc.state.filters.companyId, 'c1');
-        expect(bloc.state.pagination.items, isEmpty);
+        expect(bloc.state.pagination.items, hasLength(1));
+        expect(
+          bloc.state.pagination.items.first.status,
+          PromotionStatus.deactive,
+        );
         verify(() => repository.setStatus('p1', PromotionStatus.deactive))
             .called(1);
       },
