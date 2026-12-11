@@ -54,6 +54,11 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
 
+      # stripe_ios only supports Swift Package Manager; the runner's Flutter
+      # has it off by default. Must run before `flutter pub get`.
+      - name: Enable Swift Package Manager
+        run: flutter config --enable-swift-package-manager
+
       - name: Verify Flutter Installation
         run: flutter doctor -v
 
