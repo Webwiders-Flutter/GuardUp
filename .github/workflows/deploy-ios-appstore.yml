@@ -62,12 +62,9 @@ jobs:
       - name: Verify Flutter Installation
         run: flutter doctor -v
 
-      - name: Install Dependencies & CocoaPods
-        run: |
-          flutter pub get
-          cd ios
-          pod install --repo-update
-          cd ..
+      # iOS plugins come in through Swift Package Manager; there is no Podfile.
+      - name: Install Dependencies
+        run: flutter pub get
 
       - name: Run Code Generation
         run: dart run build_runner build --delete-conflicting-outputs

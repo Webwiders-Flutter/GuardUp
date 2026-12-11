@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagline.
   ///
   /// In en, this message translates to:
-  /// **'Your journey starts here'** 
+  /// **'Your journey starts here'**
   String get tagline;
 
   /// No description provided for @loginTitle.
