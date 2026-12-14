@@ -65,6 +65,32 @@ Deno.serve(async (req) => {
       ...metadata,
       role: dbUser.role,
     };
+  } else if (referenceType === "promotion") {
+    const { data: dbUser, error: dbUserError } = await adminClient
+      .from("users")
+      .select("id, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (dbUserError) return json({ error: dbUserError.message }, 500);
+    if (!dbUser) return json({ error: "User profile not found" }, 404);
+    if (dbUser.role !== "COMPANY") {
+      return json({ error: "Only companies can pay for promotions" }, 403);
+    }
+
+    const { data: settings, error: settingsError } = await adminClient
+      .from("admin_settings")
+      .select("ad_fee")
+      .limit(1)
+      .maybeSingle();
+
+    if (settingsError) return json({ error: settingsError.message }, 500);
+
+    amount = Number(settings?.ad_fee ?? 0);
+    metadata = {
+      ...metadata,
+      reference_type: "promotion",
+    };
   } else {
     if (!bookingId) {
       return json({ error: "bookingId is required" }, 400);

@@ -41,6 +41,12 @@ class StripePaymentService {
     return _checkout({'referenceType': 'registration'});
   }
 
+  /// Creates a PaymentIntent for a company ad promotion fee and presents
+  /// Stripe PaymentSheet.
+  Future<StripePaymentResult> payForPromotion() {
+    return _checkout({'referenceType': 'promotion'});
+  }
+
   Future<StripePaymentResult> _checkout(Map<String, dynamic> body) async {
     final response = await _client.functions.invoke(
       'create-payment-intent',

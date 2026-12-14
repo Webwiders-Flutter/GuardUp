@@ -14,6 +14,8 @@ class BookingPeriod extends Equatable {
     required this.endDate,
     required this.startHour,
     required this.endHour,
+    this.startMinute = 0,
+    this.endMinute = 0,
   });
 
   /// Longest range of days one booking can cover.
@@ -25,13 +27,27 @@ class BookingPeriod extends Equatable {
   final DateTime endDate;
 
   final int startHour;
+  final int startMinute;
   final int endHour;
+  final int endMinute;
+
+  /// Minutes worked each day; an end time before start time is the next day.
+  static int minutesBetween(
+    int startHour,
+    int startMinute,
+    int endHour,
+    int endMinute,
+  ) =>
+      ((endHour * 60 + endMinute) - (startHour * 60 + startMinute)) % (24 * 60);
 
   /// Hours worked each day; an [endHour] before [startHour] is the next day.
   static int hoursBetween(int startHour, int endHour) =>
       (endHour - startHour) % 24;
 
-  int get dailyHours => hoursBetween(startHour, endHour);
+  int get dailyMinutes =>
+      minutesBetween(startHour, startMinute, endHour, endMinute);
+
+  int get dailyHours => dailyMinutes ~/ 60;
 
   int get dayCount =>
       DateTime.utc(endDate.year, endDate.month, endDate.day)
@@ -55,9 +71,15 @@ class BookingPeriod extends Equatable {
     );
     return (
       date: date,
-      start: DateTime(date.year, date.month, date.day, startHour),
-      // Hour 24 and beyond rolls over to the next day.
-      end: DateTime(date.year, date.month, date.day, startHour + dailyHours),
+      start: DateTime(date.year, date.month, date.day, startHour, startMinute),
+      // Minute overflow rolls over to the next hour/day.
+      end: DateTime(
+        date.year,
+        date.month,
+        date.day,
+        startHour,
+        startMinute + dailyMinutes,
+      ),
     );
   }
 
@@ -72,5 +94,12 @@ class BookingPeriod extends Equatable {
   ];
 
   @override
-  List<Object?> get props => [startDate, endDate, startHour, endHour];
+  List<Object?> get props => [
+    startDate,
+    endDate,
+    startHour,
+    startMinute,
+    endHour,
+    endMinute,
+  ];
 }

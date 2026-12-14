@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup/app/theme/app_theme.dart';
-import 'package:guardup/core/extensions/datetime.extension.dart';
 import 'package:guardup/features/booking/data/models/booking_period.model.dart';
 import 'package:guardup/features/booking/presentation/widgets/billing_breakdown_sheet.widget.dart';
 import 'package:guardup/features/booking/presentation/widgets/guard_busy_popup.dart';
@@ -57,7 +56,11 @@ void main() {
     Future<void> pickHour(String label, int hour) async {
       await tester.tap(find.text(label));
       await settle(tester);
-      await tester.tap(find.text(DateTime(2000, 1, 1, hour).time12h));
+      if (hour >= 12) {
+        await tester.tap(find.text('PM'));
+        await settle(tester);
+      }
+      await tester.tap(find.text('OK'));
       await settle(tester);
     }
 
@@ -65,13 +68,13 @@ void main() {
     await pickDate('END DATE', end);
     await pickHour('DAILY START', 9);
     expect(period.value, isNull);
-    await pickHour('DAILY END', 17);
+    await pickHour('DAILY END', 21);
 
     expect(
       period.value,
-      BookingPeriod(startDate: start, endDate: end, startHour: 9, endHour: 17),
+      BookingPeriod(startDate: start, endDate: end, startHour: 9, endHour: 21),
     );
-    expect(find.text('2 days × 8 hrs = 16 hrs'), findsOneWidget);
+    expect(find.text('2 days × 12 hrs = 24 hrs'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

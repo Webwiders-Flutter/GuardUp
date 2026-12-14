@@ -5,6 +5,7 @@ import 'package:guardup/core/extensions/promotion.extension.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
+import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
 import 'package:guardup/features/promotions/promotions.dart';
 import 'package:guardup/shared/bloc/pagination/pagination.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +14,8 @@ import 'package:mocktail/mocktail.dart';
 class MockPromotionRepository extends Mock implements PromotionRepository {}
 
 class MockFileStorageService extends Mock implements FileStorageService {}
+
+class MockStripePaymentService extends Mock implements StripePaymentService {}
 
 class FakeRequest extends Fake implements PromotionRequest {}
 
@@ -165,11 +168,16 @@ void main() {
     PromotionFormBloc build({
       PromotionModel? promotion,
       PromotionModel? repostOf,
+      double adFee = 0,
+      StripePaymentService? stripePaymentService,
     }) => PromotionFormBloc(
       repository: repository,
       fileStorageService: storage,
+      stripePaymentService:
+          stripePaymentService ?? MockStripePaymentService(),
       companyId: 'c1',
       getCurrentUserId: () => 'u1',
+      getAdFee: () => adFee,
       promotion: promotion,
       repostOf: repostOf,
     );

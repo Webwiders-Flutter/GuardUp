@@ -136,6 +136,81 @@ Deno.serve(async (req) => {
         break;
       }
 
+      if (referenceType === "promotion") {
+        const { data: existingTx } = await adminClient
+          .from("transactions")
+          .select("id")
+          .eq("gateway", "stripe")
+          .eq("gateway_id", pi.id)
+          .eq("type", "debit")
+          .maybeSingle();
+
+        if (!existingTx) {
+          const { error: txError } = await adminClient
+            .from("transactions")
+            .insert({
+              user_id: userId,
+              amount,
+              currency: pi.currency,
+              type: "debit",
+              status: "completed",
+              reason: "promotion_payment",
+              title: "Ad Promotion Fee",
+              reference_id: userId,
+              reference_type: "promotion",
+              gateway: "stripe",
+              gateway_id: pi.id,
+            });
+
+          if (txError && txError.code !== "23505") {
+            return json({ error: txError.message }, 500);
+          }
+        }
+
+        // Also credit admin for the promotion fee.
+        const { data: adminUser } = await adminClient
+          .from("users")
+          .select("id")
+          .eq("role", "ADMIN")
+          .neq("status", "DELETED")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (adminUser?.id) {
+          const { data: existingAdminTx } = await adminClient
+            .from("transactions")
+            .select("id")
+            .eq("gateway", "stripe")
+            .eq("gateway_id", pi.id)
+            .eq("type", "credit")
+            .maybeSingle();
+
+          if (!existingAdminTx) {
+            const { error: adminTxError } = await adminClient
+              .from("transactions")
+              .insert({
+                user_id: adminUser.id,
+                amount,
+                currency: pi.currency,
+                type: "credit",
+                status: "completed",
+                reason: "promotion_payment",
+                title: "Ad Promotion Fee",
+                reference_id: userId,
+                reference_type: "promotion",
+                gateway: "stripe",
+                gateway_id: pi.id,
+              });
+
+            if (adminTxError && adminTxError.code !== "23505") {
+              return json({ error: adminTxError.message }, 500);
+            }
+          }
+        }
+        break;
+      }
+
       const bookingId = pi.metadata?.booking_id;
       const bookingNumber = pi.metadata?.booking_number;
 

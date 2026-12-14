@@ -10,13 +10,12 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/booking/data/models/booking_period.model.dart';
-import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 
 typedef _Draft = ({
   DateTime? startDate,
-  int? startHour,
+  TimeOfDay? startTime,
   DateTime? endDate,
-  int? endHour,
+  TimeOfDay? endTime,
 });
 
 /// A date range and the hours worked every day of it. [periodNotifier] holds
@@ -46,9 +45,13 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
     final period = widget.periodNotifier.value;
     _draft = ValueNotifier((
       startDate: period?.startDate,
-      startHour: period?.startHour,
+      startTime: period == null
+          ? null
+          : TimeOfDay(hour: period.startHour, minute: period.startMinute),
       endDate: period?.endDate,
-      endHour: period?.endHour,
+      endTime: period == null
+          ? null
+          : TimeOfDay(hour: period.endHour, minute: period.endMinute),
     ));
   }
 
@@ -58,38 +61,45 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
     super.dispose();
   }
 
-  static DateTime? _at(DateTime? date, int? hour) =>
-      date == null || hour == null
+  static DateTime? _at(DateTime? date, TimeOfDay? time) =>
+      date == null || time == null
       ? null
-      : DateTime(date.year, date.month, date.day, hour);
+      : DateTime(date.year, date.month, date.day, time.hour, time.minute);
 
   static BookingPeriod? _periodOf(_Draft draft) {
-    final (:startDate, :startHour, :endDate, :endHour) = draft;
+    final (:startDate, :startTime, :endDate, :endTime) = draft;
     if (startDate == null ||
-        startHour == null ||
+        startTime == null ||
         endDate == null ||
-        endHour == null) {
+        endTime == null) {
       return null;
     }
     return BookingPeriod(
       startDate: startDate,
       endDate: endDate,
-      startHour: startHour,
-      endHour: endHour,
+      startHour: startTime.hour,
+      startMinute: startTime.minute,
+      endHour: endTime.hour,
+      endMinute: endTime.minute,
     );
   }
 
   String? _error(_Draft draft) {
-    final start = _at(draft.startDate, draft.startHour);
+    final start = _at(draft.startDate, draft.startTime);
     if (start != null && !start.isAfter(DateTime.now())) {
       return context.l10n.periodStartInPast;
     }
-    final startHour = draft.startHour;
-    final endHour = draft.endHour;
-    if (startHour != null && endHour != null) {
-      final hours = BookingPeriod.hoursBetween(startHour, endHour);
-      if (hours == 0) return context.l10n.dailyTimesEqual;
-      if (hours < widget.minimumHours) {
+    final startTime = draft.startTime;
+    final endTime = draft.endTime;
+    if (startTime != null && endTime != null) {
+      final minutes = BookingPeriod.minutesBetween(
+        startTime.hour,
+        startTime.minute,
+        endTime.hour,
+        endTime.minute,
+      );
+      if (minutes == 0) return context.l10n.dailyTimesEqual;
+      if (minutes < widget.minimumHours * 60) {
         return context.l10n.dailyHoursBelowMinimum(widget.minimumHours);
       }
     }
@@ -120,38 +130,12 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
     );
   }
 
-  Future<int?> _pickHour(String title, int? current) => AppSheet.show<int>(
-    context: context,
-    title: title,
-    action: AppSheetHeaderAction.close,
-    child: Builder(
-      builder: (sheetContext) => Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        alignment: WrapAlignment.center,
-        children: [
-          for (var hour = 0; hour < 24; hour++)
-            QuickContainer(
-              onTap: () => Navigator.of(sheetContext).pop(hour),
-              px: AppSpacing.md,
-              py: AppSpacing.sm,
-              radius: AppRadius.md,
-              color: hour == current
-                  ? sheetContext.colors.primary
-                  : sheetContext.colors.surfaceContainer,
-              child: Text(
-                DateTime(2000, 1, 1, hour).time12h,
-                style: sheetContext.textTheme.labelLarge?.colour(
-                  hour == current
-                      ? sheetContext.colors.onPrimary
-                      : sheetContext.colors.onSurface,
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
+  Future<TimeOfDay?> _pickTime(String title, TimeOfDay? current) =>
+      showTimePicker(
+        context: context,
+        helpText: title,
+        initialTime: current ?? const TimeOfDay(hour: 9, minute: 0),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -186,9 +170,9 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
                       final end = current.endDate;
                       _update((
                         startDate: date,
-                        startHour: current.startHour,
+                        startTime: current.startTime,
                         endDate: end == null || end.isBefore(date) ? date : end,
-                        endHour: current.endHour,
+                        endTime: current.endTime,
                       ));
                     },
                   ),
@@ -199,22 +183,22 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
                     label: context.l10n.dailyStartTime,
                     value: _at(
                       draft.startDate ?? DateTime(2000),
-                      draft.startHour,
+                      draft.startTime,
                     )?.time12h,
                     placeholder: context.l10n.selectTimeLabel,
                     icon: Icons.schedule_rounded,
                     onTap: () async {
-                      final hour = await _pickHour(
+                      final time = await _pickTime(
                         context.l10n.dailyStartTime,
-                        draft.startHour,
+                        draft.startTime,
                       );
-                      if (hour == null || !mounted) return;
+                      if (time == null || !mounted) return;
                       final current = _draft.value;
                       _update((
                         startDate: current.startDate,
-                        startHour: hour,
+                        startTime: time,
                         endDate: current.endDate,
-                        endHour: current.endHour,
+                        endTime: current.endTime,
                       ));
                     },
                   ),
@@ -239,9 +223,9 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
                       final current = _draft.value;
                       _update((
                         startDate: current.startDate,
-                        startHour: current.startHour,
+                        startTime: current.startTime,
                         endDate: date,
-                        endHour: current.endHour,
+                        endTime: current.endTime,
                       ));
                     },
                   ),
@@ -252,22 +236,22 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
                     label: context.l10n.dailyEndTime,
                     value: _at(
                       draft.endDate ?? DateTime(2000),
-                      draft.endHour,
+                      draft.endTime,
                     )?.time12h,
                     placeholder: context.l10n.selectTimeLabel,
                     icon: Icons.schedule_rounded,
                     onTap: () async {
-                      final hour = await _pickHour(
+                      final time = await _pickTime(
                         context.l10n.dailyEndTime,
-                        draft.endHour,
+                        draft.endTime,
                       );
-                      if (hour == null || !mounted) return;
+                      if (time == null || !mounted) return;
                       final current = _draft.value;
                       _update((
                         startDate: current.startDate,
-                        startHour: current.startHour,
+                        startTime: current.startTime,
                         endDate: current.endDate,
-                        endHour: hour,
+                        endTime: time,
                       ));
                     },
                   ),

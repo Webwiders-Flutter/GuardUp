@@ -9,6 +9,7 @@ import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
+import '/features/payments/data/services/stripe_payment.service.dart';
 import '../../data/models/promotion.model.dart';
 import '../../data/models/promotion_request.model.dart';
 import '../../data/repositories/promotion.repository.dart';
@@ -24,8 +25,10 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
   PromotionFormBloc({
     required this.repository,
     required this.fileStorageService,
+    required this.stripePaymentService,
     required this.companyId,
     required this.getCurrentUserId,
+    required this.getAdFee,
     this.promotion,
     this.repostOf,
   }) : super(const PromotionFormState()) {
@@ -45,8 +48,10 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
 
   final PromotionRepository repository;
   final FileStorageService fileStorageService;
+  final StripePaymentService stripePaymentService;
   final String companyId;
   final String? Function() getCurrentUserId;
+  final double Function() getAdFee;
 
   /// The ad being edited; `null` when creating.
   final PromotionModel? promotion;
@@ -83,8 +88,16 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
         uploadedUrl = await _upload(userId, image);
       }
       final isNew = promotion == null;
-      // TODO(promotions-payment): which gateway? Charge a new ad here, before
-      // the row is created. Until then payment is only confirmed on screen.
+      if (isNew && getAdFee() > 0) {
+        final paymentResult = await asyncHandler(
+          () => stripePaymentService.payForPromotion(),
+        );
+        if (paymentResult.cancelled) {
+          if (uploadedUrl != null) await _discard(uploadedUrl);
+          emit(state.copyWith(submitStatus: const ApiState.initial()));
+          return;
+        }
+      }
       final saved = await asyncHandler(
         () => repository.createOrUpdate(
           PromotionRequest(
