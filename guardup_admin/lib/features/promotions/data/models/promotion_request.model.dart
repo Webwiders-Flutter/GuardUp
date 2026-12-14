@@ -22,7 +22,7 @@ class PromotionRequest {
   final DateTime endDate;
 
   /// The banner is uploaded while saving, so its link is passed in here.
-  Map<String, dynamic> toJson({required String bannerUrl}) {
+  Map<String, dynamic> toJson({String? bannerUrl}) {
     final text = description?.trim() ?? '';
 
     return <String, dynamic>{

@@ -23,7 +23,7 @@ Set in the admin panel → Settings → Fees & Taxes → Ads & Promotions.
 |---|---|---|
 | `id` | `UUID` | |
 | `company_id` | `UUID` | `companies.id`, deleted with the company. |
-| `banner_url` | `TEXT` | Required. |
+| `banner_url` | `TEXT` | Optional since `20261214000005`; `NULL` without a picture. |
 | `title` | `TEXT` | Required. |
 | `description` | `TEXT` | Optional. |
 | `start_date`, `end_date` | `DATE` | Both inclusive. |
@@ -50,13 +50,13 @@ An ad is **live** when `status = ACTIVE` and today (Asia/Kolkata) is within `sta
 
 `get_random_live_promotions(p_limit)` (migration `20261207000005_get_random_live_promotions.sql`) returns up to `p_limit` live ads in random order. It also skips companies with expired documents, like the customer company list.
 
-The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen opens and on pull to refresh. Every banner shows the "GuardUp Elite" badge; "Book Now" opens the company's details. With no live ads the section is hidden.
+The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen opens and on pull to refresh. Every banner shows the "GuardUp Elite" badge; "Book Now" opens the company's details. With no live ads the section is hidden. An ad without a banner shows a GuardUp backdrop (`PromoBackdrop`); the company can also remove a banner when editing.
 
 ## Company screens
 
 Company home or profile → "Promote your company" → the list of its ads (paginated), in three tabs: **Active** (live and scheduled), **Off** (switched off or blocked) and **Expired**.
 
-- **Create:** banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **OK** returns to the ad list.
+- **Create:** optional banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image (if any) is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **OK** returns to the ad list.
 - **Edit:** image, title and description only, free of charge.
 - **Turn off / on:** sets `DEACTIVE` / `ACTIVE`. The end date does not move.
 - **Repost** (expired ads): opens a new ad prefilled with the old title, description and banner. It is paid like any new ad.
@@ -74,7 +74,7 @@ Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads*
 - Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title, description and company name (`company_name(promotions)` computed field, migration `20261209000004_promotion_company_name_computed_field.sql`).
 - The details panel shows the banner beside the status, title and description (long text opens with **Show more**, and the banner opens full screen), with any suspension reason below, then schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
 - The dashboard's **Ads** card counts ads created in the chosen period under Active, Off, Suspended and Expired; tapping one opens the list on that chip.
-- **Add Ad** publishes an ad on behalf of a company without payment: pick a company with an active account, add a banner, title, optional description, start date (today or later) and end date. The length is free (not tied to `ad_duration_days`) and `amount` is saved as `0`. The banner goes to the admin's own folder in the `promotions` bucket. One unexpired ad per company still applies.
+- **Add Ad** publishes an ad on behalf of a company without payment: pick a company with an active account, add an optional banner, a title, optional description, start date (today or later) and end date. The length is free (not tied to `ad_duration_days`) and `amount` is saved as `0`. The banner goes to the admin's own folder in the `promotions` bucket. One unexpired ad per company still applies.
 - **Suspend** asks for a reason and sets `BLOCKED`; **Restore** sets `ACTIVE` and the reason is cleared.
 
 ## Notifications

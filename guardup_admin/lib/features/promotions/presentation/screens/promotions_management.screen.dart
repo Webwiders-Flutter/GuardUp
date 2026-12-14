@@ -151,12 +151,22 @@ class _PromotionsManagementScreenState
         alignment: Alignment.centerLeft,
         cellBuilder: (item, index) => Row(
           children: [
-            AppImage.network(
-              imageUrl: item.bannerUrl,
-              width: AppSpacing.xxxl * 2,
-              height: AppSpacing.xxxl,
-              borderRadius: AppRadius.xsRadius,
-            ),
+            if (item.bannerUrl case final bannerUrl?)
+              AppImage.network(
+                imageUrl: bannerUrl,
+                width: AppSpacing.xxxl * 2,
+                height: AppSpacing.xxxl,
+                borderRadius: AppRadius.xsRadius,
+              )
+            else
+              SizedBox(
+                width: AppSpacing.xxxl * 2,
+                height: AppSpacing.xxxl,
+                child: Icon(
+                  Icons.campaign_outlined,
+                  color: context.colors.onSurfaceSecondary,
+                ),
+              ),
             AppSpacing.sm.w,
             Expanded(
               child: Text(

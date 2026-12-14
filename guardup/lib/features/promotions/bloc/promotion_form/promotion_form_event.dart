@@ -17,6 +17,11 @@ final class PromotionFormImagePicked extends PromotionFormEvent {
   List<Object?> get props => [image.path];
 }
 
+/// Takes the banner off; the ad is then saved without one.
+final class PromotionFormImageRemoved extends PromotionFormEvent {
+  const PromotionFormImageRemoved();
+}
+
 /// Saves the ad. For a new one, dispatched only after the user agreed to pay.
 final class PromotionFormSubmitted extends PromotionFormEvent {
   const PromotionFormSubmitted({

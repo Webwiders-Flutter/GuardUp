@@ -16,15 +16,15 @@ import '/shared/widgets/buttons/app_button.dart';
 class PromoBanner extends StatelessWidget {
   const PromoBanner({
     super.key,
-    required this.image,
+    this.image,
     required this.title,
     this.description,
     this.companyName,
     this.onBookNow,
   });
 
-  /// Fills the banner behind the text.
-  final Widget image;
+  /// Fills the banner behind the text; [PromoBackdrop] without one.
+  final Widget? image;
   final String title;
   final String? description;
   final String? companyName;
@@ -44,7 +44,7 @@ class PromoBanner extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            image,
+            image ?? const PromoBackdrop(),
             // Keeps the text readable on any photo.
             DecoratedBox(
               decoration: BoxDecoration(
@@ -119,6 +119,39 @@ class PromoBanner extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Stands in for the picture of an ad that has none.
+class PromoBackdrop extends StatelessWidget {
+  const PromoBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = context.colors.primary;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [context.colors.mediaScrim, primary],
+        ),
+      ),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: AppSpacing.xl.allPadding,
+          child: FittedBox(
+            child: Icon(
+              Icons.shield_rounded,
+              size: AppSizes.iconColossal * 2,
+              color: context.colors.onMedia.withValues(alpha: 0.35),
+            ),
+          ),
         ),
       ),
     );

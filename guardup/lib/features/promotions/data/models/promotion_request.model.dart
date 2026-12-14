@@ -8,14 +8,14 @@ import '/core/extensions/datetime.extension.dart';
 class PromotionRequest {
   const PromotionRequest({
     required this.title,
-    required this.bannerUrl,
+    this.bannerUrl,
     this.description,
     this.companyId,
     this.startDate,
   });
 
   final String title;
-  final String bannerUrl;
+  final String? bannerUrl;
   final String? description;
   final String? companyId;
   final DateTime? startDate;
@@ -24,6 +24,7 @@ class PromotionRequest {
     final trimmedDescription = description?.trim() ?? '';
     return {
       JsonKeys.title: title.trim(),
+      // Sent even when null so an edit can remove it.
       JsonKeys.bannerUrl: bannerUrl,
       // Sent even when empty so an edit can clear it.
       JsonKeys.description: trimmedDescription.isEmpty

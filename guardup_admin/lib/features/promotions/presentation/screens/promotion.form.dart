@@ -12,7 +12,6 @@ import '/shared/controllers/selection.controller.dart';
 import '/shared/models/selectable_item.model.dart';
 import '/shared/states/pagination.state.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
-import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_dropdown.dart';
 import '/shared/widgets/inputs/app_input_label.dart';
 import '/shared/widgets/inputs/app_media_picker_card.dart';
@@ -92,11 +91,6 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
   /// Submits the form. Returns `true` if the ad was published.
   Future<bool> submit() async {
     final isValid = _formKey.currentState?.validate() ?? false;
-    final banner = _banner;
-    if (banner == null) {
-      AppSnackbar.error('Add a banner image');
-      return false;
-    }
     final companyId = _companyId;
     final startDate = _startDate;
     final endDate = _endDate;
@@ -114,7 +108,7 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
             startDate: startDate,
             endDate: endDate,
           ),
-          banner,
+          _banner,
         );
     if (!mounted) return false;
 
@@ -214,9 +208,9 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
           AppSpacing.lg.h,
           AppMediaPickerCard(
             title: 'Banner',
-            description: 'PNG, JPG or WEBP, 16:9 recommended (max. 5 MB)',
+            description:
+                'Optional. PNG, JPG or WEBP, 16:9 recommended (max. 5 MB)',
             allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
-            isRequired: true,
             onPicked: (file) => _banner = file,
           ),
           AppSpacing.lg.h,

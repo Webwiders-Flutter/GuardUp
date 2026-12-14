@@ -14,7 +14,9 @@ abstract class PromotionModel with _$PromotionModel {
   const factory PromotionModel({
     required String id,
     required String companyId,
-    required String bannerUrl,
+
+    /// `null` for an ad without a picture.
+    String? bannerUrl,
     required String title,
     String? description,
 

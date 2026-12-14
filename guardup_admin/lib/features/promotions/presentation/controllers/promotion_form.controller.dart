@@ -81,9 +81,9 @@ class PromotionFormController extends AsyncNotifier<void> {
     return _companies;
   }
 
-  /// Uploads the banner and creates the ad. Returns whether it was published;
+  /// Uploads the [banner], if any, and creates the ad. Returns whether it was published;
   /// on failure [state] has the error.
-  Future<bool> publish(PromotionRequest request, XFile banner) async {
+  Future<bool> publish(PromotionRequest request, XFile? banner) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(
       () => asyncHandler(() => _publish(request, banner)),
@@ -94,7 +94,7 @@ class PromotionFormController extends AsyncNotifier<void> {
     return true;
   }
 
-  Future<void> _publish(PromotionRequest request, XFile banner) async {
+  Future<void> _publish(PromotionRequest request, XFile? banner) async {
     final repository = ref.read(promotionRepositoryProvider);
     final userId = ref.read(supabaseClientProvider).auth.currentUser?.id;
     if (userId == null) {
@@ -106,6 +106,8 @@ class PromotionFormController extends AsyncNotifier<void> {
         'This company already has an ad that has not expired.',
       );
     }
+
+    if (banner == null) return repository.create(request);
 
     final storage = ref.read(fileStorageServiceProvider);
     final bannerUrl = await storage.uploadSingleFile(

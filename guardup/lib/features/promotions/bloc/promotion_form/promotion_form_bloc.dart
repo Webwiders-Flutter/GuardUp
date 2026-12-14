@@ -32,6 +32,14 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
     on<PromotionFormImagePicked>(
       (event, emit) => emit(state.copyWith(pickedImage: event.image)),
     );
+    on<PromotionFormImageRemoved>(
+      (event, emit) => emit(
+        PromotionFormState(
+          isBannerRemoved: true,
+          submitStatus: state.submitStatus,
+        ),
+      ),
+    );
     on<PromotionFormSubmitted>(_onSubmitted, transformer: droppable());
   }
 
@@ -63,9 +71,9 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
     }
 
     final image = state.pickedImage;
-    final currentUrl = promotion?.bannerUrl ?? repostOf?.bannerUrl;
-    // The screen asks for an image before submitting a new ad.
-    if (image == null && currentUrl == null) return;
+    final currentUrl = state.isBannerRemoved
+        ? null
+        : promotion?.bannerUrl ?? repostOf?.bannerUrl;
 
     emit(state.copyWith(submitStatus: const ApiState.loading()));
 
@@ -82,7 +90,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
           PromotionRequest(
             title: event.title,
             description: event.description,
-            bannerUrl: uploadedUrl ?? currentUrl!,
+            bannerUrl: uploadedUrl ?? currentUrl,
             companyId: isNew ? companyId : null,
             startDate: isNew ? event.startDate : null,
           ),
@@ -90,7 +98,8 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
         ),
       );
       final replacedUrl = promotion?.bannerUrl;
-      if (uploadedUrl != null && replacedUrl != null) {
+      final isReplaced = uploadedUrl != null || currentUrl == null;
+      if (isReplaced && replacedUrl != null) {
         await _discard(replacedUrl);
       }
       emit(state.copyWith(submitStatus: ApiState.success(saved)));

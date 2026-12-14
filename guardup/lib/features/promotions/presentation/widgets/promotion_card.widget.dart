@@ -17,6 +17,7 @@ import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/enums/promotion_phase.enum.dart';
 import '../../data/models/promotion.model.dart';
+import 'promo_banner.widget.dart';
 
 /// One of the company's own ads in its list.
 class PromotionCard extends StatelessWidget {
@@ -50,12 +51,22 @@ class PromotionCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              AppImage.network(
-                imageUrl: promotion.bannerUrl,
-                width: double.infinity,
-                height: AppSizes.promoThumbnail,
-                borderRadius: AppRadius.md.toBorderRadius,
-              ),
+              if (promotion.bannerUrl case final bannerUrl?)
+                AppImage.network(
+                  imageUrl: bannerUrl,
+                  width: double.infinity,
+                  height: AppSizes.promoThumbnail,
+                  borderRadius: AppRadius.md.toBorderRadius,
+                )
+              else
+                ClipRRect(
+                  borderRadius: AppRadius.md.toBorderRadius,
+                  child: const SizedBox(
+                    width: double.infinity,
+                    height: AppSizes.promoThumbnail,
+                    child: PromoBackdrop(),
+                  ),
+                ),
               Positioned(
                 top: AppSpacing.sm,
                 right: AppSpacing.sm,

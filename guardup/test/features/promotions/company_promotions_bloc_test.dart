@@ -191,6 +191,33 @@ void main() {
             as PromotionRequest;
 
     blocTest<PromotionFormBloc, PromotionFormState>(
+      'creates an ad without a banner and uploads nothing',
+      build: () {
+        stubSave();
+        return build();
+      },
+      act: (bloc) => bloc.add(const PromotionFormSubmitted(title: 'Ad')),
+      verify: (_) {
+        expect(sentRequest().bannerUrl, isNull);
+        verifyZeroInteractions(storage);
+      },
+    );
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
+      'a removed banner is saved as none',
+      build: () {
+        stubSave();
+        when(() => repository.isBannerInUse(any()))
+            .thenAnswer((_) async => true);
+        return build(promotion: _promotion());
+      },
+      act: (bloc) => bloc
+        ..add(const PromotionFormImageRemoved())
+        ..add(const PromotionFormSubmitted(title: 'Ad')),
+      verify: (_) => expect(sentRequest().bannerUrl, isNull),
+    );
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
       'uploads the banner, then creates the ad for the company',
       build: () {
         stubSave();

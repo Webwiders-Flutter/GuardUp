@@ -42,19 +42,30 @@ class AdSummaryCard extends StatelessWidget {
                 flex: 2,
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: AppImage.network(
-                    imageUrl: bannerUrl,
-                    width: double.infinity,
-                    height: double.infinity,
-                    borderRadius: AppRadius.mdRadius,
-                    onTap: bannerUrl.isEmpty
-                        ? null
-                        : () => AppFileViewer.show(
+                  child: bannerUrl == null
+                      ? QuickContainer(
+                          radius: AppRadius.md,
+                          color: colors.backgroundLight,
+                          border: Border.all(color: colors.borderLight),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'No banner',
+                            style: context.textTheme.bodySmall?.colour(
+                              colors.onSurfaceSecondary,
+                            ),
+                          ),
+                        )
+                      : AppImage.network(
+                          imageUrl: bannerUrl,
+                          width: double.infinity,
+                          height: double.infinity,
+                          borderRadius: AppRadius.mdRadius,
+                          onTap: () => AppFileViewer.show(
                             context: context,
                             title: promotion.title,
                             fileUrl: bannerUrl,
                           ),
-                  ),
+                        ),
                 ),
               ),
               Expanded(

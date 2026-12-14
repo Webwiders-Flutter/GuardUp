@@ -22,10 +22,7 @@ class _FakeRepository implements PromotionRepository {
   Future<bool> hasUnexpired(String companyId) async => unexpired;
 
   @override
-  Future<void> create(
-    PromotionRequest request, {
-    required String bannerUrl,
-  }) async {
+  Future<void> create(PromotionRequest request, {String? bannerUrl}) async {
     if (createError != null) throw createError!;
     created.add(request.toJson(bannerUrl: bannerUrl));
   }
@@ -128,6 +125,16 @@ void main() {
       'amount': 0,
       'status': 'ACTIVE',
     });
+  });
+
+  test('publishes without a banner and uploads nothing', () async {
+    final published = await container
+        .read(promotionFormControllerProvider.notifier)
+        .publish(request, null);
+
+    expect(published, isTrue);
+    expect(storage.uploaded, isEmpty);
+    expect(repository.created.single['banner_url'], isNull);
   });
 
   test('refuses a second unexpired ad before uploading', () async {

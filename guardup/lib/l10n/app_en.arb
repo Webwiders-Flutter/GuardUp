@@ -1768,8 +1768,6 @@
   "@promotionPhaseBlocked": {"description": "Company ads"},
   "chooseBannerImage": "Choose banner image",
   "@chooseBannerImage": {"description": "Company ads"},
-  "addBannerImage": "Add a banner image",
-  "@addBannerImage": {"description": "Company ads"},
   "adTitle": "Ad title",
   "@adTitle": {"description": "Company ads"},
   "adDescription": "Description",
@@ -2003,5 +2001,7 @@
       }
     }
   },
-  "availableAllTime": "Available all the time"
+  "availableAllTime": "Available all the time",
+  "removeBanner": "Remove banner",
+  "bannerIsOptional": "Optional. Without one, your ad gets a GuardUp design."
 }

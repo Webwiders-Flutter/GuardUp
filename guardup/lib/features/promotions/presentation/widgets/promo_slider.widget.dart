@@ -118,11 +118,13 @@ class _SliderPagesState extends State<_SliderPages> {
                 return MediaQuery.withClampedTextScaling(
                   maxScaleFactor: AppSizes.promoBannerMaxTextScale,
                   child: PromoBanner(
-                    image: AppImage.network(
-                      imageUrl: promotion.bannerUrl,
-                      width: double.infinity,
-                      height: double.infinity,
-                    ),
+                    image: promotion.bannerUrl == null
+                        ? null
+                        : AppImage.network(
+                            imageUrl: promotion.bannerUrl!,
+                            width: double.infinity,
+                            height: double.infinity,
+                          ),
                     title: promotion.title,
                     description: promotion.description,
                     companyName: company?.displayName,

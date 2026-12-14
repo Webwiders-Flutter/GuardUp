@@ -161,10 +161,6 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final bloc = context.read<PromotionFormBloc>();
-    if (_source == null && bloc.state.pickedImage == null) {
-      AppSnackbar.warning(context.l10n.addBannerImage);
-      return;
-    }
 
     if (_isNew) {
       final settings = context.read<AdminSettingsCubit>().settings;
@@ -264,7 +260,7 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
                       titleController: _titleController,
                       descriptionController: _descriptionController,
                       companyName: widget.companyName,
-                      image: _bannerImage(context, state),
+                      image: _bannerImage(state),
                     ),
                     AppSpacing.sm.h,
                     AppButton(
@@ -273,6 +269,26 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
                       size: ButtonSize.normal,
                       onPressed: _pickImage,
                     ),
+                    if (_hasBanner(state))
+                      AppButton(
+                        text: context.l10n.removeBanner,
+                        type: ButtonType.text,
+                        size: ButtonSize.small,
+                        onPressed: () => context.read<PromotionFormBloc>().add(
+                          const PromotionFormImageRemoved(),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: AppSpacing.xs.tPadding,
+                        child: Text(
+                          context.l10n.bannerIsOptional,
+                          textAlign: TextAlign.center,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     AppSpacing.xl.h,
                     AppFieldLabel(text: context.l10n.adTitle, isRequired: true),
                     AppSpacing.sm.h,
@@ -341,7 +357,13 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
     );
   }
 
-  Widget _bannerImage(BuildContext context, PromotionFormState state) {
+  String? _savedBanner(PromotionFormState state) =>
+      state.isBannerRemoved ? null : _source?.bannerUrl;
+
+  bool _hasBanner(PromotionFormState state) =>
+      state.pickedImage != null || _savedBanner(state) != null;
+
+  Widget? _bannerImage(PromotionFormState state) {
     final picked = state.pickedImage;
     if (picked != null) {
       return AppImage.xFile(
@@ -350,15 +372,13 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
         height: double.infinity,
       );
     }
-    final url = _source?.bannerUrl;
-    if (url != null) {
-      return AppImage.network(
-        imageUrl: url,
-        width: double.infinity,
-        height: double.infinity,
-      );
-    }
-    return ColoredBox(color: context.colors.surfaceContainerHigh);
+    final url = _savedBanner(state);
+    if (url == null) return null;
+    return AppImage.network(
+      imageUrl: url,
+      width: double.infinity,
+      height: double.infinity,
+    );
   }
 }
 
@@ -374,7 +394,7 @@ class _Preview extends StatelessWidget {
   final TextEditingController titleController;
   final TextEditingController descriptionController;
   final String companyName;
-  final Widget image;
+  final Widget? image;
 
   @override
   Widget build(BuildContext context) {

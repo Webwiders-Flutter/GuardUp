@@ -89,10 +89,7 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
   }
 
   /// Publishes an ad. The database refuses a second unexpired ad for a company.
-  Future<void> create(
-    PromotionRequest request, {
-    required String bannerUrl,
-  }) async {
+  Future<void> create(PromotionRequest request, {String? bannerUrl}) async {
     await addOrUpdate(request.toJson(bannerUrl: bannerUrl));
   }
 
