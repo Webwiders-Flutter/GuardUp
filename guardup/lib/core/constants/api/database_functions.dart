@@ -46,8 +46,8 @@ final class DatabaseFunctions {
   /// `bodyguards` -> `user_services`, for managed and self-registered guards.
   static const String listingServices = 'listing_services';
 
-  /// Returns confirmed booking_slots for bodyguards on a given date.
-  static const String getConfirmedBookedSlots = 'get_confirmed_booked_slots';
+  /// CONFIRMED booking_slots of bodyguards that overlap a period.
+  static const String getBusyPeriods = 'get_busy_periods';
 
   /// Returns PENDING bookings sharing a guard and overlapping slot with `p_booking_id`.
   static const String getConflictingPendingBookings =
@@ -59,7 +59,7 @@ final class DatabaseFunctions {
   /// PENDING bookings that blocking a user would reject.
   static const String getPendingBookingsWith = 'get_pending_bookings_with';
 
-  /// Returns bodyguards available for every slot in `p_slots`.
+  /// Bodyguards who can work every day of a booking.
   static const String bodyguardsAvailableForSlots =
       'bodyguards_available_for_slots';
 

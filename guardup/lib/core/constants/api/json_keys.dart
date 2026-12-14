@@ -185,8 +185,6 @@ final class JsonKeys {
   static const String isCompleted = 'is_completed';
   static const String timezone = 'timezone';
   static const String pBodyguardIds = 'p_bodyguard_ids';
-  static const String pDate = 'p_date';
-  static const String pSlots = 'p_slots';
   static const String pExcludeExpiredDocuments = 'p_exclude_expired_documents';
   static const String date = 'date';
   static const String hasExpiredDocuments = 'has_expired_documents';
@@ -242,4 +240,10 @@ final class JsonKeys {
 
   // Transactions
   static const String amount = 'amount';
+
+  // Booking periods
+  static const String pSlots = 'p_slots';
+  static const String pStart = 'p_start';
+  static const String pEnd = 'p_end';
+  static const String availabilities = 'availabilities';
 }

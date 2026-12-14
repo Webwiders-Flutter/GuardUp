@@ -21,6 +21,7 @@ class AvailabilityBloc extends Bloc<AvailabilityEvent, AvailabilityState> {
     on<AvailabilityStarted>(_onStarted, transformer: restartable());
     on<AvailabilityDayToggled>(_onDayToggled);
     on<AvailabilityTimeChanged>(_onTimeChanged);
+    on<AvailabilityAllTimeSelected>(_onAllTimeSelected);
     on<AvailabilitySaved>(_onSaved);
   }
 
@@ -106,6 +107,25 @@ class AvailabilityBloc extends Bloc<AvailabilityEvent, AvailabilityState> {
         toTime: event.toTime,
       );
     emit(state.copyWith(schedule: updated));
+  }
+
+  void _onAllTimeSelected(
+    AvailabilityAllTimeSelected event,
+    Emitter<AvailabilityState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        schedule: {
+          for (final day in WeekDay.values)
+            day: const AvailabilityDraft(
+              isAvailable: true,
+              fromTime: '12:00 AM',
+              // Read as the end of the day.
+              toTime: '11:59 PM',
+            ),
+        },
+      ),
+    );
   }
 
   Future<void> _onSaved(

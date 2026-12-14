@@ -436,13 +436,7 @@ final class AppRouter {
       GoRoute(
         path: GuardBookingScreen.route,
         builder: (context, state) {
-          return GuardBookingScreen(
-            bodyguard: state.extra as BodyGuardModel?,
-            startDate: DateTime.now(),
-            startTime: const TimeOfDay(hour: 10, minute: 0),
-            endDate: DateTime.now(),
-            endTime: const TimeOfDay(hour: 14, minute: 0),
-          );
+          return GuardBookingScreen(bodyguard: state.extra! as BodyGuardModel);
         },
       ),
       GoRoute(

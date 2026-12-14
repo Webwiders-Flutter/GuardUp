@@ -573,7 +573,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                       builder: (context, availability, _) {
                         final isLocked = widget.lockAvailability;
                         final label = isLocked
-                            ? context.l10n.availableForSelectedSlots
+                            ? context.l10n.availableForSelectedPeriod
                             : availability?.label ?? 'Any';
                         return _buildFilterTile(
                           context,

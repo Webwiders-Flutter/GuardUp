@@ -1,10 +1,10 @@
+import '/features/settings/data/models/admin_settings.model.dart';
 import '/core/extensions/availability.extension.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
 import '/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
 import '/features/body_guard/data/enums/guard_service.enum.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/body_guard/data/models/user_document.model.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
 
 /// Display helpers for [BodyGuardModel] (kept off the model, per the
 /// no-model-getters rule).
@@ -16,15 +16,19 @@ extension BodyGuardModelX on BodyGuardModel {
   String get location =>
       (address?.isNotEmpty == true) ? address! : 'Location not set';
 
-  /// Today's availability, evaluated from [BodyGuardModel.availabilities].
-  BodyguardAvailabilityStatus get availabilityStatus =>
-      availabilities.evaluateAvailabilityStatus();
-
-  /// Availability for the booking [slots] (ignores the current time); same as
-  /// [availabilityStatus] when [slots] is empty.
-  BodyguardAvailabilityStatus availabilityForSlots(
-    List<BookingSlotDraft> slots,
-  ) => availabilities.evaluateAvailabilityForSlots(slots);
+  /// Today's availability, evaluated from [BodyGuardModel.availabilities],
+  /// falling back to the admin's default hours when none are set.
+  /// [BodyguardAvailabilityStatus.notSet] only when the schedule was not loaded.
+  BodyguardAvailabilityStatus availabilityStatusWith(
+    AdminSettingsModel settings,
+  ) => availabilities == null
+      ? BodyguardAvailabilityStatus.notSet
+      : availabilities
+            .withDefaultHours(
+              settings.defaultStartHour,
+              settings.defaultEndHour,
+            )
+            .evaluateAvailabilityStatus();
 
   bool get isVerified => status == UserStatus.active;
 

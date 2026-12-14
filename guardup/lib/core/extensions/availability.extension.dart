@@ -1,6 +1,6 @@
 import '/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
+import '/features/body_guard/data/enums/week_day.enum.dart';
 import '/features/body_guard/data/models/user_availability.model.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
 
 /// Helper and extension methods for evaluating bodyguard availability schedules
 /// and dynamic operational statuses.
@@ -106,30 +106,34 @@ extension UserAvailabilityListX on Iterable<UserAvailabilityModel>? {
         ? BodyguardAvailabilityStatus.available
         : BodyguardAvailabilityStatus.notAvailable;
   }
+}
 
-  /// Status for a booking: [BodyguardAvailabilityStatus.available] only when
-  /// the weekly hours cover every one of [slots]. Falls back to
-  /// [evaluateAvailabilityStatus] (now) when [slots] is empty.
-  BodyguardAvailabilityStatus evaluateAvailabilityForSlots(
-    List<BookingSlotDraft> slots,
-  ) {
-    if (slots.isEmpty) return evaluateAvailabilityStatus();
-    final days = this;
-    if (days == null || days.isEmpty) {
-      return BodyguardAvailabilityStatus.notSet;
+/// A bodyguard who has not marked any day as working has not set up their
+/// availability; bookings then use the admin's default hours on every day.
+/// `effective_availability` in the database applies the same rule.
+extension UnsetAvailabilityX on Iterable<UserAvailabilityModel>? {
+  bool get hasNoWorkingDay => !(this?.any((day) => day.isAvailable) ?? false);
+
+  /// The set schedule, or [startHour]–[endHour] (0-24) on every day.
+  List<UserAvailabilityModel> withDefaultHours(int startHour, int endHour) {
+    if (!hasNoWorkingDay) return this!.toList();
+    String clock(int hour) {
+      if (hour == 24) return '11:59 PM';
+      final twelve = hour % 12 == 0 ? 12 : hour % 12;
+      return '${twelve.toString().padLeft(2, '0')}:00 '
+          '${hour < 12 ? 'AM' : 'PM'}';
     }
 
-    for (final slot in slots) {
-      final day = days.cast<UserAvailabilityModel?>().firstWhere(
-        (d) => d?.dayOfWeek?.weekdayNumber == slot.date.weekday,
-        orElse: () => null,
-      );
-      final start = slot.startTime.hour * 60 + slot.startTime.minute;
-      final end = start + slot.durationHours * 60;
-      if (day == null || !day.coversRange(start, end)) {
-        return BodyguardAvailabilityStatus.notAvailable;
-      }
-    }
-    return BodyguardAvailabilityStatus.available;
+    return [
+      for (final day in WeekDay.values)
+        UserAvailabilityModel(
+          id: '',
+          userId: '',
+          dayOfWeek: day,
+          isAvailable: true,
+          fromTime: clock(startHour),
+          toTime: clock(endHour),
+        ),
+    ];
   }
 }

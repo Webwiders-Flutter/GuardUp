@@ -116,10 +116,9 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   /// One page of bodyguards matching [filters], in a single query so the
   /// exact count stays in sync with the filters.
   ///
-  /// When [BodyguardFilters.slots] is non-empty, queries
-  /// `bodyguards_available_for_slots` so only guards whose weekly schedule
-  /// covers every slot and who have no overlapping `CONFIRMED` booking are
-  /// returned.
+  /// With [BodyguardFilters.period], queries `bodyguards_available_for_slots`: only
+  /// guards who can work every day of it and have no overlapping `CONFIRMED`
+  /// booking are returned.
   ///
   /// Services and availability use the `listing_*` computed relationships,
   /// which cover both company-managed (`bodyguard_id`) and self-registered
@@ -154,14 +153,14 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
             '(${JsonKeys.serviceId})',
     ].join(',');
 
-    final slots = filters.slots;
-    final useSlotsRpc = slots != null && slots.isNotEmpty;
-    var query = useSlotsRpc
+    final period = filters.period;
+    final usePeriodRpc = period != null;
+    var query = usePeriodRpc
         ? applyListQueryFilters(
             client.rpc<List<Map<String, dynamic>>>(
               DatabaseFunctions.bodyguardsAvailableForSlots,
               params: {
-                JsonKeys.pSlots: slots.map((s) => s.toJson()).toList(),
+                JsonKeys.pSlots: period.toSlotsJson(),
                 JsonKeys.pExcludeExpiredDocuments:
                     filters.excludeExpiredDocuments,
               },
@@ -175,21 +174,21 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
             search: search,
           );
 
-    query = _applyFilters(query, filters, isSlotsRpc: useSlotsRpc);
+    query = _applyFilters(query, filters, isPeriodRpc: usePeriodRpc);
     if (customQuery != null) query = customQuery(query);
 
     final origin = filters.origin;
-    if (!useSlotsRpc && origin != null && filters.sort.usesDistance) {
+    if (!usePeriodRpc && origin != null && filters.sort.usesDistance) {
       query = query.setHeader(ApiHeaders.searchOrigin, origin.toHeaderValue());
     }
 
     final ordered = _ordered(
       query,
       filters.sort,
-      includeDistance: !useSlotsRpc,
+      includeDistance: !usePeriodRpc,
     );
     return fetchPage(
-      useSlotsRpc ? ordered.select(selectQuery) : ordered,
+      usePeriodRpc ? ordered.select(selectQuery) : ordered,
       page: page,
       pageSize: pageSize,
     );
@@ -200,7 +199,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
   PostgrestFilterBuilder<List<Map<String, dynamic>>> _applyFilters(
     PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
     BodyguardFilters filters, {
-    bool isSlotsRpc = false,
+    bool isPeriodRpc = false,
   }) {
     final companyId = filters.companyId;
     final availability = filters.availability;
@@ -242,7 +241,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       query = query.eq(JsonKeys.gender, filters.gender!.apiValue);
     }
 
-    if (filters.excludeExpiredDocuments && !isSlotsRpc) {
+    if (filters.excludeExpiredDocuments && !isPeriodRpc) {
       query = query.eq(JsonKeys.hasExpiredDocuments, false);
     }
 
@@ -250,7 +249,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       query = query.eq(JsonKeys.isSaved, true);
     }
 
-    if (filters.excludeBlocked && !isSlotsRpc) {
+    if (filters.excludeBlocked && !isPeriodRpc) {
       query = query.eq(JsonKeys.isBlockedForMe, false);
     }
 
@@ -262,8 +261,8 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
     }
 
     // Operational availability filter using computed `is_available_now`.
-    // Skipped on the slots RPC, which already checks availability for `slots`.
-    if (!isSlotsRpc && availability != null) {
+    // Skipped on the period RPC, which has its own availability rule.
+    if (!isPeriodRpc && availability != null) {
       switch (availability) {
         case BodyguardAvailabilityStatus.available:
           query = query.eq(JsonKeys.isAvailableNow, true);

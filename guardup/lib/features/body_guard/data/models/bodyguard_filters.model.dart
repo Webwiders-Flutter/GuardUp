@@ -31,7 +31,7 @@ class BodyguardFilters extends Equatable {
     this.excludeExpiredDocuments = false,
     this.savedOnly = false,
     this.excludeBlocked = false,
-    this.slots,
+    this.period,
   });
 
   /// What customers browse: ACTIVE solo guards (registered without a company)
@@ -106,7 +106,7 @@ class BodyguardFilters extends Equatable {
   final bool excludeBlocked;
 
   /// Only bodyguards available for every scheduled slot in this list.
-  final List<BookingSlotWindow>? slots;
+  final BookingPeriod? period;
 
   bool get hasActiveFilters =>
       (statuses?.isNotEmpty ?? false) ||
@@ -122,7 +122,7 @@ class BodyguardFilters extends Equatable {
       excludeExpiredDocuments ||
       savedOnly ||
       excludeBlocked ||
-      (slots?.isNotEmpty ?? false);
+      period != null;
 
   /// Whether the user has applied any search/filter criteria beyond the
   /// screen's baseline defaults (used to show the active filter dot).
@@ -163,7 +163,7 @@ class BodyguardFilters extends Equatable {
     bool? excludeExpiredDocuments,
     bool? savedOnly,
     bool? excludeBlocked,
-    Object? slots = _sentinel,
+    Object? period = _sentinel,
   }) {
     return BodyguardFilters(
       statuses: identical(statuses, _sentinel)
@@ -200,9 +200,9 @@ class BodyguardFilters extends Equatable {
           excludeExpiredDocuments ?? this.excludeExpiredDocuments,
       savedOnly: savedOnly ?? this.savedOnly,
       excludeBlocked: excludeBlocked ?? this.excludeBlocked,
-      slots: identical(slots, _sentinel)
-          ? this.slots
-          : slots as List<BookingSlotWindow>?,
+      period: identical(period, _sentinel)
+          ? this.period
+          : period as BookingPeriod?,
     );
   }
 
@@ -223,6 +223,6 @@ class BodyguardFilters extends Equatable {
     excludeExpiredDocuments,
     savedOnly,
     excludeBlocked,
-    slots,
+    period,
   ];
 }

@@ -308,7 +308,23 @@ class _BodyguardAvailabilityViewState
                   context.colors.onSurfaceVariant,
                 ),
               ),
-              AppSpacing.xl.h,
+              AppSpacing.md.h,
+              AppButton(
+                text: context.l10n.availableAllTime,
+                type: ButtonType.secondaryOff,
+                border: BorderSide(color: context.colors.primary),
+                leading: Icon(
+                  Icons.all_inclusive_rounded,
+                  size: AppSizes.iconSm,
+                  color: context.colors.primary,
+                ),
+                onPressed: isSaving
+                    ? null
+                    : () => context.read<AvailabilityBloc>().add(
+                        const AvailabilityAllTimeSelected(),
+                      ),
+              ),
+              AppSpacing.lg.h,
 
               // Weekly Day Cards List
               Column(

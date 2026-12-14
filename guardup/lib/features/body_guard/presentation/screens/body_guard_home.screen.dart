@@ -1,3 +1,6 @@
+import '/features/body_guard/presentation/widgets/availability_not_set_banner.widget.dart';
+import '/core/extensions/availability.extension.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -249,6 +252,31 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                         );
                       },
                     ),
+                  ),
+
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, auth) {
+                      final user = auth.user;
+                      // Saved per account; older rows can hang off the guard.
+                      final days =
+                          auth.guardProfile?.availabilities ??
+                          user?.availabilities;
+                      if (user == null ||
+                          days == null ||
+                          !days.hasNoWorkingDay) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding:
+                            context.horizontalEdgeInsets +
+                            AppSpacing.md.bPadding,
+                        child: AvailabilityNotSetBanner(
+                          onTap: () => context.push(
+                            BodyGuardProfileScreen.availabilityLocation,
+                          ),
+                        ),
+                      );
+                    },
                   ),
 
                   // ---------------------------------------------------------------

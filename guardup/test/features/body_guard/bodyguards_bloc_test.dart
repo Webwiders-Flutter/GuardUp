@@ -11,7 +11,7 @@ import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_st
 import 'package:guardup/features/body_guard/data/models/body_guard.model.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
 import 'package:guardup/features/body_guard/data/repositories/bodyguard.repository.dart';
-import 'package:guardup/features/booking/data/models/booking_slot_window.model.dart';
+import 'package:guardup/features/booking/data/models/booking_period.model.dart';
 import 'package:guardup/features/saved/saved.dart';
 import 'package:guardup/shared/bloc/pagination/pagination.dart';
 import 'package:guardup/shared/widgets/pagination/pagination.state.dart';
@@ -104,14 +104,15 @@ void main() {
       },
     );
 
-    final slotWindow = BookingSlotWindow(
-      date: DateTime(2026, 12, 5),
-      startTime: '10:00:00',
-      endTime: '14:00:00',
+    final period = BookingPeriod(
+      startDate: DateTime(2026, 12, 5),
+      endDate: DateTime(2026, 12, 7),
+      startHour: 10,
+      endHour: 14,
     );
 
     blocTest<BodyguardsBloc, BodyguardsState>(
-      'loads with slots filter set in initialFilters',
+      'loads with period filter set in initialFilters',
       build: () {
         when(
           () => mockRepo.getPaginated(
@@ -128,7 +129,7 @@ void main() {
           initialFilters: BodyguardFilters(
             companyId: 'comp-1',
             statuses: const [UserStatus.active],
-            slots: [slotWindow],
+            period: period,
           ),
         );
       },
@@ -151,7 +152,7 @@ void main() {
             filters: BodyguardFilters(
               companyId: 'comp-1',
               statuses: const [UserStatus.active],
-              slots: [slotWindow],
+              period: period,
             ),
             search: null,
           ),

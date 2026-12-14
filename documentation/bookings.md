@@ -1,10 +1,24 @@
 # Bookings
 
-A customer books one or more bodyguards, either independent guards or a company's guards, for one or more date/time slots.
+A customer books one or more bodyguards, either independent guards or a company's guards, for the same hours on every day of a date range.
+
+## Daily booking windows
+
+The customer picks a start date, an end date, a daily start time and a daily end time (whole hours), e.g. 14 to 20 Dec, 09:00 to 17:00. Since `20261214000002_daily_booking_windows.sql`:
+
+- **Rows:** one `booking_slots` row per guard and day. A night shift (end time before start time) ends on the next day: `end_date = start_date + 1`. The range is the days shifts start on, at most 90.
+- **A guard can be booked only if every day** is inside their weekly availability and does not overlap a `CONFIRMED` booking. One day off or one booked day rules them out. Pending, rejected and cancelled bookings do not block.
+- **Availability rule** (`BookingCoverage` in the app, `bodyguard_covers` in the database): "11:59 PM" or midnight as closing time is the end of the day; an overnight working day runs into the next one; working hours that touch are joined.
+- **Price:** days × daily hours × hourly rate. `admin_settings.minimum_booking_hours` is the minimum **per day**.
+- The first shift must start in the future.
+- **No availability set** (no day marked as working): the admin's `default_start_hour`–`default_end_hour` applies to every day (`20261214000003_default_availability_hours.sql`: `effective_availability`, used by the search and by `is_available_now`; `withDefaultHours` in the app). The guard sees a "set your availability" banner on the home screen, the company sees one on the guard's card and details. A guard therefore cannot block the whole week by unticking every day.
+- **Available all the time** in the availability form ticks every day with 12:00 AM to 11:59 PM; it still has to be saved.
+
+**Release order:** apply the migration before shipping the app.
 
 ## Schema
 
-Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`, `20261210000018_…` (superseded), `20261210000019_booking_location_notification_types.sql`, `20261210000022_booking_location_shares.sql`, `20261210000023_location_share_links.sql`.
+Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`, `20261210000018_…` (superseded), `20261210000019_booking_location_notification_types.sql`, `20261210000022_booking_location_shares.sql`, `20261210000023_location_share_links.sql`, `20261214000002_daily_booking_windows.sql`.
 
 | Object | Notes |
 |---|---|
@@ -13,7 +27,8 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 | `public.booking_status` | `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`. There is no ongoing or completed status. |
 | `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended in the booking's `timezone`. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
-| `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` whose weekly schedule (`listing_availabilities`) covers every slot in `p_slots` and who have no overlapping `CONFIRMED` booking. |
+| `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` who can work every slot in `p_slots` (`date`, `start_time`, `end_time`; an end before the start is the next day): inside `listing_availabilities` and no overlapping `CONFIRMED` booking. |
+| `get_busy_periods(p_bodyguard_ids, p_start, p_end)` | RPC returning the `CONFIRMED` slot rows that overlap the range; used by the app before booking. |
 | `trg_bookings_confirm_only_pending` | Only a `PENDING` booking can become `CONFIRMED`; a rejected, cancelled or expired one raises an error (`20261210000010_only_pending_bookings_can_be_confirmed.sql`). |
 | `trg_bookings_confirmed_conflicts` | Trigger on `bookings` status → `CONFIRMED`: raises an error (`23P01`) if any slot overlaps an already-`CONFIRMED` booking for the same guard, and sets other overlapping `PENDING` bookings for those guards to `REJECTED`. |
 | `public.booking_location_shares` | Live location sharing, one row per booking + guard. See [Live location sharing](#live-location-sharing). |
@@ -109,12 +124,16 @@ Slot dates and times are wall-clock values at the booking location. The apps sho
 
 Completion, pending booking expiry and expiry reminders all use this zone. Still fixed to `Asia/Kolkata`: guard "available now" and promotion dates.
 
-## Mobile app company booking flow (`guardup/lib/features/booking/`)
+## Mobile app booking flows (`guardup/lib/features/booking/`)
 
-Company bookings are split into two screens:
+Both use `BookingPeriodPicker` (`shared/widgets/booking/`) and show an ⓘ next to **Operative Rate** that opens the calculation (`BillingInfoButton`).
 
-1. `CompanyBookingScreen` (`/company-booking`): shows the company card, `BookingSlotSelector(openSchedule: true)` (00:00–24:00 without guard intersection, disabling start hours that cannot fit `minimumBookingHours` before midnight), and `BookingLocationField`.
-2. `CompanyGuardSelectionScreen` (`/company-guard-selection`): receives `CompanyGuardSelectionArgs` (company, slots, address/coordinates, optional `initialBodyguard`), loads `BodyguardsBloc` with `BodyguardFilters(slots: ...)` backed by `bodyguards_available_for_slots`, pre-selects `initialBodyguard` when available (or shows a note if unavailable for those slots), and shows a sticky bar + payment summary sheet before proceeding to `PaymentSuccessScreen`.
+**One guard** (`GuardBookingScreen`, `/guard-booking`, `extra`: the guard). `BookingPeriodCubit` loads the guard's availability. On **Next** it calls `get_busy_periods`; if any day is outside the availability or already booked, a popup lists those days with the reason and nothing is created.
+
+**Company**, two screens:
+
+1. `CompanyBookingScreen` (`/company-booking`): company card, picker and `BookingLocationField`.
+2. `CompanyGuardSelectionScreen` (`/company-guard-selection`): receives `CompanyGuardSelectionArgs` (company, period, address/coordinates, optional `initialBodyguard`), loads `BodyguardsBloc` with `BodyguardFilters(period: ...)` backed by `bodyguards_available_for_slots`, pre-selects `initialBodyguard` when listed (or notes that they are unavailable), and shows a sticky bar and payment summary sheet. Confirmed bookings are checked again before the booking is created.
 
 Both flows create the booking (`BookingActionCubit`) **before** opening `PaymentSuccessScreen`, so the receipt shows the stored booking number, amount and date. There is no separate confirmation screen: **Go Back** leaves the receipt and the booking form(s), returning to where the booking was started.
 

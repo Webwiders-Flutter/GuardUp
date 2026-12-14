@@ -15,6 +15,7 @@ Migration `20261209000002_security_advisor_fixes.sql`.
 |---|---|
 | `get_conflicting_pending_bookings` | The booking's guard, company or an admin. Others get no rows. |
 | `bodyguards_available_for_slots` | Same bodyguards the caller can read from the table. |
+| `get_busy_periods` | Slot rows of `CONFIRMED` bookings for the given bodyguards (times only, no customer data). Signed-in users. |
 | `listing_documents` | The company and admins: all documents. Everyone else: `APPROVED` only. |
 | `documents` bucket | List / read through the API: own folder, or admin. |
 

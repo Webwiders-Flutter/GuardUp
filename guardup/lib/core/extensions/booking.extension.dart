@@ -1,4 +1,11 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
+
+import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/localization.extension.dart';
+import '/features/booking/data/models/booking_period.model.dart';
+
+import '/features/booking/data/models/booking_slot.model.dart';
 
 import '/features/booking/data/enums/shared_location_status.enum.dart';
 import '/features/booking/data/models/booking.model.dart';
@@ -50,5 +57,39 @@ extension BookingLocationShareX on BookingModel {
         .where((share) => share.expiresAt.isAfter(now))
         .map((share) => share.reason)
         .firstWhere((r) => r != null && r.isNotEmpty, orElse: () => null);
+  }
+}
+
+extension BookingSlotTimesX on BookingSlotModel {
+  DateTime get startsAt => DateTime(
+    startDate.year,
+    startDate.month,
+    startDate.day,
+    startTime.hour,
+    startTime.minute,
+  );
+
+  /// On [BookingSlotModel.endDate], the next day for a night shift.
+  DateTime get endsAt => DateTime(
+    endDate.year,
+    endDate.month,
+    endDate.day,
+    endTime.hour,
+    endTime.minute,
+  );
+}
+
+extension BookingPeriodX on BookingPeriod {
+  /// `14 Dec 2026 – 20 Dec 2026, daily 09:00 AM – 05:00 PM`
+  String label(BuildContext context) {
+    final first = shifts.first;
+    final dates = dayCount == 1
+        ? startDate.ddMMMMyyyy
+        : '${startDate.ddMMMMyyyy} – ${endDate.ddMMMMyyyy}';
+    return context.l10n.dailyWindow(
+      dates,
+      first.start.time12h,
+      first.end.time12h,
+    );
   }
 }

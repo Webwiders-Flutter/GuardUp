@@ -1208,7 +1208,6 @@
   "proceedToWithdraw": "Proceed to Withdraw",
   "totalAvailableBalance": "Total Available Balance",
   "available": "Available",
-  "availableForSelectedSlots": "Available for your slots",
   "selectBankAccount": "Select Bank Account",
   "addAccount": "+ Add Account",
   "noBankAccountsLinked": "No bank accounts linked",
@@ -1564,28 +1563,7 @@
   "backOnline": "Back online",
   "checking": "Checking...",
   "selectDates": "Select Date(s)",
-  "buildTimeSlots": "Build Time Slots",
-  "selectedSlotsOnDay": "Selected Slots on {day}",
-  "@selectedSlotsOnDay": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "remainingOpenWindows": "Remaining Open Windows:",
-  "pickStartTimeForNextSlot": "Pick Start Time for Next Slot",
-  "slotDuration": "Slot Duration",
-  "addSlotWithRange": "Add Slot ({range})",
-  "@addSlotWithRange": {
-    "placeholders": {
-      "range": {
-        "type": "String"
-      }
-    }
-  },
-  "allSelectedSlots": "ALL SELECTED SLOTS",
-  "noSlotsSelectedYet": "No slots selected yet",
   "hrsCount": "{count} hrs",
   "@hrsCount": {
     "placeholders": {
@@ -1602,19 +1580,10 @@
       }
     }
   },
-  "slotCount": "{count, plural, =1{1 slot} other{{count} slots}}",
-  "@slotCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "custom": "Custom",
   "pickDate": "Pick Date",
   "bookingLocation": "Booking Location",
   "searchBookingLocation": "Search booking address or location",
-  "pleaseSelectAtLeastOneSlot": "Please select at least one time slot",
   "pleaseSelectAtLeastOneBodyguard": "Please select at least one bodyguard",
   "pleaseSelectBookingLocation": "Please select a booking location",
   "customer": "Customer",
@@ -1723,28 +1692,6 @@
   "placeHasNoCoordinates": "Couldn't find this place on the map. Try another address.",
   "featured": "Featured",
   "selectGuards": "Select Guards",
-  "slotSummary": "{slotCount, plural, =1{1 slot} other{{slotCount} slots}} · {hours, plural, =1{1 hr} other{{hours} hrs}}",
-  "@slotSummary": {
-    "placeholders": {
-      "slotCount": {
-        "type": "int"
-      },
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "noGuardsAvailableForSlots": "No guards are free for all selected slots",
-  "noGuardsAvailableForSlotsHint": "Guards may not have their weekly schedule open for these times. Try editing your slots.",
-  "editSlots": "Edit slots",
-  "guardUnavailableForSlots": "{name} isn't available for these slots",
-  "@guardUnavailableForSlots": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "guardsSelectedCount": "{count, plural, =0{0 guards selected} =1{1 guard selected} other{{count} guards selected}}",
   "@guardsSelectedCount": {
     "placeholders": {
@@ -1950,5 +1897,111 @@
   "noBlockedUsersHint": "People you block from a chat appear here.",
   "@noBlockedUsersHint": {"description": "User blocking"},
   "blockedOn": "Blocked on {date}",
-  "@blockedOn": {"description": "User blocking", "placeholders": {"date": {"type": "String"}}}
+  "@blockedOn": {"description": "User blocking", "placeholders": {"date": {"type": "String"}}},
+  "bookingPeriod": "Booking period",
+  "selectDateLabel": "Select date",
+  "selectTimeLabel": "Select time",
+  "periodStartInPast": "The start time must be in the future.",
+  "periodTooLong": "A booking can be at most {days} days.",
+  "@periodTooLong": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "selectBookingPeriod": "Please select the dates and daily hours.",
+  "howCalculated": "How this is calculated",
+  "guardNotAvailable": "Not available",
+  "changeDates": "Change dates",
+  "noGuardsFreeForPeriod": "No guards are free for this period",
+  "noGuardsFreeForPeriodHint": "Guards must be free and working at these hours every day. Try other dates or times.",
+  "guardUnavailableForPeriod": "{name} isn't available for this period",
+  "@guardUnavailableForPeriod": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "availableForSelectedPeriod": "Free for your dates",
+  "noSlotsSelectedYet": "No slots selected yet",
+  "dailyStartTime": "DAILY START",
+  "dailyEndTime": "DAILY END",
+  "dailyTimesEqual": "Start and end time cannot be the same.",
+  "dailyHoursBelowMinimum": "Book at least {minimum} hours a day.",
+  "@dailyHoursBelowMinimum": {
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "periodSummary": "{days, plural, =1{1 day} other{{days} days}} × {hours, plural, =1{1 hr} other{{hours} hrs}} = {total} hrs",
+  "@periodSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endsNextDay": "(ends next day)",
+  "dailyWindow": "{dates}, daily {from} – {to}",
+  "@dailyWindow": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursTimesRate": "{hours} hrs × {rate}",
+  "@hoursTimesRate": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyBooked": "Already booked",
+  "notAvailableAtThisTime": "Not available at this time",
+  "daysCannotBeBooked": "{failed} of {total, plural, =1{1 day} other{{total} days}} cannot be booked",
+  "@daysCannotBeBooked": {
+    "placeholders": {
+      "failed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setYourAvailability": "Please set your availability",
+  "availabilityNotSet": "Availability not set",
+  "defaultHoursApply": "Until then, bookings use {from} – {to} every day.",
+  "@defaultHoursApply": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "availableAllTime": "Available all the time"
 }

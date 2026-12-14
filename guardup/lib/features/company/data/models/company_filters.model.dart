@@ -17,7 +17,7 @@ class CompanyFilters extends Equatable {
   });
 
   /// Customers only see companies whose account is ACTIVE and whose documents
-  /// are not expired, sorted by featured → rating → distance.
+  /// are not expired, sorted by featured → rating → completed bookings → distance.
   static const customerDefault = CompanyFilters(
     statuses: [UserStatus.active],
     excludeExpiredDocuments: true,

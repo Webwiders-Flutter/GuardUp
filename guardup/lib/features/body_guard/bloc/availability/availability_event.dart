@@ -36,6 +36,12 @@ final class AvailabilityTimeChanged extends AvailabilityEvent {
   List<Object?> get props => [day, fromTime, toTime];
 }
 
+/// Marks every day as working around the clock. Not saved until
+/// [AvailabilitySaved].
+final class AvailabilityAllTimeSelected extends AvailabilityEvent {
+  const AvailabilityAllTimeSelected();
+}
+
 /// Saves all 7 weekday rows to `public.user_availabilities`.
 final class AvailabilitySaved extends AvailabilityEvent {
   const AvailabilitySaved();

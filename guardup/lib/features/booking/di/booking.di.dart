@@ -6,7 +6,7 @@ import '/core/constants/app_constants.dart';
 import '/core/services/location/geolocator_location.service.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
 import '/features/payments/data/services/stripe_payment.service.dart';
-import '../bloc/booked_slots/booked_slots_cubit.dart';
+import '../bloc/booking_period/booking_period_cubit.dart';
 import '../bloc/booking_action/booking_action_cubit.dart';
 import '../bloc/booking_details/booking_details_cubit.dart';
 import '../bloc/bookings/bookings_bloc.dart';
@@ -66,7 +66,7 @@ void registerBookingDependencies(GetIt sl) {
       getUserId: () => sl<AuthRepository>().currentUserId,
     ),
   );
-  sl.registerFactory<BookedSlotsCubit>(
-    () => BookedSlotsCubit(sl<BookingRepository>()),
+  sl.registerFactory<BookingPeriodCubit>(
+    () => BookingPeriodCubit(sl<BookingRepository>()),
   );
 }

@@ -3,8 +3,8 @@ import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
 import '../enums/booking_status.enum.dart';
+import 'booking_period.model.dart';
 
 /// Request payload for inserting a row into `public.booking_slots`.
 class CreateBookingSlotRequest {
@@ -123,13 +123,14 @@ String? _timezoneAt(double? latitude, double? longitude) {
   return zone.contains('/') ? zone : null;
 }
 
-/// Builds a [CreateBookingRequest] from selected [bodyguards], [slots],
+/// Builds a [CreateBookingRequest] for [bodyguards] over [period], with one slot
+/// row per guard and day. Takes the
 /// location, and platform tax/commission percentages.
 CreateBookingRequest buildCreateBookingRequest({
   required String customerId,
   required List<BodyGuardModel> bodyguards,
   String? companyId,
-  required List<BookingSlotDraft> slots,
+  required BookingPeriod period,
   double discountAmount = 0.0,
   double taxPercent = 0.0,
   double platformCommissionPercent = 0.0,
@@ -139,7 +140,7 @@ CreateBookingRequest buildCreateBookingRequest({
 }) {
   final bodyguardIds = bodyguards.map((g) => g.id).toList();
   final hourlyRates = bodyguards.map((g) => g.hourlyRate).toList();
-  final totalHours = slots.fold<double>(0.0, (sum, s) => sum + s.durationHours);
+  final totalHours = period.totalHours.toDouble();
   final totalHourlyRate = hourlyRates.fold<double>(0.0, (sum, r) => sum + r);
   final subtotal = totalHourlyRate * totalHours;
   final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
@@ -149,15 +150,16 @@ CreateBookingRequest buildCreateBookingRequest({
   final totalAmount = taxableAmount + taxAmount;
 
   final slotRequests = <CreateBookingSlotRequest>[
-    for (final slot in slots)
+    for (final shift in period.shifts)
       for (final guardId in bodyguardIds)
         CreateBookingSlotRequest(
           bodyguardId: guardId,
-          startDate: slot.date,
-          endDate: slot.date,
-          startTime: slot.startTimeSql,
-          endTime: slot.endTimeSql,
-          hours: slot.durationHours.toDouble(),
+          startDate: shift.date,
+          // The next day for a night shift.
+          endDate: DateTime(shift.end.year, shift.end.month, shift.end.day),
+          startTime: '${shift.start.time24h}:00',
+          endTime: '${shift.end.time24h}:00',
+          hours: period.dailyHours.toDouble(),
         ),
   ];
 

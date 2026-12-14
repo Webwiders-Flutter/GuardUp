@@ -3,7 +3,7 @@ import 'package:guardup/features/auth/data/enums/user_status.enum.dart';
 import 'package:guardup/features/body_guard/data/enums/bodyguard_availability_status.enum.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_filters.model.dart';
 import 'package:guardup/features/body_guard/data/models/bodyguard_profile_request.model.dart';
-import 'package:guardup/features/booking/data/models/booking_slot_window.model.dart';
+import 'package:guardup/features/booking/data/models/booking_period.model.dart';
 import 'package:guardup/features/company/data/models/company_filters.model.dart';
 
 void main() {
@@ -70,24 +70,25 @@ void main() {
     });
   });
 
-  group('BodyguardFilters.slots', () {
-    final slot = BookingSlotWindow(
-      date: DateTime(2026, 12, 5),
-      startTime: '10:00:00',
-      endTime: '14:00:00',
+  group('BodyguardFilters.period', () {
+    final period = BookingPeriod(
+      startDate: DateTime(2026, 12, 5),
+      endDate: DateTime(2026, 12, 7),
+      startHour: 10,
+      endHour: 14,
     );
 
     test('supports copyWith, sentinel clearing, props, and active flags', () {
-      final base = BodyguardFilters(slots: [slot]);
+      final base = BodyguardFilters(period: period);
       expect(base.hasActiveFilters, isTrue);
       expect(base.hasUserFilters(), isFalse);
-      expect(base.props.last, [slot]);
+      expect(base.props.last, period);
 
       final unchanged = base.copyWith(companyId: 'c1');
-      expect(unchanged.slots, [slot]);
+      expect(unchanged.period, period);
 
-      final cleared = base.copyWith(slots: null);
-      expect(cleared.slots, isNull);
+      final cleared = base.copyWith(period: null);
+      expect(cleared.period, isNull);
       expect(cleared.hasActiveFilters, isFalse);
     });
   });

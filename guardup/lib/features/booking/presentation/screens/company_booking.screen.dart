@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '/core/constants/app_sizes.dart';
@@ -9,14 +10,15 @@ import '/core/extensions/spacing.extension.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
 import '/shared/widgets/booking/booking_location_field.widget.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
-import '/shared/widgets/booking/booking_slot_selector.widget.dart';
+import '/features/booking/data/models/booking_period.model.dart';
+import '/features/settings/settings.dart';
+import '/shared/widgets/booking/booking_period_picker.widget.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import 'company_guard_selection.screen.dart';
 
-/// Step 1 of company booking: choose date/time slots and service location.
+/// Step 1 of company booking: choose the period and service location.
 class CompanyBookingScreen extends StatefulWidget {
   static const route = '/company-booking';
 
@@ -31,7 +33,7 @@ class CompanyBookingScreen extends StatefulWidget {
 
 class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
   final _addressController = TextEditingController();
-  final _slotsNotifier = ValueNotifier<List<BookingSlotDraft>>([]);
+  final _periodNotifier = ValueNotifier<BookingPeriod?>(null);
 
   double? _selectedLatitude;
   double? _selectedLongitude;
@@ -39,14 +41,14 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
   @override
   void dispose() {
     _addressController.dispose();
-    _slotsNotifier.dispose();
+    _periodNotifier.dispose();
     super.dispose();
   }
 
   Future<void> _handleNext() async {
-    final slots = _slotsNotifier.value;
-    if (slots.isEmpty) {
-      AppSnackbar.error(context.l10n.pleaseSelectAtLeastOneSlot);
+    final period = _periodNotifier.value;
+    if (period == null) {
+      AppSnackbar.error(context.l10n.selectBookingPeriod);
       return;
     }
     final address = _addressController.text.trim();
@@ -59,7 +61,7 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
       CompanyGuardSelectionScreen.route,
       extra: CompanyGuardSelectionArgs(
         company: widget.company,
-        slots: slots,
+        period: period,
         address: address,
         latitude: _selectedLatitude,
         longitude: _selectedLongitude,
@@ -105,9 +107,11 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
                 CompanyCard(company: widget.company!),
                 AppSpacing.xl.h,
               ],
-              BookingSlotSelector(
-                openSchedule: true,
-                slotsNotifier: _slotsNotifier,
+              BookingPeriodPicker(
+                periodNotifier: _periodNotifier,
+                minimumHours: context.select<AdminSettingsCubit, int>(
+                  (c) => c.settings.minimumBookingHours,
+                ),
               ),
               AppSpacing.lg.h,
               BookingLocationField(

@@ -151,6 +151,7 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
       query
           .order(JsonKeys.isFeatured)
           .order(JsonKeys.rating)
+          .order(JsonKeys.confirmedBookings)
           .order(JsonKeys.distanceKm, ascending: true)
           .order(JsonKeys.createdAt)
           .order(JsonKeys.id, ascending: true),

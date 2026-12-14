@@ -1,10 +1,12 @@
+import '/features/body_guard/data/models/user_availability.model.dart';
+import '../models/booking_period.model.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
-import '/core/extensions/datetime.extension.dart';
 import '/core/repositories/base.repository.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '../enums/booking_status.enum.dart';
@@ -276,38 +278,40 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     return (count as num?)?.toInt() ?? 0;
   }
 
-  /// Fetches scheduled slots for [bodyguardIds] on or after [fromDate].
-  Future<List<BookingSlotModel>> getBookedSlotsForBodyguards({
-    required List<String> bodyguardIds,
-    required DateTime fromDate,
-  }) async {
-    if (bodyguardIds.isEmpty) return const [];
-
-    final rows = await client
-        .from(DatabaseTables.bookingSlots)
-        .select()
-        .inFilter(JsonKeys.bodyguardId, bodyguardIds)
-        .gte(JsonKeys.startDate, fromDate.yyyyMMdd)
-        .order(JsonKeys.startDate, ascending: true);
-
-    return (rows as List<dynamic>)
-        .map((e) => BookingSlotModel.fromJson(e as Map<String, dynamic>))
+  /// The weekly availability of one bodyguard.
+  Future<List<UserAvailabilityModel>> getWeeklyAvailability(
+    String bodyguardId,
+  ) async {
+    final row = await client
+        .from(DatabaseTables.bodyguards)
+        .select(
+          '${JsonKeys.id}, '
+          '${JsonKeys.availabilities}:'
+          '${DatabaseFunctions.listingAvailabilities}(*)',
+        )
+        .eq(JsonKeys.id, bodyguardId)
+        .maybeSingle();
+    final days = row?[JsonKeys.availabilities] as List<dynamic>? ?? const [];
+    return days
+        .map((e) => UserAvailabilityModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  /// Fetches CONFIRMED booked slots for [bodyguardIds] on a specific [date].
-  /// Pending, rejected, and cancelled bookings do not block availability.
-  Future<List<BookingSlotModel>> getBookedSlotsForDate({
+  /// CONFIRMED slots of [bodyguardIds] between the first and last shift of
+  /// [period]. Pending, rejected and cancelled bookings do not block a guard.
+  Future<List<BookingSlotModel>> getBusyPeriods({
     required List<String> bodyguardIds,
-    required DateTime date,
+    required BookingPeriod period,
   }) async {
     if (bodyguardIds.isEmpty) return const [];
+    final shifts = period.shifts;
 
     final rows = await client.rpc(
-      DatabaseFunctions.getConfirmedBookedSlots,
+      DatabaseFunctions.getBusyPeriods,
       params: {
         JsonKeys.pBodyguardIds: bodyguardIds,
-        JsonKeys.pDate: date.yyyyMMdd,
+        JsonKeys.pStart: shifts.first.start.toIso8601String(),
+        JsonKeys.pEnd: shifts.last.end.toIso8601String(),
       },
     );
 

@@ -1,3 +1,7 @@
+import '/features/body_guard/presentation/widgets/availability_not_set_banner.widget.dart';
+import '/core/extensions/availability.extension.dart';
+import '/features/settings/settings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quick_container/quick_container.dart';
@@ -174,6 +178,13 @@ class BodyGuardCard extends StatelessWidget {
               bodyguard.verificationStatus != UserStatus.active) ...[
             AppSpacing.md.h,
             _buildVerificationNote(context),
+          ],
+
+          if (!_isCustomer(context) &&
+              bodyguard.availabilities != null &&
+              bodyguard.availabilities.hasNoWorkingDay) ...[
+            AppSpacing.md.h,
+            AvailabilityNotSetBanner(guardName: bodyguard.name),
           ],
 
           if (showActions) ...[
@@ -696,7 +707,10 @@ class BodyGuardCard extends StatelessWidget {
 
     if (isActive) {
       final effectiveAvailability =
-          availabilityStatus ?? bodyguard.availabilityStatus;
+          availabilityStatus ??
+          bodyguard.availabilityStatusWith(
+            context.read<AdminSettingsCubit>().settings,
+          );
       label = effectiveAvailability.label;
       color = effectiveAvailability.badgeColor(context);
       bgColor = effectiveAvailability.badgeBackgroundColor(context);

@@ -1,6 +1,6 @@
 # Company booking: split into "pick slots" and "pick guards"
 
-Status: **plan**, not implemented yet.
+Status: **historical plan**. The two screens exist; the slot selection it describes was replaced by a date range with daily hours, see [bookings.md](bookings.md).
 
 ## 1. Problem
 

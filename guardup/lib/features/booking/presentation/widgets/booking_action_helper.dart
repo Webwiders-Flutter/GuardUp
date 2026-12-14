@@ -299,41 +299,12 @@ class _ConflictingBookingsList extends StatelessWidget {
       final overlaps = targetSlots.isEmpty
           ? true
           : targetSlots.any((ts) {
-              if (ts.bodyguardId == null ||
-                  cs.bodyguardId == null ||
-                  ts.bodyguardId != cs.bodyguardId) {
+              if (ts.bodyguardId == null || ts.bodyguardId != cs.bodyguardId) {
                 return false;
               }
-              final csStart = DateTime(
-                cs.startDate.year,
-                cs.startDate.month,
-                cs.startDate.day,
-              );
-              final csEnd = DateTime(
-                cs.endDate.year,
-                cs.endDate.month,
-                cs.endDate.day,
-              );
-              final tsStart = DateTime(
-                ts.startDate.year,
-                ts.startDate.month,
-                ts.startDate.day,
-              );
-              final tsEnd = DateTime(
-                ts.endDate.year,
-                ts.endDate.month,
-                ts.endDate.day,
-              );
-              if (csStart.isAfter(tsEnd) || csEnd.isBefore(tsStart)) {
-                return false;
-              }
-              final csStartMin = cs.startTime.hour * 60 + cs.startTime.minute;
-              final csEndMin = cs.endTime.hour * 60 + cs.endTime.minute;
-              final tsStartMin = ts.startTime.hour * 60 + ts.startTime.minute;
-              final tsEndMin = ts.endTime.hour * 60 + ts.endTime.minute;
-              return csStartMin < tsEndMin && csEndMin > tsStartMin;
+              return ts.startsAt.isBefore(cs.endsAt) &&
+                  cs.startsAt.isBefore(ts.endsAt);
             });
-
       if (overlaps) result.add(cs);
     }
     return result;

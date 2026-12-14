@@ -12,7 +12,6 @@ import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
-import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -30,7 +29,13 @@ import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/features/settings/settings.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
 import '/shared/models/geo_point.model.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
+import '/core/error/api_exception.dart';
+import '/core/extensions/booking.extension.dart';
+import '/features/booking/bloc/booking_period/booking_period_cubit.dart';
+import '/features/booking/data/models/booking_period.model.dart';
+import '/core/utils/booking_coverage.dart';
+import '../widgets/billing_breakdown_sheet.widget.dart';
+import '../widgets/guard_busy_popup.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -45,7 +50,7 @@ import '/shared/widgets/state/app_state_view.dart';
 class CompanyGuardSelectionArgs {
   const CompanyGuardSelectionArgs({
     this.company,
-    required this.slots,
+    required this.period,
     required this.address,
     this.latitude,
     this.longitude,
@@ -53,15 +58,15 @@ class CompanyGuardSelectionArgs {
   });
 
   final CompanyModel? company;
-  final List<BookingSlotDraft> slots;
+  final BookingPeriod period;
   final String address;
   final double? latitude;
   final double? longitude;
   final BodyGuardModel? initialBodyguard;
 }
 
-/// Step 2 of company booking: pick one or more guards free for every selected
-/// slot and confirm the booking.
+/// Step 2 of company booking: pick one or more guards free for the selected
+/// period and confirm the booking.
 class CompanyGuardSelectionScreen extends StatelessWidget {
   static const route = '/company-guard-selection';
 
@@ -87,11 +92,12 @@ class CompanyGuardSelectionScreen extends StatelessWidget {
               ownership: BodyguardOwnership.companyManaged,
               statuses: const [UserStatus.active],
               excludeExpiredDocuments: true,
-              slots: args.slots.map((s) => s.toWindow()).toList(),
+              period: args.period,
             ).withArea(bookingArea),
           )..add(const PaginationLoadRequested()),
         ),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
+        BlocProvider(create: (_) => sl<BookingPeriodCubit>()),
       ],
       child: _CompanyGuardSelectionView(args: args),
     );
@@ -151,8 +157,7 @@ class _CompanyGuardSelectionViewState
     super.dispose();
   }
 
-  int get _totalHours =>
-      widget.args.slots.fold<int>(0, (sum, s) => sum + s.durationHours);
+  bool _isChecking = false;
 
   void _toggleGuard(BodyGuardModel guard, {bool? forceSelected}) {
     final updated = Map<String, BodyGuardModel>.from(
@@ -178,14 +183,46 @@ class _CompanyGuardSelectionViewState
     final cubit = context.read<BookingActionCubit>();
     if (customerId.isEmpty || cubit.state.isLoading) return;
 
+    if (_isChecking) return;
+    _isChecking = true;
+    final period = widget.args.period;
+    try {
+      // Someone may have booked a guard since the list was loaded.
+      final busy = await context.read<BookingPeriodCubit>().busyPeriods(
+        bodyguardIds: [for (final guard in selectedGuards) guard.id],
+        period: period,
+      );
+      if (!mounted) return;
+      final problems = <String, List<ShiftProblem>>{};
+      for (final guard in selectedGuards) {
+        // Availability was checked by the search.
+        final days = BookingCoverage.problems(
+          period: period,
+          availabilities: null,
+          busy: busy.where((slot) => slot.bodyguardId == guard.id),
+        );
+        if (days.isNotEmpty) problems[guard.name] = days;
+      }
+      if (problems.isNotEmpty) {
+        await showGuardBusyPopup(context, period: period, problems: problems);
+        return;
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        AppSnackbar.error(context.apiErrorText(e, fallback: e.message));
+      }
+      return;
+    } finally {
+      _isChecking = false;
+    }
+
     final settings = context.read<AdminSettingsCubit>().settings;
-    final slots = widget.args.slots;
     final request = buildCreateBookingRequest(
       customerId: customerId,
       bodyguards: selectedGuards,
       companyId:
           widget.args.company?.id ?? widget.args.initialBodyguard?.companyId,
-      slots: slots,
+      period: period,
       taxPercent: settings.taxPercentage,
       platformCommissionPercent: settings.adminCommissionPercentage,
       address: widget.args.address,
@@ -219,8 +256,7 @@ class _CompanyGuardSelectionViewState
       0.0,
       (sum, g) => sum + g.hourlyRate,
     );
-    final hours = _totalHours;
-    final operativeCost = primaryRate * hours;
+    final operativeCost = primaryRate * widget.args.period.totalHours;
     final taxPercent = context
         .read<AdminSettingsCubit>()
         .settings
@@ -233,8 +269,9 @@ class _CompanyGuardSelectionViewState
       title: context.l10n.paymentSummary,
       action: AppSheetHeaderAction.close,
       child: _PaymentSummaryCard(
+        period: widget.args.period,
+        guards: selectedGuards,
         primaryRate: primaryRate,
-        hours: hours,
         operativeCost: operativeCost,
         taxPercent: taxPercent,
         taxAmount: taxAmount,
@@ -304,7 +341,7 @@ class _CompanyGuardSelectionViewState
           ),
           bottomNavigationBar: _StickyBookingBar(
             selectedGuardsNotifier: _selectedGuardsNotifier,
-            totalHours: _totalHours,
+            period: widget.args.period,
             onShowSummary: _showPaymentSummarySheet,
           ),
           body: SafeArea(
@@ -318,9 +355,8 @@ class _CompanyGuardSelectionViewState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _SlotSummaryCard(
-                        slots: widget.args.slots,
-                        totalHours: _totalHours,
+                      _PeriodSummaryCard(
+                        period: widget.args.period,
                         onEdit: () => context.pop(),
                       ),
                       ValueListenableBuilder<bool>(
@@ -351,7 +387,7 @@ class _CompanyGuardSelectionViewState
                                   AppSpacing.sm.w,
                                   Expanded(
                                     child: Text(
-                                      context.l10n.guardUnavailableForSlots(
+                                      context.l10n.guardUnavailableForPeriod(
                                         name,
                                       ),
                                       style: context.textTheme.bodySmall
@@ -412,7 +448,8 @@ class _CompanyGuardSelectionViewState
                                             BodyguardsFiltersChanged(
                                               updatedFilters
                                                   .copyWith(
-                                                    slots: currentFilters.slots,
+                                                    period:
+                                                        currentFilters.period,
                                                     ownership: currentFilters
                                                         .ownership,
                                                     companyId: currentFilters
@@ -492,9 +529,9 @@ class _CompanyGuardSelectionViewState
                       ),
                     ),
                     emptyBuilder: (context) => AppStateView.empty(
-                      message: context.l10n.noGuardsAvailableForSlots,
-                      subtitle: context.l10n.noGuardsAvailableForSlotsHint,
-                      actionText: context.l10n.editSlots,
+                      message: context.l10n.noGuardsFreeForPeriod,
+                      subtitle: context.l10n.noGuardsFreeForPeriodHint,
+                      actionText: context.l10n.changeDates,
                       onAction: () => context.pop(),
                     ),
                     itemBuilder: (context, guard, index) {
@@ -505,9 +542,9 @@ class _CompanyGuardSelectionViewState
                         builder: (context, selectedMap, _) {
                           return BodyGuardCard(
                             bodyguard: guard,
-                            availabilityStatus: guard.availabilityForSlots(
-                              widget.args.slots,
-                            ),
+                            // The search only returns free guards.
+                            availabilityStatus:
+                                BodyguardAvailabilityStatus.available,
                             isSelected: selectedMap.containsKey(guard.id),
                             onSelectedChanged: (selected) =>
                                 _toggleGuard(guard, forceSelected: selected),
@@ -526,27 +563,14 @@ class _CompanyGuardSelectionViewState
   }
 }
 
-class _SlotSummaryCard extends StatelessWidget {
-  const _SlotSummaryCard({
-    required this.slots,
-    required this.totalHours,
-    required this.onEdit,
-  });
+class _PeriodSummaryCard extends StatelessWidget {
+  const _PeriodSummaryCard({required this.period, required this.onEdit});
 
-  final List<BookingSlotDraft> slots;
-  final int totalHours;
+  final BookingPeriod period;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final uniqueDates = <String>[];
-    for (final slot in slots) {
-      final label = slot.date.shortDayMonth;
-      if (!uniqueDates.contains(label)) {
-        uniqueDates.add(label);
-      }
-    }
-
     return WrapperCard(
       padding: AppSpacing.md.allPadding,
       child: Row(
@@ -568,22 +592,18 @@ class _SlotSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  context.l10n.slotSummary(slots.length, totalHours),
+                  context.l10n.bookingPeriod,
                   style: context.textTheme.titleSmall?.semiBold().colour(
                     context.colors.onSurface,
                   ),
                 ),
-                if (uniqueDates.isNotEmpty) ...[
-                  AppSpacing.xxs.h,
-                  Text(
-                    uniqueDates.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodySmall?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
+                AppSpacing.xxs.h,
+                Text(
+                  period.label(context),
+                  style: context.textTheme.bodySmall?.colour(
+                    context.colors.onSurfaceVariant,
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -612,12 +632,12 @@ class _SlotSummaryCard extends StatelessWidget {
 class _StickyBookingBar extends StatelessWidget {
   const _StickyBookingBar({
     required this.selectedGuardsNotifier,
-    required this.totalHours,
+    required this.period,
     required this.onShowSummary,
   });
 
   final ValueNotifier<Map<String, BodyGuardModel>> selectedGuardsNotifier;
-  final int totalHours;
+  final BookingPeriod period;
   final ValueChanged<List<BodyGuardModel>> onShowSummary;
 
   @override
@@ -638,7 +658,7 @@ class _StickyBookingBar extends StatelessWidget {
           0.0,
           (sum, g) => sum + g.hourlyRate,
         );
-        final operativeCost = primaryRate * totalHours;
+        final operativeCost = primaryRate * period.totalHours;
         final totalAmount =
             operativeCost + operativeCost * (taxPercent / 100.0);
 
@@ -724,16 +744,18 @@ class _StickyBookingBar extends StatelessWidget {
 
 class _PaymentSummaryCard extends StatelessWidget {
   const _PaymentSummaryCard({
+    required this.period,
+    required this.guards,
     required this.primaryRate,
-    required this.hours,
     required this.operativeCost,
     required this.taxPercent,
     required this.taxAmount,
     required this.totalAmount,
   });
 
+  final BookingPeriod period;
+  final List<BodyGuardModel> guards;
   final double primaryRate;
-  final int hours;
   final double operativeCost;
   final double taxPercent;
   final double taxAmount;
@@ -778,12 +800,29 @@ class _PaymentSummaryCard extends StatelessWidget {
           Divider(color: context.colors.outline, thickness: 0.4),
           AppSpacing.smd.h,
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                context.l10n.operativeRateSummary(primaryRate.toUsd, hours),
-                style: context.textTheme.bodyMedium?.colour(
-                  context.colors.onSurfaceVariant,
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        context.l10n.operativeRateSummary(
+                          primaryRate.toUsd,
+                          period.totalHours,
+                        ),
+                        style: context.textTheme.bodyMedium?.colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    BillingInfoButton(
+                      period: period,
+                      entries: [
+                        for (final guard in guards)
+                          (name: guard.name, rate: guard.hourlyRate),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               Text(

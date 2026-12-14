@@ -25,7 +25,10 @@ import '/core/extensions/localization.extension.dart';
 /// underline tabs navigation, and modular tab widgets.
 class BodyGuardProfileScreen extends StatelessWidget {
   static const route = '/bodyguard-information';
+  static const int availabilityTabIndex = 1;
   static const int documentsTabIndex = 2;
+
+  static String get availabilityLocation => '$route?tab=$availabilityTabIndex';
 
   static String get documentsLocation => '$route?tab=$documentsTabIndex';
 

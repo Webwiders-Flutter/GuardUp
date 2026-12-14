@@ -1,3 +1,6 @@
+import '/features/body_guard/presentation/widgets/availability_not_set_banner.widget.dart';
+import '/core/extensions/availability.extension.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +21,6 @@ import '/core/extensions/textstyle.extension.dart';
 import '/core/extensions/user_document.extension.dart';
 import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
-import '/shared/widgets/booking/booking_slot_draft.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/navigation/app_tab_bar.dart';
@@ -125,11 +127,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   static const List<String> _companyTabs = ['Overview', 'Document', 'Booking'];
   static const List<String> _customerTabs = ['About', 'Experience', 'Reviews'];
 
-  // Booking slots for Customer view
-  final ValueNotifier<List<BookingSlotDraft>> _slotsNotifier = ValueNotifier(
-    [],
-  );
-
   bool get _isCompany {
     if (widget.isCompanyView != null) return widget.isCompanyView!;
     return context.read<AuthBloc>().state.isCompany;
@@ -139,9 +136,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   /// Only customers save guards to "My Guards".
   bool get _canSave => !_isCompany && context.read<AuthBloc>().state.isCustomer;
-
-  int get _durationHours =>
-      _slotsNotifier.value.fold<int>(0, (sum, s) => sum + s.durationHours);
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
 
@@ -158,33 +152,24 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   @override
   void dispose() {
     _tabController.dispose();
-    _slotsNotifier.dispose();
     super.dispose();
   }
 
   void _onBookNowPressed(BodyGuardModel? guard) {
-    final slots = _slotsNotifier.value;
-    final firstSlot = slots.isNotEmpty
-        ? slots.first
-        : BookingSlotDraft(
-            date: DateTime.now(),
-            startTime: const TimeOfDay(hour: 10, minute: 0),
-            durationHours: 2,
-          );
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => GuardBookingScreen(
-          bodyguard: guard,
-          startDate: firstSlot.date,
-          startTime: firstSlot.startTime,
-          endDate: firstSlot.date,
-          endTime: firstSlot.endTime,
-          durationHours: _durationHours > 0 ? _durationHours : 2,
-          hourlyRate: _hourlyRate(guard),
-          initialSlots: slots,
-        ),
-      ),
+    if (guard == null) return;
+    context.push(GuardBookingScreen.route, extra: guard);
+  }
+
+  Future<void> _onSetAvailability(BodyGuardModel guard) async {
+    await context.push(
+      BodyGuardProfileScreen.availabilityLocation,
+      extra: guard,
     );
+    if (mounted) {
+      context.read<BodyguardDetailsBloc>().add(
+        const BodyguardDetailsRefreshed(),
+      );
+    }
   }
 
   Future<void> _onEditPressed(BodyGuardModel? guard) async {
@@ -372,6 +357,17 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                               },
                             ),
 
+                          if (_isCompany &&
+                              !isSkeleton &&
+                              guard?.availabilities != null &&
+                              guard!.availabilities.hasNoWorkingDay) ...[
+                            AppSpacing.md.h,
+                            AvailabilityNotSetBanner(
+                              guardName: guard.name,
+                              onTap: () => _onSetAvailability(guard),
+                            ),
+                          ],
+
                           // 2. Affiliated Security Company Card (only if guard belongs to a company)
                           if (company != null) ...[
                             AppSpacing.md.h,
@@ -412,7 +408,9 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                                       ? guard!.bio
                                       : context.l10n.notSpecified),
                             status:
-                                guard?.availabilityStatus ??
+                                guard?.availabilityStatusWith(
+                                  context.read<AdminSettingsCubit>().settings,
+                                ) ??
                                 BodyguardAvailabilityStatus.notSet,
                             verificationStatus: guard?.verificationStatus,
                           ),
@@ -504,101 +502,94 @@ class _GuardDetailViewState extends State<_GuardDetailView>
   }
 
   Widget _buildCustomerBottomBar(BodyGuardModel? guard) {
-    return ValueListenableBuilder<List<BookingSlotDraft>>(
-      valueListenable: _slotsNotifier,
-      builder: (context, _, _) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          decoration: BoxDecoration(
-            color: context.colors.surface,
-            border: Border(
-              top: BorderSide(
-                color: context.colors.outlineVariant.withValues(alpha: 0.6),
-                width: 1,
-              ),
-            ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: context.colors.outlineVariant.withValues(alpha: 0.6),
+            width: 1,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              Text(
+                context.l10n.hourlyRate,
+                style: context.textTheme.labelSmall
+                    ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
+                    .colour(context.colors.onSurfaceVariant),
+              ),
+              AppSpacing.xxs.h,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    context.l10n.hourlyRate,
-                    style: context.textTheme.labelSmall
-                        ?.copyWith(fontSize: 9.5, letterSpacing: 0.8)
-                        .colour(context.colors.onSurfaceVariant),
+                    _hourlyRate(guard).toUsd,
+                    style: context.textTheme.titleLarge?.bold().colour(
+                      context.colors.primary,
+                    ),
                   ),
-                  AppSpacing.xxs.h,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        _hourlyRate(guard).toUsd,
-                        style: context.textTheme.titleLarge?.bold().colour(
-                          context.colors.primary,
-                        ),
-                      ),
-                      AppSpacing.xxs.w,
-                      Text(
-                        ' / hrs',
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant.withValues(
-                            alpha: 0.6,
-                          ),
-                        ),
-                      ),
-                    ],
+                  AppSpacing.xxs.w,
+                  Text(
+                    ' / hrs',
+                    style: context.textTheme.bodySmall?.colour(
+                      context.colors.onSurfaceVariant.withValues(alpha: 0.6),
+                    ),
                   ),
                 ],
               ),
-
-              // Book Now CTA Button
-              GestureDetector(
-                onTap: () => _onBookNowPressed(guard),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xl,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: context.colors.primaryGradient,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.colors.primary.withValues(alpha: 0.25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.l10n.bookNowTitleCase,
-                        style: context.textTheme.labelMedium?.colour(
-                          context.colors.onPrimary,
-                        ),
-                      ),
-                      AppSpacing.xs.w,
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 14,
-                        color: context.colors.onPrimary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
-        );
-      },
+
+          // Book Now CTA Button
+          GestureDetector(
+            onTap: () => _onBookNowPressed(guard),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: 11,
+              ),
+              decoration: BoxDecoration(
+                gradient: context.colors.primaryGradient,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.colors.primary.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    context.l10n.bookNowTitleCase,
+                    style: context.textTheme.labelMedium?.colour(
+                      context.colors.onPrimary,
+                    ),
+                  ),
+                  AppSpacing.xs.w,
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: context.colors.onPrimary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
