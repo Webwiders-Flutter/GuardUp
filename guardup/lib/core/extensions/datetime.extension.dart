@@ -3,6 +3,15 @@ import 'package:intl/intl.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 extension DateTimeX on DateTime {
+  /// Calendar days from this date to [last], counting both.
+  int daysThrough(DateTime last) =>
+      DateTime.utc(
+        last.year,
+        last.month,
+        last.day,
+      ).difference(DateTime.utc(year, month, day)).inDays +
+      1;
+
   String get ddMMyyyy {
     return DateFormat('dd/MM/yyyy').format(toLocal());
   }

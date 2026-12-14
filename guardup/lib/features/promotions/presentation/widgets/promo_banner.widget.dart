@@ -9,10 +9,14 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/utils/banner_spec.dart';
 import '/shared/widgets/buttons/app_button.dart';
 
 /// One ad: the company's image behind the "GuardUp Elite" badge, its text and
-/// a "Book Now" button. Fills the space its parent gives it.
+/// a "Book Now" button.
+///
+/// Takes the width it is given in [BannerSpec.aspectRatio] and scales its whole
+/// content with it, so it looks the same everywhere.
 class PromoBanner extends StatelessWidget {
   const PromoBanner({
     super.key,
@@ -34,6 +38,24 @@ class PromoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: BannerSpec.aspectRatio,
+      child: FittedBox(
+        child: SizedBox(
+          width: AppSizes.promoBannerWidth,
+          height: AppSizes.promoBannerWidth / BannerSpec.aspectRatio,
+          // The layout has a fixed size, so very large system fonts are
+          // capped instead of overflowing it.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: AppSizes.promoBannerMaxTextScale,
+            child: Builder(builder: _buildContent),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final description = this.description?.trim() ?? '';
     final companyName = this.companyName;
 
@@ -81,14 +103,14 @@ class PromoBanner extends StatelessWidget {
                     AppSpacing.xxs.h,
                     Text(
                       description,
-                      maxLines: 2,
+                      maxLines: BannerSpec.descriptionLines,
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodySmall?.colour(
                         context.colors.onMedia.withValues(alpha: 0.8),
                       ),
                     ),
                   ],
-                  AppSpacing.md.h,
+                  AppSpacing.sm.h,
                   Row(
                     children: [
                       if (onBookNow != null) ...[

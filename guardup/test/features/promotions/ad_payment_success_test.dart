@@ -67,7 +67,10 @@ void main() {
       await settle(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Your ad is published'), findsOneWidget);
+      expect(
+        find.textContaining('has been published successfully'),
+        findsOneWidget,
+      );
       expect(find.text('#AD-1A2B3C4D'), findsOneWidget);
       expect(find.text('Sep 30, 2026'), findsOneWidget);
       expect(find.text('Stripe Verified'), findsOneWidget);

@@ -77,7 +77,6 @@ class _CompanyBookingScreenState extends State<CompanyBookingScreen> {
       appBar: AppAppBar.transparent(
         title: context.l10n.companyProfile,
         showBackIcon: true,
-        alignTitle: AlignTitle.right,
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

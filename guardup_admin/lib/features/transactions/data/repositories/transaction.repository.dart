@@ -92,8 +92,7 @@ final class TransactionRepository
     return items.map((t) => t.copyWith(user: usersById[t.userId])).toList();
   }
 
-  /// Total platform earnings across completed admin credit transactions
-  /// (booking commissions and registration fees), computed in SQL.
+  /// Total of the completed credits to admin accounts, computed in SQL.
   Future<double> getAdminTotalEarnings() async {
     final result = await client.rpc(DatabaseFunctions.getAdminTotalEarnings);
     return (result as num?)?.toDouble() ?? 0.0;

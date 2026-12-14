@@ -18,10 +18,10 @@ enum TransactionReason {
   bookingCommission('booking_commission', 'Booking Commission'),
 
   @JsonValue('promotion_payment')
-  promotionPayment('promotion_payment', 'Ad Payment'),
+  promotionPayment('promotion_payment', 'Advertisement Payment'),
 
   @JsonValue('promotion_refund')
-  promotionRefund('promotion_refund', 'Ad Refund'),
+  promotionRefund('promotion_refund', 'Advertisement Refund'),
 
   @JsonValue('membership_payment')
   membershipPayment('membership_payment', 'Membership'),

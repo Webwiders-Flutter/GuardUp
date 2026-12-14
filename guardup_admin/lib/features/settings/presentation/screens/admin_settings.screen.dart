@@ -667,8 +667,6 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _bodyguardFeeController,
                                   companyFeeController: _companyFeeController,
                                   adFeeController: _adFeeController,
-                                  adDurationDaysController:
-                                      _adDurationDaysController,
                                   minimumHourlyRateController:
                                       _minimumHourlyRateController,
                                   maximumHourlyRateController:

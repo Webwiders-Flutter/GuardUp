@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup_admin/features/promotions/data/models/ad_run.model.dart';
 import 'package:guardup_admin/core/error/api_exception.dart';
 import 'package:guardup_admin/core/providers/supabase/supabase.provider.dart';
 import 'package:guardup_admin/core/services/file_storage/file_storage.dart';
@@ -12,14 +13,14 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeRepository implements PromotionRepository {
-  bool unexpired = false;
+  List<AdRun> runs = const [];
   Object? createError;
   final created = <Map<String, dynamic>>[];
   final pages = <int>[];
   final searches = <String?>[];
 
   @override
-  Future<bool> hasUnexpired(String companyId) async => unexpired;
+  Future<List<AdRun>> getUnexpiredRuns(String companyId) async => runs;
 
   @override
   Future<void> create(PromotionRequest request, {String? bannerUrl}) async {
@@ -137,8 +138,8 @@ void main() {
     expect(repository.created.single['banner_url'], isNull);
   });
 
-  test('refuses a second unexpired ad before uploading', () async {
-    repository.unexpired = true;
+  test('refuses taken dates before uploading', () async {
+    repository.runs = [(start: DateTime(2000), end: DateTime(2100))];
 
     expect(await publish(), isFalse);
     expect(storage.uploaded, isEmpty);

@@ -49,12 +49,12 @@ export const GUIDE = {
       'Featured ones are listed first for customers under "recommended".',
   },
   ads: {
-    title: 'Company ads',
+    title: 'Company advertisements',
     page: 'ads',
     text:
-      'Companies create ads in the app. On the Ads page you can **Suspend** one, with a ' +
-      'reason, or **Restore** it. The company is notified. The ad fee and duration are in ' +
-      'Settings → Fees & Taxes. Ad payments are not checked by a payment gateway yet.',
+      'Companies create advertisements in the app. On the Advertisements page you can **Suspend** one, with a ' +
+      'reason, or **Restore** it. The company is notified. The advertisement fee per day is in ' +
+      'Settings → Fees & Taxes. Advertisement payments are not checked by a payment gateway yet.',
   },
   bookings: {
     title: 'Bookings',

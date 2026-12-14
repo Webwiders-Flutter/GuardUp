@@ -376,6 +376,13 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
       itemBuilder: (context, guard, index) {
         return BodyGuardCard(
           bodyguard: guard,
+          // Matches the order: distances from the searched area.
+          distanceOrigin: context
+              .read<BodyguardsBloc>()
+              .state
+              .filters
+              .area
+              ?.point,
           isCompact: false,
           role: UserRole.customer,
           onTap: () {

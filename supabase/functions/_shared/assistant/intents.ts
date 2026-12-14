@@ -53,6 +53,10 @@ const SYNONYMS: Record<string, string> = {
   documents: 'document',
   docs: 'document',
   ads: 'ad',
+  advertisement: 'ad',
+  advertisements: 'ad',
+  advertizment: 'ad',
+  advertizments: 'ad',
   promotions: 'ad',
   promotion: 'ad',
   approvals: 'approval',
@@ -195,7 +199,7 @@ const INTENTS: Intent[] = [
     need: [words('hi hello hey help')],
     allow: words('there help how'),
     run: fixed(
-      'I can look up accounts, approvals, documents, bookings, revenue, user reports, ads, ' +
+      'I can look up accounts, approvals, documents, bookings, revenue, user reports, advertisements, ' +
         'support requests, platform settings and policy pages, explain how the admin panel works, and open ' +
         'the right page for you. I cannot change anything.',
     ),
@@ -378,8 +382,8 @@ const INTENTS: Intent[] = [
       const name = { BLOCKED: 'suspended', EXPIRED: 'expired', DEACTIVE: 'deactivated' }[state];
       return lookup(client, 'list_ads', { state }, (data) =>
         data.total === 0
-          ? `There are no ${name} ads.`
-          : `${thereAre(data.total, `${name} ad`)}.`);
+          ? `There are no ${name} advertisements.`
+          : `${thereAre(data.total, `${name} advertisement`)}.`);
     },
   },
   {
@@ -420,7 +424,7 @@ const INTENTS: Intent[] = [
     allow: words('stats overview summary how many count active ending soon company'),
     run: (_q, client) =>
       lookup(client, 'get_ad_overview', {}, (data) =>
-        `${thereAre(total(data.counts), 'ad')} in total.`),
+        `${thereAre(total(data.counts), 'advertisement')} in total.`),
   },
   {
     need: [words('support contact'), words('request open pending unresolved')],

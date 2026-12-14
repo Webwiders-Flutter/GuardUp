@@ -342,7 +342,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
       return DashboardPromotionStats(countByFilter: counts);
     } catch (e, st) {
       AppLogger.e(
-        'Failed to fetch ad stats from Supabase',
+        'Failed to fetch advertisement stats from Supabase',
         error: e,
         stackTrace: st,
       );

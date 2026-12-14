@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup_admin/features/promotions/data/models/ad_run.model.dart';
 import 'package:guardup_admin/app/theme/app_theme.dart';
 import 'package:guardup_admin/features/promotions/data/repositories/promotion.repository.dart';
 import 'package:guardup_admin/features/promotions/di/promotion.providers.dart';
@@ -10,7 +11,9 @@ import 'package:guardup_admin/gen/app_localizations.dart';
 
 class _FakeRepository implements PromotionRepository {
   @override
-  Future<bool> hasUnexpired(String companyId) async => true;
+  Future<List<AdRun>> getUnexpiredRuns(String companyId) async => [
+    (start: DateTime(2026, 12, 20), end: DateTime(2026, 12, 22)),
+  ];
 
   @override
   Future<({List<CompanyModel> data, int total})> getActiveCompanies({
@@ -34,7 +37,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('picks a company and warns about its running ad', (tester) async {
+  testWidgets('picks a company and lists its taken dates', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -63,6 +66,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Acme'), findsOneWidget);
-    expect(find.textContaining('already has an ad'), findsOneWidget);
+    expect(find.textContaining('Dates already taken'), findsOneWidget);
   });
 }

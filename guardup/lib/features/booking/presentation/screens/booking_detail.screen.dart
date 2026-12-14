@@ -156,7 +156,6 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                   title: context.l10n.bookingDetails,
                   fontSize: 14,
                   showBackIcon: true,
-                  alignTitle: AlignTitle.right,
                   onBackTap: () => context.pop(_didMutate),
                 ),
                 bottomNavigationBar: (state.isLoading || booking == null)

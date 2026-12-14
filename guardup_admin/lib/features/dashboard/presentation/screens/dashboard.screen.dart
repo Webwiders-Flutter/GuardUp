@@ -347,7 +347,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
         return DashboardStatsCard(
           chartData: stats.toStatusChartData(context),
-          heading: 'Ads',
+          heading: 'Advertisements',
           height: 350,
           initialChartType: ChartDisplayType.card,
           initialDateFilter: param.option,

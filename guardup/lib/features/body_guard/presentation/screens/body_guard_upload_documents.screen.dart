@@ -108,10 +108,6 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAuthenticated = context.select(
-      (AuthBloc b) => b.state.isAuthenticated,
-    );
-
     return BlocListener<DocumentsBloc, DocumentsState>(
       listenWhen: (previous, current) =>
           previous.submitStatus != current.submitStatus,
@@ -160,7 +156,6 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
       child: Scaffold(
         appBar: AppAppBar.transparent(
           title: context.l10n.uploadDocuments,
-          alignTitle: isAuthenticated ? .right : .center,
           actions: isGuard
               ? [
                   IconButton(

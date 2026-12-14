@@ -174,7 +174,6 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
           title: context.l10n.bookingDetails,
           fontSize: 14,
           showBackIcon: true,
-          alignTitle: AlignTitle.right,
           onBackTap: () => Navigator.of(context).pop(),
         ),
         body: SafeArea(

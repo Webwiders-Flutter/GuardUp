@@ -1,6 +1,6 @@
 # Ads & promotions
 
-A security company pays a fee to show a banner ad for a fixed number of days.
+A security company pays a per-day fee to show a banner advertisement between a start and an end date it picks.
 
 Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. Payment is not connected to a gateway yet.
 
@@ -10,8 +10,8 @@ Built: the admin settings, the database, the ad slider on the customer home scre
 
 | Column | Type | Meaning |
 |---|---|---|
-| `ad_fee` | `NUMERIC(10,2)`, default `0` | Fee for one ad. |
-| `ad_duration_days` | `INTEGER`, default `7`, at least `1` | Days one ad runs, counting the start date. |
+| `ad_fee` | `NUMERIC(10,2)`, default `0` | Fee for one day of an advertisement. |
+| `ad_duration_days` | `INTEGER`, default `7`, at least `1` | Hidden in the admin panel. Used only when an older app sends no end date. |
 
 Set in the admin panel → Settings → Fees & Taxes → Ads & Promotions.
 
@@ -36,7 +36,7 @@ An ad is **live** when `status = ACTIVE` and today (Asia/Kolkata) is within `sta
 
 ## Rules enforced by the database
 
-- When a company creates an ad, `amount`, `end_date` and `status` are set from the settings, whatever the app sends. `start_date` defaults to today and cannot be in the past.
+- When a company creates an ad, `amount` is `ad_fee` × the number of days (both ends count) and `status` is `ACTIVE`, whatever the app sends. `start_date` defaults to today and cannot be in the past; `end_date` cannot be before it, and the run is at most 90 days (migration `20261214000006`).
 - A company cannot change an ad's company, price or dates afterwards, set `BLOCKED`, or edit a blocked ad.
 - Admins and the service role can pass their own values.
 
@@ -56,12 +56,16 @@ The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen ope
 
 Company home or profile → "Promote your company" → the list of its ads (paginated), in three tabs: **Active** (live and scheduled), **Off** (switched off or blocked) and **Expired**.
 
-- **Create:** optional banner image (cropped 16:9), title, optional description and start date. The screen shows `ad_fee` and `ad_duration_days`; the user confirms payment, then the image (if any) is uploaded and the row is created. A paid ad then shows the shared payment success screen, and **OK** returns to the ad list.
+- **Create:** optional banner image, title, optional description, start date and end date. The screen shows the fee per day, the duration and the total; `create-payment-intent` prices the same dates on the server. The user confirms payment, then the image (if any) is uploaded and the row is created. A paid ad then shows the shared payment success screen with the title, run dates and duration, and **OK** returns to the ad list.
 - **Edit:** image, title and description only, free of charge.
 - **Turn off / on:** sets `DEACTIVE` / `ACTIVE`. The end date does not move.
 - **Repost** (expired ads): opens a new ad prefilled with the old title, description and banner. It is paid like any new ad.
-- **One ad at a time:** while the company has an ad that has not passed its end date (live, scheduled, off or blocked), **Create ad** is disabled with a note and **Repost** is disabled. Both are hidden until the check succeeds; pull to refresh retries it. The database refuses a second such ad too (migration `20261209000003_one_unexpired_ad_per_company.sql`, date in IST).
+- **No shared days:** a company can have several ads, but no two may run on the same day, whatever their status (migration `20261214000007_no_overlapping_company_promotions.sql`). The date pickers block taken days, `create-payment-intent` refuses them before charging, and a database trigger refuses them for everyone.
 - Expired and blocked ads cannot be changed in the app.
+
+## Banner shape
+
+One shape everywhere (`core/utils/banner_spec.dart` in both apps): **16:9, at least 1280 × 720 px**. The app crops to 16:9 and rejects a crop that is too small; the admin panel rejects other sizes. The home slider, the form preview and the company's list all show `PromoBanner`, which is laid out at one size and scaled to the available width. Banners uploaded before this rule with another shape are centre-cropped. The check is in the apps only, not in the database or bucket.
 
 ## Banner storage
 
@@ -74,7 +78,7 @@ Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads*
 - Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title, description and company name (`company_name(promotions)` computed field, migration `20261209000004_promotion_company_name_computed_field.sql`).
 - The details panel shows the banner beside the status, title and description (long text opens with **Show more**, and the banner opens full screen), with any suspension reason below, then schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
 - The dashboard's **Ads** card counts ads created in the chosen period under Active, Off, Suspended and Expired; tapping one opens the list on that chip.
-- **Add Ad** publishes an ad on behalf of a company without payment: pick a company with an active account, add an optional banner, a title, optional description, start date (today or later) and end date. The length is free (not tied to `ad_duration_days`) and `amount` is saved as `0`. The banner goes to the admin's own folder in the `promotions` bucket. One unexpired ad per company still applies.
+- **Add Ad** publishes an ad on behalf of a company without payment: pick a company with an active account, add an optional banner, a title, optional description, start date (today or later) and end date. `amount` is saved as `0`. The banner goes to the admin's own folder in the `promotions` bucket. Days another ad of the company takes cannot be picked.
 - **Suspend** asks for a reason and sets `BLOCKED`; **Restore** sets `ACTIVE` and the reason is cleared.
 
 ## Notifications

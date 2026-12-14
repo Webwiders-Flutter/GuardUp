@@ -11,6 +11,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/membership_plan.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
@@ -115,7 +116,11 @@ class _MembershipPlansView extends StatelessWidget {
     AppSnackbar.info(context.l10n.featureComingSoon);
   }
 
-  Widget _buildHeader(BuildContext context, bool isBooking) {
+  Widget _buildHeader(
+    BuildContext context,
+    bool isBooking,
+    MembershipPlanModel? selectedPlan,
+  ) {
     final bool isOnboarding = mode == MembershipPlanMode.onboarding;
     return Padding(
       padding: AppSpacing.sm.bPadding,
@@ -163,16 +168,17 @@ class _MembershipPlansView extends StatelessWidget {
           ),
           AppSpacing.xs.h,
 
-          // 3. Subtitle Description
-          if (isOnboarding)
+          // 3. Subtitle: the booking being paid for, else the selected plan
+          if (!isBooking)
             Text(
-              context.l10n.selectAnEliteMembershipTierTo,
+              selectedPlan?.summary(context.l10n) ??
+                  context.l10n.choosePlanSubtitle,
               textAlign: TextAlign.center,
               style: context.textTheme.bodyMedium
                   ?.colour(context.colors.onSurfaceVariant)
                   .lineHeight(1.35),
             )
-          else if (isBooking)
+          else
             AppRichText(
               textAlign: TextAlign.center,
               spans: [
@@ -203,14 +209,6 @@ class _MembershipPlansView extends StatelessWidget {
                   ),
                 ),
               ],
-            )
-          else
-            Text(
-              context.l10n.applyInstantTierDiscountsAndUnlock,
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodyMedium
-                  ?.colour(context.colors.onSurfaceVariant)
-                  .lineHeight(1.35),
             ),
           AppSpacing.lg.h,
         ],
@@ -237,7 +235,7 @@ class _MembershipPlansView extends StatelessWidget {
       },
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _buildHeader(context, isBooking);
+          return _buildHeader(context, isBooking, selectedPlan);
         }
 
         final plan = plans[index - 1];

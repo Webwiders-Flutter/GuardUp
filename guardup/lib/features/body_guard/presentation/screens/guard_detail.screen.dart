@@ -278,7 +278,6 @@ class _GuardDetailViewState extends State<_GuardDetailView>
               ),
               fontSize: 14,
               showBackIcon: true,
-              alignTitle: AlignTitle.right,
               onBackTap: () => context.pop(),
             ),
 

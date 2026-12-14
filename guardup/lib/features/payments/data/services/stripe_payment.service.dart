@@ -1,7 +1,9 @@
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
+import '/core/extensions/datetime.extension.dart';
 
 /// Result returned by [StripePaymentService.payForBooking].
 class StripePaymentResult {
@@ -41,10 +43,17 @@ class StripePaymentService {
     return _checkout({'referenceType': 'registration'});
   }
 
-  /// Creates a PaymentIntent for a company ad promotion fee and presents
-  /// Stripe PaymentSheet.
-  Future<StripePaymentResult> payForPromotion() {
-    return _checkout({'referenceType': 'promotion'});
+  /// Creates a PaymentIntent for a company ad running from [startDate] to
+  /// [endDate] and presents Stripe PaymentSheet. The server prices the days.
+  Future<StripePaymentResult> payForPromotion({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _checkout({
+      'referenceType': 'promotion',
+      JsonKeys.startDate: startDate.yyyyMMdd,
+      JsonKeys.endDate: endDate.yyyyMMdd,
+    });
   }
 
   Future<StripePaymentResult> _checkout(Map<String, dynamic> body) async {

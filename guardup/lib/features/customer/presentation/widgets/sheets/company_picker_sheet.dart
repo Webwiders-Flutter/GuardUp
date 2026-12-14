@@ -118,9 +118,11 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: SizedBox(
-          height: maxHeight,
+        // As tall as its items, up to the limit.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppSpacing.md.h,
@@ -182,9 +184,11 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                 ),
               ),
               AppSpacing.sm.h,
-              Expanded(
+              Flexible(
                 child: AppPagination<CompanyModel>.list(
                   controller: _paginationController,
+                  shrinkWrap: true,
+                  scrollWhenShrunk: true,
                   padding:
                       context.horizontalEdgeInsets + AppSpacing.sm.yPadding,
                   separatorBuilder: (_, _) => AppSpacing.xs.h,

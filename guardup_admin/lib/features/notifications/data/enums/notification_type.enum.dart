@@ -73,11 +73,11 @@ enum NotificationType {
       case NotificationType.bookingCancelled:
         return 'Booking Cancelled';
       case NotificationType.promotionCreated:
-        return 'Ad Created';
+        return 'Advertisement Created';
       case NotificationType.promotionSuspended:
-        return 'Ad Suspended';
+        return 'Advertisement Suspended';
       case NotificationType.promotionRestored:
-        return 'Ad Restored';
+        return 'Advertisement Restored';
       case NotificationType.system:
         return 'System';
     }

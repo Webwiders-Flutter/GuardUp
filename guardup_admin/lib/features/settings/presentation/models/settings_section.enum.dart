@@ -13,8 +13,7 @@ enum SettingsSection {
   ),
   fees(
     label: 'Fees & Taxes',
-    description:
-        'Registration fees, ads, hourly rate limits, commission and tax',
+    description: 'Registration fees, advertisements, hourly rate limits, commission and tax',
     icon: Icons.payments_outlined,
     selectedIcon: Icons.payments_rounded,
   ),

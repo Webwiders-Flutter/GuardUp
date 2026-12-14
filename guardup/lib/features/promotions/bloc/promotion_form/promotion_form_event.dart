@@ -28,14 +28,16 @@ final class PromotionFormSubmitted extends PromotionFormEvent {
     required this.title,
     this.description,
     this.startDate,
+    this.endDate,
   });
 
   final String title;
   final String? description;
 
-  /// New ads only; `null` starts today.
+  /// First and last day the ad runs; required for a new ad.
   final DateTime? startDate;
+  final DateTime? endDate;
 
   @override
-  List<Object?> get props => [title, description, startDate];
+  List<Object?> get props => [title, description, startDate, endDate];
 }

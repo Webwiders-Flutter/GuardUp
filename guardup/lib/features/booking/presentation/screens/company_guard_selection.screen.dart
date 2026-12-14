@@ -337,7 +337,6 @@ class _CompanyGuardSelectionViewState
           appBar: AppAppBar.transparent(
             title: context.l10n.selectGuards,
             showBackIcon: true,
-            alignTitle: AlignTitle.right,
           ),
           bottomNavigationBar: _StickyBookingBar(
             selectedGuardsNotifier: _selectedGuardsNotifier,

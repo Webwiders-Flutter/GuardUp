@@ -15,6 +15,7 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/gen/assets.gen.dart';
+import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/app_image.dart';
@@ -101,7 +102,12 @@ class BodyGuardCard extends StatelessWidget {
     this.onDelete,
     this.onBookNow,
     this.onSaveToggle,
+    this.distanceOrigin,
   });
+
+  /// Where the shown distance is measured from: the searched area. Without
+  /// one, the customer's current position.
+  final GeoPoint? distanceOrigin;
 
   bool _isCustomer(BuildContext context) {
     final effectiveRole = role ?? context.read<AuthBloc>().state.sessionRole;
@@ -338,7 +344,10 @@ class BodyGuardCard extends StatelessWidget {
                   ),
                   if (_isCustomer(context)) ...[
                     AppSpacing.xs.w,
-                    GuardDistanceLabel(bodyguard: bodyguard),
+                    GuardDistanceLabel(
+                      bodyguard: bodyguard,
+                      origin: distanceOrigin,
+                    ),
                   ],
                 ],
               ),
@@ -602,7 +611,10 @@ class BodyGuardCard extends StatelessWidget {
               ),
               if (_isCustomer(context)) ...[
                 AppSpacing.xxs.h,
-                GuardDistanceLabel(bodyguard: bodyguard),
+                GuardDistanceLabel(
+                  bodyguard: bodyguard,
+                  origin: distanceOrigin,
+                ),
               ],
             ],
           ),

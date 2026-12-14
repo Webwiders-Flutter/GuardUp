@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -15,7 +14,6 @@ class FeesSettingsCard extends StatelessWidget {
   final TextEditingController bodyguardFeeController;
   final TextEditingController companyFeeController;
   final TextEditingController adFeeController;
-  final TextEditingController adDurationDaysController;
   final TextEditingController minimumHourlyRateController;
   final TextEditingController maximumHourlyRateController;
   final TextEditingController adminCommissionPercentageController;
@@ -28,7 +26,6 @@ class FeesSettingsCard extends StatelessWidget {
     required this.bodyguardFeeController,
     required this.companyFeeController,
     required this.adFeeController,
-    required this.adDurationDaysController,
     required this.minimumHourlyRateController,
     required this.maximumHourlyRateController,
     required this.adminCommissionPercentageController,
@@ -99,15 +96,16 @@ class FeesSettingsCard extends StatelessWidget {
           AppSpacing.xl.h,
           SettingsPanel(
             icon: Icons.campaign_outlined,
-            title: 'Ads & Promotions',
-            tooltip: 'Used when a security company applies for an ad.',
-            description: 'Price of one ad and how long it runs.',
+            title: 'Advertisements & Promotions',
+            tooltip:
+                'Used when a security company applies for an advertisement.',
+            description: 'Price of one day of an advertisement.',
             child: SettingsFieldGrid(
               children: [
                 SettingsField(
-                  label: 'Ad Fee',
-                  tooltip: 'Charged to a company for each ad. Ads already created keep their amount.',
-                  help: 'Paid by a company for one ad.',
+                  label: 'Advertisement Fee (per day)',
+                  tooltip: 'A company pays this for every day its advertisement runs. Advertisements already created keep their amount.',
+                  help: 'Paid by a company for one day.',
                   child: AppTextField(
                     controller: adFeeController,
                     keyboardType: decimal,
@@ -115,34 +113,11 @@ class FeesSettingsCard extends StatelessWidget {
                       context,
                       value,
                       min: 0,
-                      fieldName: 'Ad Fee',
+                      fieldName: 'Advertisement Fee',
                     ),
                     decoration: const InputDecoration(
                       hintText: '0.00',
                       prefixIcon: Icon(Icons.attach_money_rounded),
-                    ),
-                    onChanged: (_) => onChanged(),
-                  ),
-                ),
-                SettingsField(
-                  label: 'Ad Duration',
-                  tooltip: 'Sets the end date of a new ad. Ads already created keep their dates.',
-                  help: 'Days one ad runs (at least 1).',
-                  child: AppTextField(
-                    controller: adDurationDaysController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: (value) => Validators.number(
-                      context,
-                      value,
-                      min: 1,
-                      integerOnly: true,
-                      fieldName: 'Ad Duration',
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '7',
-                      prefixIcon: Icon(Icons.date_range_rounded),
-                      suffixText: 'days',
                     ),
                     onChanged: (_) => onChanged(),
                   ),

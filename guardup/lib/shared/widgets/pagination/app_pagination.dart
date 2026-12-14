@@ -103,7 +103,10 @@ class AppPagination<T> extends StatefulWidget {
     loadMoreErrorBuilder,
     bool enablePullToRefresh = true,
     bool shrinkWrap = false,
+    bool scrollWhenShrunk = false,
   }) {
+    // Sized to its items, inside a parent that only caps the height.
+    final ownsScroll = !shrinkWrap || scrollWhenShrunk;
     return AppPagination<T>(
       key: key,
       controller: controller,
@@ -121,12 +124,14 @@ class AppPagination<T> extends StatefulWidget {
       builder: (scrollController, internalItemBuilder, itemCount) {
         if (separatorBuilder != null) {
           return ListView.separated(
-            controller: shrinkWrap ? null : scrollController,
+            controller: ownsScroll ? scrollController : null,
             shrinkWrap: shrinkWrap,
             physics:
                 physics ??
-                (shrinkWrap
+                (!ownsScroll
                     ? const NeverScrollableScrollPhysics()
+                    : shrinkWrap
+                    ? const ClampingScrollPhysics()
                     : const AlwaysScrollableScrollPhysics()),
             padding: padding,
             itemCount: itemCount,
@@ -146,12 +151,14 @@ class AppPagination<T> extends StatefulWidget {
         }
 
         return ListView.builder(
-          controller: shrinkWrap ? null : scrollController,
+          controller: ownsScroll ? scrollController : null,
           shrinkWrap: shrinkWrap,
           physics:
               physics ??
-              (shrinkWrap
+              (!ownsScroll
                   ? const NeverScrollableScrollPhysics()
+                  : shrinkWrap
+                  ? const ClampingScrollPhysics()
                   : const AlwaysScrollableScrollPhysics()),
           padding: padding,
           itemCount: itemCount,

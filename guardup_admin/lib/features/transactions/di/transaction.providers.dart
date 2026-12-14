@@ -19,7 +19,7 @@ final transactionControllerProvider =
       TransactionListKey
     >(TransactionController.new);
 
-/// Total platform earnings from completed admin credits (commissions & fees).
+/// Total of the completed credits to admin accounts.
 final adminTotalEarningsProvider = FutureProvider.autoDispose<double>((ref) {
   return ref.read(transactionRepositoryProvider).getAdminTotalEarnings();
 });

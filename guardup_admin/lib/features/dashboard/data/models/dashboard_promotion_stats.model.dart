@@ -21,9 +21,9 @@ class DashboardPromotionStats {
   /// that chip.
   DashboardChartData toStatusChartData(BuildContext context) {
     return DashboardChartData(
-      title: 'Ads by Status',
-      subtitle: 'Breakdown of company ads across every status',
-      unitSuffix: ' ads',
+      title: 'Advertisements by Status',
+      subtitle: 'Breakdown of company advertisements across every status',
+      unitSuffix: ' advertisements',
       items: [
         for (final chip in PromotionFilterChips.list())
           if (chip.value case final PromotionChipFilter filter

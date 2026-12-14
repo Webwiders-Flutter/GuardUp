@@ -5,6 +5,7 @@ import 'package:quick_container/quick_container.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/extensions/booking.extension.dart';
 import '/core/extensions/company.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
@@ -63,7 +64,8 @@ class PaymentSuccessScreen extends StatelessWidget {
     final subtitle = switch (transaction.referenceType) {
       TransactionReferenceType.booking =>
         context.l10n.bookingRequestSubmittedSubtitle,
-      TransactionReferenceType.promotion => context.l10n.adPublished,
+      TransactionReferenceType.promotion =>
+        context.l10n.adPaymentSuccessSubtitle,
       TransactionReferenceType.registration =>
         context.l10n.registrationFeePaidSubtitle,
       TransactionReferenceType.other || null => null,
@@ -83,7 +85,7 @@ class PaymentSuccessScreen extends StatelessWidget {
                   child: IntrinsicHeight(
                     child: Column(
                       children: [
-                        AppSpacing.colossal.h,
+                        AppSpacing.xl.h,
 
                         // 1. Verified Shield Badge (Gold outline, no glow around icon)
                         Center(
@@ -193,6 +195,8 @@ class PaymentSuccessScreen extends StatelessWidget {
                                 AppSpacing.lg.h,
                               ],
 
+                              ..._paidForRows(context, transaction),
+
                               // 4c. Reference ID
                               _buildInfoRow(
                                 context,
@@ -207,7 +211,7 @@ class PaymentSuccessScreen extends StatelessWidget {
 
                               _buildInfoRow(
                                 context,
-                                label: context.l10n.date,
+                                label: context.l10n.receiptPaidOn,
                                 valueWidget: Text(
                                   transaction.dateTime.readableDate,
                                   textAlign: TextAlign.end,
@@ -300,6 +304,78 @@ class PaymentSuccessScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// What was bought: the run of an ad, or the days and guards of a booking.
+  List<Widget> _paidForRows(
+    BuildContext context,
+    TransactionModel transaction,
+  ) {
+    final l10n = context.l10n;
+    final rows = <({String label, String value})>[];
+
+    final promotion = transaction.promotion;
+    if (promotion != null) {
+      rows.addAll([
+        (label: l10n.adTitle, value: promotion.title),
+        (label: l10n.adStartDate, value: promotion.startDate.readableDate),
+        (label: l10n.adEndDate, value: promotion.endDate.readableDate),
+        (
+          label: l10n.adDuration,
+          value: l10n.adDurationDays(
+            promotion.startDate.daysThrough(promotion.endDate),
+          ),
+        ),
+      ]);
+    }
+
+    final booking = transaction.booking;
+    if (booking != null) {
+      final slots = [...?booking.slots]
+        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      if (slots.isNotEmpty) {
+        final first = slots.first;
+        final last = slots.last.startDate;
+        rows.addAll([
+          (
+            label: l10n.receiptBookingDates,
+            value: first.startDate.isSameDay(last)
+                ? first.startDate.readableDate
+                : '${first.startDate.readableDate} – ${last.readableDate}',
+          ),
+          (
+            label: l10n.receiptDailyTime,
+            value: '${first.startsAt.time12h} – ${first.endsAt.time12h}',
+          ),
+        ]);
+      }
+      final guards = booking.bodyguards?.map((g) => g.name).join(', ') ?? '';
+      if (guards.isNotEmpty) {
+        rows.add((label: l10n.receiptGuards, value: guards));
+      }
+      final address = booking.address?.trim() ?? '';
+      if (address.isNotEmpty) {
+        rows.add((label: l10n.receiptLocation, value: address));
+      }
+    }
+
+    if (rows.isEmpty) return const [];
+    return [
+      for (final row in rows) ...[
+        _buildInfoRow(
+          context,
+          label: row.label,
+          valueWidget: Text(
+            row.value,
+            textAlign: TextAlign.end,
+            style: context.textTheme.bodySmall?.medium(),
+          ),
+        ),
+        AppSpacing.md.h,
+      ],
+      Divider(height: 1, color: context.colors.outlineVariant),
+      AppSpacing.lg.h,
+    ];
   }
 
   Widget _buildInfoRow(

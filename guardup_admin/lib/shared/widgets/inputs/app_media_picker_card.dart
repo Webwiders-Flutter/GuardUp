@@ -37,6 +37,10 @@ class AppMediaPickerCard extends StatefulWidget {
   final String title;
   final String? description;
   final String? fileName;
+
+  /// Why a picked file cannot be used, or `null` to accept it.
+  final Future<String?> Function(XFile file)? validateFile;
+
   final String actionLabel;
   final SvgPicture Function(double size)? svgBuilder;
   final Widget? icon;
@@ -65,6 +69,7 @@ class AppMediaPickerCard extends StatefulWidget {
     required this.title,
     this.description,
     this.fileName,
+    this.validateFile,
     this.actionLabel = 'Browse file',
     this.svgBuilder,
     this.icon,
@@ -234,7 +239,8 @@ class _AppMediaPickerCardState extends State<AppMediaPickerCard> {
     if (!widget.enabled || widget.readOnly || _isLoadingNotifier.value) return;
 
     try {
-      final isAllImages = widget.allowedExtensions.isNotEmpty &&
+      final isAllImages =
+          widget.allowedExtensions.isNotEmpty &&
           widget.allowedExtensions.every((ext) => ext.isImage);
 
       XFile? picked;
@@ -260,6 +266,13 @@ class _AppMediaPickerCardState extends State<AppMediaPickerCard> {
       }
 
       if (picked == null || !mounted) return;
+
+      final rejection = await widget.validateFile?.call(picked);
+      if (!mounted) return;
+      if (rejection != null) {
+        AppSnackbar.error(rejection);
+        return;
+      }
 
       Uint8List? bytes;
       try {

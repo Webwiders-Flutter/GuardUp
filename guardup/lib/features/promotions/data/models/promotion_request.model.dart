@@ -3,8 +3,8 @@ import '/core/extensions/datetime.extension.dart';
 
 /// Create / update payload for `public.promotions`.
 ///
-/// [companyId] and [startDate] are sent only when creating: the database does
-/// not allow changing them. Price, end date and status are set by the database.
+/// [companyId] and the run dates are sent only when creating: the database does
+/// not allow changing them. Price and status are set by the database.
 class PromotionRequest {
   const PromotionRequest({
     required this.title,
@@ -12,6 +12,7 @@ class PromotionRequest {
     this.description,
     this.companyId,
     this.startDate,
+    this.endDate,
   });
 
   final String title;
@@ -19,6 +20,7 @@ class PromotionRequest {
   final String? description;
   final String? companyId;
   final DateTime? startDate;
+  final DateTime? endDate;
 
   Map<String, dynamic> toJson() {
     final trimmedDescription = description?.trim() ?? '';
@@ -32,6 +34,7 @@ class PromotionRequest {
           : trimmedDescription,
       JsonKeys.companyId: ?companyId,
       JsonKeys.startDate: ?startDate?.yyyyMMdd,
+      JsonKeys.endDate: ?endDate?.yyyyMMdd,
     };
   }
 }

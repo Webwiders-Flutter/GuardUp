@@ -7,16 +7,19 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/utils/banner_spec.dart';
 import '/core/utils/validators.dart';
 import '/shared/controllers/selection.controller.dart';
 import '/shared/models/selectable_item.model.dart';
 import '/shared/states/pagination.state.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
+import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/inputs/app_dropdown.dart';
 import '/shared/widgets/inputs/app_input_label.dart';
 import '/shared/widgets/inputs/app_media_picker_card.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/sections/info_banner.dart';
+import '../../data/models/ad_run.model.dart';
 import '../../data/models/promotion_filters.model.dart';
 import '../../data/models/promotion_request.model.dart';
 import '../../di/promotion.providers.dart';
@@ -38,10 +41,10 @@ class PromotionFormScreen extends ConsumerStatefulWidget {
 
     return AppSidePanel.show<bool>(
       context: context,
-      title: 'Add Ad',
-      subtitle: 'Publish a banner ad for a company, free of charge',
+      title: 'Add Advertisement',
+      subtitle: 'Publish a banner advertisement for a company, free of charge',
       body: PromotionFormScreen(key: formKey, company: company),
-      saveLabel: 'Publish Ad',
+      saveLabel: 'Publish Advertisement',
       onSave: (_) async => await formKey.currentState?.submit() ?? false,
     );
   }
@@ -115,8 +118,8 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
     ref
         .read(promotionFormControllerProvider)
         .handleResult(
-          successMessage: 'Ad published',
-          fallbackErrorMessage: 'Failed to publish ad',
+          successMessage: 'Advertisement published',
+          fallbackErrorMessage: 'Failed to publish advertisement',
         );
     return saved;
   }
@@ -147,15 +150,40 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
 
   Future<void> _pickDate({required bool isStart}) async {
     final today = DateTime.now().startOfDay;
-    final first = isStart ? today : _startDate ?? today;
+    final latest = DateTime(today.year + 2, today.month, today.day);
+    final companyId = _companyId;
+    // The days this company's other ads take cannot be picked.
+    var runs = const <AdRun>[];
+    if (companyId != null) {
+      try {
+        runs = await ref.read(companyAdRunsProvider(companyId).future);
+      } catch (_) {
+        // Publishing checks the dates again.
+      }
+      if (!mounted) return;
+    }
+
+    final start = _startDate;
+    final followsStart = !isStart && start != null && !runs.isTaken(start);
+    final first = followsStart ? start : today;
+    final last = followsStart ? runs.lastFreeEnd(start, latest) : latest;
+    final free = runs.firstFreeDay(first, last);
+    if (free == null) {
+      AppSnackbar.error('This company has no free dates.');
+      return;
+    }
     final current = isStart ? _startDate : _endDate;
+    final isCurrentValid =
+        current != null &&
+        !current.isBefore(first) &&
+        !current.isAfter(last) &&
+        !runs.isTaken(current);
     final picked = await showDatePicker(
       context: context,
-      initialDate: current != null && !current.isBefore(first)
-          ? current
-          : first,
+      initialDate: isCurrentValid ? current : free,
       firstDate: first,
-      lastDate: DateTime(today.year + 2, today.month, today.day),
+      lastDate: last,
+      selectableDayPredicate: (day) => !runs.isTaken(day),
     );
     if (picked == null || !mounted) return;
 
@@ -204,12 +232,17 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
               ),
             ),
           ),
-          _UnexpiredAdWarning(selection: _companySelection),
+          _BookedDatesNote(selection: _companySelection),
           AppSpacing.lg.h,
           AppMediaPickerCard(
             title: 'Banner',
             description:
-                'Optional. PNG, JPG or WEBP, 16:9 recommended (max. 5 MB)',
+                'Optional. PNG, JPG or WEBP, 16:9, at least '
+                '${BannerSpec.minWidth} × ${BannerSpec.minHeight} px (max. 5 MB)',
+            validateFile: (file) async => await BannerSpec.accepts(file)
+                ? null
+                : 'The banner must be 16:9 and at least '
+                      '${BannerSpec.minWidth} × ${BannerSpec.minHeight} px.',
             allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
             onPicked: (file) => _banner = file,
           ),
@@ -231,6 +264,7 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
           AppTextField(
             controller: _descriptionController,
             maxLines: 4,
+            maxLength: BannerSpec.descriptionMaxLength,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               hintText: 'What the company offers',
@@ -264,9 +298,9 @@ class PromotionFormScreenState extends ConsumerState<PromotionFormScreen> {
   }
 }
 
-/// Says why the selected company cannot get another ad yet.
-class _UnexpiredAdWarning extends StatelessWidget {
-  const _UnexpiredAdWarning({required this.selection});
+/// Lists the days the selected company's other ads take.
+class _BookedDatesNote extends StatelessWidget {
+  const _BookedDatesNote({required this.selection});
 
   final SelectionController<String> selection;
 
@@ -280,8 +314,12 @@ class _UnexpiredAdWarning extends StatelessWidget {
 
         return Consumer(
           builder: (context, ref, _) {
-            final hasAd = ref.watch(companyHasUnexpiredAdProvider(companyId));
-            if (hasAd.value != true) return const SizedBox.shrink();
+            final runs = ref.watch(companyAdRunsProvider(companyId)).value;
+            if (runs == null || runs.isEmpty) return const SizedBox.shrink();
+            final dates = [
+              for (final run in runs)
+                '${run.start.postDate} – ${run.end.postDate}',
+            ].join(', ');
 
             return Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -289,8 +327,8 @@ class _UnexpiredAdWarning extends StatelessWidget {
                 iconData: Icons.info_outline_rounded,
                 color: context.colors.warning,
                 description:
-                    'This company already has an ad that has not expired. A new '
-                    'one can be added after it ends.',
+                    'Dates already taken by this company\'s advertisements: '
+                    '$dates.',
               ),
             );
           },

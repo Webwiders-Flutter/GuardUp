@@ -8,6 +8,7 @@ import '/core/repositories/base.repository.dart';
 import '/features/company/company.dart';
 import '../enums/promotion_status.enum.dart';
 import '../enums/promotion_tab.enum.dart';
+import '../models/ad_run.model.dart';
 import '../models/promotion.model.dart';
 import '../models/promotion_filters.model.dart';
 import '../models/promotion_request.model.dart';
@@ -101,16 +102,21 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
     String? id,
   }) => addOrUpdate(request.toJson(), id: id);
 
-  /// Whether the company has an ad that has not passed its end date, whatever
-  /// its status. A company may have only one such ad.
-  Future<bool> hasUnexpired(String companyId) async {
+  /// The run dates of the company's ads that have not passed, whatever their
+  /// status.
+  Future<List<AdRun>> getUnexpiredRuns(String companyId) async {
     final rows = await client
         .from(tableName)
-        .select(JsonKeys.id)
+        .select('${JsonKeys.startDate}, ${JsonKeys.endDate}')
         .eq(JsonKeys.companyId, companyId)
-        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd)
-        .limit(1);
-    return rows.isNotEmpty;
+        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd);
+    return [
+      for (final row in rows)
+        (
+          start: DateTime.parse(row[JsonKeys.startDate] as String),
+          end: DateTime.parse(row[JsonKeys.endDate] as String),
+        ),
+    ];
   }
 
   /// Whether any ad still shows the banner at [url] (a repost shares it).

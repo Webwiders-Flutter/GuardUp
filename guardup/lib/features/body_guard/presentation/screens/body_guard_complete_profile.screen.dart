@@ -310,7 +310,6 @@ class _BodyGuardCompleteProfileViewState
                       ? context.l10n.editBodyguard
                       : context.l10n.addBodyguard),
             fontSize: 14,
-            alignTitle: authState.isAuthenticated ? .right : .center,
             actions: widget.isGuard
                 ? [
                     IconButton(

@@ -12,13 +12,16 @@ import '/shared/functionalities/device_location/device_location.dart';
 import '/shared/models/geo_point.model.dart';
 import '../../data/models/body_guard.model.dart';
 
-/// "📍 3.2 km away": straight-line distance from the customer's current
-/// position to the bodyguard's service-area coordinates, computed on the
-/// device. Renders nothing when either position is unknown.
+/// "📍 3.2 km away": straight-line distance from [origin], or else the
+/// customer's current position, to the bodyguard's service-area coordinates,
+/// computed on the device. Renders nothing when either position is unknown.
 class GuardDistanceLabel extends StatelessWidget {
-  const GuardDistanceLabel({super.key, required this.bodyguard});
+  const GuardDistanceLabel({super.key, required this.bodyguard, this.origin});
 
   final BodyGuardModel bodyguard;
+
+  /// The area the customer searched around.
+  final GeoPoint? origin;
 
   @override
   Widget build(BuildContext context) {
@@ -26,12 +29,12 @@ class GuardDistanceLabel extends StatelessWidget {
     final lng = bodyguard.longitude;
     if (lat == null || lng == null) return const SizedBox.shrink();
 
-    final origin = context.select<DeviceLocationCubit, GeoPoint?>(
-      (c) => c.state.point,
-    );
-    if (origin == null) return const SizedBox.shrink();
+    final from =
+        origin ??
+        context.select<DeviceLocationCubit, GeoPoint?>((c) => c.state.point);
+    if (from == null) return const SizedBox.shrink();
 
-    final km = origin.distanceKmTo(GeoPoint(lat, lng));
+    final km = from.distanceKmTo(GeoPoint(lat, lng));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

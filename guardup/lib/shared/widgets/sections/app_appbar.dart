@@ -12,7 +12,7 @@ import '/shared/widgets/buttons/back_button.dart';
 import '/features/notifications/presentation/screens/notifications.screen.dart';
 
 /// Alignment options for the app bar title text.
-enum AlignTitle { left, right, center }
+enum AlignTitle { left, center }
 
 class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
@@ -62,7 +62,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.elevation = 0,
     this.backgroundColor,
     this.foregroundColor,
-  }) : align = alignTitle ?? AlignTitle.right,
+  }) : align = alignTitle ?? AlignTitle.center,
        _isTransparent = false;
 
   factory AppAppBar.primary({
@@ -112,7 +112,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.height = kToolbarHeight,
     this.foregroundColor,
     this.titleWidget,
-  }) : align = alignTitle ?? AlignTitle.right,
+  }) : align = alignTitle ?? AlignTitle.center,
        backgroundColor = null,
        elevation = 0,
        _isTransparent = true;
@@ -177,11 +177,6 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
             : null;
       }(),
       actions: [
-        if (align == AlignTitle.right && titleNode != null)
-          Padding(
-            padding: context.horizontalEdgeInsets,
-            child: Center(child: titleNode),
-          ),
         ...?actions,
         if (showNotificationIcon)
           IconButton(
@@ -253,7 +248,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
       ],
       bottom: bottom,
-      title: align == AlignTitle.right ? null : titleNode,
+      title: titleNode,
     );
   }
 

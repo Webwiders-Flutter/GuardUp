@@ -5,6 +5,7 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
+import '/core/utils/banner_spec.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_viewer.dart';
 import '/shared/widgets/misc/app_show_more_text.dart';
@@ -41,7 +42,7 @@ class AdSummaryCard extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: AspectRatio(
-                  aspectRatio: 16 / 9,
+                  aspectRatio: BannerSpec.aspectRatio,
                   child: bannerUrl == null
                       ? QuickContainer(
                           radius: AppRadius.md,
@@ -78,7 +79,7 @@ class AdSummaryCard extends StatelessWidget {
                     AppShowMoreText(
                       text: promotion.title,
                       style: context.textTheme.titleMedium?.bold(),
-                      dialogTitle: 'Ad Title',
+                      dialogTitle: 'Advertisement Title',
                     ),
                     if (description.isNotEmpty)
                       AppShowMoreText(
@@ -87,7 +88,7 @@ class AdSummaryCard extends StatelessWidget {
                         style: context.textTheme.bodySmall?.colour(
                           colors.onSurfaceSecondary,
                         ),
-                        dialogTitle: 'Ad Description',
+                        dialogTitle: 'Advertisement Description',
                       ),
                   ],
                 ),

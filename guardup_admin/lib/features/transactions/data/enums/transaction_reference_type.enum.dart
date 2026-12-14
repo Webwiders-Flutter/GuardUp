@@ -6,7 +6,7 @@ enum TransactionReferenceType {
   booking('booking', 'Booking'),
 
   @JsonValue('promotion')
-  promotion('promotion', 'Ad / Promotion'),
+  promotion('promotion', 'Advertisement / Promotion'),
 
   @JsonValue('membership')
   membership('membership', 'Membership'),

@@ -450,7 +450,8 @@ class OverviewSectionCard extends StatelessWidget {
       context,
       icon: Icons.payments_outlined,
       title: 'Fees & Taxes',
-      description: 'Registration fees, ads, rate limits, commission and tax.',
+      description:
+          'Registration fees, advertisements, rate limits, commission and tax.',
       section: SettingsSection.fees,
       metrics: [
         _buildFeeMetricCard(
@@ -467,14 +468,8 @@ class OverviewSectionCard extends StatelessWidget {
         ),
         _buildFeeMetricCard(
           context,
-          label: 'Ad Fee',
+          label: 'Advertisement Fee (per day)',
           value: settings.adFee.toUsdAmount,
-          valueColor: colors.primary,
-        ),
-        _buildFeeMetricCard(
-          context,
-          label: 'Ad Duration',
-          value: '${settings.adDurationDays} days',
           valueColor: colors.primary,
         ),
         _buildFeeMetricCard(

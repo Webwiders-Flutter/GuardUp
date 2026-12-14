@@ -6,7 +6,7 @@ import '/features/auth/data/repositories/auth.repository.dart';
 import '/features/blocking/data/repositories/user_block.repository.dart';
 import '/features/payments/data/services/stripe_payment.service.dart';
 import '/features/settings/bloc/admin_settings_cubit.dart';
-import '../bloc/ad_creation/ad_creation_cubit.dart';
+import '../bloc/booked_ad_dates/booked_ad_dates_cubit.dart';
 import '../bloc/featured_promotions/featured_promotions_bloc.dart';
 import '../bloc/promotion_form/promotion_form_bloc.dart';
 import '../bloc/promotions/promotions_bloc.dart';
@@ -24,9 +24,9 @@ void registerPromotionsDependencies(GetIt sl) {
       blockChanges: sl<UserBlockRepository>().changes,
     ),
   );
-  sl.registerFactoryParam<AdCreationCubit, String, void>(
+  sl.registerFactoryParam<BookedAdDatesCubit, String, void>(
     (companyId, _) =>
-        AdCreationCubit(sl<PromotionRepository>(), companyId: companyId),
+        BookedAdDatesCubit(sl<PromotionRepository>(), companyId: companyId),
   );
   sl.registerFactoryParam<PromotionsBloc, String, PromotionTab>(
     (companyId, initialTab) => PromotionsBloc(

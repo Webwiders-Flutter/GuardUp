@@ -3,6 +3,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/http.ts";
 import { getStripe } from "../_shared/stripe.ts";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Matches `set_promotion_terms()`. */
+const MAX_AD_DAYS = 90;
+
+/** A `YYYY-MM-DD` date as UTC milliseconds, or null. */
+function parseDate(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(time) ? null : time;
+}
+
+function todayInIndia(): number {
+  const now = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -78,6 +94,40 @@ Deno.serve(async (req) => {
       return json({ error: "Only companies can pay for promotions" }, 403);
     }
 
+    // The same run dates the advertisement is then saved with; both inclusive.
+    const startDate = parseDate(body?.start_date);
+    const endDate = parseDate(body?.end_date);
+    if (startDate === null || endDate === null) {
+      return json({ error: "start_date and end_date are required" }, 400);
+    }
+    const days = (endDate - startDate) / DAY_MS + 1;
+    if (startDate < todayInIndia() || days < 1 || days > MAX_AD_DAYS) {
+      return json({ error: "Invalid advertisement dates" }, 400);
+    }
+
+    // Refused before charging: the database would reject the saved row.
+    const { data: company, error: companyError } = await adminClient
+      .from("companies")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (companyError) return json({ error: companyError.message }, 500);
+    if (!company) return json({ error: "Company profile not found" }, 404);
+
+    const { data: overlapping, error: overlapError } = await adminClient
+      .from("promotions")
+      .select("id")
+      .eq("company_id", company.id)
+      .lte("start_date", body.end_date)
+      .gte("end_date", body.start_date)
+      .limit(1);
+
+    if (overlapError) return json({ error: overlapError.message }, 500);
+    if (overlapping.length > 0) {
+      return json({ error: "Another advertisement already runs on some of these dates." }, 409);
+    }
+
     const { data: settings, error: settingsError } = await adminClient
       .from("admin_settings")
       .select("ad_fee")
@@ -86,10 +136,13 @@ Deno.serve(async (req) => {
 
     if (settingsError) return json({ error: settingsError.message }, 500);
 
-    amount = Number(settings?.ad_fee ?? 0);
+    // `ad_fee` is the price of one day.
+    amount = Number(settings?.ad_fee ?? 0) * days;
     metadata = {
       ...metadata,
       reference_type: "promotion",
+      start_date: body.start_date,
+      end_date: body.end_date,
     };
   } else {
     if (!bookingId) {

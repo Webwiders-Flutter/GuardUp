@@ -368,7 +368,7 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
           onPressed: () => _navigateToCompanyBodyguards(context),
         ),
         AppDetailLink(
-          label: 'See Ads',
+          label: 'See Advertisements',
           icon: Icons.campaign_outlined,
           onPressed: () => _navigateToAds(context),
         ),

@@ -147,7 +147,7 @@ class MediaPickerService {
             doneButtonTitle: 'Done',
             cancelButtonTitle: 'Cancel',
             cropStyle: cropStyle,
-            aspectRatioLockEnabled: !lockAspectRatio,
+            aspectRatioLockEnabled: lockAspectRatio,
             resetAspectRatioEnabled: !lockAspectRatio,
             aspectRatioPickerButtonHidden: lockAspectRatio,
             aspectRatioPresets: aspectRatio,

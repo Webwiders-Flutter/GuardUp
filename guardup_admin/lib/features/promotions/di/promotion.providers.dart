@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/providers/supabase/supabase.provider.dart';
 import '/shared/states/pagination.state.dart';
+import '../data/models/ad_run.model.dart';
 import '../data/models/promotion.model.dart';
 import '../data/models/promotion_filters.model.dart';
 import '../data/repositories/promotion.repository.dart';
@@ -27,10 +28,10 @@ final promotionDetailsProvider = FutureProvider.autoDispose
       return ref.read(promotionRepositoryProvider).getDetails(promotionId);
     });
 
-/// Whether the company (`companies.id`) still has an ad that has not expired.
-final companyHasUnexpiredAdProvider = FutureProvider.autoDispose
-    .family<bool, String>((ref, companyId) {
-      return ref.read(promotionRepositoryProvider).hasUnexpired(companyId);
+/// The days the ads of a company (`companies.id`) already take.
+final companyAdRunsProvider = FutureProvider.autoDispose
+    .family<List<AdRun>, String>((ref, companyId) {
+      return ref.read(promotionRepositoryProvider).getUnexpiredRuns(companyId);
     });
 
 /// Publishes an ad for a company.

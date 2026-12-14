@@ -124,6 +124,25 @@ class ProfileScreen extends StatelessWidget {
                           context.push(MyWalletScreen.route);
                         },
                       ),
+                      _ProfileMenuCard(
+                        title: context.l10n.myGuards.toUpperCase(),
+                        icon: Icons.favorite_border_rounded,
+                        onTap: () => context.push(MyGuardsScreen.route),
+                      ),
+                      _ProfileMenuCard(
+                        title: context.l10n.membershipPlanTitleCase
+                            .toUpperCase(),
+                        icon: Icons.card_membership_outlined,
+                        onTap: () {
+                          context.push(
+                            MembershipPlansScreen.route,
+                            extra: MembershipPlanArgs(
+                              mode: MembershipPlanMode.profile,
+                              activePlanId: state.membershipPlanId,
+                            ),
+                          );
+                        },
+                      ),
                     ] else if (role == UserRole.guard) ...[
                       _ProfileMenuCard(
                         title: context.l10n.personalInformation.toUpperCase(),
@@ -186,26 +205,6 @@ class ProfileScreen extends StatelessWidget {
                         title: context.l10n.promoteYourCompany.toUpperCase(),
                         icon: Icons.campaign_outlined,
                         onTap: () => context.push(PromotionsScreen.route),
-                      ),
-                    ] else ...[
-                      _ProfileMenuCard(
-                        title: context.l10n.myGuards.toUpperCase(),
-                        icon: Icons.favorite_border_rounded,
-                        onTap: () => context.push(MyGuardsScreen.route),
-                      ),
-                      _ProfileMenuCard(
-                        title: context.l10n.membershipPlanTitleCase
-                            .toUpperCase(),
-                        icon: Icons.card_membership_outlined,
-                        onTap: () {
-                          context.push(
-                            MembershipPlansScreen.route,
-                            extra: MembershipPlanArgs(
-                              mode: MembershipPlanMode.profile,
-                              activePlanId: state.membershipPlanId,
-                            ),
-                          );
-                        },
                       ),
                     ],
 

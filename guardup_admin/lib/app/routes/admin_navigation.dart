@@ -46,9 +46,9 @@ final class AdminNavigation {
 
   static const AdminNavItem ads = AdminNavItem(
     icon: Icons.campaign_outlined,
-    label: 'Ads',
+    label: 'Advertisements',
     route: PromotionsManagementScreen.route,
-    description: 'Company banner ads: schedule, fee and suspension',
+    description: 'Company banner advertisements: schedule, fee and suspension',
   );
 
   static const AdminNavItem reports = AdminNavItem(

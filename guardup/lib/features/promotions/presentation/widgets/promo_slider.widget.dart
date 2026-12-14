@@ -13,6 +13,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/utils/banner_spec.dart';
 import '/features/company/company.dart';
 import '/shared/widgets/misc/skeleton_effect.dart';
 import '/shared/widgets/sections/app_image.dart';
@@ -99,8 +100,8 @@ class _SliderPagesState extends State<_SliderPages> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
-          height: AppSizes.promoBanner,
+        AspectRatio(
+          aspectRatio: BannerSpec.aspectRatio,
           // Holds the slide while the user is touching it.
           child: Listener(
             onPointerDown: (_) => _timer?.cancel(),
@@ -113,28 +114,23 @@ class _SliderPagesState extends State<_SliderPages> {
               itemBuilder: (context, index) {
                 final promotion = widget.promotions[index];
                 final company = promotion.company;
-                // The banner has a fixed height, so very large system
-                // fonts are capped instead of overflowing it.
-                return MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: AppSizes.promoBannerMaxTextScale,
-                  child: PromoBanner(
-                    image: promotion.bannerUrl == null
-                        ? null
-                        : AppImage.network(
-                            imageUrl: promotion.bannerUrl!,
-                            width: double.infinity,
-                            height: double.infinity,
-                          ),
-                    title: promotion.title,
-                    description: promotion.description,
-                    companyName: company?.displayName,
-                    onBookNow: company == null
-                        ? null
-                        : () => context.push(
-                            CompanyDetailsScreen.route,
-                            extra: company,
-                          ),
-                  ),
+                return PromoBanner(
+                  image: promotion.bannerUrl == null
+                      ? null
+                      : AppImage.network(
+                          imageUrl: promotion.bannerUrl!,
+                          width: double.infinity,
+                          height: double.infinity,
+                        ),
+                  title: promotion.title,
+                  description: promotion.description,
+                  companyName: company?.displayName,
+                  onBookNow: company == null
+                      ? null
+                      : () => context.push(
+                          CompanyDetailsScreen.route,
+                          extra: company,
+                        ),
                 );
               },
             ),
@@ -193,11 +189,12 @@ class _SliderSkeleton extends StatelessWidget {
         highlightColor: context.colors.surfaceContainerHigh,
       ),
       child: Skeleton.leaf(
-        child: QuickContainer(
-          w: double.infinity,
-          h: AppSizes.promoBanner,
-          color: context.colors.surfaceContainer,
-          borderRadius: AppRadius.lg.toBorderRadius,
+        child: AspectRatio(
+          aspectRatio: BannerSpec.aspectRatio,
+          child: QuickContainer(
+            color: context.colors.surfaceContainer,
+            borderRadius: AppRadius.lg.toBorderRadius,
+          ),
         ),
       ),
     );

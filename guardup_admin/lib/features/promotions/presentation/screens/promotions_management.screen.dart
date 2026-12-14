@@ -12,6 +12,7 @@ import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
+import '/core/utils/banner_spec.dart';
 import '/shared/states/pagination.state.dart';
 import '/shared/widgets/admin_layout/admin_page_body.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -146,7 +147,7 @@ class _PromotionsManagementScreenState
         ),
       ),
       TableColumn<PromotionModel>(
-        title: 'Ad',
+        title: 'Advertisement',
         flex: 1,
         alignment: Alignment.centerLeft,
         cellBuilder: (item, index) => Row(
@@ -155,13 +156,13 @@ class _PromotionsManagementScreenState
               AppImage.network(
                 imageUrl: bannerUrl,
                 width: AppSpacing.xxxl * 2,
-                height: AppSpacing.xxxl,
+                height: AppSpacing.xxxl * 2 / BannerSpec.aspectRatio,
                 borderRadius: AppRadius.xsRadius,
               )
             else
               SizedBox(
                 width: AppSpacing.xxxl * 2,
-                height: AppSpacing.xxxl,
+                height: AppSpacing.xxxl * 2 / BannerSpec.aspectRatio,
                 child: Icon(
                   Icons.campaign_outlined,
                   color: context.colors.onSurfaceSecondary,
@@ -272,9 +273,8 @@ class _PromotionsManagementScreenState
 
         return AdminPageBody(
           child: AdminTableBuilder<PromotionModel>(
-            title: 'Ads Management',
-            subtitle:
-                'Banner ads of security companies: schedule, fee and status.',
+            title: 'Advertisements Management',
+            subtitle: 'Banner advertisements of security companies: schedule, fee and status.',
             columns: _columns(paginationState),
             tableData: paginationState.items,
             searchController: _searchController,
@@ -322,7 +322,7 @@ class _PromotionsManagementScreenState
             ),
             actions: [
               AppButton(
-                text: 'Add Ad',
+                text: 'Add',
                 leading: Icon(
                   Icons.add_rounded,
                   size: AppSpacing.lg,

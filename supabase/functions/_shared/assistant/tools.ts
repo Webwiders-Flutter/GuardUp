@@ -100,7 +100,7 @@ const PAGES: Record<string, string> = {
   bookings: 'Bookings',
   transactions: 'Transactions',
   reports: 'Reports',
-  ads: 'Ads',
+  ads: 'Advertisements',
   help_support: 'Help & Support',
   settings: 'Settings',
   services: 'Services',
@@ -572,7 +572,7 @@ const tools: Record<string, Tool> = {
   get_revenue_summary: {
     description:
       'Money in a period: confirmed booking value, platform commission, tax, discounts and ' +
-      'ad fees. Ad fees are not verified by a payment gateway yet, and registration fees ' +
+      'advertisement fees. Advertisement fees are not verified by a payment gateway yet, and registration fees ' +
       'and membership payments are not recorded.',
     properties: { from, to },
     async run(client, args) {
@@ -586,7 +586,7 @@ const tools: Record<string, Tool> = {
         { label: 'Commission', value: money(data.commission) },
         { label: 'Tax', value: money(data.tax) },
         { label: 'Discounts', value: money(data.discount) },
-        { label: `Ad fees (${data.ads})`, value: money(data.ad_fees) },
+        { label: `Advertisement fees (${data.ads})`, value: money(data.ad_fees) },
       ];
       return {
         data: { currency: 'USD', ...data },
@@ -613,13 +613,13 @@ const tools: Record<string, Tool> = {
 
   get_ad_overview: {
     description:
-      'Ads of the whole platform: counts by state and the live ads ending within 7 days. ' +
+      'Advertisements of the whole platform: counts by state and the live advertisements ending within 7 days. ' +
       'For one company use list_ads with company_id.',
     async run(client) {
       const data = await query(client, 'assistant_ad_overview');
       const stats: Block = {
         type: 'stats',
-        title: 'Ads',
+        title: 'Advertisements',
         items: [
           ['ACTIVE', 'Active'],
           ['DEACTIVE', 'Deactivated'],
@@ -661,7 +661,7 @@ const tools: Record<string, Tool> = {
   get_platform_settings: {
     description:
       'Current commission, tax, onboarding fees, booking hour and hourly rate limits, ' +
-      'ad pricing and maintenance mode.',
+      'advertisement pricing and maintenance mode.',
     async run(client) {
       const data = await query(client, 'assistant_platform_settings');
       if (!data) return { data: { error: 'Settings have not been saved yet' }, blocks: [] };
@@ -671,7 +671,7 @@ const tools: Record<string, Tool> = {
         { label: 'Bodyguard fee', value: money(data.bodyguard_fee) },
         { label: 'Company fee', value: money(data.company_fee) },
         { label: 'Minimum booking hours', value: String(data.minimum_booking_hours) },
-        { label: 'Ad fee', value: `${money(data.ad_fee)} for ${data.ad_duration_days} days` },
+        { label: 'Advertisement fee', value: `${money(data.ad_fee)} per day` },
         { label: 'Maintenance mode', value: data.is_under_maintenance ? 'On' : 'Off' },
       ];
       return {
@@ -849,12 +849,12 @@ const tools: Record<string, Tool> = {
 
   list_ads: {
     description:
-      'Company ads by state (ACTIVE includes scheduled, DEACTIVE is switched off by the ' +
+      'Company advertisements by state (ACTIVE includes scheduled, DEACTIVE is switched off by the ' +
       'company, BLOCKED is suspended by an admin), with the suspension reason. Can be ' +
       'limited to one company.',
     properties: {
-      state: choice(Object.keys(AD_STATES), 'Only ads in this state.'),
-      company_id: text('Company account id: only its ads.'),
+      state: choice(Object.keys(AD_STATES), 'Only advertisements in this state.'),
+      company_id: text('Company account id: only its advertisements.'),
       limit,
     },
     async run(client, args) {
@@ -876,7 +876,7 @@ const tools: Record<string, Tool> = {
       return {
         data,
         blocks: records(
-          'Ads',
+          'Advertisements',
           items,
           data.total,
           // The listing cannot be filtered by company, so no "see all" for one.

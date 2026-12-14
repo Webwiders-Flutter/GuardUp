@@ -1,5 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup/features/promotions/data/models/ad_run.model.dart';
+import 'package:guardup/core/constants/api/json_keys.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/extensions/promotion.extension.dart';
 import 'package:guardup/core/state/api_state.dart';
@@ -122,45 +124,29 @@ void main() {
     );
   });
 
-  group('AdCreationCubit', () {
-    AdCreationCubit build() => AdCreationCubit(repository, companyId: 'c1');
+  group('BookedAdDatesCubit', () {
+    final run = (start: DateTime(2026, 12, 20), end: DateTime(2026, 12, 22));
 
-    blocTest<AdCreationCubit, ApiState<bool>>(
-      'allows a new ad when none is running',
+    blocTest<BookedAdDatesCubit, ApiState<List<AdRun>>>(
+      'loads the days the company has taken',
       build: () {
-        when(() => repository.hasUnexpired('c1'))
-            .thenAnswer((_) async => false);
-        return build();
+        when(() => repository.getUnexpiredRuns('c1'))
+            .thenAnswer((_) async => [run]);
+        return BookedAdDatesCubit(repository, companyId: 'c1');
       },
-      act: (cubit) => cubit.check(),
-      expect: () => const [
-        ApiState<bool>.loading(),
-        ApiState<bool>.success(true),
-      ],
+      act: (cubit) => cubit.load(),
+      verify: (cubit) => expect(cubit.state.dataOrNull, [run]),
     );
 
-    blocTest<AdCreationCubit, ApiState<bool>>(
-      'refuses a second ad',
+    blocTest<BookedAdDatesCubit, ApiState<List<AdRun>>>(
+      'a failed load gives no dates',
       build: () {
-        when(() => repository.hasUnexpired('c1')).thenAnswer((_) async => true);
-        return build();
-      },
-      act: (cubit) => cubit.check(),
-      verify: (cubit) => expect(cubit.state.dataOrNull, isFalse),
-    );
-
-    blocTest<AdCreationCubit, ApiState<bool>>(
-      'knows nothing when the check fails',
-      build: () {
-        when(() => repository.hasUnexpired('c1'))
+        when(() => repository.getUnexpiredRuns('c1'))
             .thenThrow(ApiException('nope'));
-        return build();
+        return BookedAdDatesCubit(repository, companyId: 'c1');
       },
-      act: (cubit) => cubit.check(),
-      verify: (cubit) {
-        expect(cubit.state.isFailure, isTrue);
-        expect(cubit.state.dataOrNull, isNull);
-      },
+      act: (cubit) => cubit.load(),
+      verify: (cubit) => expect(cubit.state.isFailure, isTrue),
     );
   });
 
@@ -173,8 +159,7 @@ void main() {
     }) => PromotionFormBloc(
       repository: repository,
       fileStorageService: storage,
-      stripePaymentService:
-          stripePaymentService ?? MockStripePaymentService(),
+      stripePaymentService: stripePaymentService ?? MockStripePaymentService(),
       companyId: 'c1',
       getCurrentUserId: () => 'u1',
       getAdFee: () => adFee,
@@ -197,6 +182,26 @@ void main() {
                   repository.createOrUpdate(captureAny(), id: any(named: 'id')),
             ).captured.single
             as PromotionRequest;
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
+      'a new ad sends both run dates',
+      build: () {
+        stubSave();
+        return build();
+      },
+      act: (bloc) => bloc.add(
+        PromotionFormSubmitted(
+          title: 'Ad',
+          startDate: DateTime(2026, 12, 20),
+          endDate: DateTime(2026, 12, 22),
+        ),
+      ),
+      verify: (_) {
+        final json = sentRequest().toJson();
+        expect(json[JsonKeys.startDate], '2026-12-20');
+        expect(json[JsonKeys.endDate], '2026-12-22');
+      },
+    );
 
     blocTest<PromotionFormBloc, PromotionFormState>(
       'creates an ad without a banner and uploads nothing',

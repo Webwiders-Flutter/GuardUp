@@ -37,7 +37,7 @@ class PromotionDetailsScreen extends ConsumerWidget {
   }) {
     return AppSidePanel.showDetails(
       context: context,
-      title: 'Ad Details',
+      title: 'Advertisement Details',
       body: PromotionDetailsScreen(promotionId: promotionId),
     );
   }
@@ -51,7 +51,7 @@ class PromotionDetailsScreen extends ConsumerWidget {
       loading: () => const AppStateView(type: AppViewType.loading),
       error: (_, _) => AppStateView(
         type: AppViewType.error,
-        message: 'Failed to load ad details',
+        message: 'Failed to load advertisement details',
         subtitle: asyncPromotion.errorMessage,
         actionText: 'Retry',
         onAction: () => ref.invalidate(promotionDetailsProvider(promotionId)),
@@ -70,12 +70,12 @@ class _PromotionBody extends ConsumerWidget {
   Future<void> _suspend(BuildContext context, WidgetRef ref) async {
     final result = await AppPopup.showRejectWithReason(
       context,
-      title: 'Suspend ad',
+      title: 'Suspend advertisement',
       message:
           'Customers will stop seeing "${promotion.title}" and the company '
           'cannot edit or switch it. The company is notified with the reason.',
       confirmLabel: 'Suspend',
-      hintText: 'Explain why this ad is being suspended',
+      hintText: 'Explain why this advertisement is being suspended',
     );
     final reason = result?.data;
     if (result?.action != PopupAction.confirm || reason == null) return;
@@ -83,13 +83,13 @@ class _PromotionBody extends ConsumerWidget {
 
     final provider = promotionStatusControllerProvider(promotion.id);
     final saved = await ref.read(provider.notifier).suspend(reason);
-    if (context.mounted) _report(ref, saved, 'Ad suspended');
+    if (context.mounted) _report(ref, saved, 'Advertisement suspended');
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
     final result = await AppPopup.show(
       context: context,
-      title: 'Restore ad',
+      title: 'Restore advertisement',
       message:
           '"${promotion.title}" will be switched on again and the company is '
           'notified. Its dates do not change.',
@@ -99,7 +99,7 @@ class _PromotionBody extends ConsumerWidget {
 
     final provider = promotionStatusControllerProvider(promotion.id);
     final saved = await ref.read(provider.notifier).restore();
-    if (context.mounted) _report(ref, saved, 'Ad restored');
+    if (context.mounted) _report(ref, saved, 'Advertisement restored');
   }
 
   void _report(WidgetRef ref, bool saved, String successMessage) {
@@ -135,7 +135,7 @@ class _PromotionBody extends ConsumerWidget {
               extra: TransactionScopeFilter(
                 referenceType: TransactionReferenceType.promotion,
                 referenceId: promotion.id,
-                label: 'Ad: ${promotion.title}',
+                label: 'Advertisement: ${promotion.title}',
               ),
             );
           },
@@ -143,7 +143,7 @@ class _PromotionBody extends ConsumerWidget {
         // An expired ad is no longer shown, so there is nothing to suspend.
         if (phase != PromotionPhase.expired)
           AppButton.outline(
-            text: isBlocked ? 'Restore Ad' : 'Suspend Ad',
+            text: isBlocked ? 'Restore Advertisement' : 'Suspend Advertisement',
             type: isBlocked ? .success : .danger,
             size: .small,
             fullWidth: false,
@@ -232,7 +232,7 @@ class _ScheduleSection extends StatelessWidget {
           icon: Icons.timelapse_rounded,
         ),
         (
-          label: 'Ad Fee',
+          label: 'Advertisement Fee',
           value: promotion.amount.toUsdAmount,
           icon: Icons.payments_outlined,
         ),

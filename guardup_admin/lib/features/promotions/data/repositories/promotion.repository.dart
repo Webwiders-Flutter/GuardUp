@@ -10,6 +10,7 @@ import '/core/error/api_exception.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/repositories/base.repository.dart';
 import '../enums/promotion_status.enum.dart';
+import '../models/ad_run.model.dart';
 import '../models/promotion.model.dart';
 import '../models/promotion_filters.model.dart';
 
@@ -22,7 +23,7 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         client: client,
         tableName: DatabaseTables.promotions,
         fromJson: PromotionModel.fromJson,
-        entityName: 'ad',
+        entityName: 'advertisement',
         searchFields: const [
           JsonKeys.title,
           JsonKeys.description,
@@ -83,26 +84,31 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         .eq(JsonKeys.id, id)
         .maybeSingle();
     if (row == null) {
-      throw ApiException('Ad not found. It may have been removed.');
+      throw ApiException('Advertisement not found. It may have been removed.');
     }
     return fromJson(row);
   }
 
-  /// Publishes an ad. The database refuses a second unexpired ad for a company.
+  /// Publishes an ad. The database refuses dates another ad of the company has.
   Future<void> create(PromotionRequest request, {String? bannerUrl}) async {
     await addOrUpdate(request.toJson(bannerUrl: bannerUrl));
   }
 
-  /// Whether the company has an ad that has not passed its end date, whatever
-  /// its status.
-  Future<bool> hasUnexpired(String companyId) async {
+  /// The run dates of the company's ads that have not passed, whatever their
+  /// status.
+  Future<List<AdRun>> getUnexpiredRuns(String companyId) async {
     final rows = await client
         .from(tableName)
-        .select(JsonKeys.id)
+        .select('${JsonKeys.startDate}, ${JsonKeys.endDate}')
         .eq(JsonKeys.companyId, companyId)
-        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd)
-        .limit(1);
-    return rows.isNotEmpty;
+        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd);
+    return [
+      for (final row in rows)
+        (
+          start: DateTime.parse(row[JsonKeys.startDate] as String),
+          end: DateTime.parse(row[JsonKeys.endDate] as String),
+        ),
+    ];
   }
 
   /// One page of companies with an active account, by name. Only their ads are

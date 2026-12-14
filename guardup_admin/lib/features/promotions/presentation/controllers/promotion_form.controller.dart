@@ -15,6 +15,7 @@ import '/core/services/file_storage/file_upload_request.model.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/users/data/models/company.model.dart';
 import '/shared/states/pagination.state.dart';
+import '../../data/models/ad_run.model.dart';
 import '../../data/models/promotion_request.model.dart';
 import '../../di/promotion.providers.dart';
 
@@ -90,7 +91,7 @@ class PromotionFormController extends AsyncNotifier<void> {
     );
     if (state.hasError) return false;
     ref.invalidate(promotionControllerProvider);
-    ref.invalidate(companyHasUnexpiredAdProvider(request.companyId));
+    ref.invalidate(companyAdRunsProvider(request.companyId));
     return true;
   }
 
@@ -101,9 +102,11 @@ class PromotionFormController extends AsyncNotifier<void> {
       throw ApiException('Your session has expired. Please sign in again.');
     }
     // Checked before uploading; the database enforces it too.
-    if (await repository.hasUnexpired(request.companyId)) {
+    final runs = await repository.getUnexpiredRuns(request.companyId);
+    if (runs.overlaps(request.startDate, request.endDate)) {
       throw ApiException(
-        'This company already has an ad that has not expired.',
+        'Another advertisement of this company already runs on some of these '
+        'dates.',
       );
     }
 

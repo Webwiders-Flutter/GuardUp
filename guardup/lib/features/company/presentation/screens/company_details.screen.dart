@@ -93,7 +93,6 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
           appBar: AppAppBar.transparent(
             title: context.l10n.companyProfile,
             showBackIcon: true,
-            alignTitle: AlignTitle.right,
           ),
           bottomNavigationBar: showBookNow
               ? SafeArea(

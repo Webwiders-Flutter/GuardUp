@@ -67,7 +67,6 @@ class _TrackingViewState extends State<_TrackingView> {
         title: context.l10n.trackingTitle,
         fontSize: 14,
         showBackIcon: true,
-        alignTitle: AlignTitle.right,
         onBackTap: () {
           if (context.canPop()) {
             context.pop();

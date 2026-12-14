@@ -90,7 +90,10 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
       final isNew = promotion == null;
       if (isNew && getAdFee() > 0) {
         final paymentResult = await asyncHandler(
-          () => stripePaymentService.payForPromotion(),
+          () => stripePaymentService.payForPromotion(
+            startDate: event.startDate!,
+            endDate: event.endDate!,
+          ),
         );
         if (paymentResult.cancelled) {
           if (uploadedUrl != null) await _discard(uploadedUrl);
@@ -106,6 +109,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
             bannerUrl: uploadedUrl ?? currentUrl,
             companyId: isNew ? companyId : null,
             startDate: isNew ? event.startDate : null,
+            endDate: isNew ? event.endDate : null,
           ),
           id: promotion?.id,
         ),

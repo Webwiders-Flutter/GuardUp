@@ -12,6 +12,7 @@ import '/core/extensions/number.extension.dart';
 import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/utils/banner_spec.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
@@ -19,7 +20,9 @@ import '../../data/enums/promotion_phase.enum.dart';
 import '../../data/models/promotion.model.dart';
 import 'promo_banner.widget.dart';
 
-/// One of the company's own ads in its list.
+/// One of the company's own ads in its list: a management row with a small
+/// picture, its run and fee, and the actions. Unlike `PromoBanner` it does not
+/// look like what customers see.
 class PromotionCard extends StatelessWidget {
   const PromotionCard({
     super.key,
@@ -27,7 +30,6 @@ class PromotionCard extends StatelessWidget {
     required this.onEdit,
     required this.onToggle,
     required this.onRepost,
-    required this.canRepost,
   });
 
   final PromotionModel promotion;
@@ -35,13 +37,11 @@ class PromotionCard extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onRepost;
 
-  /// A repost is a new ad. `null` (not known yet) hides the button and `false`
-  /// disables it.
-  final bool? canRepost;
-
   @override
   Widget build(BuildContext context) {
     final phase = promotion.phaseOn(DateTime.now());
+    final description = promotion.description?.trim() ?? '';
+    final bannerUrl = promotion.bannerUrl;
 
     return WrapperCard(
       borderRadius: AppRadius.lg,
@@ -49,57 +49,87 @@ class PromotionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
+          Row(
             children: [
-              if (promotion.bannerUrl case final bannerUrl?)
-                AppImage.network(
-                  imageUrl: bannerUrl,
-                  width: double.infinity,
-                  height: AppSizes.promoThumbnail,
-                  borderRadius: AppRadius.md.toBorderRadius,
-                )
-              else
-                ClipRRect(
-                  borderRadius: AppRadius.md.toBorderRadius,
-                  child: const SizedBox(
-                    width: double.infinity,
-                    height: AppSizes.promoThumbnail,
-                    child: PromoBackdrop(),
+              ClipRRect(
+                borderRadius: AppRadius.md.toBorderRadius,
+                child: SizedBox(
+                  width: AppSizes.promoThumbnail,
+                  child: AspectRatio(
+                    aspectRatio: BannerSpec.aspectRatio,
+                    child: bannerUrl == null
+                        ? const PromoBackdrop()
+                        : AppImage.network(
+                            imageUrl: bannerUrl,
+                            width: double.infinity,
+                            height: double.infinity,
+                          ),
                   ),
                 ),
-              Positioned(
-                top: AppSpacing.sm,
-                right: AppSpacing.sm,
-                child: _PhaseTag(
-                  phase: phase,
-                  reason: promotion.suspensionReason,
+              ),
+              AppSpacing.md.w,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      promotion.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.titleSmall?.semiBold(),
+                    ),
+                    AppSpacing.sm.h,
+                    _PhaseTag(phase: phase, reason: promotion.suspensionReason),
+                  ],
                 ),
               ),
             ],
           ),
-          AppSpacing.md.h,
-          Text(
-            promotion.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleSmall?.semiBold(),
-          ),
-          AppSpacing.xs.h,
-          Text(
-            '${promotion.startDate.readableDate} – '
-            '${promotion.endDate.readableDate}  •  '
-            '${promotion.amount.toUsd}',
-            style: context.textTheme.bodySmall?.colour(
-              context.colors.onSurfaceVariant,
+          if (description.isNotEmpty) ...[
+            AppSpacing.md.h,
+            Text(
+              description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.bodySmall?.colour(
+                context.colors.onSurfaceVariant,
+              ),
             ),
+          ],
+          AppSpacing.md.h,
+          Divider(height: 1, color: context.colors.outlineVariant),
+          AppSpacing.md.h,
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: AppSizes.iconSm,
+                color: context.colors.primary,
+              ),
+              AppSpacing.sm.w,
+              Expanded(
+                child: Text(
+                  '${promotion.startDate.readableDate} – '
+                  '${promotion.endDate.readableDate}',
+                  style: context.textTheme.bodySmall,
+                ),
+              ),
+              AppSpacing.sm.w,
+              Text(
+                promotion.amount.toUsd,
+                style: context.textTheme.titleSmall?.bold().colour(
+                  context.colors.primary,
+                ),
+              ),
+            ],
           ),
-          if (phase == PromotionPhase.expired && canRepost != null) ...[
+          if (phase == PromotionPhase.expired) ...[
             AppSpacing.md.h,
             AppButton(
               text: context.l10n.repostAd,
               size: ButtonSize.small,
               type: ButtonType.secondaryPrimary,
-              onPressed: canRepost == true ? onRepost : null,
+              onPressed: onRepost,
             ),
           ],
           if (phase.isManageable) ...[
@@ -135,7 +165,7 @@ class PromotionCard extends StatelessWidget {
   }
 }
 
-/// The phase over the image. With a suspension [reason] it gets an "i" icon,
+/// The phase of the ad. With a suspension [reason] it gets an "i" icon,
 /// and tapping the tag shows the reason.
 class _PhaseTag extends StatelessWidget {
   const _PhaseTag({required this.phase, this.reason});
@@ -149,7 +179,7 @@ class _PhaseTag extends StatelessWidget {
     final tag = QuickContainer(
       px: AppSpacing.sm,
       py: AppSpacing.xs,
-      color: context.colors.mediaScrim.withValues(alpha: 0.85),
+      color: phase.color(context).withValues(alpha: 0.12),
       borderRadius: AppRadius.full.toBorderRadius,
       borderColor: phase.color(context),
       borderWidth: 1,
@@ -158,14 +188,14 @@ class _PhaseTag extends StatelessWidget {
         children: [
           Text(
             phase.label(context.l10n),
-            style: context.textTheme.labelSmall?.colour(context.colors.onMedia),
+            style: context.textTheme.labelSmall?.colour(phase.color(context)),
           ),
           if (reason != null) ...[
             AppSpacing.xs.w,
             Icon(
               Icons.info_outline_rounded,
               size: AppSizes.iconXxs,
-              color: context.colors.onMedia,
+              color: phase.color(context),
             ),
           ],
         ],
