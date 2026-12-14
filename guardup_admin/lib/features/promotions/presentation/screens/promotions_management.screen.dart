@@ -1,3 +1,5 @@
+import 'promotion.form.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -112,6 +114,15 @@ class _PromotionsManagementScreenState
 
   void _openDetails(PromotionModel promotion) {
     PromotionDetailsScreen.show(context: context, promotionId: promotion.id);
+  }
+
+  Future<void> _openForm() async {
+    final published = await PromotionFormScreen.showAsSidebar(
+      context: context,
+      company: _listKeyNotifier.value.company,
+    );
+    // Reloads with the current search.
+    if (published == true && mounted) _showList(_listKeyNotifier.value);
   }
 
   List<TableColumn<PromotionModel>> _columns(
@@ -253,8 +264,7 @@ class _PromotionsManagementScreenState
           child: AdminTableBuilder<PromotionModel>(
             title: 'Ads Management',
             subtitle:
-                'Banner ads bought by security companies: schedule, fee and '
-                'status.',
+                'Banner ads of security companies: schedule, fee and status.',
             columns: _columns(paginationState),
             tableData: paginationState.items,
             searchController: _searchController,
@@ -300,6 +310,19 @@ class _PromotionsManagementScreenState
               forceRefresh: true,
               pageSize: limit,
             ),
+            actions: [
+              AppButton(
+                text: 'Add Ad',
+                leading: Icon(
+                  Icons.add_rounded,
+                  size: AppSpacing.lg,
+                  color: context.colors.onPrimary,
+                ),
+                size: ButtonSize.normal,
+                fullWidth: false,
+                onPressed: _openForm,
+              ),
+            ],
           ),
         );
       },

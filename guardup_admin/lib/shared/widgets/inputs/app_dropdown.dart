@@ -80,12 +80,13 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
     );
 
     widget.onLoad?.call().then((value) {
-      paginationController.updateState(value);
+      if (mounted) paginationController.updateState(value);
     });
   }
 
   @override
   void dispose() {
+    _removeDropdown();
     paginationController.dispose();
     fieldController.dispose();
     searchController.dispose();
@@ -256,7 +257,9 @@ class _AppDropdownState<V> extends State<AppDropdown<V>> {
                                             .withValues(alpha: 0.05),
                                         onTap: () {
                                           widget.controller.toggle(item.id);
-                                          final labels = widget.items
+                                          final labels = paginationController
+                                              .value
+                                              .items
                                               .where(
                                                 (item) => widget
                                                     .controller

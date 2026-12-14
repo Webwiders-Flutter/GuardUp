@@ -137,6 +137,7 @@ abstract final class NotificationNavigator {
           extra: PromotionTab.current,
           replace: false,
         );
+      case NotificationType.promotionCreated:
       case NotificationType.promotionRestored:
         return (location: PromotionsScreen.route, extra: null, replace: false);
 

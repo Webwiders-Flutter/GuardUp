@@ -6,6 +6,7 @@ import '../data/models/promotion.model.dart';
 import '../data/models/promotion_filters.model.dart';
 import '../data/repositories/promotion.repository.dart';
 import '../presentation/controllers/promotion.controller.dart';
+import '../presentation/controllers/promotion_form.controller.dart';
 import '../presentation/controllers/promotion_status.controller.dart';
 
 final promotionRepositoryProvider = Provider<PromotionRepository>((ref) {
@@ -25,6 +26,18 @@ final promotionDetailsProvider = FutureProvider.autoDispose
     .family<PromotionModel, String>((ref, promotionId) {
       return ref.read(promotionRepositoryProvider).getDetails(promotionId);
     });
+
+/// Whether the company (`companies.id`) still has an ad that has not expired.
+final companyHasUnexpiredAdProvider = FutureProvider.autoDispose
+    .family<bool, String>((ref, companyId) {
+      return ref.read(promotionRepositoryProvider).hasUnexpired(companyId);
+    });
+
+/// Publishes an ad for a company.
+final promotionFormControllerProvider =
+    AsyncNotifierProvider.autoDispose<PromotionFormController, void>(
+      PromotionFormController.new,
+    );
 
 /// Suspends or restores one ad.
 final promotionStatusControllerProvider = AsyncNotifierProvider.autoDispose

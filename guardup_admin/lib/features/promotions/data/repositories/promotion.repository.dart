@@ -1,3 +1,7 @@
+import '/features/users/data/models/company.model.dart';
+import '/features/users/data/enums/user_status.enum.dart';
+import '../models/promotion_request.model.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/constants/api/database_tables.dart';
@@ -10,9 +14,9 @@ import '../models/promotion.model.dart';
 import '../models/promotion_filters.model.dart';
 
 /// Admin access to `public.promotions` (admins pass RLS through `is_admin()`).
-/// Companies create and edit ads in the app; the admin views, suspends and
-/// restores them. See documentation/promotions.md.
-final class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
+/// Companies create and edit ads in the app; the admin views, publishes,
+/// suspends and restores them. See documentation/promotions.md.
+class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
   PromotionRepository(SupabaseClient client)
     : super(
         client: client,
@@ -82,6 +86,54 @@ final class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
       throw ApiException('Ad not found. It may have been removed.');
     }
     return fromJson(row);
+  }
+
+  /// Publishes an ad. The database refuses a second unexpired ad for a company.
+  Future<void> create(
+    PromotionRequest request, {
+    required String bannerUrl,
+  }) async {
+    await addOrUpdate(request.toJson(bannerUrl: bannerUrl));
+  }
+
+  /// Whether the company has an ad that has not passed its end date, whatever
+  /// its status.
+  Future<bool> hasUnexpired(String companyId) async {
+    final rows = await client
+        .from(tableName)
+        .select(JsonKeys.id)
+        .eq(JsonKeys.companyId, companyId)
+        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd)
+        .limit(1);
+    return rows.isNotEmpty;
+  }
+
+  /// One page of companies with an active account, by name. Only their ads are
+  /// shown to customers.
+  Future<({List<CompanyModel> data, int total})> getActiveCompanies({
+    required int page,
+    required int pageSize,
+    String? search,
+  }) async {
+    var query = client
+        .from(DatabaseTables.companies)
+        .select('${JsonKeys.id}, ${JsonKeys.userId}, ${JsonKeys.companyName}')
+        .eq(JsonKeys.accountStatus, UserStatus.active.apiValue);
+
+    final text = search?.trim() ?? '';
+    if (text.isNotEmpty) {
+      query = query.ilike(JsonKeys.companyName, '%$text%');
+    }
+
+    final response = await query
+        .order(JsonKeys.companyName, ascending: true)
+        .range((page - 1) * pageSize, page * pageSize - 1)
+        .count(CountOption.exact);
+
+    return (
+      data: response.data.map(CompanyModel.fromJson).toList(),
+      total: response.count,
+    );
   }
 
   /// Blocks an ad; the database notifies the company with [reason].

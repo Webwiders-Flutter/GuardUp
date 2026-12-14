@@ -6,6 +6,9 @@ final class StorageBuckets {
 
   /// Private; open files with a signed link.
   static const String chat = "chat";
+
+  /// Ad banners; a user writes only inside its own `<auth.uid()>/` folder.
+  static const String promotions = "promotions";
 }
 
 final class StorageFolders {

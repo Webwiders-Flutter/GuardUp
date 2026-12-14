@@ -86,6 +86,9 @@ final class JsonKeys {
   /// Embedded role profiles in the user details query (see UsersRepository).
   static const String company = 'company';
   static const String companyId = 'company_id';
+
+  /// `account_status(public.companies)` computed field: `users.status`.
+  static const String accountStatus = 'account_status';
   static const String bodyguard = 'bodyguard';
   static const String capacityTons = 'capacity_tons';
   static const String address = "address";

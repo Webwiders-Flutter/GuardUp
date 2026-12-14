@@ -35,6 +35,9 @@ enum NotificationType {
   @JsonValue('BOOKING_CANCELLED')
   bookingCancelled('BOOKING_CANCELLED'),
 
+  @JsonValue('PROMOTION_CREATED')
+  promotionCreated('PROMOTION_CREATED'),
+
   @JsonValue('PROMOTION_SUSPENDED')
   promotionSuspended('PROMOTION_SUSPENDED'),
 
@@ -69,6 +72,8 @@ enum NotificationType {
         return 'Booking Rejected';
       case NotificationType.bookingCancelled:
         return 'Booking Cancelled';
+      case NotificationType.promotionCreated:
+        return 'Ad Created';
       case NotificationType.promotionSuspended:
         return 'Ad Suspended';
       case NotificationType.promotionRestored:
@@ -85,6 +90,7 @@ enum NotificationType {
       case NotificationType.accountUnblocked:
       case NotificationType.bookingConfirmed:
       case NotificationType.promotionRestored:
+      case NotificationType.promotionCreated:
         return colors.success;
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:
@@ -127,6 +133,7 @@ enum NotificationType {
       case NotificationType.promotionSuspended:
         return Icons.block_rounded;
       case NotificationType.promotionRestored:
+      case NotificationType.promotionCreated:
         return Icons.campaign_rounded;
       case NotificationType.system:
         return Icons.notifications_rounded;

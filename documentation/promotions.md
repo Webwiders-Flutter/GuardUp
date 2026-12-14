@@ -2,7 +2,7 @@
 
 A security company pays a fee to show a banner ad for a fixed number of days.
 
-Built: the admin settings, the database, the ad slider on the customer home screen, and the company's screens to create, edit and switch ads. Payment is not connected to a gateway yet.
+Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. Payment is not connected to a gateway yet.
 
 ## Settings
 
@@ -74,9 +74,12 @@ Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads*
 - Filter chips: All, Active (live and scheduled), Off, Suspended, Expired. Search matches the title, description and company name (`company_name(promotions)` computed field, migration `20261209000004_promotion_company_name_computed_field.sql`).
 - The details panel shows the banner beside the status, title and description (long text opens with **Show more**, and the banner opens full screen), with any suspension reason below, then schedule and fee, and the company. Suspend / Restore is pinned to the bottom.
 - The dashboard's **Ads** card counts ads created in the chosen period under Active, Off, Suspended and Expired; tapping one opens the list on that chip.
+- **Add Ad** publishes an ad on behalf of a company without payment: pick a company with an active account, add a banner, title, optional description, start date (today or later) and end date. The length is free (not tied to `ad_duration_days`) and `amount` is saved as `0`. The banner goes to the admin's own folder in the `promotions` bucket. One unexpired ad per company still applies.
 - **Suspend** asks for a reason and sets `BLOCKED`; **Restore** sets `ACTIVE` and the reason is cleared.
 
-## Suspension notifications
+## Notifications
+
+When an admin creates an ad, a database trigger (`handle_admin_promotion_created`, migration `20261214000001`) sends the company an in-app and push notification (`PROMOTION_CREATED`) with the title and run dates. Tapping it opens the company's ads. Ads a company buys itself send nothing.
 
 A database trigger (`handle_promotion_notifications`) sends the company an in-app and push notification when an ad becomes `BLOCKED` (`PROMOTION_SUSPENDED`, with the reason) or stops being `BLOCKED` (`PROMOTION_RESTORED`). `data.promotion_id` names the ad. A suspended ad is listed under the company's **Off** tab; tapping its "Suspended by admin" tag shows the reason.
 
