@@ -47,7 +47,7 @@ class BookingPeriod extends Equatable {
   int get dailyMinutes =>
       minutesBetween(startHour, startMinute, endHour, endMinute);
 
-  int get dailyHours => dailyMinutes ~/ 60;
+  int get dailyHours => dailyMinutes == 0 ? 0 : (dailyMinutes + 59) ~/ 60;
 
   int get dayCount =>
       DateTime.utc(endDate.year, endDate.month, endDate.day)
