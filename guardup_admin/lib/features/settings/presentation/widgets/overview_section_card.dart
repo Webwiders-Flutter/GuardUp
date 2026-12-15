@@ -520,6 +520,12 @@ class OverviewSectionCard extends StatelessWidget {
         ),
         _buildFeeMetricCard(
           context,
+          label: 'Max Booking',
+          value: '${settings.maxBookingDays} days',
+          valueColor: colors.info,
+        ),
+        _buildFeeMetricCard(
+          context,
           label: 'Default Shift',
           value:
               '${settings.defaultStartHour}:00 - ${settings.defaultEndHour}:00',

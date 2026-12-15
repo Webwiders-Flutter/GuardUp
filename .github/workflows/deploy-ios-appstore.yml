@@ -190,7 +190,7 @@ jobs:
     name: Upload to App Store Connect
     needs: [build]
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Download IPA Artifact
@@ -207,24 +207,43 @@ jobs:
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          TESTFLIGHT_EXTERNAL_GROUP: ${{ secrets.TESTFLIGHT_EXTERNAL_GROUP || vars.TESTFLIGHT_EXTERNAL_GROUP }}
         run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          echo -n "$API_KEY_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${API_KEY_ID}.p8"
+          API_KEY_JSON="$RUNNER_TEMP/asc_api_key.json"
+          echo -n "$API_KEY_BASE64" | base64 --decode > "$KEY_PATH"
+
+          cat > "$API_KEY_JSON" <<EOF
+          {
+            "key_id": "${API_KEY_ID}",
+            "issuer_id": "${API_ISSUER_ID}",
+            "key_filepath": "${KEY_PATH}",
+            "in_house": false
+          }
+          EOF
 
           IPA_PATH=$(find release-ipa -name "*.ipa" | head -n 1)
           if [ -z "$IPA_PATH" ]; then
             echo "ERROR: No IPA found in release-ipa/"
             exit 1
           fi
-          echo "Uploading $IPA_PATH to App Store Connect via xcrun altool..."
 
-          xcrun altool --upload-app \
-            -f "$IPA_PATH" \
-            -t ios \
-            --apiKey "$API_KEY_ID" \
-            --apiIssuer "$API_ISSUER_ID"
+          if [ -n "$TESTFLIGHT_EXTERNAL_GROUP" ]; then
+            echo "Uploading $IPA_PATH and distributing to external group '$TESTFLIGHT_EXTERNAL_GROUP'..."
+            fastlane pilot upload \
+              --api_key_path "$API_KEY_JSON" \
+              --ipa "$IPA_PATH" \
+              --distribute_external true \
+              --groups "$TESTFLIGHT_EXTERNAL_GROUP" \
+              --changelog "Build #${{ github.run_number }}"
+          else
+            echo "::warning::TESTFLIGHT_EXTERNAL_GROUP is not set; uploading without external distribution."
+            fastlane pilot upload \
+              --api_key_path "$API_KEY_JSON" \
+              --ipa "$IPA_PATH"
+          fi
 
       - name: Cleanup API Keys
         if: always()
         run: |
-          rm -rf ~/.appstoreconnect/private_keys || true
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json" || true

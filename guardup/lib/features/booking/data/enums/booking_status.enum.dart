@@ -44,8 +44,8 @@ enum BookingStatus {
     switch (this) {
       case BookingStatus.paymentPending:
       case BookingStatus.pending:
-      case BookingStatus.confirmed:
         return context.colors.primary;
+      case BookingStatus.confirmed:
       case BookingStatus.completed:
         return context.colors.success;
       case BookingStatus.rejected:
@@ -59,8 +59,8 @@ enum BookingStatus {
     switch (this) {
       case BookingStatus.paymentPending:
       case BookingStatus.pending:
-      case BookingStatus.confirmed:
         return context.colors.primary.withValues(alpha: 0.15);
+      case BookingStatus.confirmed:
       case BookingStatus.completed:
         return context.colors.success.withValues(alpha: 0.15);
       case BookingStatus.rejected:
@@ -74,8 +74,8 @@ enum BookingStatus {
     switch (this) {
       case BookingStatus.paymentPending:
       case BookingStatus.pending:
-      case BookingStatus.confirmed:
         return context.colors.primary.withValues(alpha: 0.4);
+      case BookingStatus.confirmed:
       case BookingStatus.completed:
         return context.colors.success.withValues(alpha: 0.4);
       case BookingStatus.rejected:

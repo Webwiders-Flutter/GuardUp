@@ -91,6 +91,7 @@ class BookingSummaryList extends StatelessWidget {
                         Text(
                           '${slot.startDate.shortDayMonth} · '
                           '${slot.startTime.format(context)} – '
+                          '${slot.endDate != slot.startDate ? '${slot.endDate.shortDayMonth}, ' : ''}'
                           '${slot.endTime.format(context)}',
                           style: context.textTheme.bodySmall?.colour(
                             context.colors.onSurfaceVariant,

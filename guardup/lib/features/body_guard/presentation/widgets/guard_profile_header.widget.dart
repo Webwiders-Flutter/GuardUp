@@ -17,7 +17,9 @@ import '/core/extensions/localization.extension.dart';
 /// specialization, and hourly rate.
 class GuardProfileHeaderWidget extends StatelessWidget {
   final String name;
-  final String specialization;
+
+  /// One line under the name; hidden when null or empty.
+  final String? specialization;
   final double hourlyRate;
   final String imagePath;
   final bool isVerified;
@@ -35,7 +37,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
   const GuardProfileHeaderWidget({
     super.key,
     this.name = 'Vikram Singh',
-    this.specialization = 'Licensed armed, Corporate visits',
+    this.specialization,
     this.hourlyRate = 60.0,
     required this.imagePath,
     this.isVerified = true,
@@ -217,15 +219,17 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                                 ],
                               ],
                             ),
-                            AppSpacing.xxs.h,
-                            Text(
-                              specialization,
-                              style: context.textTheme.bodySmall
-                                  ?.copyWith(fontSize: 10)
-                                  .colour(context.colors.primary),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            if (specialization?.isNotEmpty ?? false) ...[
+                              AppSpacing.xxs.h,
+                              Text(
+                                specialization!,
+                                style: context.textTheme.bodySmall
+                                    ?.copyWith(fontSize: 10)
+                                    .colour(context.colors.primary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ],
                         ),
                       ),

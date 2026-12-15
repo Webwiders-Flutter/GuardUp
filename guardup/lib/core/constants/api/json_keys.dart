@@ -182,6 +182,7 @@ final class JsonKeys {
   static const String startTime = 'start_time';
   static const String endTime = 'end_time';
   static const String hours = 'hours';
+  static const String billingWindows = 'billing_windows';
   static const String isCompleted = 'is_completed';
   static const String timezone = 'timezone';
   static const String pBodyguardIds = 'p_bodyguard_ids';

@@ -78,6 +78,10 @@ Future<void> initDependencies() async {
     ),
   );
 
+  sl.registerFactory<CurrentPlaceCubit>(
+    () => CurrentPlaceCubit(sl<CurrentPlaceService>()),
+  );
+
   // ------------------------------------------------------------
   // Connectivity & Language
   // ------------------------------------------------------------

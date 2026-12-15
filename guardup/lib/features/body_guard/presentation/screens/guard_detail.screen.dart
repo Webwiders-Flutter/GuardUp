@@ -310,11 +310,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             specialization:
                                 (guard?.qualifications?.isNotEmpty == true)
                                 ? guard!.qualifications!
-                                : (guard?.bio.isNotEmpty == true
-                                      ? guard!.bio
-                                      : context
-                                            .l10n
-                                            .licensedArmedCorporateVisits),
+                                : guard?.specializationLine,
                             hourlyRate: hourlyRate,
                             imagePath: photoPath,
                             isVerified: isVerified,
@@ -384,8 +380,10 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                                   ? null
                                   : () {
                                       context.push(
-                                        CompanyBookingScreen.route,
-                                        extra: company,
+                                        CompanyGuardPickerScreen.route,
+                                        extra: CompanyGuardPickerArgs(
+                                          company: company,
+                                        ),
                                       );
                                     },
                             ),

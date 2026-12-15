@@ -242,17 +242,17 @@ class BookingCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              AppSpacing.xxs.h,
-              Text(
-                _primaryGuard.bio.isNotEmpty
-                    ? _primaryGuard.bio
-                    : context.l10n.licensedArmedCorporateVisits,
-                style: context.textTheme.bodySmall?.colour(
-                  context.colors.primary,
+              if (_primaryGuard.specializationLine != null) ...[
+                AppSpacing.xxs.h,
+                Text(
+                  _primaryGuard.specializationLine!,
+                  style: context.textTheme.bodySmall?.colour(
+                    context.colors.primary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              ],
               AppSpacing.xs.h,
               Row(
                 children: [

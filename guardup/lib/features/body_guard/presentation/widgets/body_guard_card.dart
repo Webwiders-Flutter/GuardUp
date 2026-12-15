@@ -22,7 +22,6 @@ import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/enums/body_guard_status.enum.dart';
 import '../../data/enums/bodyguard_availability_status.enum.dart';
-import '../../data/enums/guard_service.enum.dart';
 import '../../data/models/body_guard.model.dart';
 import 'featured_badge.widget.dart';
 import 'guard_distance_label.widget.dart';
@@ -118,34 +117,8 @@ class BodyGuardCard extends StatelessWidget {
   bool _showSave(BuildContext context) =>
       onSaveToggle != null && _isCustomer(context);
 
-  List<String> get _resolvedTags {
-    if (tags != null && tags!.isNotEmpty) return tags!;
-    if (bodyguard.serviceTypes.isNotEmpty) {
-      final result = <String>[];
-      for (final s in bodyguard.serviceTypes) {
-        switch (s) {
-          case GuardService.armedEscort:
-            result.add('Armed');
-          case GuardService.tacticalDriver:
-            result.add('Tactical Driver');
-          case GuardService.vipCloseProtection:
-            result.add('Close Protection');
-          case GuardService.eventSecurity:
-            result.add('Event Security');
-          case GuardService.residentialProtection:
-            result.add('Residential');
-          case GuardService.assetProtection:
-            result.add('Asset Protection');
-          case GuardService.surveillanceRecon:
-            result.add('Recon');
-          case GuardService.crisisManagement:
-            result.add('Crisis Mgmt');
-        }
-      }
-      if (result.isNotEmpty) return result.take(2).toList();
-    }
-    return const ['Armed', 'Tactical Driver'];
-  }
+  List<String> get _resolvedTags =>
+      (tags != null && tags!.isNotEmpty) ? tags! : bodyguard.serviceTags;
 
   @override
   Widget build(BuildContext context) {
@@ -218,11 +191,7 @@ class BodyGuardCard extends StatelessWidget {
     final isNetworkAvatar = avatarUrl.startsWith('http');
     final isVerified = bodyguard.isVerified;
     final resolvedSpecialization =
-        specialization ??
-        (bodyguard.bio.isNotEmpty
-            ? bodyguard.bio
-            : (bodyguard.qualifications ??
-                  context.l10n.licensedArmedCorporateVisits));
+        specialization ?? bodyguard.specializationLine;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +304,7 @@ class BodyGuardCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      resolvedSpecialization,
+                      resolvedSpecialization ?? '',
                       style: context.textTheme.bodySmall
                           ?.copyWith(fontSize: 11)
                           .colour(context.colors.primary),
@@ -459,21 +428,16 @@ class BodyGuardCard extends StatelessWidget {
     final isVerified = bodyguard.isVerified;
 
     final resolvedSpecialization =
-        specialization ??
-        (bodyguard.bio.isNotEmpty
-            ? bodyguard.bio
-            : (bodyguard.serviceTypes.isNotEmpty
-                  ? bodyguard.serviceTypes
-                        .map((s) => s.label)
-                        .take(2)
-                        .join(', ')
-                  : (bodyguard.qualifications ??
-                        'Licensed armed, Corporate visits')));
+        specialization ?? bodyguard.specializationLine;
 
+    // The address is shown to everyone; the distance only makes sense for a
+    // customer.
+    final isCustomer = _isCustomer(context);
     final showArea =
-        _isCustomer(context) &&
-        ((bodyguard.address?.trim().isNotEmpty ?? false) ||
-            (bodyguard.latitude != null && bodyguard.longitude != null));
+        (bodyguard.address?.trim().isNotEmpty ?? false) ||
+        (isCustomer &&
+            bodyguard.latitude != null &&
+            bodyguard.longitude != null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -568,15 +532,17 @@ class BodyGuardCard extends StatelessWidget {
                       _buildHourlyRate(context),
                     ],
                   ),
-                  AppSpacing.xxs.h,
-                  Text(
-                    resolvedSpecialization,
-                    style: context.textTheme.bodySmall?.colour(
-                      context.colors.primary,
+                  if (resolvedSpecialization != null) ...[
+                    AppSpacing.xxs.h,
+                    Text(
+                      resolvedSpecialization,
+                      style: context.textTheme.bodySmall?.colour(
+                        context.colors.primary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                   AppSpacing.xs.h,
 
                   // Rating, reviews, experience
@@ -641,10 +607,11 @@ class BodyGuardCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GuardDistanceLabel(
-                  bodyguard: bodyguard,
-                  origin: distanceOrigin,
-                ),
+                if (isCustomer)
+                  GuardDistanceLabel(
+                    bodyguard: bodyguard,
+                    origin: distanceOrigin,
+                  ),
                 GuardServiceAreaLabel(bodyguard: bodyguard),
               ],
             ),

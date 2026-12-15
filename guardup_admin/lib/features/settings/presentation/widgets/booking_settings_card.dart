@@ -13,6 +13,7 @@ import 'settings_panel.dart';
 class BookingSettingsCard extends StatelessWidget {
   final GlobalKey<FormState>? formKey;
   final TextEditingController minimumBookingHoursController;
+  final TextEditingController maxBookingDaysController;
   final TextEditingController defaultStartHourController;
   final TextEditingController defaultEndHourController;
   final TextEditingController bookingExpiryReminderHoursController;
@@ -22,6 +23,7 @@ class BookingSettingsCard extends StatelessWidget {
     super.key,
     this.formKey,
     required this.minimumBookingHoursController,
+    required this.maxBookingDaysController,
     required this.defaultStartHourController,
     required this.defaultEndHourController,
     required this.bookingExpiryReminderHoursController,
@@ -44,8 +46,8 @@ class BookingSettingsCard extends StatelessWidget {
             tooltip:
                 'Mobile app: the date and time picker a customer uses to book.',
             description:
-                'How long a booking must be and the hours used when a '
-                'bodyguard has not set a schedule.',
+                'How short and how long a booking can be, and the hours used when '
+                'a bodyguard has not set a schedule.',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -71,6 +73,31 @@ class BookingSettingsCard extends StatelessWidget {
                           hintText: '1',
                           prefixIcon: Icon(Icons.timelapse_rounded),
                           suffixText: 'hrs',
+                        ),
+                        onChanged: (_) => onChanged(),
+                      ),
+                    ),
+                    SettingsField(
+                      label: 'Maximum Booking Days',
+                      tooltip: 'The customer cannot pick an end date further from the start than this.',
+                      help:
+                          'Most days one booking can cover, counting the first '
+                          'and the last (at least 1 day).',
+                      child: AppTextField(
+                        controller: maxBookingDaysController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: digitsOnly,
+                        validator: (value) => Validators.number(
+                          context,
+                          value,
+                          min: 1,
+                          integerOnly: true,
+                          fieldName: 'Maximum Booking Days',
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: '90',
+                          prefixIcon: Icon(Icons.date_range_rounded),
+                          suffixText: 'days',
                         ),
                         onChanged: (_) => onChanged(),
                       ),

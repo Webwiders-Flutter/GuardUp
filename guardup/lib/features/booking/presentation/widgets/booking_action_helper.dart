@@ -18,7 +18,7 @@ import '../../data/enums/shared_location_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../screens/booking_tracking.screen.dart';
-import '../screens/company_booking.screen.dart';
+import '../screens/company_guard_picker.screen.dart';
 import '../screens/guard_booking.screen.dart';
 import 'booking_summary_list.widget.dart';
 
@@ -136,7 +136,10 @@ abstract final class BookingActionHelper {
   /// Opens the booking flow again for the same company or primary bodyguard.
   static void bookAgain(BuildContext context, BookingModel booking) {
     if (booking.company != null) {
-      context.push(CompanyBookingScreen.route, extra: booking.company);
+      context.push(
+        CompanyGuardPickerScreen.route,
+        extra: CompanyGuardPickerArgs(company: booking.company),
+      );
     } else if (booking.bodyguards?.isNotEmpty == true) {
       context.push(GuardBookingScreen.route, extra: booking.bodyguards!.first);
     }

@@ -36,10 +36,12 @@ import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/fixtures/booking.fixtures.dart';
 import '../../data/models/booking.model.dart';
+import '/core/extensions/booking.extension.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../widgets/booking_action_helper.dart';
 import '../widgets/booking_location_banner.widget.dart';
 import '../widgets/guard_location_link.widget.dart';
+import '../widgets/range_billing_sheet.widget.dart';
 import '../widgets/shared_location_scope.widget.dart';
 
 /// Screen fetching and displaying full details of a booking by [bookingId]:
@@ -669,6 +671,16 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
     );
   }
 
+  /// Hours billed for [guard] in [booking], `null` when no slot says.
+  int? _hoursOf(BookingModel booking, BodyGuardModel guard) {
+    final slots = [
+      for (final slot in booking.slots ?? const <BookingSlotModel>[])
+        if (slot.bodyguardId == guard.id) slot,
+    ];
+    if (slots.isEmpty) return null;
+    return slots.fold<double>(0, (sum, s) => sum + s.hours).round();
+  }
+
   Widget _buildGuardsCard(
     BuildContext context,
     BookingModel booking,
@@ -761,6 +773,15 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                           ),
                         ],
                       ),
+                      if (_hoursOf(booking, guards[i]) case final hours?) ...[
+                        AppSpacing.xxs.h,
+                        Text(
+                          context.l10n.hrsCount(hours),
+                          style: context.textTheme.labelSmall
+                              ?.semiBold()
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -796,62 +817,31 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
     );
   }
 
-  List<({DateTime date, List<BookingSlotModel> slots})> _groupSlotsByDate(
-    List<BookingSlotModel> slots,
-  ) {
-    final sorted = [...slots]
-      ..sort((a, b) {
-        final dateCmp =
-            DateTime(
-              a.startDate.year,
-              a.startDate.month,
-              a.startDate.day,
-            ).compareTo(
-              DateTime(b.startDate.year, b.startDate.month, b.startDate.day),
-            );
-        if (dateCmp != 0) return dateCmp;
-        final startCmp = (a.startTime.hour * 60 + a.startTime.minute).compareTo(
-          b.startTime.hour * 60 + b.startTime.minute,
-        );
-        if (startCmp != 0) return startCmp;
-        return (a.endTime.hour * 60 + a.endTime.minute).compareTo(
-          b.endTime.hour * 60 + b.endTime.minute,
-        );
-      });
-
-    final grouped = <DateTime, List<BookingSlotModel>>{};
-    for (final slot in sorted) {
-      final key = DateTime(
-        slot.startDate.year,
-        slot.startDate.month,
-        slot.startDate.day,
-      );
-      (grouped[key] ??= []).add(slot);
-    }
-
-    return [
-      for (final entry in grouped.entries)
-        (date: entry.key, slots: entry.value),
-    ];
-  }
-
   Widget _buildSlotsCard(
     BuildContext context,
     BookingModel booking,
     List<BookingSlotModel> slots,
   ) {
-    final groups = _groupSlotsByDate(slots);
+    final billing = billingOf(booking);
+    // A booking is one stretch: the earliest start to the latest end.
+    final start = slots.isEmpty
+        ? null
+        : slots.map((s) => s.startsAt).reduce((a, b) => a.isBefore(b) ? a : b);
+    final end = slots.isEmpty
+        ? null
+        : slots.map((s) => s.endsAt).reduce((a, b) => a.isAfter(b) ? a : b);
 
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _SectionTitle(
-                icon: Icons.calendar_today_rounded,
-                title: context.l10n.dateTime,
+              Expanded(
+                child: _SectionTitle(
+                  icon: Icons.calendar_today_rounded,
+                  title: context.l10n.dateTime,
+                ),
               ),
               Text(
                 context.l10n.hrsTotalCount(booking.calculatedDuration.round()),
@@ -859,111 +849,35 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                   context.colors.primary,
                 ),
               ),
+              if (billing != null) ...[
+                AppSpacing.sm.w,
+                RangeBillingInfoButton(
+                  start: billing.start,
+                  end: billing.end,
+                  entries: billing.entries,
+                ),
+              ],
             ],
           ),
           AppSpacing.md.h,
-          if (groups.isEmpty)
+          if (start == null || end == null)
             Text(
               context.l10n.noSlotsSelectedYet,
               style: context.textTheme.bodySmall?.colour(
                 context.colors.onSurfaceVariant,
               ),
             )
-          else
-            for (int i = 0; i < groups.length; i++) ...[
-              if (i > 0) AppSpacing.sm.h,
-              Builder(
-                builder: (context) {
-                  final group = groups[i];
-                  final dayHours = group.slots.fold<double>(
-                    0,
-                    (sum, s) => sum + s.hours,
-                  );
-
-                  return QuickContainer(
-                    w: double.infinity,
-                    p: AppSpacing.smd,
-                    radius: AppRadius.md,
-                    color: context.colors.primary.withValues(alpha: 0.08),
-                    borderColor: context.colors.primary.withValues(alpha: 0.35),
-                    borderWidth: 1,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            QuickContainer(
-                              w: 24,
-                              h: 24,
-                              shape: .circle,
-                              color: context.colors.primary,
-                              alignment: Alignment.center,
-                              child: Text(
-                                '${i + 1}',
-                                style: context.textTheme.labelSmall
-                                    ?.bold()
-                                    .colour(context.colors.onPrimary),
-                              ),
-                            ),
-                            AppSpacing.smd.w,
-                            Expanded(
-                              child: Text(
-                                group.date.shortDayMonth,
-                                style: context.textTheme.labelMedium
-                                    ?.bold()
-                                    .colour(context.colors.onSurface),
-                              ),
-                            ),
-                            QuickContainer(
-                              px: AppSpacing.sm,
-                              py: AppSpacing.xs,
-                              radius: AppRadius.sm,
-                              color: context.colors.surfaceContainer,
-                              child: Text(
-                                context.l10n.hrsCount(dayHours.round()),
-                                style: context.textTheme.labelSmall
-                                    ?.bold()
-                                    .colour(context.colors.primary),
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.xs.h,
-                        for (int j = 0; j < group.slots.length; j++) ...[
-                          if (j > 0) AppSpacing.xxs.h,
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              left: 24 + AppSpacing.smd,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '${group.slots[j].startTime.format(context)} – ${group.slots[j].endTime.format(context)}',
-                                    style: context.textTheme.bodySmall?.colour(
-                                      context.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                                if (group.slots.length > 1)
-                                  Text(
-                                    context.l10n.hrsCount(
-                                      group.slots[j].hours.round(),
-                                    ),
-                                    style: context.textTheme.labelSmall?.colour(
-                                      context.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+          else ...[
+            _SummaryRow(
+              label: context.l10n.bookingStart,
+              value: '${start.ddMMMMyyyy}, ${start.time12h}',
+            ),
+            AppSpacing.sm.h,
+            _SummaryRow(
+              label: context.l10n.bookingEnd,
+              value: '${end.ddMMMMyyyy}, ${end.time12h}',
+            ),
+          ],
         ],
       ),
     );
@@ -1143,6 +1057,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
   }
 
   Widget _buildPaymentSummaryCard(BuildContext context, BookingModel booking) {
+    final billing = billingOf(booking);
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1159,6 +1074,14 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             label:
                 '${context.l10n.baseAmount} (${booking.calculatedDuration.round()} hrs x ${(booking.hourlyRates.isNotEmpty ? booking.hourlyRates.fold<double>(0.0, (sum, r) => sum + r) : (booking.calculatedDuration > 0 ? booking.subtotalAmount / booking.calculatedDuration : 0.0)).toUsd})',
             value: booking.subtotalAmount.toUsd,
+            // How the hours were counted, for bookings that stored it.
+            info: billing == null
+                ? null
+                : RangeBillingInfoButton(
+                    start: billing.start,
+                    end: billing.end,
+                    entries: billing.entries,
+                  ),
           ),
           if (booking.discountAmount > 0) ...[
             AppSpacing.sm.h,
@@ -1286,21 +1209,34 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.valueColor,
+    this.info,
   });
 
   final String label;
   final String value;
   final Color? valueColor;
 
+  /// Shown right after the label, e.g. an ⓘ button.
+  final Widget? info;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: context.textTheme.bodySmall?.colour(
-            context.colors.onSurfaceVariant,
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: context.textTheme.bodySmall?.colour(
+                    context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              ?info,
+            ],
           ),
         ),
         Text(

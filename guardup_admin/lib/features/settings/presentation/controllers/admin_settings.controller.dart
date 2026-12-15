@@ -77,6 +77,7 @@ class AdminSettingsController extends AsyncNotifier<AdminSettingsModel> {
     required double adminCommissionPercentage,
     required double taxPercentage,
     required int minimumBookingHours,
+    required int maxBookingDays,
     required int defaultStartHour,
     required int defaultEndHour,
   }) async {
@@ -86,6 +87,7 @@ class AdminSettingsController extends AsyncNotifier<AdminSettingsModel> {
       JsonKeys.adminCommissionPercentage: adminCommissionPercentage,
       JsonKeys.taxPercentage: taxPercentage,
       JsonKeys.minimumBookingHours: minimumBookingHours,
+      JsonKeys.maxBookingDays: maxBookingDays,
       JsonKeys.defaultStartHour: defaultStartHour,
       JsonKeys.defaultEndHour: defaultEndHour,
     });

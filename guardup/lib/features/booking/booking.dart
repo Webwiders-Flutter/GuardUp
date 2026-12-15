@@ -15,6 +15,7 @@ export 'presentation/screens/booking_tracking.screen.dart';
 export 'presentation/screens/guard_booking.screen.dart';
 export 'presentation/screens/booking_listing.screen.dart';
 export 'presentation/screens/company_booking.screen.dart';
+export 'presentation/screens/company_guard_picker.screen.dart';
 export 'presentation/screens/company_guard_selection.screen.dart';
 export 'presentation/widgets/booking_card.widget.dart';
 export 'data/models/booking_period.model.dart';

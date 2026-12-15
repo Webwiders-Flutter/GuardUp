@@ -426,7 +426,10 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
             context.push(CompanyDetailsScreen.route, extra: comp);
           },
           onBookNow: () {
-            context.push(CompanyBookingScreen.route, extra: comp);
+            context.push(
+              CompanyGuardPickerScreen.route,
+              extra: CompanyGuardPickerArgs(company: comp),
+            );
           },
         );
       },

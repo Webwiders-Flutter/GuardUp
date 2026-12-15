@@ -16,39 +16,37 @@ void main() {
 
   const day = UserAvailabilityModel(id: 'd', userId: 'u');
 
-  blocTest<BookingPeriodCubit, ApiState<List<UserAvailabilityModel>>>(
-    'loads the weekly availability of the guard',
+  blocTest<BookingPeriodCubit, ApiState<GuardAvailabilities>>(
+    'loads the weekly availability of each guard',
     build: () {
       when(() => repository.getWeeklyAvailability('guard'))
           .thenAnswer((_) async => [day]);
       return BookingPeriodCubit(repository);
     },
-    act: (cubit) => cubit.loadAvailability('guard'),
+    act: (cubit) => cubit.loadAvailabilities(['guard']),
     expect: () => [
-      isA<ApiState<List<UserAvailabilityModel>>>().having(
+      isA<ApiState<GuardAvailabilities>>().having(
         (s) => s.isLoading,
         'isLoading',
         true,
       ),
-      isA<ApiState<List<UserAvailabilityModel>>>().having(
-        (s) => s.dataOrNull,
-        'data',
-        [day],
-      ),
+      isA<ApiState<GuardAvailabilities>>().having((s) => s.dataOrNull, 'data', {
+        'guard': [day],
+      }),
     ],
   );
 
-  blocTest<BookingPeriodCubit, ApiState<List<UserAvailabilityModel>>>(
+  blocTest<BookingPeriodCubit, ApiState<GuardAvailabilities>>(
     'keeps the failure when loading fails',
     build: () {
       when(() => repository.getWeeklyAvailability('guard'))
           .thenThrow(Exception('offline'));
       return BookingPeriodCubit(repository);
     },
-    act: (cubit) => cubit.loadAvailability('guard'),
+    act: (cubit) => cubit.loadAvailabilities(['guard']),
     skip: 1,
     expect: () => [
-      isA<ApiState<List<UserAvailabilityModel>>>()
+      isA<ApiState<GuardAvailabilities>>()
           .having((s) => s.isFailure, 'isFailure', true)
           .having((s) => s.errorOrNull, 'error', isA<ApiException>()),
     ],

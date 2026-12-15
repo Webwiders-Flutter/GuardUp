@@ -21,40 +21,51 @@ import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/bloc/booking_period/booking_period_cubit.dart';
 import '/features/booking/bloc/booking_action/booking_action_cubit.dart';
 import '/features/booking/data/models/booking.model.dart';
+import '/features/booking/data/models/booking_slot.model.dart';
 import '/features/body_guard/data/models/user_availability.model.dart';
-import '/features/booking/data/models/booking_period.model.dart';
-import '/core/utils/booking_coverage.dart';
+import '/core/utils/booking_hours.dart';
+import '/features/booking/data/models/billing_window.model.dart';
+import '/features/booking/data/models/booking_range.model.dart';
 import '/features/booking/data/models/create_booking_request.model.dart';
 import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/booking/booking_location_field.widget.dart';
-import '/shared/widgets/booking/booking_period_picker.widget.dart';
+import '/shared/widgets/booking/booking_range_picker.widget.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '/core/error/api_exception.dart';
-import '../widgets/billing_breakdown_sheet.widget.dart';
-import '../widgets/guard_busy_popup.dart';
+import '../widgets/guard_booked_popup.dart';
+import '../widgets/range_billing_sheet.widget.dart';
 import '/features/payments/presentation/screens/payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
-/// Guard booking: pick the dates, daily hours and location for one guard, check
-/// that the guard can work every day and book.
+/// Guard booking: pick the start, the end and the location for one or more
+/// guards and book. The whole stretch from start to end is booked; each guard
+/// is charged for the hours their weekly availability covers in it, and
+/// cannot be booked while a confirmed booking overlaps it. Pops `true` once
+/// booked.
 class GuardBookingScreen extends StatefulWidget {
   static const route = '/guard-booking';
 
-  final BodyGuardModel bodyguard;
+  /// The guards to book together: one for an individual guard, several when
+  /// picked from a company.
+  final List<BodyGuardModel> bodyguards;
 
-  const GuardBookingScreen({super.key, required this.bodyguard});
+  const GuardBookingScreen({super.key, required this.bodyguards});
 
   @override
   State<GuardBookingScreen> createState() => _GuardBookingScreenState();
 }
 
 class _GuardBookingScreenState extends State<GuardBookingScreen> {
-  final _periodNotifier = ValueNotifier<BookingPeriod?>(null);
+  final _rangeNotifier = ValueNotifier<BookingRange?>(null);
+  // The guards being booked; the customer can drop any but the last.
+  late final _guardsNotifier = ValueNotifier<List<BodyGuardModel>>(
+    List.of(widget.bodyguards),
+  );
   final _checkingNotifier = ValueNotifier<bool>(false);
   final _addressController = TextEditingController();
   double? _selectedLatitude;
@@ -63,19 +74,41 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
   @override
   void dispose() {
     _addressController.dispose();
-    _periodNotifier.dispose();
+    _rangeNotifier.dispose();
+    _guardsNotifier.dispose();
     _checkingNotifier.dispose();
     super.dispose();
   }
 
+  /// The hours each guard is charged for in [range].
+  List<RangeBillingEntry> _billing(
+    BuildContext context,
+    BookingRange range,
+    GuardAvailabilities availabilities,
+  ) {
+    final hours = context.read<AdminSettingsCubit>().settings;
+    return [
+      for (final guard in _guardsNotifier.value)
+        (
+          name: guard.name,
+          rate: guard.hourlyRate,
+          windows: BookingHours.of(
+            range,
+            (availabilities[guard.id] ?? const <UserAvailabilityModel>[])
+                .withDefaultHours(hours.defaultStartHour, hours.defaultEndHour),
+          ).billingWindows,
+        ),
+    ];
+  }
+
   Future<void> _onNext(BuildContext context) async {
-    final period = _periodNotifier.value;
-    if (period == null) {
-      AppSnackbar.error(context.l10n.selectBookingPeriod);
+    final range = _rangeNotifier.value;
+    if (range == null) {
+      AppSnackbar.error(context.l10n.selectBookingRange);
       return;
     }
     // The picked time may have passed while the form was open.
-    if (!period.shifts.first.start.isAfter(DateTime.now())) {
+    if (!range.start.isAfter(DateTime.now())) {
       AppSnackbar.error(context.l10n.periodStartInPast);
       return;
     }
@@ -88,39 +121,43 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
     final customerId = context.read<AuthBloc>().state.user?.id ?? '';
     if (days == null || customerId.isEmpty || _checkingNotifier.value) return;
 
-    final guard = widget.bodyguard;
+    final guards = _guardsNotifier.value;
 
     _checkingNotifier.value = true;
     try {
-      final busy = await availability.busyPeriods(
-        bodyguardIds: [guard.id],
-        period: period,
+      // Only confirmed bookings make a guard busy; availability only decides
+      // the hours that are charged.
+      final busy = await availability.busyBetween(
+        bodyguardIds: [for (final guard in guards) guard.id],
+        range: range,
       );
       if (!context.mounted) return;
-      final hours = context.read<AdminSettingsCubit>().settings;
-      final problems = BookingCoverage.problems(
-        period: period,
-        availabilities: days.withDefaultHours(
-          hours.defaultStartHour,
-          hours.defaultEndHour,
-        ),
-        busy: busy.where((slot) => slot.bodyguardId == guard.id),
-      );
-      if (problems.isNotEmpty) {
-        await showGuardBusyPopup(
-          context,
-          period: period,
-          problems: {guard.name: problems},
-        );
+      final booked = <String, List<BookingSlotModel>>{};
+      for (final guard in guards) {
+        final slots = busy.where((slot) => slot.bodyguardId == guard.id);
+        if (slots.isNotEmpty) booked[guard.name] = slots.toList();
+      }
+      if (booked.isNotEmpty) {
+        await showGuardBookedPopup(context, booked: booked);
+        return;
+      }
+
+      final billing = _billing(context, range, days);
+      final idle = billing.where((entry) => entry.windows.billedHours == 0);
+      if (idle.isNotEmpty) {
+        AppSnackbar.error(context.l10n.guardHasNoWorkingHours(idle.first.name));
         return;
       }
 
       final settings = context.read<AdminSettingsCubit>().settings;
-      final request = buildCreateBookingRequest(
+      final request = buildCreateBookingRequestForRange(
         customerId: customerId,
-        bodyguards: [guard],
-        companyId: guard.companyId,
-        period: period,
+        guards: [
+          for (var i = 0; i < guards.length; i++)
+            (guard: guards[i], windows: billing[i].windows),
+        ],
+        companyId: guards.first.companyId,
+        range: range,
         taxPercent: settings.taxPercentage,
         platformCommissionPercent: settings.adminCommissionPercentage,
         address: _addressController.text,
@@ -142,7 +179,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
         ),
       );
       // Booked: leave the form too.
-      if (context.mounted) context.pop();
+      if (context.mounted) context.pop(true);
     } on ApiException catch (e) {
       if (context.mounted) {
         AppSnackbar.error(context.apiErrorText(e, fallback: e.message));
@@ -152,19 +189,174 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
     }
   }
 
+  Widget _buildGuardCard(
+    BuildContext context,
+    BodyGuardModel guard, {
+    VoidCallback? onRemove,
+  }) {
+    final photoUrl = guard.displayAvatar;
+    final isNetworkPhoto = photoUrl.startsWith('http');
+    return QuickContainer(
+      w: double.infinity,
+      px: 12,
+      py: 15,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      color: context.colors.onPrimary,
+      border: Border.all(
+        color: context.colors.borderColor.withValues(alpha: 0.5),
+        width: 1,
+      ),
+      child: Row(
+        children: [
+          Stack(
+            alignment: AlignmentGeometry.bottomRight,
+            children: [
+              QuickContainer(
+                mb: 5,
+                mr: 5,
+                borderColor: context.colors.primary.withValues(alpha: 0.6),
+                borderWidth: 0.6,
+                clipBehavior: .hardEdge,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: isNetworkPhoto
+                      ? AppImage.network(
+                          imageUrl: photoUrl,
+                          fit: BoxFit.cover,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        )
+                      : AppImage.asset(
+                          assetPath: photoUrl.isNotEmpty
+                              ? photoUrl
+                              : Assets.images.profilePicture.path,
+                          fit: BoxFit.cover,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                ),
+              ),
+              Positioned(
+                child: Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: context.colors.primary,
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.sm.w,
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: .start,
+              children: [
+                Row(
+                  mainAxisAlignment: .spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          guard.name,
+                          style: context.textTheme.titleSmall?.bold().colour(
+                            context.colors.onSurface,
+                          ),
+                        ),
+                        AppSpacing.xxs.w,
+                        Assets.svg.verifiedShieldBadge.svg(
+                          width: 14,
+                          height: 14,
+                        ),
+                      ],
+                    ),
+                    // Rate in Primary
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: guard.hourlyRate.toUsd,
+                            style: context.textTheme.titleSmall?.bold().colour(
+                              context.colors.primary,
+                            ),
+                          ),
+                          TextSpan(
+                            text: context.l10n.perHourSlashSpaced,
+                            style: context.textTheme.labelSmall
+                                ?.copyWith(fontSize: 10)
+                                .colour(context.colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.xs.h,
+
+                if (guard.specializationLine != null) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          guard.specializationLine!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.labelSmall
+                              ?.copyWith(fontSize: 10)
+                              .colour(context.colors.primary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.xs.h,
+                ],
+
+                Row(
+                  children: [
+                    Icon(
+                      Icons.star_rounded,
+                      size: 13,
+                      color: context.colors.primary,
+                    ),
+                    AppSpacing.xxs.w,
+                    Text(
+                      guard.rating.toStringAsFixed(1),
+                      style: context.textTheme.labelSmall
+                          ?.copyWith(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          )
+                          .colour(context.colors.onSurface),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (onRemove != null) ...[
+            AppSpacing.xs.w,
+            InkResponse(
+              onTap: onRemove,
+              child: Icon(
+                Icons.close_rounded,
+                size: AppSizes.iconMd,
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final guardName = widget.bodyguard.name;
-    final photoPath =
-        widget.bodyguard.profileImageUrl ??
-        Assets.images.onboardingImage01.path;
-    final hourlyRate = widget.bodyguard.hourlyRate;
+    final guardIds = [for (final guard in widget.bodyguards) guard.id];
 
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              sl<BookingPeriodCubit>()..loadAvailability(widget.bodyguard.id),
+          create: (_) => sl<BookingPeriodCubit>()..loadAvailabilities(guardIds),
         ),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
       ],
@@ -188,173 +380,36 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                       AppSpacing.sm.h,
 
                       // 1. Mini Bodyguard Summary Card
-                      QuickContainer(
-                        w: double.infinity,
-                        px: 12,
-                        py: 15,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        color: context.colors.onPrimary,
-                        border: Border.all(
-                          color: context.colors.borderColor.withValues(
-                            alpha: 0.5,
-                          ),
-                          width: 1,
-                        ),
-                        child: Row(
+                      ValueListenableBuilder<List<BodyGuardModel>>(
+                        valueListenable: _guardsNotifier,
+                        builder: (context, guards, _) => Column(
                           children: [
-                            Stack(
-                              alignment: AlignmentGeometry.bottomRight,
-                              children: [
-                                QuickContainer(
-                                  mb: 5,
-                                  mr: 5,
-                                  borderColor: context.colors.primary
-                                      .withValues(alpha: 0.6),
-                                  borderWidth: 0.6,
-                                  clipBehavior: .hardEdge,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
-                                  ),
-                                  child: SizedBox(
-                                    width: 52,
-                                    height: 52,
-                                    child: AppImage.asset(
-                                      assetPath: photoPath,
-                                      fit: BoxFit.cover,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.md,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  child: Icon(
-                                    Icons.check_circle,
-                                    size: 18,
-                                    color: context.colors.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            AppSpacing.sm.w,
-
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: .start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: .spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            guardName,
-                                            style: context.textTheme.titleSmall
-                                                ?.bold()
-                                                .colour(
-                                                  context.colors.onSurface,
-                                                ),
-                                          ),
-                                          AppSpacing.xxs.w,
-                                          Assets.svg.verifiedShieldBadge.svg(
-                                            width: 14,
-                                            height: 14,
-                                          ),
-                                        ],
-                                      ),
-                                      // Rate in Primary
-                                      Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            TextSpan(
-                                              text: hourlyRate.toUsd,
-                                              style: context
-                                                  .textTheme
-                                                  .titleSmall
-                                                  ?.bold()
-                                                  .colour(
-                                                    context.colors.primary,
-                                                  ),
-                                            ),
-                                            TextSpan(
-                                              text: context
-                                                  .l10n
-                                                  .perHourSlashSpaced,
-                                              style: context
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.copyWith(fontSize: 10)
-                                                  .colour(
-                                                    context
-                                                        .colors
-                                                        .onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  AppSpacing.xs.h,
-
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: context.colors.success,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      AppSpacing.sm.w,
-                                      Text(
-                                        context
-                                            .l10n
-                                            .licensedArmedCorporateVisits,
-                                        style: context.textTheme.labelSmall
-                                            ?.copyWith(fontSize: 10)
-                                            .colour(context.colors.primary),
-                                      ),
-                                    ],
-                                  ),
-                                  AppSpacing.xs.h,
-
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.star_rounded,
-                                        size: 13,
-                                        color: context.colors.primary,
-                                      ),
-                                      AppSpacing.xxs.w,
-                                      Text(
-                                        widget.bodyguard.rating.toStringAsFixed(
-                                          1,
-                                        ),
-                                        style: context.textTheme.labelSmall
-                                            ?.copyWith(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w600,
-                                            )
-                                            .colour(context.colors.onSurface),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                            for (final guard in guards) ...[
+                              _buildGuardCard(
+                                context,
+                                guard,
+                                onRemove: guards.length > 1
+                                    ? () => _guardsNotifier.value = [
+                                        for (final g in guards)
+                                          if (g.id != guard.id) g,
+                                      ]
+                                    : null,
                               ),
-                            ),
+                              AppSpacing.sm.h,
+                            ],
                           ],
                         ),
                       ),
                       AppSpacing.lg.h,
 
                       // 2. Booking period
-                      BookingPeriodPicker(
-                        periodNotifier: _periodNotifier,
+                      BookingRangePicker(
+                        rangeNotifier: _rangeNotifier,
                         minimumHours: context.select<AdminSettingsCubit, int>(
                           (c) => c.settings.minimumBookingHours,
+                        ),
+                        maxDays: context.select<AdminSettingsCubit, int>(
+                          (c) => c.settings.maxBookingDays,
                         ),
                       ),
                       AppSpacing.lg.h,
@@ -372,214 +427,210 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                       // 4. PAYMENT SUMMARY Section
                       BlocBuilder<
                         BookingPeriodCubit,
-                        ApiState<List<UserAvailabilityModel>>
+                        ApiState<GuardAvailabilities>
                       >(
-                        builder: (context, availability) =>
-                            ValueListenableBuilder<BookingPeriod?>(
-                              valueListenable: _periodNotifier,
-                              builder: (context, period, _) {
-                                if (availability.isFailure) {
-                                  return AppStateView.error(
-                                    message: context.apiErrorText(
-                                      availability.errorOrNull,
-                                      fallback: availability.errorMessageOrNull,
-                                    ),
-                                    onAction: () => context
-                                        .read<BookingPeriodCubit>()
-                                        .loadAvailability(widget.bodyguard.id),
-                                  );
-                                }
-                                final durationHours = period?.totalHours ?? 0;
-                                final operativeSubtotal =
-                                    hourlyRate * durationHours;
-                                final taxPercent = context
-                                    .select<AdminSettingsCubit, double>(
-                                      (c) => c.settings.taxPercentage,
-                                    );
-                                final taxAmount =
-                                    operativeSubtotal * (taxPercent / 100.0);
-                                final finalTotal =
-                                    operativeSubtotal + taxAmount;
+                        builder: (context, availability) => ListenableBuilder(
+                          listenable: Listenable.merge([
+                            _rangeNotifier,
+                            _guardsNotifier,
+                          ]),
+                          builder: (context, _) {
+                            final range = _rangeNotifier.value;
+                            if (availability.isFailure) {
+                              return AppStateView.error(
+                                message: context.apiErrorText(
+                                  availability.errorOrNull,
+                                  fallback: availability.errorMessageOrNull,
+                                ),
+                                onAction: () => context
+                                    .read<BookingPeriodCubit>()
+                                    .loadAvailabilities(guardIds),
+                              );
+                            }
+                            // Hours differ per guard: only the time inside a
+                            // guard's weekly availability is charged.
+                            final availabilities = availability.dataOrNull;
+                            final billing =
+                                range == null || availabilities == null
+                                ? const <RangeBillingEntry>[]
+                                : _billing(context, range, availabilities);
+                            final durationHours = billing.fold<int>(
+                              0,
+                              (sum, entry) => sum + entry.windows.billedHours,
+                            );
+                            final operativeSubtotal = billing.fold<double>(
+                              0,
+                              (sum, entry) =>
+                                  sum + entry.rate * entry.windows.billedHours,
+                            );
+                            final taxPercent = context
+                                .select<AdminSettingsCubit, double>(
+                                  (c) => c.settings.taxPercentage,
+                                );
+                            final taxAmount =
+                                operativeSubtotal * (taxPercent / 100.0);
+                            final finalTotal = operativeSubtotal + taxAmount;
 
-                                return QuickContainer(
-                                  w: double.infinity,
-                                  p: AppSpacing.md,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.lg,
-                                  ),
-                                  color: context.colors.onPrimary,
-                                  border: Border.all(
-                                    color: context.colors.borderColor
-                                        .withValues(alpha: 0.5),
-                                    width: 1,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: .start,
+                            return QuickContainer(
+                              w: double.infinity,
+                              p: AppSpacing.md,
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                              color: context.colors.onPrimary,
+                              border: Border.all(
+                                color: context.colors.borderColor.withValues(
+                                  alpha: 0.5,
+                                ),
+                                width: 1,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: .start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            context.l10n.paymentSummary,
-                                            style: context.textTheme.labelMedium
-                                                ?.bold()
-                                                .copyWith(letterSpacing: 0.8)
-                                                .colour(
-                                                  context
-                                                      .colors
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: AppSpacing.sm,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: context.colors.primary
-                                                  .withValues(alpha: 0.12),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: Border.all(
-                                                color: context.colors.primary
-                                                    .withValues(alpha: 0.5),
-                                                width: 0.8,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              context.l10n.executiveTier,
-                                              style: context
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.copyWith(
-                                                    fontSize: 9.5,
-                                                    letterSpacing: 0.5,
-                                                  )
-                                                  .colour(
-                                                    context.colors.primary,
-                                                  ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-
-                                      Divider(
-                                        color: context.colors.outlineVariant
-                                            .withValues(alpha: 0.4),
-                                        height: 25,
-                                      ),
-
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Row(
-                                              children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    context.l10n
-                                                        .operativeRateSummary(
-                                                          hourlyRate.toUsd,
-                                                          durationHours,
-                                                        ),
-                                                    style: context
-                                                        .textTheme
-                                                        .bodySmall
-                                                        ?.colour(
-                                                          context
-                                                              .colors
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                  ),
-                                                ),
-                                                if (period != null)
-                                                  BillingInfoButton(
-                                                    period: period,
-                                                    entries: [
-                                                      (
-                                                        name: guardName,
-                                                        rate: hourlyRate,
-                                                      ),
-                                                    ],
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                          Text(
-                                            operativeSubtotal.toUsd,
-                                            style: context.textTheme.bodySmall
-                                                ?.colour(
-                                                  context.colors.onSurface,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                      AppSpacing.sm.h,
-
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'Tax (${taxPercent.toStringAsFixed(taxPercent % 1 == 0 ? 0 : 1)}%)',
-                                            style: context.textTheme.bodySmall
-                                                ?.colour(
-                                                  context
-                                                      .colors
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                          Text(
-                                            taxAmount.toUsd,
-                                            style: context.textTheme.bodySmall
-                                                ?.colour(
-                                                  context.colors.onSurface,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                      Divider(
-                                        color: context.colors.outlineVariant
-                                            .withValues(alpha: 0.4),
-                                        height: 25,
-                                      ),
-
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            context.l10n.totalAmount,
-                                            style: context.textTheme.labelMedium
-                                                ?.bold()
-                                                .colour(
-                                                  context.colors.onSurface,
-                                                ),
-                                          ),
-                                          Text(
-                                            finalTotal.toUsd,
-                                            style: context.textTheme.titleLarge
-                                                ?.bold()
-                                                .colour(context.colors.primary),
-                                          ),
-                                        ],
-                                      ),
-                                      // AppSpacing.xxs.h,
-
                                       Text(
-                                        context.l10n.includesAllTaxesInsurance,
-                                        style: context.textTheme.labelSmall
-                                            ?.copyWith(fontSize: 10)
+                                        context.l10n.paymentSummary,
+                                        style: context.textTheme.labelMedium
+                                            ?.bold()
+                                            .copyWith(letterSpacing: 0.8)
                                             .colour(
-                                              context.colors.onSurfaceVariant
-                                                  .withValues(alpha: 0.6),
+                                              context.colors.onSurfaceVariant,
                                             ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.sm,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.colors.primary
+                                              .withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                          border: Border.all(
+                                            color: context.colors.primary
+                                                .withValues(alpha: 0.5),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          context.l10n.executiveTier,
+                                          style: context.textTheme.labelSmall
+                                              ?.copyWith(
+                                                fontSize: 9.5,
+                                                letterSpacing: 0.5,
+                                              )
+                                              .colour(context.colors.primary),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                );
-                              },
-                            ),
+
+                                  Divider(
+                                    color: context.colors.outlineVariant
+                                        .withValues(alpha: 0.4),
+                                    height: 25,
+                                  ),
+
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                context.l10n.operativeCostHours(
+                                                  durationHours,
+                                                ),
+                                                style: context
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.colour(
+                                                      context
+                                                          .colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ),
+                                            if (range != null &&
+                                                billing.isNotEmpty)
+                                              RangeBillingInfoButton(
+                                                start: range.start,
+                                                end: range.end,
+                                                entries: billing,
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        operativeSubtotal.toUsd,
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(context.colors.onSurface),
+                                      ),
+                                    ],
+                                  ),
+                                  AppSpacing.sm.h,
+
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Tax (${taxPercent.toStringAsFixed(taxPercent % 1 == 0 ? 0 : 1)}%)',
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(
+                                              context.colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      Text(
+                                        taxAmount.toUsd,
+                                        style: context.textTheme.bodySmall
+                                            ?.colour(context.colors.onSurface),
+                                      ),
+                                    ],
+                                  ),
+                                  Divider(
+                                    color: context.colors.outlineVariant
+                                        .withValues(alpha: 0.4),
+                                    height: 25,
+                                  ),
+
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        context.l10n.totalAmount,
+                                        style: context.textTheme.labelMedium
+                                            ?.bold()
+                                            .colour(context.colors.onSurface),
+                                      ),
+                                      Text(
+                                        finalTotal.toUsd,
+                                        style: context.textTheme.titleLarge
+                                            ?.bold()
+                                            .colour(context.colors.primary),
+                                      ),
+                                    ],
+                                  ),
+                                  // AppSpacing.xxs.h,
+
+                                  Text(
+                                    context.l10n.includesAllTaxesInsurance,
+                                    style: context.textTheme.labelSmall
+                                        ?.copyWith(fontSize: 10)
+                                        .colour(
+                                          context.colors.onSurfaceVariant
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ),
 
                       AppSpacing.xl.h,

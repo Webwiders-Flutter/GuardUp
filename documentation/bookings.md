@@ -2,15 +2,16 @@
 
 A customer books one or more bodyguards, either independent guards or a company's guards, for the same hours on every day of a date range.
 
-## Daily booking windows
+## Booking window: start to end
 
-The customer picks a start date, an end date, a daily start time and a daily end time (whole hours), e.g. 14 to 20 Dec, 09:00 to 17:00. Since `20261214000002_daily_booking_windows.sql`:
+A booking is one continuous stretch: **start date + start time** to **end date + end time**, e.g. 14 Dec 10:00 to 17 Dec 18:00 (`BookingRange`). The whole stretch is booked; the weekly availability only decides **what is charged**. This replaces the daily windows of `20261214000002_daily_booking_windows.sql`. The database needs no change: its clash checks already compare `start_date + start_time` with `end_date + end_time`, so a slot can span several days.
 
-- **Rows:** one `booking_slots` row per guard and day. A night shift (end time before start time) ends on the next day: `end_date = start_date + 1`. The range is the days shifts start on, at most 90.
-- **A guard can be booked only if every day** is inside their weekly availability and does not overlap a `CONFIRMED` booking. One day off or one booked day rules them out. Pending, rejected and cancelled bookings do not block.
-- **Availability rule** (`BookingCoverage` in the app, `bodyguard_covers` in the database): "11:59 PM" or midnight as closing time is the end of the day; an overnight working day runs into the next one; working hours that touch are joined.
-- **Price:** days × daily hours × hourly rate. `admin_settings.minimum_booking_hours` is the minimum **per day**.
-- The first shift must start in the future.
+- **Rows:** one `booking_slots` row per guard, from the start to the end of the booking. `hours` is the guard's billed hours. The range is at most `admin_settings.max_booking_days` days (default 90, set in the admin panel under Settings → Bookings; `20261215000001_add_max_booking_days_to_admin_settings.sql`); the start must be in the future; the duration must be at least `admin_settings.minimum_booking_hours`.
+- **Busy (`booking_slots`):** a guard cannot be booked when a `CONFIRMED` booking overlaps the range (`get_busy_periods`; `BookingPeriodCubit.busyBetween`). A popup lists those bookings per guard. Pending, rejected and cancelled bookings do not block. Availability never blocks.
+- **Hours charged (`user_availabilities`):** `BookingHours.of(range, availabilities)` adds up, for every working window of the guard that falls in the range, the time inside the range. A window that runs past midnight belongs to the day it starts; "11:59 PM" is the end of the day. A day off adds nothing. The total is **rounded up to a whole hour** per guard. A guard with no working hours in the range cannot be booked.
+- **Price:** per guard, billed hours × hourly rate; the booking subtotal is the sum over guards. Guards of one booking therefore usually have different hours. `bookings.calculated_duration` is `subtotal ÷ sum of hourly rates`, so the detail screen's "hours × rates" matches the subtotal.
+- **Stored calculation:** `booking_slots.billing_windows` (JSONB, `20261215000000_booking_slot_billing_windows.sql`) keeps the windows that were charged for the slot's guard: `[{"start": "2026-12-14T10:00:00.000", "end": "2026-12-14T18:00:00.000", "minutes": 480}, …]`, in the booking location's wall clock time. `hours` is their total, rounded up. It is written once when the booking is created, so a later change of the guard's availability does not change an existing booking. Bookings made before the column existed have `[]` and show no breakdown.
+- **ⓘ** (`RangeBillingInfoButton`) opens the calculation per guard: each working window with its hours, the rounding, and `hours × rate = amount`. It is on the booking screen (calculated live from the availability) and on the **Payment Summary** card of the booking details (read from `billing_windows`).
 - **No availability set** (no day marked as working): the admin's `default_start_hour`–`default_end_hour` applies to every day (`20261214000003_default_availability_hours.sql`: `effective_availability`, used by the search and by `is_available_now`; `withDefaultHours` in the app). The guard sees a "set your availability" banner on the home screen, the company sees one on the guard's card and details. A guard therefore cannot block the whole week by unticking every day.
 - **Available all the time** in the availability form ticks every day with 12:00 AM to 11:59 PM; it still has to be saved.
 
@@ -23,7 +24,7 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 | Object | Notes |
 |---|---|
 | `public.bookings` | `customer_id` → `users.id`, `bodyguard_ids UUID[]` → `bodyguards.id`, `company_id` → `companies.id` (null for independent guards), pricing columns, `address`, `rejection_reason`, `cancellation_reason` / `cancelled_by` / `cancelled_at`. |
-| `public.booking_slots` | One row per date/time window (`start_date`, `end_date`, `start_time`, `end_time`, `hours`, optional `bodyguard_id`). Cascades with the booking. |
+| `public.booking_slots` | One row per guard and booking: the stretch from `start_date`/`start_time` to `end_date`/`end_time`, the billed `hours` and how they were counted (`billing_windows`); optional `bodyguard_id`. Cascades with the booking. |
 | `public.booking_status` | `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`. There is no ongoing or completed status. |
 | `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended in the booking's `timezone`. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
@@ -126,14 +127,16 @@ Completion, pending booking expiry and expiry reminders all use this zone. Still
 
 ## Mobile app booking flows (`guardup/lib/features/booking/`)
 
-Both use `BookingPeriodPicker` (`shared/widgets/booking/`) and show an ⓘ next to **Operative Rate** that opens the calculation (`BillingInfoButton`).
+`GuardBookingScreen` uses `BookingRangePicker` (`shared/widgets/booking/`) and shows an ⓘ next to the operative cost (`RangeBillingInfoButton`). `BookingPeriodPicker`, `BookingPeriod` and `BillingInfoButton` belong to the earlier date-first company flow, which is kept but no longer opened.
 
-**One guard** (`GuardBookingScreen`, `/guard-booking`, `extra`: the guard). `BookingPeriodCubit` loads the guard's availability. On **Next** it calls `get_busy_periods`; if any day is outside the availability or already booked, a popup lists those days with the reason and nothing is created.
+**One guard or several** (`GuardBookingScreen`, `/guard-booking`, `extra`: a guard, or a `List<BodyGuardModel>`). It shows one summary card per guard, the picker, the location and the payment summary (the hourly rates of all guards add up). `BookingPeriodCubit.loadAvailabilities` loads each guard's weekly availability. On **Next** it calls `get_busy_periods`; if a guard has a confirmed booking in the range, a popup lists them and nothing is created. It pops `true` once booked.
 
-**Company**, two screens:
+**Company** (Book now on a company): guards first, then the date and time.
 
-1. `CompanyBookingScreen` (`/company-booking`): company card, picker and `BookingLocationField`.
-2. `CompanyGuardSelectionScreen` (`/company-guard-selection`): receives `CompanyGuardSelectionArgs` (company, period, address/coordinates, optional `initialBodyguard`), loads `BodyguardsBloc` with `BodyguardFilters(period: ...)` backed by `bodyguards_available_for_slots`, pre-selects `initialBodyguard` when listed (or notes that they are unavailable), and shows a sticky bar and payment summary sheet. Confirmed bookings are checked again before the booking is created.
+1. `CompanyGuardPickerScreen` (`/company-guard-picker`, `CompanyGuardPickerArgs`: company, optional `initialBodyguard`): the company's ACTIVE guards with multi-select, search (name or service area) and filters. **Next** opens `GuardBookingScreen` with the selected guards.
+2. `GuardBookingScreen` as above.
+
+`CompanyBookingScreen` / `CompanyGuardSelectionScreen` (date and time first, then guards) are the previous flow. They are kept and still routed, but nothing opens them.
 
 Both flows create the booking (`BookingActionCubit`) **before** opening `PaymentSuccessScreen`, so the receipt shows the stored booking number, amount and date. There is no separate confirmation screen: **Go Back** leaves the receipt and the booking form(s), returning to where the booking was started.
 

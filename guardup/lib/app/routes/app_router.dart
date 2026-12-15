@@ -426,6 +426,14 @@ final class AppRouter {
         },
       ),
       GoRoute(
+        path: CompanyGuardPickerScreen.route,
+        builder: (context, state) {
+          return CompanyGuardPickerScreen(
+            args: state.extra as CompanyGuardPickerArgs,
+          );
+        },
+      ),
+      GoRoute(
         path: CompanyGuardSelectionScreen.route,
         builder: (context, state) {
           return CompanyGuardSelectionScreen(
@@ -436,7 +444,13 @@ final class AppRouter {
       GoRoute(
         path: GuardBookingScreen.route,
         builder: (context, state) {
-          return GuardBookingScreen(bodyguard: state.extra! as BodyGuardModel);
+          // One guard, or the guards picked from a company.
+          final extra = state.extra;
+          return GuardBookingScreen(
+            bodyguards: extra is List<BodyGuardModel>
+                ? extra
+                : [extra! as BodyGuardModel],
+          );
         },
       ),
       GoRoute(

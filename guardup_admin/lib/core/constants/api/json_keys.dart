@@ -126,6 +126,7 @@ final class JsonKeys {
   static const String adFee = 'ad_fee';
   static const String adDurationDays = 'ad_duration_days';
   static const String minimumBookingHours = 'minimum_booking_hours';
+  static const String maxBookingDays = 'max_booking_days';
   static const String defaultStartHour = 'default_start_hour';
   static const String defaultEndHour = 'default_end_hour';
   static const String remindExpiryBefore = 'remind_expiry_before';

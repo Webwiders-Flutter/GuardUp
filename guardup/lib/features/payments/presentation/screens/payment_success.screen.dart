@@ -334,20 +334,16 @@ class PaymentSuccessScreen extends StatelessWidget {
       final slots = [...?booking.slots]
         ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
       if (slots.isNotEmpty) {
-        final first = slots.first;
-        final last = slots.last.startDate;
-        rows.addAll([
-          (
-            label: l10n.receiptBookingDates,
-            value: first.startDate.isSameDay(last)
-                ? first.startDate.readableDate
-                : '${first.startDate.readableDate} – ${last.readableDate}',
-          ),
-          (
-            label: l10n.receiptDailyTime,
-            value: '${first.startsAt.time12h} – ${first.endsAt.time12h}',
-          ),
-        ]);
+        // One continuous stretch: the first start to the last end.
+        final end = slots
+            .map((slot) => slot.endsAt)
+            .reduce((a, b) => a.isAfter(b) ? a : b);
+        rows.add((
+          label: l10n.receiptSchedule,
+          value:
+              '${slots.first.startsAt.formattedDateTime} –\n'
+              '${end.formattedDateTime}',
+        ));
       }
       final guards = booking.bodyguards?.map((g) => g.name).join(', ') ?? '';
       if (guards.isNotEmpty) {

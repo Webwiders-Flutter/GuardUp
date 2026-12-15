@@ -96,6 +96,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   // ── Bookings Controllers ────────────────────────────────────────────────────
   final TextEditingController _minimumBookingHoursController =
       TextEditingController();
+  final TextEditingController _maxBookingDaysController =
+      TextEditingController();
   final TextEditingController _defaultStartHourController =
       TextEditingController();
   final TextEditingController _defaultEndHourController =
@@ -187,6 +189,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _minimumHourlyRateController.dispose();
     _maximumHourlyRateController.dispose();
     _minimumBookingHoursController.dispose();
+    _maxBookingDaysController.dispose();
     _defaultStartHourController.dispose();
     _defaultEndHourController.dispose();
     _remindExpiryBeforeController.dispose();
@@ -233,6 +236,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
       2,
     );
     _minimumBookingHoursController.text = model.minimumBookingHours.toString();
+    _maxBookingDaysController.text = model.maxBookingDays.toString();
     _defaultStartHourController.text = model.defaultStartHour.toString();
     _defaultEndHourController.text = model.defaultEndHour.toString();
     _remindExpiryBeforeController.text = model.remindExpiryBefore.toString();
@@ -506,6 +510,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             double.tryParse(_maximumHourlyRateController.text.trim()) ?? 0.0,
         JsonKeys.minimumBookingHours:
             int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
+        JsonKeys.maxBookingDays:
+            int.tryParse(_maxBookingDaysController.text.trim()) ?? 90,
         JsonKeys.defaultStartHour: startHour,
         JsonKeys.defaultEndHour: endHour,
         'latest_ios_version': _latestIosVersionController.text.trim(),
@@ -683,6 +689,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                   formKey: _bookingsFormKey,
                                   minimumBookingHoursController:
                                       _minimumBookingHoursController,
+                                  maxBookingDaysController:
+                                      _maxBookingDaysController,
                                   defaultStartHourController:
                                       _defaultStartHourController,
                                   defaultEndHourController:

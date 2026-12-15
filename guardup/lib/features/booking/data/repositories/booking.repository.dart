@@ -52,13 +52,16 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     BookingFilters filters = const BookingFilters(),
     CustomQueryBuilder? customQuery,
   }) async {
+    // The booking number and address are on the booking; guards are found by
+    // name first, then matched through the booking's guard ids.
+    final searchFilter = await _searchFilter(search);
     final result = await super.getPaginated(
       page: page,
       pageSize: pageSize,
       isActive: isActive,
-      search: search,
       selectColumnsOverride: selectColumnsOverride,
       customQuery: (query) {
+        if (searchFilter != null) query = query.or(searchFilter);
         final statuses = filters.statuses;
         if (statuses != null && statuses.isNotEmpty) {
           query = query.inFilter(
@@ -87,6 +90,27 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
 
     final enriched = await _attachBodyguards(result.data);
     return (data: enriched, total: result.total);
+  }
+
+  /// The `or()` filter for [search]: booking number, address, or a guard whose
+  /// name matches. `null` when there is nothing to search.
+  Future<String?> _searchFilter(String? search) async {
+    final text = search?.trim().replaceAll('"', '') ?? '';
+    if (text.isEmpty) return null;
+    final rows = await client
+        .from(DatabaseTables.bodyguards)
+        .select(JsonKeys.id)
+        .ilike(JsonKeys.name, '%$text%')
+        .limit(200);
+    final guardIds = [
+      for (final row in rows as List<dynamic>)
+        (row as Map<String, dynamic>)[JsonKeys.id] as String,
+    ];
+    return [
+      buildSearchFilter(text),
+      if (guardIds.isNotEmpty)
+        '${JsonKeys.bodyguardIds}.ov.{${guardIds.join(',')}}',
+    ].whereType<String>().join(',');
   }
 
   /// Fetches a single booking by [id] including its slots and customer summary.
@@ -303,15 +327,28 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     required List<String> bodyguardIds,
     required BookingPeriod period,
   }) async {
-    if (bodyguardIds.isEmpty) return const [];
     final shifts = period.shifts;
+    return getBusyBetween(
+      bodyguardIds: bodyguardIds,
+      start: shifts.first.start,
+      end: shifts.last.end,
+    );
+  }
+
+  /// CONFIRMED slots of [bodyguardIds] that overlap [start]–[end].
+  Future<List<BookingSlotModel>> getBusyBetween({
+    required List<String> bodyguardIds,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    if (bodyguardIds.isEmpty) return const [];
 
     final rows = await client.rpc(
       DatabaseFunctions.getBusyPeriods,
       params: {
         JsonKeys.pBodyguardIds: bodyguardIds,
-        JsonKeys.pStart: shifts.first.start.toIso8601String(),
-        JsonKeys.pEnd: shifts.last.end.toIso8601String(),
+        JsonKeys.pStart: start.toIso8601String(),
+        JsonKeys.pEnd: end.toIso8601String(),
       },
     );
 

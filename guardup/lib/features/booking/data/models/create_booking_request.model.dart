@@ -4,7 +4,9 @@ import '/core/constants/api/json_keys.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '../enums/booking_status.enum.dart';
+import 'billing_window.model.dart';
 import 'booking_period.model.dart';
+import 'booking_range.model.dart';
 
 /// Request payload for inserting a row into `public.booking_slots`.
 class CreateBookingSlotRequest {
@@ -15,6 +17,7 @@ class CreateBookingSlotRequest {
     required this.startTime,
     required this.endTime,
     required this.hours,
+    this.billingWindows = const [],
   });
 
   final String? bodyguardId;
@@ -23,6 +26,9 @@ class CreateBookingSlotRequest {
   final String startTime;
   final String endTime;
   final double hours;
+
+  /// How [hours] were counted (`booking_slots.billing_windows`).
+  final List<BillingWindow> billingWindows;
 
   Map<String, dynamic> toJson(String bookingId) => <String, dynamic>{
     JsonKeys.bookingId: bookingId,
@@ -33,6 +39,9 @@ class CreateBookingSlotRequest {
     JsonKeys.startTime: startTime.trim(),
     JsonKeys.endTime: endTime.trim(),
     JsonKeys.hours: hours,
+    JsonKeys.billingWindows: [
+      for (final window in billingWindows) window.toJson(),
+    ],
   };
 }
 
@@ -181,5 +190,69 @@ CreateBookingRequest buildCreateBookingRequest({
     longitude: longitude,
     timezone: _timezoneAt(latitude, longitude),
     slots: slotRequests,
+  );
+}
+
+/// Builds a [CreateBookingRequest] for [guards] over [range]: one slot per
+/// guard from the start to the end of the range. Each guard is charged for
+/// the hours they are available (the sum of their [BillingWindow]s), so the hours (and
+/// the slot's `hours`) differ per guard.
+CreateBookingRequest buildCreateBookingRequestForRange({
+  required String customerId,
+  required List<({BodyGuardModel guard, List<BillingWindow> windows})> guards,
+  String? companyId,
+  required BookingRange range,
+  double discountAmount = 0.0,
+  double taxPercent = 0.0,
+  double platformCommissionPercent = 0.0,
+  String? address,
+  double? latitude,
+  double? longitude,
+}) {
+  final hourlyRates = [for (final entry in guards) entry.guard.hourlyRate];
+  final subtotal = guards.fold<double>(
+    0.0,
+    (sum, entry) => sum + entry.guard.hourlyRate * entry.windows.billedHours,
+  );
+  final totalRate = hourlyRates.fold<double>(0.0, (sum, rate) => sum + rate);
+  final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
+  final taxableAmount = subtotal - effectiveDiscount;
+  final commissionAmount = taxableAmount * (platformCommissionPercent / 100.0);
+  final taxAmount = taxableAmount * (taxPercent / 100.0);
+
+  return CreateBookingRequest(
+    customerId: customerId,
+    bodyguardIds: [for (final entry in guards) entry.guard.id],
+    companyId: companyId,
+    // The hours that, at the guards' combined rate, give the subtotal.
+    calculatedDuration: totalRate > 0 ? subtotal / totalRate : 0,
+    hourlyRates: hourlyRates,
+    subtotalAmount: subtotal,
+    discountAmount: effectiveDiscount,
+    taxPercent: taxPercent,
+    taxAmount: taxAmount,
+    platformCommission: platformCommissionPercent,
+    platformCommissionAmount: commissionAmount,
+    totalAmount: taxableAmount + taxAmount,
+    address: address,
+    latitude: latitude,
+    longitude: longitude,
+    timezone: _timezoneAt(latitude, longitude),
+    slots: [
+      for (final entry in guards)
+        CreateBookingSlotRequest(
+          bodyguardId: entry.guard.id,
+          startDate: DateTime(
+            range.start.year,
+            range.start.month,
+            range.start.day,
+          ),
+          endDate: DateTime(range.end.year, range.end.month, range.end.day),
+          startTime: '${range.start.time24h}:00',
+          endTime: '${range.end.time24h}:00',
+          hours: entry.windows.billedHours.toDouble(),
+          billingWindows: entry.windows,
+        ),
+    ],
   );
 }

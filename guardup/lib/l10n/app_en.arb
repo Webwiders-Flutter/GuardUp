@@ -2020,10 +2020,7 @@
   "@bannerSizeInvalid": {"description": "Advertisement form and payment receipt", "placeholders": {"width": {"type": "int"}, "height": {"type": "int"}}},
   "receiptPaidOn": "Paid on",
   "@receiptPaidOn": {"description": "Advertisement form and payment receipt"},
-  "receiptBookingDates": "Booking dates",
-  "@receiptBookingDates": {"description": "Advertisement form and payment receipt"},
-  "receiptDailyTime": "Daily time",
-  "@receiptDailyTime": {"description": "Advertisement form and payment receipt"},
+  "receiptSchedule": "Schedule",
   "receiptGuards": "Bodyguards",
   "@receiptGuards": {"description": "Advertisement form and payment receipt"},
   "receiptLocation": "Location",
@@ -2056,4 +2053,67 @@
   "@planSummaryCapped": {"description": "Membership plans subtitle", "placeholders": {"plan": {"type": "String"}, "discount": {"type": "String"}, "limit": {"type": "String"}, "price": {"type": "String"}}},
   "planSummaryNoDiscount": "{plan} costs {price} a month.",
   "@planSummaryNoDiscount": {"description": "Membership plans subtitle", "placeholders": {"plan": {"type": "String"}, "price": {"type": "String"}}}
+  ,
+  "rangeBelowMinimum": "Book at least {minimum} hours.",
+  "@rangeBelowMinimum": {
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingDates": "Booking dates",
+  "rangeEndBeforeStart": "The end must be after the start.",
+  "selectBookingRange": "Please select the start and end date and time.",
+  "rangeElapsed": "{hours} hrs from start to end. Each guard is charged only for the hours they are available.",
+  "@rangeElapsed": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "operativeCostHours": "Operative cost ({hours} hrs)",
+  "@operativeCostHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "guardHasNoWorkingHours": "{name} has no working hours between the start and the end.",
+  "@guardHasNoWorkingHours": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guardsAlreadyBookedMessage": "These guards already have a confirmed booking during your dates.",
+  "billingFromAvailability": "Each guard is charged for the hours they are available between the start and the end.",
+  "noAvailableHoursInRange": "No available hours in this period",
+  "roundedUpToWholeHour": "{worked} worked, rounded up to {billed} hrs",
+  "@roundedUpToWholeHour": {
+    "placeholders": {
+      "worked": {
+        "type": "String"
+      },
+      "billed": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingStart": "Start",
+  "bookingEnd": "End"
 }

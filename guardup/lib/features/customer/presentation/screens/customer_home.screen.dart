@@ -344,8 +344,8 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                         },
                         onBookNow: () {
                           context.push(
-                            CompanyBookingScreen.route,
-                            extra: company,
+                            CompanyGuardPickerScreen.route,
+                            extra: CompanyGuardPickerArgs(company: company),
                           );
                         },
                       );
@@ -396,11 +396,10 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                     enablePullToRefresh: false,
                     initialLoaderBuilder: (_) =>
                         const BodyGuardListSkeleton(itemCount: 3),
-                    separatorBuilder: (context, index) => AppSpacing.sm.h,
+                    separatorBuilder: (context, index) => AppSpacing.md.h,
                     itemBuilder: (context, guard, index) {
                       return BodyGuardCard(
                         bodyguard: guard,
-                        isCompact: true,
                         role: UserRole.customer,
                         onTap: () {
                           context.push(GuardDetailScreen.route, extra: guard);
@@ -409,7 +408,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                           BodyguardSaveToggled(guard),
                         ),
                         onBookNow: () {
-                          context.push(GuardDetailScreen.route, extra: guard);
+                          context.push(GuardBookingScreen.route, extra: guard);
                         },
                       );
                     },

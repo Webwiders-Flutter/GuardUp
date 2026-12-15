@@ -541,6 +541,13 @@ class _CompanyGuardSelectionViewState
                         builder: (context, selectedMap, _) {
                           return BodyGuardCard(
                             bodyguard: guard,
+                            // Distances from the booking location.
+                            distanceOrigin: context
+                                .read<BodyguardsBloc>()
+                                .state
+                                .filters
+                                .area
+                                ?.point,
                             // The search only returns free guards.
                             availabilityStatus:
                                 BodyguardAvailabilityStatus.available,

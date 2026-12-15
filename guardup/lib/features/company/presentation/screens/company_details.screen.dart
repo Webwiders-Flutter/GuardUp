@@ -112,8 +112,10 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
                         color: context.colors.onPrimary,
                       ),
                       onPressed: () => context.push(
-                        CompanyBookingScreen.route,
-                        extra: effectiveCompany,
+                        CompanyGuardPickerScreen.route,
+                        extra: CompanyGuardPickerArgs(
+                          company: effectiveCompany,
+                        ),
                       ),
                     ),
                   ),
