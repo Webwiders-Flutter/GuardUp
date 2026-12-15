@@ -27,6 +27,7 @@ import '../../data/models/body_guard.model.dart';
 import 'featured_badge.widget.dart';
 import 'guard_distance_label.widget.dart';
 import 'guard_save_button.widget.dart';
+import 'guard_service_area_label.widget.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A sleek, luxury card widget presenting a bodyguard operative in list feeds.
@@ -342,15 +343,16 @@ class BodyGuardCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (_isCustomer(context)) ...[
-                    AppSpacing.xs.w,
-                    GuardDistanceLabel(
-                      bodyguard: bodyguard,
-                      origin: distanceOrigin,
-                    ),
-                  ],
                 ],
               ),
+              if (_isCustomer(context)) ...[
+                AppSpacing.xxs.h,
+                GuardDistanceLabel(
+                  bodyguard: bodyguard,
+                  origin: distanceOrigin,
+                ),
+                GuardServiceAreaLabel(bodyguard: bodyguard),
+              ],
               AppSpacing.xs.h,
 
               // Row 3: Service Tags (e.g. [Armed] [Tactical Driver])
@@ -468,159 +470,186 @@ class BodyGuardCard extends StatelessWidget {
                   : (bodyguard.qualifications ??
                         'Licensed armed, Corporate visits')));
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final showArea =
+        _isCustomer(context) &&
+        ((bodyguard.address?.trim().isNotEmpty ?? false) ||
+            (bodyguard.latitude != null && bodyguard.longitude != null));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Bodyguard Avatar with Verified Badge (Squircle)
-        Stack(
-          clipBehavior: Clip.none,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            QuickContainer(
-              borderColor: context.colors.primary.withValues(alpha: .5),
-              w: 22.wPercent(context),
-              h: 11.hPercent(context),
-              borderWidth: 0.7,
-              borderRadius: AppRadius.sm.toBorderRadius,
-              child: isNetworkAvatar
-                  ? AppImage.network(
-                      imageUrl: avatarUrl,
-                      width: 22.wPercent(context),
-                      height: 11.hPercent(context),
-                      fit: BoxFit.cover,
-                      borderRadius: AppRadius.sm.toBorderRadius,
-                    )
-                  : AppImage.asset(
-                      assetPath: avatarUrl.isNotEmpty
-                          ? avatarUrl
-                          : Assets.images.profilePicture.path,
-                      width: 22.wPercent(context),
-                      height: 11.hPercent(context),
-                      fit: BoxFit.cover,
-                      borderRadius: AppRadius.sm.toBorderRadius,
-                    ),
-            ),
-
-            if (isVerified)
-              Positioned(
-                right: -8,
-                bottom: -8,
-                child: AppImage.svgAsset(
-                  assetPath: Assets.svg.verifiedBadge.path,
-                  width: 25,
+            // Bodyguard Avatar with Verified Badge (Squircle)
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                QuickContainer(
+                  borderColor: context.colors.primary.withValues(alpha: .5),
+                  w: 22.wPercent(context),
+                  h: 11.hPercent(context),
+                  borderWidth: 0.7,
+                  borderRadius: AppRadius.md.toBorderRadius,
+                  clipBehavior: Clip.hardEdge,
+                  child: isNetworkAvatar
+                      ? AppImage.network(
+                          imageUrl: avatarUrl,
+                          width: 22.wPercent(context),
+                          height: 11.hPercent(context),
+                          fit: BoxFit.cover,
+                          borderRadius: AppRadius.md.toBorderRadius,
+                        )
+                      : AppImage.asset(
+                          assetPath: avatarUrl.isNotEmpty
+                              ? avatarUrl
+                              : Assets.images.profilePicture.path,
+                          width: 22.wPercent(context),
+                          height: 11.hPercent(context),
+                          fit: BoxFit.cover,
+                          borderRadius: AppRadius.md.toBorderRadius,
+                        ),
                 ),
-              ),
-          ],
-        ),
-        AppSpacing.lg.w,
-
-        // Status Badge, Bodyguard Name, Specialization, Star Rating Row
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xxs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _buildStatusBadge(context),
-                        if (bodyguard.isFeatured)
-                          const FeaturedBadge(compact: true),
-                      ],
+                if (isVerified)
+                  Positioned(
+                    right: -8,
+                    bottom: -8,
+                    child: AppImage.svgAsset(
+                      assetPath: Assets.svg.verifiedBadge.path,
+                      width: 25,
                     ),
                   ),
+              ],
+            ),
+            AppSpacing.lg.w,
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Status / featured badges (+ selection checkbox)
                   Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildHourlyRate(context),
+                      Flexible(
+                        child: Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xxs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _buildStatusBadge(context),
+                            if (bodyguard.isFeatured)
+                              const FeaturedBadge(compact: true),
+                          ],
+                        ),
+                      ),
                       if (isSelected != null) ...[
                         AppSpacing.md.w,
                         _buildCheckbox(context),
                       ],
                     ],
                   ),
-                ],
-              ),
-              AppSpacing.ssm.h,
-              Text(
-                bodyguard.displayName,
-                style: context.textTheme.titleMedium?.bold(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              AppSpacing.xxs.h,
-              AppSpacing.xxs.h,
-              Text(
-                resolvedSpecialization,
-                style: context.textTheme.bodySmall?.colour(
-                  context.colors.primary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              AppSpacing.xs.h,
-              Row(
-                children: [
-                  Icon(
-                    Icons.star_rounded,
-                    size: AppSizes.iconXs,
-                    color: context.colors.primary,
-                  ),
-                  AppSpacing.xxs.w,
-                  Text(
-                    bodyguard.rating.toStringAsFixed(1),
-                    style: context.textTheme.labelMedium,
-                  ),
-                  Text(
-                    '   •   ',
-                    style: context.textTheme.labelMedium?.regular().colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '${bodyguard.reviewCount} reviews',
-                    style: context.textTheme.labelMedium?.regular().colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '   •   ',
-                    style: context.textTheme.labelMedium?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      bodyguard.experienceYears > 0
-                          ? '${bodyguard.experienceYears}+ yrs exp'
-                          : '0 yrs exp',
-                      style: context.textTheme.labelMedium?.regular().colour(
-                        context.colors.onSurfaceVariant,
+                  AppSpacing.sm.h,
+
+                  // Name and hourly rate
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          bodyguard.displayName,
+                          style: context.textTheme.titleMedium?.bold(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      AppSpacing.sm.w,
+                      _buildHourlyRate(context),
+                    ],
+                  ),
+                  AppSpacing.xxs.h,
+                  Text(
+                    resolvedSpecialization,
+                    style: context.textTheme.bodySmall?.colour(
+                      context.colors.primary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  AppSpacing.xs.h,
+
+                  // Rating, reviews, experience
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.star_rounded,
+                        size: AppSizes.iconXs,
+                        color: context.colors.primary,
+                      ),
+                      AppSpacing.xxs.w,
+                      Text(
+                        bodyguard.rating.toStringAsFixed(1),
+                        style: context.textTheme.labelMedium,
+                      ),
+                      Text(
+                        '  •  ',
+                        style: context.textTheme.labelMedium?.regular().colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        '${bodyguard.reviewCount} reviews',
+                        style: context.textTheme.labelMedium?.regular().colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        '  •  ',
+                        style: context.textTheme.labelMedium?.colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          bodyguard.experienceYears > 0
+                              ? '${bodyguard.experienceYears}+ yrs exp'
+                              : '0 yrs exp',
+                          style: context.textTheme.labelMedium
+                              ?.regular()
+                              .colour(context.colors.onSurfaceVariant),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              if (_isCustomer(context)) ...[
-                AppSpacing.xxs.h,
+            ),
+          ],
+        ),
+
+        // Distance and service area, each on its own line, full width.
+        if (showArea) ...[
+          AppSpacing.md.h,
+          QuickContainer(
+            radius: AppRadius.sm,
+            color: context.colors.surfaceDim,
+            px: AppSpacing.md,
+            py: AppSpacing.sm,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 GuardDistanceLabel(
                   bodyguard: bodyguard,
                   origin: distanceOrigin,
                 ),
+                GuardServiceAreaLabel(bodyguard: bodyguard),
               ],
-            ],
+            ),
           ),
-        ),
-
-        // Hourly Rate (e.g. "$60 /hr") and optional Checkbox
+        ],
       ],
     );
   }

@@ -95,6 +95,7 @@ class _CompanyInformationView extends StatelessWidget {
             ? '$expYears+ Yrs Exp'
             : '0 Yrs Exp';
         final bio = company?.bio?.trim() ?? '';
+        final address = company?.address?.trim() ?? '';
 
         return Scaffold(
           appBar: AppAppBar.transparent(
@@ -142,7 +143,16 @@ class _CompanyInformationView extends StatelessWidget {
                             value: experienceFormatted,
                           ),
 
-                          // 7. Bio Card
+                          // 7. Address Card
+                          _InfoCard(
+                            label: context.l10n.address,
+                            value: address.isNotEmpty
+                                ? address
+                                : context.l10n.notSet,
+                            isExpandable: true,
+                          ),
+
+                          // 8. Bio Card
                           _InfoCard(
                             label: context.l10n.bio,
                             value: bio.isNotEmpty ? bio : context.l10n.notSet,

@@ -127,5 +127,51 @@ void main() {
       expect(saved.address, isNull);
       expect(saved.latitude, isNull);
     });
+
+    test('a new company guard gets the company service area', () async {
+      when(() => bodyguardRepository.getMyCompanyId(any()))
+          .thenAnswer((_) async => 'co-1');
+      when(() => bodyguardRepository.getCompanyArea('co-1'))
+          .thenAnswer((_) async => _here);
+      when(
+        () => bodyguardRepository.saveManaged(
+          id: any(named: 'id'),
+          companyId: any(named: 'companyId'),
+          request: any(named: 'request'),
+        ),
+      ).thenAnswer((_) async => const BodyGuardModel(id: 'bg-2'));
+
+      final bloc = GuardProfileBloc(
+        bodyguardRepository: bodyguardRepository,
+        userRepository: userRepository,
+        servicesRepository: servicesRepository,
+        availabilityRepository: _MockAvailabilityRepository(),
+        fileStorageService: _MockFileStorageService(),
+        currentPlaceService: currentPlace,
+        owner: const ManagedBodyguardOwner(''),
+        getCurrentUserId: () => 'company-user',
+      );
+      bloc.add(const GuardProfileSubmitted(_request));
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<GuardProfileState>((s) => s.submitStatus.isSuccess),
+        ),
+      );
+      await bloc.close();
+
+      final saved =
+          verify(
+                () => bodyguardRepository.saveManaged(
+                  id: any(named: 'id'),
+                  companyId: 'co-1',
+                  request: captureAny(named: 'request'),
+                ),
+              ).captured.single
+              as BodyguardProfileRequest;
+      expect(saved.address, _here.label);
+      expect(saved.latitude, 40.1);
+      verifyNever(() => currentPlace.resolve());
+    });
   });
 }

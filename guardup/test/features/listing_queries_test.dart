@@ -195,13 +195,46 @@ void main() {
         pageSize: 10,
         filters: const BodyguardFilters(
           ownership: BodyguardOwnership.companyManaged,
-          companyId: '6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f',
+          companyIds: ['6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f'],
         ),
       );
 
       final params = _params(c.requests.single);
       expect(params['user_id'], 'is.null');
-      expect(params['company_id'], 'eq.6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f');
+      expect(
+        params['company_id'],
+        'in.("6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f")',
+      );
+    });
+
+    test('several companies filter with company_id IN (...)', () async {
+      final c = _capturingClient([]);
+      await BodyguardRepository(c.client).getPaginated(
+        page: 1,
+        pageSize: 10,
+        filters: const BodyguardFilters(
+          companyIds: [
+            '6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f',
+            '7a2d2f0b-2e3c-4d4e-9f50-6b7c8d9e0f1a',
+          ],
+        ),
+      );
+
+      expect(
+        _params(c.requests.single)['company_id'],
+        'in.("6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f","7a2d2f0b-2e3c-4d4e-9f50-6b7c8d9e0f1a")',
+      );
+    });
+
+    test('search matches the name or the service area address', () async {
+      final c = _capturingClient([]);
+      await BodyguardRepository(c.client)
+          .getPaginated(page: 1, pageSize: 10, search: 'delhi');
+
+      expect(
+        _params(c.requests.single)['or'],
+        '(name.ilike."%delhi%",address.ilike."%delhi%")',
+      );
     });
 
     test('company-managed ownership with availability filters via is_available_now', () async {
@@ -211,7 +244,7 @@ void main() {
         pageSize: 10,
         filters: const BodyguardFilters(
           ownership: BodyguardOwnership.companyManaged,
-          companyId: '6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f',
+          companyIds: ['6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f'],
           statuses: [UserStatus.active],
           availability: BodyguardAvailabilityStatus.available,
         ),
@@ -219,7 +252,10 @@ void main() {
 
       final params = _params(c.requests.single);
       expect(params['user_id'], 'is.null');
-      expect(params['company_id'], 'eq.6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f');
+      expect(
+        params['company_id'],
+        'in.("6f1c1e9a-1d2b-4c3d-8e4f-5a6b7c8d9e0f")',
+      );
       expect(params['status'], 'in.("ACTIVE")');
       expect(params['is_available_now'], 'eq.true');
     });
@@ -283,7 +319,7 @@ void main() {
         final result = await BodyguardRepository(c.client).getPaginated(
           page: 1,
           pageSize: 10,
-          filters: const BodyguardFilters(companyId: 'not-a-uuid'),
+          filters: const BodyguardFilters(companyIds: ['not-a-uuid']),
         );
         expect(result.total, 0);
         expect(c.requests, isEmpty);

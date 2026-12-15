@@ -15,30 +15,28 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/company/company.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
+import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/core/extensions/localization.extension.dart';
 
-/// Result wrapper so callers can distinguish between "cancelled" (`null`)
-/// and "cleared / Any company" (`CompanyPickerResult(company: null)`).
-class CompanyPickerResult {
-  final CompanyModel? company;
+/// Companies picked in [CompanyPickerSheet], by id. The model is `null` for a
+/// preselected company that was not tapped or listed in the sheet.
+typedef CompanySelection = Map<String, CompanyModel?>;
 
-  const CompanyPickerResult(this.company);
-}
-
-/// Paginated, searchable modal bottom sheet for picking a security company.
+/// Paginated, searchable modal bottom sheet for picking security companies.
 class CompanyPickerSheet extends StatelessWidget {
-  final String? selectedCompanyId;
+  final CompanySelection selected;
 
-  const CompanyPickerSheet({super.key, this.selectedCompanyId});
+  const CompanyPickerSheet({super.key, this.selected = const {}});
 
-  static Future<CompanyPickerResult?> show(
+  /// The new selection (empty = any company), or `null` when dismissed.
+  static Future<CompanySelection?> show(
     BuildContext context, {
-    String? selectedCompanyId,
+    CompanySelection selected = const {},
   }) {
-    return showModalBottomSheet<CompanyPickerResult>(
+    return showModalBottomSheet<CompanySelection>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -49,7 +47,7 @@ class CompanyPickerSheet extends StatelessWidget {
       builder: (_) => BlocProvider(
         create: (_) =>
             sl<CompaniesBloc>()..add(const PaginationLoadRequested()),
-        child: _CompanyPickerView(selectedCompanyId: selectedCompanyId),
+        child: _CompanyPickerView(selected: selected),
       ),
     );
   }
@@ -58,15 +56,15 @@ class CompanyPickerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<CompaniesBloc>()..add(const PaginationLoadRequested()),
-      child: _CompanyPickerView(selectedCompanyId: selectedCompanyId),
+      child: _CompanyPickerView(selected: selected),
     );
   }
 }
 
 class _CompanyPickerView extends StatefulWidget {
-  final String? selectedCompanyId;
+  final CompanySelection selected;
 
-  const _CompanyPickerView({this.selectedCompanyId});
+  const _CompanyPickerView({required this.selected});
 
   @override
   State<_CompanyPickerView> createState() => _CompanyPickerViewState();
@@ -76,10 +74,12 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
   final _searchController = TextEditingController();
   Timer? _debounce;
   late final PaginationController<CompanyModel> _paginationController;
+  late final ValueNotifier<CompanySelection> _selection;
 
   @override
   void initState() {
     super.initState();
+    _selection = ValueNotifier(Map.of(widget.selected));
     final bloc = context.read<CompaniesBloc>();
     _paginationController = PaginationController<CompanyModel>(
       initialState: bloc.state.pagination,
@@ -103,7 +103,18 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
     _debounce?.cancel();
     _searchController.dispose();
     _paginationController.dispose();
+    _selection.dispose();
     super.dispose();
+  }
+
+  void _toggle(CompanyModel company) {
+    final next = Map.of(_selection.value);
+    if (next.containsKey(company.id)) {
+      next.remove(company.id);
+    } else {
+      next[company.id] = company;
+    }
+    _selection.value = next;
   }
 
   @override
@@ -147,19 +158,20 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                         ),
                       ),
                     ),
-                    if (widget.selectedCompanyId != null)
-                      TextButton(
-                        onPressed: () => Navigator.pop(
-                          context,
-                          const CompanyPickerResult(null),
-                        ),
-                        child: Text(
-                          context.l10n.allCompanies,
-                          style: context.textTheme.labelMedium?.colour(
-                            context.colors.primary,
-                          ),
-                        ),
-                      ),
+                    ValueListenableBuilder<CompanySelection>(
+                      valueListenable: _selection,
+                      builder: (context, selection, _) => selection.isEmpty
+                          ? const SizedBox.shrink()
+                          : TextButton(
+                              onPressed: () => _selection.value = {},
+                              child: Text(
+                                context.l10n.allCompanies,
+                                style: context.textTheme.labelMedium?.colour(
+                                  context.colors.primary,
+                                ),
+                              ),
+                            ),
+                    ),
                   ],
                 ),
               ),
@@ -203,55 +215,71 @@ class _CompanyPickerViewState extends State<_CompanyPickerView> {
                       ),
                     ),
                   ),
-                  itemBuilder: (context, company, _) {
-                    final isSelected = company.id == widget.selectedCompanyId;
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xxs,
+                  itemBuilder: (context, company, _) =>
+                      ValueListenableBuilder<CompanySelection>(
+                        valueListenable: _selection,
+                        builder: (context, selection, _) {
+                          final isSelected = selection.containsKey(company.id);
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xxs,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? context.colors.primary
+                                    : context.colors.outlineVariant.withValues(
+                                        alpha: 0.4,
+                                      ),
+                              ),
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: context.colors.primary
+                                  .withValues(alpha: 0.12),
+                              child: Icon(
+                                Icons.business_rounded,
+                                size: AppSizes.iconSm,
+                                color: context.colors.primary,
+                              ),
+                            ),
+                            title: Text(
+                              company.displayName,
+                              style: context.textTheme.bodyMedium
+                                  ?.medium()
+                                  .colour(context.colors.onSurface),
+                            ),
+                            subtitle: Text(
+                              company.experienceYearsFormatted,
+                              style: context.textTheme.bodySmall?.colour(
+                                context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                            trailing: Icon(
+                              isSelected
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              color: isSelected
+                                  ? context.colors.primary
+                                  : context.colors.onSurfaceVariant,
+                            ),
+                            onTap: () => _toggle(company),
+                          );
+                        },
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        side: BorderSide(
-                          color: isSelected
-                              ? context.colors.primary
-                              : context.colors.outlineVariant.withValues(
-                                  alpha: 0.4,
-                                ),
-                        ),
-                      ),
-                      leading: CircleAvatar(
-                        backgroundColor: context.colors.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        child: Icon(
-                          Icons.business_rounded,
-                          size: AppSizes.iconSm,
-                          color: context.colors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        company.displayName,
-                        style: context.textTheme.bodyMedium?.medium().colour(
-                          context.colors.onSurface,
-                        ),
-                      ),
-                      subtitle: Text(
-                        company.experienceYearsFormatted,
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                      trailing: isSelected
-                          ? Icon(
-                              Icons.check_circle_rounded,
-                              color: context.colors.primary,
-                            )
-                          : null,
-                      onTap: () =>
-                          Navigator.pop(context, CompanyPickerResult(company)),
-                    );
-                  },
+                ),
+              ),
+              Padding(
+                padding: context.horizontalEdgeInsets.add(
+                  const EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    bottom: AppSpacing.lg,
+                  ),
+                ),
+                child: AppButton(
+                  text: context.l10n.apply,
+                  onPressed: () => Navigator.pop(context, _selection.value),
                 ),
               ),
             ],

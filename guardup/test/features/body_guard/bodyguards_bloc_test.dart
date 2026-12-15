@@ -72,7 +72,7 @@ void main() {
           savedRepository: mockSaved,
           getCurrentUserId: () => 'cust-1',
           initialFilters: const BodyguardFilters(
-            companyId: 'comp-1',
+            companyIds: ['comp-1'],
             statuses: [UserStatus.active],
           ),
         );
@@ -95,7 +95,7 @@ void main() {
             page: 1,
             pageSize: AppConstants.paginationLimit,
             filters: const BodyguardFilters(
-              companyId: 'comp-1',
+              companyIds: ['comp-1'],
               statuses: [UserStatus.active],
             ),
             search: null,
@@ -127,7 +127,7 @@ void main() {
           savedRepository: mockSaved,
           getCurrentUserId: () => 'cust-1',
           initialFilters: BodyguardFilters(
-            companyId: 'comp-1',
+            companyIds: ['comp-1'],
             statuses: const [UserStatus.active],
             period: period,
           ),
@@ -150,7 +150,7 @@ void main() {
             page: 1,
             pageSize: AppConstants.paginationLimit,
             filters: BodyguardFilters(
-              companyId: 'comp-1',
+              companyIds: ['comp-1'],
               statuses: const [UserStatus.active],
               period: period,
             ),

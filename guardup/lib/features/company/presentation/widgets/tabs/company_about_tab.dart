@@ -29,6 +29,8 @@ class CompanyAboutTab extends StatelessWidget {
         ? company!.bio!
         : '';
 
+    final address = company?.address?.trim() ?? '';
+
     final docs = company?.documents;
 
     return SingleChildScrollView(
@@ -57,6 +59,30 @@ class CompanyAboutTab extends StatelessWidget {
               ],
             ),
           ),
+          if (address.isNotEmpty) ...[
+            AppSpacing.md.h,
+            WrapperCard(
+              padding: AppSpacing.lg.allPadding,
+              borderWidth: 0,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: AppSizes.iconSm,
+                    color: context.colors.primary,
+                  ),
+                  AppSpacing.md.w,
+                  Expanded(
+                    child: Text(
+                      address,
+                      style: context.textTheme.bodyMedium?.semiBold(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           AppSpacing.lg.h,
 
           // -------------------------------------------------------------------

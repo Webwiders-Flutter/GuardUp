@@ -471,8 +471,7 @@ class _CompanyEditProfileViewState extends State<_CompanyEditProfileView> {
                                     }
                                   },
                                   decoration: InputDecoration(
-                                    hintText:
-                                        context.l10n.searchPreferredServiceArea,
+                                    hintText: context.l10n.enterAddress,
                                     suffixIcon: Icon(
                                       Icons.location_searching_rounded,
                                       color: context.colors.primary,

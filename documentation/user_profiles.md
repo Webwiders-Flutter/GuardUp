@@ -265,13 +265,14 @@ Bodyguards (`BodyguardRepository.getPaginated`, `BodyguardFilters`):
 |---|---|
 | `statuses` | `status=in.(…)` |
 | `ownership` | `solo` → `company_id IS NULL` (registered without a company); `companyManaged` → `user_id IS NULL` |
-| `companyId` | `company_id=eq.…` (non-UUID → empty page, no request) |
+| `companyIds` | `company_id=in.(…)`, any of several companies (a non-UUID id → empty page, no request) |
 | `minHourlyRate` / `maxHourlyRate` | `hourly_rate` `gte` / `lte` |
 | `minRating` | `rating=gte.…` |
 | `serviceIds` | `listing_services!inner(service_id)` with `service_id=in.(…)` (offers any of them) |
 | `availability` | today's row of `listing_availabilities!inner` (`day_of_week`, `is_available`) |
 | `excludeBlocked` | `is_blocked_for_me=eq.false`; customer presets (see [user_blocks.md](user_blocks.md)) |
 | `savedOnly` | `is_saved=eq.true` (computed field; the signed-in customer's My Guards, see [saved_guards.md](saved_guards.md)) |
+| search text | `name` or `address` (service area) `ilike %text%` |
 | `period` | `bodyguards_available_for_slots(p_slots)` RPC, one slot per day: guards who can work every day and have no overlapping `CONFIRMED` booking |
 
 Order (`BodyguardFilters.sort`, `BodyguardSort`), with `id` as the last tie-breaker so

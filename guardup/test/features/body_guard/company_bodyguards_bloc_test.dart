@@ -61,7 +61,7 @@ void main() {
           () => mockRepo.getPaginated(
             page: 1,
             pageSize: AppConstants.paginationLimit,
-            filters: const BodyguardFilters(companyId: 'comp-1'),
+            filters: const BodyguardFilters(companyIds: ['comp-1']),
             search: null,
           ),
         ).called(1);
@@ -69,7 +69,7 @@ void main() {
           () => mockRepo.getPaginated(
             page: 1,
             pageSize: AppConstants.paginationLimit,
-            filters: const BodyguardFilters(companyId: 'comp-1'),
+            filters: const BodyguardFilters(companyIds: ['comp-1']),
             search: 'alex',
           ),
         ).called(1);
@@ -98,7 +98,7 @@ void main() {
             page: 1,
             pageSize: AppConstants.paginationLimit,
             filters: const BodyguardFilters(
-              companyId: 'comp-1',
+              companyIds: ['comp-1'],
               statuses: [UserStatus.pendingApproval, UserStatus.incomplete],
             ),
             search: null,

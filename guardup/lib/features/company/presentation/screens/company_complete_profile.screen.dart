@@ -407,8 +407,7 @@ class _CompanyCompleteProfileViewState
                               readOnly: true,
                               onTap: _pickAddress,
                               decoration: InputDecoration(
-                                hintText:
-                                    context.l10n.searchPreferredServiceArea,
+                                hintText: context.l10n.enterAddress,
                                 suffixIcon: Icon(
                                   Icons.location_searching_rounded,
                                   color: context.colors.primary,

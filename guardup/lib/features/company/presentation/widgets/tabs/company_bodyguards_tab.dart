@@ -36,7 +36,7 @@ class CompanyBodyguardsTab extends StatelessWidget {
     return BlocProvider(
       create: (_) => sl<BodyguardsBloc>(
         param1: BodyguardFilters.customerDefault.copyWith(
-          companyId: companyId,
+          companyIds: companyId == null ? null : [companyId!],
           ownership: BodyguardOwnership.companyManaged,
         ),
       )..add(const PaginationLoadRequested()),
@@ -112,7 +112,7 @@ class _CompanyBodyguardsTabViewState extends State<_CompanyBodyguardsTabView> {
               controller: _searchController,
               size: AppInputSize.small,
               decoration: InputDecoration(
-                hintText: context.l10n.searchByNameClearanceOrSkill,
+                hintText: context.l10n.searchByNameOrServiceArea,
                 suffixIcon: Builder(
                   builder: (context) {
                     final hasFilters = context.select<BodyguardsBloc, bool>(

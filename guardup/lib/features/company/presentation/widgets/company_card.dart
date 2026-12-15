@@ -20,10 +20,9 @@ import '/core/extensions/localization.extension.dart';
 /// Features:
 /// - Enclosed in high-end [WrapperCard]
 /// - Left avatar circle with gold border, initials / logo, and online presence badge
-/// - Active operative headcount pill with green status indicator
-/// - Top-right "Book now" action button
-/// - Prominent company title
-/// - Footer metadata row featuring rating star, booking count, and verified experience
+/// - Company title with rating pill, and the office address
+/// - Chips: active operative headcount, booking count and verified experience
+/// - Full-width "Book now" action button
 class CompanyCard extends StatelessWidget {
   /// The company domain model containing credentials, operational stats, and rating.
   final CompanyModel company;
@@ -47,68 +46,115 @@ class CompanyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final address = company.address?.trim() ?? '';
+
     return WrapperCard(
       onTap: onTap,
       borderRadius: AppRadius.xxl,
       padding: AppSpacing.mlg.allPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // -------------------------------------------------------------------
-          // 1. Company Circular Avatar (Gold Ring Border + Initials/Logo + Online Dot)
-          // -------------------------------------------------------------------
-          _buildAvatar(context),
-          AppSpacing.md.w,
-
-          // -------------------------------------------------------------------
-          // 2. Company Details & Actions (Status Pill, Book Now, Title, Stats)
-          // -------------------------------------------------------------------
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Top Row: Active Guards Status Badge & Book Now Action / Checkbox
-                _buildTopRow(context),
-                AppSpacing.xxs.h,
-
-                // Company Name
-                Text(
-                  company.displayName,
-                  style: context.textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (company.address?.trim().isNotEmpty == true) ...[
-                  AppSpacing.xxs.h,
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: AppSizes.iconXs,
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                      AppSpacing.xxs.w,
-                      Expanded(
-                        child: Text(
-                          company.address!.trim(),
-                          style: context.textTheme.labelSmall?.regular().colour(
-                            context.colors.onSurfaceVariant,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildAvatar(context),
+              AppSpacing.md.w,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Name and rating
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            company.displayName,
+                            style: context.textTheme.titleMedium?.bold(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
+                        AppSpacing.sm.w,
+                        _buildRatingPill(context),
+                      ],
+                    ),
+                    if (address.isNotEmpty) ...[
+                      AppSpacing.xxs.h,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: AppSizes.iconXs,
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                          AppSpacing.xxs.w,
+                          Expanded(
+                            child: Text(
+                              address,
+                              style: context.textTheme.labelMedium
+                                  ?.regular()
+                                  .colour(context.colors.onSurfaceVariant),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
-                AppSpacing.xxs.h,
+                    AppSpacing.sm.h,
 
-                // Bottom Meta: Rating, Total Bookings, Experience
-                _buildMetaRow(context),
+                    // Active guards, bookings and experience
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildActiveGuardsPill(context),
+                        _buildInfoChip(
+                          context,
+                          Icons.event_available_outlined,
+                          company.bookingsCount,
+                        ),
+                        _buildInfoChip(
+                          context,
+                          Icons.workspace_premium_outlined,
+                          company.experienceYearsFormatted,
+                          color: context.colors.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (onBookNow != null) ...[
+            AppSpacing.md.h,
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    text: context.l10n.bookNow,
+                    type: ButtonType.secondaryPrimary,
+                    size: ButtonSize.small,
+                    border: BorderSide(
+                      color: context.colors.primary.withValues(alpha: 0.35),
+                      width: 0.8,
+                    ),
+                    backgroundColor: context.colors.primary.withValues(
+                      alpha: 0.08,
+                    ),
+                    foregroundColor: context.colors.primary,
+                    borderRadius: AppRadius.sm.toBorderRadius,
+                    onPressed: onBookNow,
+                  ),
+                ),
               ],
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -184,103 +230,82 @@ class CompanyCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTopRow(BuildContext context) {
-    return Row(
-      children: [
-        // Active Guards Count Pill
-        QuickContainer(
-          radius: AppRadius.full,
-          color: context.colors.success.withValues(alpha: 0.12),
-          // border: Border.all(
-          //   color: context.colors.success.withValues(alpha: 0.25),
-          //   width: 1.0,
-          // ),
-          px: AppSpacing.sm,
-          py: 3.0,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              QuickContainer(
-                shape: QuickContainerShape.circle,
-                color: context.colors.success,
-                w: 6,
-                h: 6,
-              ),
-              AppSpacing.xs.w,
-              Text(
-                '${company.activeGuards.toCountBucketText} Guards Active',
-                style: context.textTheme.labelSmall?.colour(
-                  context.colors.success,
-                ),
-              ),
-            ],
+  Widget _buildRatingPill(BuildContext context) {
+    return QuickContainer(
+      radius: AppRadius.sm,
+      color: context.colors.primary.withValues(alpha: 0.15),
+      border: Border.all(
+        color: context.colors.primary.withValues(alpha: 0.4),
+        width: 0.8,
+      ),
+      px: AppSpacing.xs,
+      py: 2,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.star_rounded,
+            size: AppSizes.iconXs,
+            color: context.colors.primary,
           ),
-        ),
-        const Spacer(),
-
-        if (onBookNow != null)
-          AppButton(
-            text: context.l10n.bookNow,
-            isFlexible: true,
-            type: ButtonType.secondaryPrimary,
-            size: ButtonSize.small,
-            height: 23,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            border: BorderSide(
-              color: context.colors.primary.withValues(alpha: 0.35),
-              width: 0.8,
-            ),
-            backgroundColor: context.colors.primary.withValues(alpha: 0.08),
-            foregroundColor: context.colors.primary,
-            borderRadius: AppRadius.sm.toBorderRadius,
-            onPressed: onBookNow,
+          AppSpacing.xxs.w,
+          Text(
+            company.rating.toStringAsFixed(1),
+            style: context.textTheme.labelSmall?.colour(context.colors.primary),
           ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildMetaRow(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          Icons.star_rounded,
-          size: AppSizes.iconXs,
-          color: context.colors.primary,
-        ),
-        AppSpacing.xxs.w,
-        Text(
-          company.rating.toStringAsFixed(1),
-          style: context.textTheme.labelSmall,
-        ),
-        Text(
-          '  •  ',
-          style: context.textTheme.labelSmall?.colour(
-            context.colors.onSurfaceVariant,
+  Widget _buildActiveGuardsPill(BuildContext context) {
+    return QuickContainer(
+      radius: AppRadius.full,
+      color: context.colors.success.withValues(alpha: 0.12),
+      px: AppSpacing.sm,
+      py: 3.0,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          QuickContainer(
+            shape: QuickContainerShape.circle,
+            color: context.colors.success,
+            w: 6,
+            h: 6,
           ),
-        ),
-        Text(
-          company.bookingsCount,
-          style: context.textTheme.labelSmall?.regular().colour(
-            context.colors.onSurfaceVariant.withValues(alpha: 0.7),
+          AppSpacing.xs.w,
+          Text(
+            '${company.activeGuards.toCountBucketText} Guards Active',
+            style: context.textTheme.labelSmall?.colour(context.colors.success),
           ),
-        ),
-        Text(
-          '  •  ',
-          style: context.textTheme.labelSmall?.colour(
-            context.colors.onSurfaceVariant,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    Color? color,
+  }) {
+    final tone = color ?? context.colors.onSurfaceVariant;
+    return QuickContainer(
+      radius: AppRadius.full,
+      color: context.colors.surfaceDim,
+      px: AppSpacing.sm,
+      py: 3.0,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: AppSizes.iconXs, color: tone),
+          AppSpacing.xxs.w,
+          Text(
+            text,
+            style: context.textTheme.labelSmall?.regular().colour(tone),
           ),
-        ),
-        Expanded(
-          child: Text(
-            company.experienceYearsFormatted,
-            style: context.textTheme.labelSmall?.regular().colour(
-              context.colors.primary.withValues(alpha: 0.7),
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

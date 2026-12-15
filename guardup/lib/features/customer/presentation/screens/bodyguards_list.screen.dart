@@ -224,7 +224,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
                         autofocus: widget.focusSearch,
                         size: AppInputSize.small,
                         decoration: InputDecoration(
-                          hintText: context.l10n.searchByNameClearanceOrSkill,
+                          hintText: context.l10n.searchByNameOrServiceArea,
                           suffixIcon: _quickFilterTabController.index == 0
                               ? Builder(
                                   builder: (context) {

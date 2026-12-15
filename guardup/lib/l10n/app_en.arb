@@ -1380,6 +1380,16 @@
   "welcomeTo": "Welcome to ",
   "guardup": "GUARDUP",
   "searchByNameClearanceOrSkill": "Search by name, clearance, or skill...",
+  "enterAddress": "Enter address",
+  "searchByNameOrServiceArea": "Search by name or service area...",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tryAdjustingYourSearchOrTab": "Try adjusting your search or tab filters.",
   "reviewAndRating": "Review and Rating",
   "bookAgain": "Book Again",

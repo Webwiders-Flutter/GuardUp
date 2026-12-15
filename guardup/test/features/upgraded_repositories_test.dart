@@ -9,12 +9,12 @@ void main() {
       'BodyguardFilters interacts with BodyguardRepository.getPaginated',
       () {
         const filters = BodyguardFilters(
-          companyId: '4b791696-6d65-4f4b-871d-8524cb185c7d',
+          companyIds: ['4b791696-6d65-4f4b-871d-8524cb185c7d'],
           statuses: [UserStatus.active],
           availability: BodyguardAvailabilityStatus.available,
         );
 
-        expect(filters.companyId, '4b791696-6d65-4f4b-871d-8524cb185c7d');
+        expect(filters.companyIds, ['4b791696-6d65-4f4b-871d-8524cb185c7d']);
         expect(filters.statuses, [UserStatus.active]);
         expect(filters.availability, BodyguardAvailabilityStatus.available);
       },

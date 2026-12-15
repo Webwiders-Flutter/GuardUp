@@ -66,7 +66,7 @@ class CompanyBodyguardsBloc
     return _repository.getPaginated(
       page: page,
       pageSize: pageSize,
-      filters: filters.copyWith(companyId: companyId),
+      filters: filters.copyWith(companyIds: [companyId]),
       search: search.isEmpty ? null : search,
     );
   }

@@ -88,7 +88,7 @@ class CompanyGuardSelectionScreen extends StatelessWidget {
         BlocProvider(
           create: (_) => sl<BodyguardsBloc>(
             param1: BodyguardFilters(
-              companyId: companyId,
+              companyIds: companyId == null ? null : [companyId],
               ownership: BodyguardOwnership.companyManaged,
               statuses: const [UserStatus.active],
               excludeExpiredDocuments: true,
@@ -451,8 +451,8 @@ class _CompanyGuardSelectionViewState
                                                         currentFilters.period,
                                                     ownership: currentFilters
                                                         .ownership,
-                                                    companyId: currentFilters
-                                                        .companyId,
+                                                    companyIds: currentFilters
+                                                        .companyIds,
                                                     availability: currentFilters
                                                         .availability,
                                                   )

@@ -18,7 +18,7 @@ class BodyguardFilters extends Equatable {
   const BodyguardFilters({
     this.statuses,
     this.ownership,
-    this.companyId,
+    this.companyIds,
     this.availability,
     this.minHourlyRate,
     this.maxHourlyRate,
@@ -61,8 +61,8 @@ class BodyguardFilters extends Equatable {
   /// Solo (`company_id IS NULL`) or company-managed (`user_id IS NULL`).
   final BodyguardOwnership? ownership;
 
-  /// Only bodyguards of this company (`bodyguards.company_id`).
-  final String? companyId;
+  /// Bodyguards of any of these companies (`bodyguards.company_id`).
+  final List<String>? companyIds;
 
   /// Only bodyguards with this availability today (`user_availabilities`).
   final BodyguardAvailabilityStatus? availability;
@@ -111,7 +111,7 @@ class BodyguardFilters extends Equatable {
   bool get hasActiveFilters =>
       (statuses?.isNotEmpty ?? false) ||
       ownership != null ||
-      companyId != null ||
+      (companyIds?.isNotEmpty ?? false) ||
       availability != null ||
       minHourlyRate != null ||
       maxHourlyRate != null ||
@@ -131,7 +131,7 @@ class BodyguardFilters extends Equatable {
     bool ignoreArea = false,
     BodyguardAvailabilityStatus? baselineAvailability,
   }) =>
-      (!ignoreCompany && companyId != null) ||
+      (!ignoreCompany && (companyIds?.isNotEmpty ?? false)) ||
       (availability != null && availability != baselineAvailability) ||
       minHourlyRate != null ||
       maxHourlyRate != null ||
@@ -150,7 +150,7 @@ class BodyguardFilters extends Equatable {
   BodyguardFilters copyWith({
     Object? statuses = _sentinel,
     Object? ownership = _sentinel,
-    Object? companyId = _sentinel,
+    Object? companyIds = _sentinel,
     Object? availability = _sentinel,
     Object? minHourlyRate = _sentinel,
     Object? maxHourlyRate = _sentinel,
@@ -172,9 +172,9 @@ class BodyguardFilters extends Equatable {
       ownership: identical(ownership, _sentinel)
           ? this.ownership
           : ownership as BodyguardOwnership?,
-      companyId: identical(companyId, _sentinel)
-          ? this.companyId
-          : companyId as String?,
+      companyIds: identical(companyIds, _sentinel)
+          ? this.companyIds
+          : companyIds as List<String>?,
       availability: identical(availability, _sentinel)
           ? this.availability
           : availability as BodyguardAvailabilityStatus?,
@@ -210,7 +210,7 @@ class BodyguardFilters extends Equatable {
   List<Object?> get props => [
     statuses,
     ownership,
-    companyId,
+    companyIds,
     availability,
     minHourlyRate,
     maxHourlyRate,

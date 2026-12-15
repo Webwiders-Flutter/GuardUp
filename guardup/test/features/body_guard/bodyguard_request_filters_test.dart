@@ -47,14 +47,14 @@ void main() {
   group('BodyguardFilters', () {
     test('copyWith keeps values unless given, and can clear to null', () {
       const filters = BodyguardFilters(
-        companyId: 'c1',
+        companyIds: ['c1'],
         statuses: [UserStatus.active],
         availability: BodyguardAvailabilityStatus.available,
       );
       expect(filters.copyWith(), filters);
-      final cleared = filters.copyWith(availability: null, companyId: null);
+      final cleared = filters.copyWith(availability: null, companyIds: null);
       expect(cleared.availability, isNull);
-      expect(cleared.companyId, isNull);
+      expect(cleared.companyIds, isNull);
       expect(cleared.statuses, [UserStatus.active]);
       expect(const BodyguardFilters().hasActiveFilters, isFalse);
     });
@@ -84,7 +84,7 @@ void main() {
       expect(base.hasUserFilters(), isFalse);
       expect(base.props.last, period);
 
-      final unchanged = base.copyWith(companyId: 'c1');
+      final unchanged = base.copyWith(companyIds: ['c1']);
       expect(unchanged.period, period);
 
       final cleared = base.copyWith(period: null);

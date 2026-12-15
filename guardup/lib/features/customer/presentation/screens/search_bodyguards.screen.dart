@@ -69,7 +69,9 @@ class SearchBodyguardsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final companyId = initialFilters?.companyId ?? '';
+    // Hydrates the company chip when exactly one company is pre-selected.
+    final ids = initialFilters?.companyIds ?? const <String>[];
+    final companyId = ids.length == 1 ? ids.first : '';
     return BlocProvider(
       // Hydrates the pre-selected company chip when filters arrive with a companyId.
       create: (_) {
@@ -120,9 +122,8 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
       ValueNotifier<List<ServiceModel>>([]);
   late final ValueNotifier<BodyguardAvailabilityStatus?>
   _selectedAvailabilityNotifier;
-  final ValueNotifier<CompanyModel?> _selectedCompanyNotifier =
-      ValueNotifier<CompanyModel?>(null);
-  String? _selectedCompanyId;
+  final ValueNotifier<CompanySelection> _selectedCompaniesNotifier =
+      ValueNotifier<CompanySelection>({});
   List<String> _selectedServiceIds = const [];
 
   static const List<GenderType?> _genderOptions = [null, ...GenderType.values];
@@ -156,7 +157,9 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     _selectedAvailabilityNotifier = ValueNotifier<BodyguardAvailabilityStatus?>(
       initial?.availability,
     );
-    _selectedCompanyId = initial?.companyId;
+    _selectedCompaniesNotifier.value = {
+      for (final id in initial?.companyIds ?? const <String>[]) id: null,
+    };
     _selectedServiceIds = initial?.serviceIds ?? const [];
     _hydrateInitialSelections(initial);
   }
@@ -179,11 +182,12 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     }
   }
 
-  /// Hydration errors are ignored: [_selectedCompanyId] still preserves the selection.
+  /// Hydration errors are ignored: the selected ids still preserve the selection.
   void _onCompanyHydrated(BuildContext context, CompanyDetailsState state) {
     final company = state.status.dataOrNull;
-    if (company != null && _selectedCompanyId == company.id) {
-      _selectedCompanyNotifier.value = company;
+    final selection = _selectedCompaniesNotifier.value;
+    if (company != null && selection.containsKey(company.id)) {
+      _selectedCompaniesNotifier.value = {...selection, company.id: company};
     }
   }
 
@@ -195,13 +199,13 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     _selectedRatingNotifier.dispose();
     _selectedServicesNotifier.dispose();
     _selectedAvailabilityNotifier.dispose();
-    _selectedCompanyNotifier.dispose();
+    _selectedCompaniesNotifier.dispose();
     super.dispose();
   }
 
   BodyguardFilters _buildFilters() {
     final range = _rateRangeNotifier.value;
-    final companyId = _selectedCompanyNotifier.value?.id ?? _selectedCompanyId;
+    final companyIds = _selectedCompaniesNotifier.value.keys.toList();
     final selectedServices = _selectedServicesNotifier.value;
     final serviceIds = selectedServices.isNotEmpty
         ? selectedServices.map((s) => s.id).toList()
@@ -212,10 +216,10 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     // nearest).
     return BodyguardFilters.customerDefault
         .copyWith(
-          ownership: companyId != null
+          ownership: companyIds.isNotEmpty
               ? BodyguardOwnership.companyManaged
               : BodyguardOwnership.solo,
-          companyId: companyId,
+          companyIds: companyIds.isEmpty ? null : companyIds,
           availability: _selectedAvailabilityNotifier.value,
           minHourlyRate: range.start > _minRate ? range.start : null,
           maxHourlyRate: range.end < _maxRate ? range.end : null,
@@ -242,13 +246,9 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     if (widget.lockCompany ?? false) return;
     final result = await CompanyPickerSheet.show(
       context,
-      selectedCompanyId:
-          _selectedCompanyNotifier.value?.id ?? _selectedCompanyId,
+      selected: _selectedCompaniesNotifier.value,
     );
-    if (result != null && mounted) {
-      _selectedCompanyId = result.company?.id;
-      _selectedCompanyNotifier.value = result.company;
-    }
+    if (result != null && mounted) _selectedCompaniesNotifier.value = result;
   }
 
   Future<void> _pickServices() async {
@@ -589,17 +589,22 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                     AppSpacing.md.h,
 
                     // 8. Company Selector Tile (Paginated Sheet, locked on Company Detail)
-                    ValueListenableBuilder<CompanyModel?>(
-                      valueListenable: _selectedCompanyNotifier,
-                      builder: (context, company, _) {
+                    ValueListenableBuilder<CompanySelection>(
+                      valueListenable: _selectedCompaniesNotifier,
+                      builder: (context, companies, _) {
                         final isLocked = widget.lockCompany ?? false;
-                        final hasCompany =
-                            company != null || _selectedCompanyId != null;
-                        final label =
-                            company?.displayName ??
-                            (isLocked
-                                ? context.l10n.currentCompany
-                                : context.l10n.allCompanies);
+                        final hasCompany = companies.isNotEmpty;
+                        final namesKnown =
+                            hasCompany && !companies.values.contains(null);
+                        final label = namesKnown
+                            ? companies.values
+                                  .map((c) => c!.displayName)
+                                  .join(', ')
+                            : hasCompany && !isLocked
+                            ? context.l10n.selectedCount(companies.length)
+                            : isLocked
+                            ? context.l10n.currentCompany
+                            : context.l10n.allCompanies;
                         return _buildFilterTile(
                           context,
                           icon: Icons.business_rounded,

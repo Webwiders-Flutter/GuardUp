@@ -10,6 +10,7 @@ import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
 import '/features/auth/data/enums/gender_type.enum.dart';
 import '/features/auth/data/enums/user_status.enum.dart';
+import '/shared/models/geo_point.model.dart';
 import '/shared/models/record_owner.model.dart';
 import '../enums/bodyguard_availability_status.enum.dart';
 import '../enums/bodyguard_ownership.enum.dart';
@@ -32,7 +33,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
         tableName: DatabaseTables.bodyguards,
         fromJson: BodyGuardModel.fromJson,
         entityName: 'bodyguard',
-        searchFields: const [JsonKeys.name],
+        searchFields: const [JsonKeys.name, JsonKeys.address],
         selectColumns: _detailsSelect,
         primarySortColumn: JsonKeys.createdAt,
         primarySortAscending: false,
@@ -110,6 +111,23 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
     return id;
   }
 
+  /// The office / service area of company [companyId], or `null` when it has
+  /// no address and coordinates yet.
+  Future<GeoPlace?> getCompanyArea(String companyId) async {
+    final row = await client
+        .from(DatabaseTables.companies)
+        .select(
+          '${JsonKeys.address}, ${JsonKeys.latitude}, ${JsonKeys.longitude}',
+        )
+        .eq(JsonKeys.id, companyId)
+        .maybeSingle();
+    final address = (row?[JsonKeys.address] as String?)?.trim() ?? '';
+    final lat = (row?[JsonKeys.latitude] as num?)?.toDouble();
+    final lng = (row?[JsonKeys.longitude] as num?)?.toDouble();
+    if (address.isEmpty || lat == null || lng == null) return null;
+    return GeoPlace(label: address, point: GeoPoint(lat, lng));
+  }
+
   /// Alias of the `!inner` embed that only exists to filter parent rows.
   static const String _serviceFilter = 'service_filter';
 
@@ -133,13 +151,12 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
     BodyguardFilters filters = const BodyguardFilters(),
     CustomQueryBuilder? customQuery,
   }) {
-    final companyId = filters.companyId;
+    final companyIds = filters.companyIds;
 
     // A non-UUID company id makes PostgreSQL fail (22P02 invalid input syntax
     // for type uuid). No row can match it, so return an empty page.
-    if (companyId != null &&
-        companyId.isNotEmpty &&
-        !AppRegex.uuid.hasMatch(companyId)) {
+    if (companyIds != null &&
+        companyIds.any((id) => !AppRegex.uuid.hasMatch(id))) {
       return Future.value((data: <BodyGuardModel>[], total: 0));
     }
 
@@ -201,7 +218,7 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
     BodyguardFilters filters, {
     bool isPeriodRpc = false,
   }) {
-    final companyId = filters.companyId;
+    final companyIds = filters.companyIds;
     final availability = filters.availability;
     final serviceIds = filters.serviceIds;
     final filterByServices = serviceIds != null && serviceIds.isNotEmpty;
@@ -215,8 +232,8 @@ class BodyguardRepository extends BaseSupabaseRepository<BodyGuardModel> {
       null => query,
     };
 
-    if (companyId != null && companyId.isNotEmpty) {
-      query = query.eq(JsonKeys.companyId, companyId);
+    if (companyIds != null && companyIds.isNotEmpty) {
+      query = query.inFilter(JsonKeys.companyId, companyIds);
     }
 
     final statuses = filters.statuses;

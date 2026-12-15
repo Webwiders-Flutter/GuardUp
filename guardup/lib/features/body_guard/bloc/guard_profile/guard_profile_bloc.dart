@@ -7,6 +7,7 @@ import '/core/logger/app_logger.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/services/geocoding/current_place.service.dart';
+import '/shared/models/geo_point.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/data/models/user_account_request.model.dart';
@@ -242,6 +243,21 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
     );
   }
 
+  /// The company's service area; best effort, `null` on any failure.
+  Future<GeoPlace?> _companyArea(String companyId) async {
+    try {
+      return await bodyguardRepository.getCompanyArea(companyId);
+    } catch (e, stack) {
+      AppLogger.d(
+        'Company service area lookup failed: $e',
+        tag: _tag,
+        error: e,
+        stackTrace: stack,
+      );
+      return null;
+    }
+  }
+
   Future<void> _onSubmitted(
     GuardProfileSubmitted event,
     Emitter<GuardProfileState> emit,
@@ -365,6 +381,13 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
           final companyId = await asyncHandler(
             () => bodyguardRepository.getMyCompanyId(sessionUserId),
           );
+          // A guard without a service area works from the company's.
+          final hasArea =
+              (state.profile?.address?.trim().isNotEmpty ?? false) ||
+              state.profile?.latitude != null ||
+              event.request.address != null ||
+              event.request.latitude != null;
+          final companyArea = hasArea ? null : await _companyArea(companyId);
           final managedRequest = BodyguardProfileRequest(
             name: event.request.name,
             hourlyRate: event.request.hourlyRate,
@@ -373,9 +396,9 @@ class GuardProfileBloc extends Bloc<GuardProfileEvent, GuardProfileState> {
             languages: event.request.languages,
             certifications: event.request.certifications,
             qualifications: event.request.qualifications,
-            address: event.request.address,
-            latitude: event.request.latitude,
-            longitude: event.request.longitude,
+            address: companyArea?.label ?? event.request.address,
+            latitude: companyArea?.point.latitude ?? event.request.latitude,
+            longitude: companyArea?.point.longitude ?? event.request.longitude,
             profileImageUrl: (avatarUrl != null && avatarUrl.isNotEmpty)
                 ? avatarUrl
                 : null,
