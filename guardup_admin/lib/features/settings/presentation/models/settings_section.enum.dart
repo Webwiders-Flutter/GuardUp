@@ -23,6 +23,12 @@ enum SettingsSection {
     icon: Icons.event_note_outlined,
     selectedIcon: Icons.event_note_rounded,
   ),
+  withdrawals(
+    label: 'Withdrawals',
+    description: 'Minimum and maximum withdrawal amount and open requests',
+    icon: Icons.account_balance_wallet_outlined,
+    selectedIcon: Icons.account_balance_wallet_rounded,
+  ),
   documents(
     label: 'Documents',
     description: 'Document expiry reminders',

@@ -146,7 +146,7 @@ Both flows create the booking (`BookingActionCubit`) **before** opening `Payment
 
 The admin only **views** bookings. The customer, guard or company creates, confirms, rejects and cancels them in the app. The admin panel makes no writes to bookings: `BookingRepository` throws on `addOrUpdate`, `updateMany`, `delete` and `deleteMany`.
 
-- `BookingRepository` extends `BaseSupabaseRepository<BookingModel>`. `getPaginated` takes `BookingFilters` (status, party, search on `booking_number` / `address`). `getDetails` orders the slots and loads the assigned bodyguards from `bodyguard_ids`.
+- `BookingRepository` extends `BaseSupabaseRepository<BookingModel>`. `getPaginated` takes `BookingFilters` (status, party, search on `booking_number` / `address` / guard name). Lists are ordered by `starts_at` (the earliest slot start, computed field from `20261215000003_booking_starts_at_computed_field.sql`), newest first. `getDetails` orders the slots and loads the assigned bodyguards from `bodyguard_ids`.
 - `BookingsManagementScreen` (`/bookings`) has one tab per status. Each listing is a `bookingControllerProvider(BookingListKey)` instance, where the key is `(status, party)`.
 - `BookingDetailsPanel` has no actions on the booking. It links to the customer, the company, each bodyguard (user details for a self-registered guard, the company-bodyguard panel otherwise) and, for a cancelled booking, the user who cancelled it.
 - A confirmed booking with `is_completed = true` is shown as **Completed** (`BookingStatusChip`).

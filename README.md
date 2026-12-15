@@ -49,6 +49,8 @@ For contact / support requests (statuses, RLS, admin Help & Support screen), see
 
 For the minimum and maximum hourly rate set by the admin, see [hourly_rate_limits.md](documentation/hourly_rate_limits.md).
 
+For the withdrawal amount limits and open request limit set by the admin, see [withdrawal_settings.md](documentation/withdrawal_settings.md).
+
 For company ads and promotions, see [promotions.md](documentation/promotions.md).
 
 For chat between customers and providers (tables, access rules, read-only state, admin lock), see [chat.md](documentation/chat.md).

@@ -127,6 +127,10 @@ final class JsonKeys {
   static const String adDurationDays = 'ad_duration_days';
   static const String minimumBookingHours = 'minimum_booking_hours';
   static const String maxBookingDays = 'max_booking_days';
+  static const String minWithdrawAmount = 'min_withdraw_amount';
+  static const String maxWithdrawAmount = 'max_withdraw_amount';
+  static const String maxPendingWithdrawRequests =
+      'max_pending_withdraw_requests';
   static const String defaultStartHour = 'default_start_hour';
   static const String defaultEndHour = 'default_end_hour';
   static const String remindExpiryBefore = 'remind_expiry_before';

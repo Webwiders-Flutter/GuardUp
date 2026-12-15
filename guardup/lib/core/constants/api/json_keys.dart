@@ -184,6 +184,7 @@ final class JsonKeys {
   static const String hours = 'hours';
   static const String billingWindows = 'billing_windows';
   static const String isCompleted = 'is_completed';
+  static const String startsAt = 'starts_at';
   static const String timezone = 'timezone';
   static const String pBodyguardIds = 'p_bodyguard_ids';
   static const String pExcludeExpiredDocuments = 'p_exclude_expired_documents';

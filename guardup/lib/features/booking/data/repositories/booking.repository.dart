@@ -27,8 +27,11 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
         entityName: 'booking',
         searchFields: const [JsonKeys.bookingNumber, JsonKeys.address],
         selectColumns: _selectColumns,
-        primarySortColumn: JsonKeys.createdAt,
+        // Latest booking start first (`starts_at` computed field).
+        primarySortColumn: JsonKeys.startsAt,
         primarySortAscending: false,
+        secondarySortColumn: JsonKeys.createdAt,
+        secondarySortAscending: false,
       );
 
   static const String _selectColumns =

@@ -29,6 +29,7 @@ import '../widgets/mobile_apps_settings_card.dart';
 import '../widgets/overview_section_card.dart';
 import '../widgets/settings_header.dart';
 import '../widgets/support_settings_card.dart';
+import '../widgets/withdrawal_settings_card.dart';
 
 /// Route `extra` asking the screen to show [section]. Not const on purpose:
 /// every request is a new instance, so asking again switches again.
@@ -73,6 +74,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   // ── Form Keys for Validation ────────────────────────────────────────────────
   final GlobalKey<FormState> _feesFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _bookingsFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _withdrawalsFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _documentsFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _maintenanceFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _mobileAppsFormKey = GlobalKey<FormState>();
@@ -97,6 +99,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final TextEditingController _minimumBookingHoursController =
       TextEditingController();
   final TextEditingController _maxBookingDaysController =
+      TextEditingController();
+  // ── Withdrawals Controllers ─────────────────────────────────────────────────
+  final TextEditingController _minWithdrawAmountController =
+      TextEditingController();
+  final TextEditingController _maxWithdrawAmountController =
+      TextEditingController();
+  final TextEditingController _maxPendingWithdrawRequestsController =
       TextEditingController();
   final TextEditingController _defaultStartHourController =
       TextEditingController();
@@ -190,6 +199,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _maximumHourlyRateController.dispose();
     _minimumBookingHoursController.dispose();
     _maxBookingDaysController.dispose();
+    _minWithdrawAmountController.dispose();
+    _maxWithdrawAmountController.dispose();
+    _maxPendingWithdrawRequestsController.dispose();
     _defaultStartHourController.dispose();
     _defaultEndHourController.dispose();
     _remindExpiryBeforeController.dispose();
@@ -237,6 +249,15 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     );
     _minimumBookingHoursController.text = model.minimumBookingHours.toString();
     _maxBookingDaysController.text = model.maxBookingDays.toString();
+    _minWithdrawAmountController.text = model.minWithdrawAmount.toStringAsFixed(
+      2,
+    );
+    _maxWithdrawAmountController.text = model.maxWithdrawAmount.toStringAsFixed(
+      2,
+    );
+    _maxPendingWithdrawRequestsController.text = model
+        .maxPendingWithdrawRequests
+        .toString();
     _defaultStartHourController.text = model.defaultStartHour.toString();
     _defaultEndHourController.text = model.defaultEndHour.toString();
     _remindExpiryBeforeController.text = model.remindExpiryBefore.toString();
@@ -385,6 +406,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     final formsValid = [
       _feesFormKey,
       _bookingsFormKey,
+      _withdrawalsFormKey,
       _documentsFormKey,
       _maintenanceFormKey,
       _mobileAppsFormKey,
@@ -512,6 +534,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             int.tryParse(_minimumBookingHoursController.text.trim()) ?? 1,
         JsonKeys.maxBookingDays:
             int.tryParse(_maxBookingDaysController.text.trim()) ?? 90,
+        JsonKeys.minWithdrawAmount:
+            double.tryParse(_minWithdrawAmountController.text.trim()) ?? 10.0,
+        JsonKeys.maxWithdrawAmount:
+            double.tryParse(_maxWithdrawAmountController.text.trim()) ?? 5000.0,
+        JsonKeys.maxPendingWithdrawRequests:
+            int.tryParse(_maxPendingWithdrawRequestsController.text.trim()) ??
+            1,
         JsonKeys.defaultStartHour: startHour,
         JsonKeys.defaultEndHour: endHour,
         'latest_ios_version': _latestIosVersionController.text.trim(),
@@ -697,6 +726,18 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                       _defaultEndHourController,
                                   bookingExpiryReminderHoursController:
                                       _bookingExpiryReminderHoursController,
+                                  onChanged: _markDirty,
+                                );
+
+                              case SettingsSection.withdrawals:
+                                return WithdrawalSettingsCard(
+                                  formKey: _withdrawalsFormKey,
+                                  minWithdrawAmountController:
+                                      _minWithdrawAmountController,
+                                  maxWithdrawAmountController:
+                                      _maxWithdrawAmountController,
+                                  maxPendingWithdrawRequestsController:
+                                      _maxPendingWithdrawRequestsController,
                                   onChanged: _markDirty,
                                 );
 

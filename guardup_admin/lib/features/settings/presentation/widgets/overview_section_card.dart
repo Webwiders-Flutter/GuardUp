@@ -67,14 +67,18 @@ class OverviewSectionCard extends StatelessWidget {
                 children: [
                   Expanded(child: _buildBookingsSnapshot(context)),
                   AppSpacing.xl.w,
-                  Expanded(child: _buildDocumentsSnapshot(context)),
+                  Expanded(child: _buildWithdrawalsSnapshot(context)),
                 ],
               )
             else ...[
               _buildBookingsSnapshot(context),
               AppSpacing.lg.h,
-              _buildDocumentsSnapshot(context),
+              _buildWithdrawalsSnapshot(context),
             ],
+
+            AppSpacing.xl.h,
+
+            _buildDocumentsSnapshot(context),
 
             AppSpacing.xl.h,
           ],
@@ -535,6 +539,37 @@ class OverviewSectionCard extends StatelessWidget {
           context,
           label: 'Pending Reminder',
           value: reminderHours == 0 ? 'Off' : '$reminderHours hrs before',
+          valueColor: colors.warning,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWithdrawalsSnapshot(BuildContext context) {
+    final colors = context.colors;
+    return _buildMetricsSnapshot(
+      context,
+      icon: Icons.account_balance_wallet_outlined,
+      title: 'Withdrawals',
+      description: 'Withdrawal amount limits and open requests.',
+      section: SettingsSection.withdrawals,
+      metrics: [
+        _buildFeeMetricCard(
+          context,
+          label: 'Min Withdraw',
+          value: settings.minWithdrawAmount.toUsdAmount,
+          valueColor: colors.info,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Max Withdraw',
+          value: settings.maxWithdrawAmount.toUsdAmount,
+          valueColor: colors.primary,
+        ),
+        _buildFeeMetricCard(
+          context,
+          label: 'Open Requests',
+          value: '${settings.maxPendingWithdrawRequests}',
           valueColor: colors.warning,
         ),
       ],
