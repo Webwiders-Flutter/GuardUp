@@ -18,3 +18,16 @@ extension MembershipPlanSummaryX on MembershipPlanModel {
         : l10n.planSummary(name, amount, price);
   }
 }
+
+/// What a plan's discount is, e.g. `20% off, up to $500` or `$200 off`.
+extension MembershipPlanDiscountX on MembershipPlanModel {
+  String discountLabel(AppLocalizations l10n) {
+    final amount = discountType.isPercentage
+        ? discount.round().percentageText
+        : discount.toUsd;
+    final limit = discountUpto ?? 0;
+    return discountType.isPercentage && limit > 0
+        ? l10n.discountOffUpTo(amount, limit.toUsd)
+        : l10n.discountOff(amount);
+  }
+}

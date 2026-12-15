@@ -89,6 +89,12 @@ final class JsonKeys {
   static const String discountUpto = 'discount_upto';
   static const String isPopular = 'is_popular';
 
+  // User memberships
+  static const String planId = 'plan_id';
+  static const String planSnapshot = 'plan_snapshot';
+  static const String paymentIntentId = 'payment_intent_id';
+  static const String currentMembership = 'current_membership';
+
   // Contact Us Keys
   static const String fullName = 'full_name';
   static const String message = 'message';

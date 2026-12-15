@@ -6,6 +6,7 @@ import '../enums/transaction_reason.enum.dart';
 import '../enums/transaction_reference_type.enum.dart';
 import '../enums/transaction_status.enum.dart';
 import '../enums/transaction_type.enum.dart';
+import 'user_membership.model.dart';
 
 part 'transaction.model.freezed.dart';
 part 'transaction.model.g.dart';
@@ -31,6 +32,7 @@ abstract class TransactionModel with _$TransactionModel {
     /// The record paid for, matching [referenceType].
     BookingModel? booking,
     PromotionModel? promotion,
+    UserMembershipModel? membership,
   }) = _TransactionModel;
 
   factory TransactionModel.fromJson(Map<String, dynamic> json) =>

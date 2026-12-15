@@ -138,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
                             MembershipPlansScreen.route,
                             extra: MembershipPlanArgs(
                               mode: MembershipPlanMode.profile,
-                              activePlanId: state.membershipPlanId,
+                              activeMembership: state.activeMembership,
                             ),
                           );
                         },

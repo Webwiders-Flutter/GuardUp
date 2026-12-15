@@ -107,7 +107,23 @@ Code lives in `guardup_admin/lib/features/membership/`:
 | `presentation/screens/membership_plan.form.dart` | Side-panel form for add / edit (no yearly price field; `price_per_year` is left untouched). |
 | `presentation/screens/membership_plan_details.screen.dart` | Details page at `/membership-plans/detail/:id`, with edit / activate / delete. |
 
+### Buying a plan (mobile app)
+
+A customer buys a plan for one month at `price_per_month`:
+
+1. The app (`MembershipPlansBloc`, event `MembershipPlanPurchaseRequested`) calls the `create-payment-intent` edge function with `referenceType: 'membership'` and `planId` (`StripePaymentService.payForMembership`). The function refuses non-customers, inactive plans and users who already have an active membership, and prices the plan itself.
+2. The customer pays in the Stripe payment sheet.
+3. `stripe-webhook` (`payment_intent.succeeded`, `reference_type = membership`) inserts a `user_memberships` row: `start_date = now`, `end_date = now + 1 month`, `plan_snapshot` = the plan row, `payment_intent_id` = the PaymentIntent. A repeated delivery is ignored (unique `payment_intent_id`).
+4. The trigger `on_user_membership_created` (`20261215000006_user_membership_purchase_transactions.sql`) records two completed transactions with reason `membership_payment` and reference type `membership`: a **debit** for the buyer and a **credit** for the first admin account. The credit counts in `get_admin_total_earnings()`. Nothing is recorded when `amount` is 0.
+5. The app polls for the row by `payment_intent_id` (up to 10 × 1 s), then reloads the profile so `currentMembership` is set. If the row is not there yet, the payment still stands and the app says the membership will show up shortly.
+
+Memberships cannot be created by the client (no insert policy); only the webhook (service role) or an admin can.
+
+**Expiry reminders:** the daily pg_cron job `membership_expiry_daily_notifications` (09:00 UTC, migration `20261215000008_membership_expiry_notifications.sql`, function `notify_expiring_and_expired_memberships()`) uses the same window as documents, `admin_settings.remind_expiry_before`. Every day from that many days before the end date it sends a `MEMBERSHIP_EXPIRY` notification ("expires in N days", then "expires today"), and one "expired" notification the day after. One per membership per day; skipped if the user already renewed or the account is blocked / deleted. Tapping it opens the Membership Plans screen.
+
 **User details:** `UserMembershipSection` (`features/users/presentation/widgets/user_membership.section.dart`) shows the user's current membership (plan name and discount from `plan_snapshot`, amount paid, start and end dates). The current one is the row with `start_date <= now < end_date` that ends last; the section is hidden if there is none.
+
+**Mobile app:** `UserRepository.getProfile` embeds the user's current membership as `current_membership` (`user_memberships` rows with `start_date <= now < end_date`, latest end first, limit 1) into `UserModel.currentMembership` (`UserMembershipModel`). `AuthState.activeMembership` exposes it. On the Membership Plans screen the active plan's card shows a green `ACTIVE PLAN` badge (instead of `MOST POPULAR`) and `Valid till <date>`; every other card is dimmed (`AppOpacity.disabled`) and cannot be selected, and the bottom button is disabled.
 
 **Deleting vs deactivating:** deactivating hides a plan from customers but keeps it.
 Once customer subscriptions exist and reference this table, prefer deactivating;

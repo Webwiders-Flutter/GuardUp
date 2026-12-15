@@ -1247,7 +1247,6 @@
   "endDate": "END DATE",
   "endTime": "END TIME",
   "paymentSummary": "PAYMENT SUMMARY",
-  "executiveTier": "EXECUTIVE TIER",
   "twentyPercentDiscountTrailing": "20% Discount ",
   "goldSentinel": "Gold Sentinel",
   "totalAmount": "TOTAL AMOUNT",
@@ -1505,7 +1504,41 @@
   "selectMembershipPlan": "Select Membership Plan",
   "unlockInstantSavings": "Unlock Instant Savings",
   "currentPlan": "Current Plan",
-  "upgradeYourPlan": "Upgrade your plan",
+  "activePlan": "ACTIVE PLAN",
+  "membershipPaymentReceived": "Payment received. Your membership will show up in a moment.",
+  "membershipPaymentSuccessSubtitle": "Congratulations! Your membership is now active.",
+  "membershipPlan": "Membership plan",
+  "validFrom": "Valid from",
+  "validUntil": "Valid until",
+  "membershipDiscount": "Membership discount",
+  "discountOff": "{amount} off",
+  "@discountOff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "discountOffUpTo": "{amount} off, up to {limit}",
+  "@discountOffUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "validTill": "Valid till {date}",
+  "@validTill": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "purchase": "Purchase",
   "paymentProcessingFailedPleaseTryAgain": "Payment processing failed. Please try again.",
   "tapAddToRegisterYourFirst": "Tap Add to register your first bodyguard.",
   "tryAdjustingYourSearchCriteria": "Try adjusting your search criteria.",

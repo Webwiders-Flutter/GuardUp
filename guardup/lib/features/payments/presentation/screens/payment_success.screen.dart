@@ -66,6 +66,8 @@ class PaymentSuccessScreen extends StatelessWidget {
         context.l10n.bookingRequestSubmittedSubtitle,
       TransactionReferenceType.promotion =>
         context.l10n.adPaymentSuccessSubtitle,
+      TransactionReferenceType.membership =>
+        context.l10n.membershipPaymentSuccessSubtitle,
       TransactionReferenceType.registration =>
         context.l10n.registrationFeePaidSubtitle,
       TransactionReferenceType.other || null => null,
@@ -306,7 +308,8 @@ class PaymentSuccessScreen extends StatelessWidget {
     );
   }
 
-  /// What was bought: the run of an ad, or the days and guards of a booking.
+  /// What was bought: a membership, the run of an ad, or the days and guards
+  /// of a booking.
   List<Widget> _paidForRows(
     BuildContext context,
     TransactionModel transaction,
@@ -326,6 +329,17 @@ class PaymentSuccessScreen extends StatelessWidget {
             promotion.startDate.daysThrough(promotion.endDate),
           ),
         ),
+      ]);
+    }
+
+    final membership = transaction.membership;
+    if (membership != null) {
+      final planName = membership.planSnapshot?.name;
+      rows.addAll([
+        if (planName != null && planName.isNotEmpty)
+          (label: l10n.membershipPlan, value: planName),
+        (label: l10n.validFrom, value: membership.startDate.readableDate),
+        (label: l10n.validUntil, value: membership.endDate.readableDate),
       ]);
     }
 

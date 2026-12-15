@@ -77,6 +77,7 @@ class CreateBookingRequest {
   final List<double> hourlyRates;
   final double subtotalAmount;
   final double discountAmount;
+
   final double taxPercent;
   final double taxAmount;
   final double platformCommission;
@@ -152,7 +153,7 @@ CreateBookingRequest buildCreateBookingRequest({
   final totalHours = period.totalHours.toDouble();
   final totalHourlyRate = hourlyRates.fold<double>(0.0, (sum, r) => sum + r);
   final subtotal = totalHourlyRate * totalHours;
-  final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
+  final effectiveDiscount = discountAmount.clamp(0.0, subtotal).toDouble();
   final taxableAmount = subtotal - effectiveDiscount;
   // Commission is on the pre-discount subtotal: the platform absorbs the discount.
   final commissionAmount = subtotal * (platformCommissionPercent / 100.0);
@@ -216,7 +217,7 @@ CreateBookingRequest buildCreateBookingRequestForRange({
     (sum, entry) => sum + entry.guard.hourlyRate * entry.windows.billedHours,
   );
   final totalRate = hourlyRates.fold<double>(0.0, (sum, rate) => sum + rate);
-  final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
+  final effectiveDiscount = discountAmount.clamp(0.0, subtotal).toDouble();
   final taxableAmount = subtotal - effectiveDiscount;
   // Commission is on the pre-discount subtotal: the platform absorbs the discount.
   final commissionAmount = subtotal * (platformCommissionPercent / 100.0);

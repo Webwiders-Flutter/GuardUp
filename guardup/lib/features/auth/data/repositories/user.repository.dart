@@ -45,13 +45,29 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
     )
   ''';
 
+  /// The user's latest membership that has started and not ended. Only
+  /// [getProfile] embeds it: the filter needs the current time.
+  static const String _currentMembershipSelect =
+      ', ${JsonKeys.currentMembership}:${DatabaseTables.userMemberships}'
+      '!user_memberships_user_id_fkey(*)';
+
   /// Retrieves full typed profile for [id] with embedded relations.
   Future<UserModel?> getProfile(String id) async {
     AppLogger.d('getProfile: id=$id', tag: _tag);
+    final now = DateTime.now().toUtc().toIso8601String();
     final row = await client
         .from(DatabaseTables.users)
-        .select(_profileSelect)
+        .select('$_profileSelect$_currentMembershipSelect')
         .eq(JsonKeys.id, id)
+        // Embedded filters only trim the membership, never the user row.
+        .lte('${JsonKeys.currentMembership}.${JsonKeys.startDate}', now)
+        .gt('${JsonKeys.currentMembership}.${JsonKeys.endDate}', now)
+        .order(
+          JsonKeys.endDate,
+          referencedTable: JsonKeys.currentMembership,
+          ascending: false,
+        )
+        .limit(1, referencedTable: JsonKeys.currentMembership)
         .maybeSingle();
 
     if (row == null) {

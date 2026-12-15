@@ -14,8 +14,11 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/membership_plan.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/transaction.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/state/api_state.dart';
 import '/features/auth/bloc/auth_bloc.dart';
+import '/features/auth/bloc/auth_event.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -27,7 +30,9 @@ import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/membership_plans/membership_plans_bloc.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '../../data/models/membership_plan.model.dart';
+import '../../data/models/user_membership.model.dart';
 import '../widgets/plan_selection_card.dart';
+import 'payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// The invocation mode defining header text, badges, and bottom action buttons.
@@ -55,13 +60,13 @@ final class MembershipPlanArgs {
     this.mode,
     this.bookingAmount,
     this.operativeName,
-    this.activePlanId,
+    this.activeMembership,
   });
 
   final MembershipPlanMode? mode;
   final double? bookingAmount;
   final String? operativeName;
-  final String? activePlanId;
+  final UserMembershipModel? activeMembership;
 }
 
 class MembershipPlansScreen extends StatelessWidget {
@@ -70,28 +75,25 @@ class MembershipPlansScreen extends StatelessWidget {
   final MembershipPlanMode mode;
   final double? bookingAmount;
   final String? operativeName;
-  final String? activePlanId;
+  final UserMembershipModel? activeMembership;
 
   const MembershipPlansScreen({
     super.key,
     this.mode = MembershipPlanMode.profile,
     this.bookingAmount = 240.0,
     this.operativeName = 'Operative Vikram Singh',
-    this.activePlanId,
+    this.activeMembership,
   });
 
   @override
   Widget build(BuildContext context) {
-    final authPlanId = context.read<AuthBloc>().state.membershipPlanId;
-    final resolvedActivePlanId =
-        (activePlanId != null && activePlanId!.isNotEmpty)
-        ? activePlanId
-        : (authPlanId != null && authPlanId.isNotEmpty ? authPlanId : null);
+    final resolvedMembership =
+        activeMembership ?? context.read<AuthBloc>().state.activeMembership;
 
     return BlocProvider(
       create: (_) =>
           sl<MembershipPlansBloc>()
-            ..add(MembershipPlansStarted(activePlanId: resolvedActivePlanId)),
+            ..add(MembershipPlansStarted(activeMembership: resolvedMembership)),
       child: _MembershipPlansView(
         mode: mode,
         bookingAmount: bookingAmount,
@@ -112,8 +114,54 @@ class _MembershipPlansView extends StatelessWidget {
     this.operativeName,
   });
 
-  void _handleAction(BuildContext context) {
-    AppSnackbar.info(context.l10n.featureComingSoon);
+  void _handleAction(BuildContext context, MembershipPlanModel plan) {
+    context.read<MembershipPlansBloc>().add(
+      MembershipPlanPurchaseRequested(plan),
+    );
+  }
+
+  Future<void> _onPurchaseStatus(
+    BuildContext context,
+    ApiState<UserMembershipModel?> status,
+  ) async {
+    // Reloading the profile re-evaluates the router, which drops the receipt's
+    // arguments: so it waits until the receipt is closed.
+    final auth = context.read<AuthBloc>();
+    const refreshProfile = AuthProfileRefreshRequested();
+    switch (status) {
+      case ApiSuccess<UserMembershipModel?>(:final data):
+        if (data == null) {
+          // Paid, but the webhook has not created the membership yet.
+          AppSnackbar.info(context.l10n.membershipPaymentReceived);
+          auth.add(refreshProfile);
+          return;
+        }
+        final isOnboarding = mode == MembershipPlanMode.onboarding;
+        await context.push(
+          PaymentSuccessScreen.route,
+          extra: PaymentSuccessArgs(
+            transaction: data.paymentTransaction,
+            user: auth.state.user,
+            // Onboarding goes on to home; otherwise the button closes the receipt.
+            nextRoute: isOnboarding ? CustomerHomeScreen.route : null,
+          ),
+        );
+        auth.add(refreshProfile);
+        if (context.mounted &&
+            mode == MembershipPlanMode.booking &&
+            context.canPop()) {
+          context.pop();
+        }
+      case ApiFailure<UserMembershipModel?>():
+        AppSnackbar.error(
+          context.apiErrorText(
+            status.errorOrNull,
+            fallback: status.errorMessageOrNull,
+          ),
+        );
+      default:
+        break;
+    }
   }
 
   Widget _buildHeader(
@@ -220,7 +268,7 @@ class _MembershipPlansView extends StatelessWidget {
     BuildContext context, {
     required List<MembershipPlanModel> plans,
     required MembershipPlanModel? selectedPlan,
-    required String? activePlanId,
+    required UserMembershipModel? activeMembership,
     required bool isBooking,
     required bool isOnboarding,
     bool isSkeleton = false,
@@ -241,14 +289,18 @@ class _MembershipPlansView extends StatelessWidget {
         final plan = plans[index - 1];
         final isSelected = selectedPlan?.id == plan.id;
         final isCurrentPlan =
-            !isBooking && !isOnboarding && plan.id == activePlanId;
+            activeMembership != null && plan.id == activeMembership.planId;
+        // While a membership is active, only its own plan can be picked.
+        final isDisabled = activeMembership != null && !isCurrentPlan;
 
         return PlanSelectionCard(
           plan: plan,
           isSelected: isSelected,
           isCurrentPlan: isCurrentPlan,
+          validTill: isCurrentPlan ? activeMembership.endDate : null,
+          isDisabled: isDisabled,
           bookingAmount: isBooking ? (bookingAmount ?? 240.0) : null,
-          onTap: isSkeleton
+          onTap: (isSkeleton || isDisabled)
               ? null
               : () => context.read<MembershipPlansBloc>().add(
                   MembershipPlanSelected(plan),
@@ -263,17 +315,20 @@ class _MembershipPlansView extends StatelessWidget {
     final bool isBooking = mode == MembershipPlanMode.booking;
     final bool isOnboarding = mode == MembershipPlanMode.onboarding;
 
-    return BlocBuilder<MembershipPlansBloc, MembershipPlansState>(
+    return BlocConsumer<MembershipPlansBloc, MembershipPlansState>(
+      listenWhen: (previous, current) =>
+          previous.purchaseStatus != current.purchaseStatus,
+      listener: (context, state) =>
+          _onPurchaseStatus(context, state.purchaseStatus),
       builder: (context, state) {
+        final isPurchasing = state.purchaseStatus.isLoading;
         final plans = state.plans;
         final isLoading = state.loadStatus.isLoading;
         final selectedPlan = state.selectedPlan;
-        final activePlanId = state.activePlanId;
+        final activeMembership = state.activeMembership;
+        final hasActiveMembership = state.hasActiveMembership;
         final isCurrent =
-            selectedPlan != null &&
-            selectedPlan.id == activePlanId &&
-            !isBooking &&
-            !isOnboarding;
+            selectedPlan != null && selectedPlan.id == state.activePlanId;
 
         return Scaffold(
           appBar: AppAppBar.transparent(
@@ -287,7 +342,9 @@ class _MembershipPlansView extends StatelessWidget {
               onRefresh: () async {
                 final bloc = context.read<MembershipPlansBloc>();
                 bloc.add(
-                  MembershipPlansStarted(activePlanId: state.activePlanId),
+                  MembershipPlansStarted(
+                    activeMembership: state.activeMembership,
+                  ),
                 );
                 await bloc.stream.firstWhere((s) => !s.loadStatus.isLoading);
               },
@@ -299,7 +356,7 @@ class _MembershipPlansView extends StatelessWidget {
                         context,
                         plans: membershipPlanPlaceholders,
                         selectedPlan: membershipPlanPlaceholders.first,
-                        activePlanId: null,
+                        activeMembership: null,
                         isBooking: isBooking,
                         isOnboarding: isOnboarding,
                         isSkeleton: true,
@@ -314,7 +371,7 @@ class _MembershipPlansView extends StatelessWidget {
                       actionText: context.l10n.retry,
                       onAction: () => context.read<MembershipPlansBloc>().add(
                         MembershipPlansStarted(
-                          activePlanId: state.activePlanId,
+                          activeMembership: state.activeMembership,
                         ),
                       ),
                     )
@@ -323,7 +380,7 @@ class _MembershipPlansView extends StatelessWidget {
                       actionText: context.l10n.retry,
                       onAction: () => context.read<MembershipPlansBloc>().add(
                         MembershipPlansStarted(
-                          activePlanId: state.activePlanId,
+                          activeMembership: state.activeMembership,
                         ),
                       ),
                     )
@@ -331,7 +388,7 @@ class _MembershipPlansView extends StatelessWidget {
                       context,
                       plans: plans,
                       selectedPlan: selectedPlan,
-                      activePlanId: activePlanId,
+                      activeMembership: activeMembership,
                       isBooking: isBooking,
                       isOnboarding: isOnboarding,
                     ),
@@ -377,8 +434,12 @@ class _MembershipPlansView extends StatelessWidget {
                                     size: AppSizes.iconSmd,
                                     color: Color(0xFF191B23),
                                   ),
-                                  onPressed: selectedPlan != null
-                                      ? () => _handleAction(context)
+                                  isLoading: isPurchasing,
+                                  onPressed:
+                                      (selectedPlan != null &&
+                                          !hasActiveMembership)
+                                      ? () =>
+                                            _handleAction(context, selectedPlan)
                                       : null,
                                 ),
                               ),
@@ -402,7 +463,7 @@ class _MembershipPlansView extends StatelessWidget {
                         : AppButton(
                             text: isCurrent
                                 ? context.l10n.currentPlan
-                                : context.l10n.upgradeYourPlan,
+                                : context.l10n.purchase,
                             gradient: isCurrent
                                 ? null
                                 : const LinearGradient(
@@ -441,8 +502,10 @@ class _MembershipPlansView extends StatelessWidget {
                                     size: AppSizes.iconSmd,
                                     color: Color(0xFF191B23),
                                   ),
-                            onPressed: (selectedPlan != null && !isCurrent)
-                                ? () => _handleAction(context)
+                            isLoading: isPurchasing,
+                            onPressed:
+                                (selectedPlan != null && !hasActiveMembership)
+                                ? () => _handleAction(context, selectedPlan)
                                 : null,
                           ),
                   ),

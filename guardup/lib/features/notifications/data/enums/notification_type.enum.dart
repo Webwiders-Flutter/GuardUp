@@ -46,6 +46,9 @@ enum NotificationType {
   @JsonValue('DOCUMENT_EXPIRY')
   documentExpiry('DOCUMENT_EXPIRY'),
 
+  @JsonValue('MEMBERSHIP_EXPIRY')
+  membershipExpiry('MEMBERSHIP_EXPIRY'),
+
   @JsonValue('DOCUMENT_RESUBMIT_REJECTED')
   documentResubmitRejected('DOCUMENT_RESUBMIT_REJECTED'),
 
@@ -80,6 +83,8 @@ enum NotificationType {
       case NotificationType.documentResubmitRejected:
       case NotificationType.promotionSuspended:
         return Assets.svg.profileUpdate;
+      case NotificationType.membershipExpiry:
+        return Assets.svg.badge;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
       case NotificationType.bookingCreated:
@@ -109,6 +114,8 @@ enum NotificationType {
       case NotificationType.bookingLocationApproved:
       case NotificationType.bookingLocationRejected:
         return NotificationCategory.booking;
+      case NotificationType.membershipExpiry:
+        return NotificationCategory.payment;
       case NotificationType.accountApproved:
       case NotificationType.accountRejected:
       case NotificationType.accountBlocked:

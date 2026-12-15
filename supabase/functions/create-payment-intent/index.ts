@@ -144,6 +144,56 @@ Deno.serve(async (req) => {
       start_date: body.start_date,
       end_date: body.end_date,
     };
+  } else if (referenceType === "membership") {
+    const planId = typeof body?.planId === "string" ? body.planId.trim() : "";
+    if (!planId) return json({ error: "planId is required" }, 400);
+
+    const { data: dbUser, error: dbUserError } = await adminClient
+      .from("users")
+      .select("id, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (dbUserError) return json({ error: dbUserError.message }, 500);
+    if (!dbUser) return json({ error: "User profile not found" }, 404);
+    if (dbUser.role !== "CUSTOMER") {
+      return json({ error: "Only customers can buy a membership" }, 403);
+    }
+
+    const { data: plan, error: planError } = await adminClient
+      .from("membership_plans")
+      .select("id, name, price_per_month, is_active")
+      .eq("id", planId)
+      .maybeSingle();
+
+    if (planError) return json({ error: planError.message }, 500);
+    if (!plan || !plan.is_active) {
+      return json({ error: "This membership plan is not available" }, 404);
+    }
+
+    // One membership at a time: refused before charging.
+    const nowIso = new Date().toISOString();
+    const { data: current, error: currentError } = await adminClient
+      .from("user_memberships")
+      .select("id")
+      .eq("user_id", user.id)
+      .lte("start_date", nowIso)
+      .gt("end_date", nowIso)
+      .limit(1);
+
+    if (currentError) return json({ error: currentError.message }, 500);
+    if (current.length > 0) {
+      return json({ error: "You already have an active membership" }, 409);
+    }
+
+    // Bought monthly; the yearly price is no longer offered.
+    amount = Number(plan.price_per_month);
+    metadata = {
+      ...metadata,
+      reference_type: "membership",
+      plan_id: plan.id,
+      plan_name: plan.name,
+    };
   } else {
     if (!bookingId) {
       return json({ error: "bookingId is required" }, 400);

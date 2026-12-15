@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
-import '/core/extensions/user_membership.extension.dart';
 import '/features/users/di/users.providers.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
 
@@ -22,7 +21,7 @@ class UserMembershipSection extends ConsumerWidget {
         ?.value;
     if (membership == null) return const SizedBox.shrink();
 
-    final plan = membership.snapshotPlan;
+    final plan = membership.planSnapshot;
 
     return AppDetailSection(
       title: 'Membership',

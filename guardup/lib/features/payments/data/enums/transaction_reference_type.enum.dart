@@ -8,6 +8,9 @@ enum TransactionReferenceType {
   @JsonValue('promotion')
   promotion('promotion'),
 
+  @JsonValue('membership')
+  membership('membership'),
+
   @JsonValue('registration')
   registration('registration'),
 

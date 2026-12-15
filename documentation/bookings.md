@@ -178,6 +178,8 @@ The table shows the filter as a removable chip. Removing the chip shows all book
 - `platform_commission_amount = subtotal_amount × (platform_commission / 100)` (on the pre-discount subtotal: the platform absorbs the discount)
 - Provider payout (guard or company) `= subtotal_amount - platform_commission_amount` (`= total_amount - tax_amount + discount_amount - platform_commission_amount`). A discount never lowers the provider's payout; it only reduces the platform's take.
 
+**Membership discount:** when the customer has an active membership (`UserModel.currentMembership`), the booking screens set `discount_amount = UserMembershipX.discountFor(subtotal)`: the percentage (up to `discount_upto`) or flat amount of the plan **as bought** (`plan_snapshot`), never more than the subtotal. The booking summary shows it as a green "Membership discount" row with the plan's discount under it (`20% off, up to $500` or `$200 off`). tax is charged on the discounted amount. The platform absorbs it (see commission above), so the guard's payout is unchanged. The discount is computed on the device like tax and commission; it is not re-checked by the database.
+
 Display per role:
 - **Customer** (checkout, `BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), Tax, and Total Amount (`total_amount`).
 - **Guard / Company** (`BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), `- Platform Commission`, and their net payout (`subtotal_amount - platform_commission_amount`).

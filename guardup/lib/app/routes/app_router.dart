@@ -136,8 +136,14 @@ final class AppRouter {
         // A receipt cannot be rebuilt without its transaction.
         redirect: (context, state) =>
             state.extra is PaymentSuccessArgs ? null : CustomerHomeScreen.route,
-        builder: (context, state) =>
-            PaymentSuccessScreen(args: state.extra! as PaymentSuccessArgs),
+        builder: (context, state) {
+          // The page can still be rebuilt, without its extra, while it is being
+          // closed or replaced; the redirect above has already moved on.
+          final args = state.extra;
+          return args is PaymentSuccessArgs
+              ? PaymentSuccessScreen(args: args)
+              : const SizedBox.shrink();
+        },
       ),
       GoRoute(
         path: AdminApprovalScreen.route,
@@ -374,26 +380,22 @@ final class AppRouter {
           var mode = queryMode ?? args?.mode;
           final bookingAmount = args?.bookingAmount;
           final operativeName = args?.operativeName;
-          var activePlanId = args?.activePlanId;
+          var activeMembership = args?.activeMembership;
 
           final authState = context.read<AuthBloc>().state;
 
           // If not specified, default to onboarding if no plan is active, else profile
-          final hasActivePlan =
-              authState.membershipPlanId != null &&
-              authState.membershipPlanId!.trim().isNotEmpty;
-
-          mode ??= hasActivePlan
+          mode ??= (activeMembership ?? authState.activeMembership) != null
               ? MembershipPlanMode.profile
               : MembershipPlanMode.onboarding;
 
-          activePlanId ??= authState.membershipPlanId;
+          activeMembership ??= authState.activeMembership;
 
           return MembershipPlansScreen(
             mode: mode,
             bookingAmount: bookingAmount,
             operativeName: operativeName,
-            activePlanId: activePlanId,
+            activeMembership: activeMembership,
           );
         },
       ),

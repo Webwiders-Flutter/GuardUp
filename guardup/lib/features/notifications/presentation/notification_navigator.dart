@@ -10,6 +10,7 @@ import '/features/chat/chat.dart';
 import '/features/notifications/bloc/unread_count/unread_notification_count_cubit.dart';
 import '/features/notifications/data/enums/notification_type.enum.dart';
 import '/features/notifications/presentation/screens/notifications.screen.dart';
+import '/features/payments/presentation/screens/membership_plans.screen.dart';
 import '/features/promotions/promotions.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
@@ -140,6 +141,14 @@ abstract final class NotificationNavigator {
       case NotificationType.promotionCreated:
       case NotificationType.promotionRestored:
         return (location: PromotionsScreen.route, extra: null, replace: false);
+
+      // The plans screen: renew, or buy a plan again.
+      case NotificationType.membershipExpiry:
+        return (
+          location: MembershipPlansScreen.route,
+          extra: null,
+          replace: false,
+        );
 
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:

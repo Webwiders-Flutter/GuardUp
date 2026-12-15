@@ -16,6 +16,9 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
+import '/core/extensions/membership_plan.extension.dart';
+import '/features/payments/data/models/membership_plan.model.dart';
+import '/core/extensions/user_membership.extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/bloc/booking_period/booking_period_cubit.dart';
@@ -149,7 +152,12 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
         return;
       }
 
+      final membership = context.read<AuthBloc>().state.activeMembership;
       final settings = context.read<AdminSettingsCubit>().settings;
+      final subtotal = billing.fold<double>(
+        0,
+        (sum, entry) => sum + entry.rate * entry.windows.billedHours,
+      );
       final request = buildCreateBookingRequestForRange(
         customerId: customerId,
         guards: [
@@ -158,6 +166,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
         ],
         companyId: guards.first.companyId,
         range: range,
+        discountAmount: membership.discountFor(subtotal),
         taxPercent: settings.taxPercentage,
         platformCommissionPercent: settings.adminCommissionPercentage,
         address: _addressController.text,
@@ -467,9 +476,22 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                 .select<AdminSettingsCubit, double>(
                                   (c) => c.settings.taxPercentage,
                                 );
+                            final discountAmount = context
+                                .select<AuthBloc, double>(
+                                  (b) => b.state.activeMembership.discountFor(
+                                    operativeSubtotal,
+                                  ),
+                                );
+                            final plan = context
+                                .select<AuthBloc, MembershipPlanModel?>(
+                                  (b) => b.state.activeMembership?.planSnapshot,
+                                );
+                            final planName = plan?.name;
+                            final taxableAmount =
+                                operativeSubtotal - discountAmount;
                             final taxAmount =
-                                operativeSubtotal * (taxPercent / 100.0);
-                            final finalTotal = operativeSubtotal + taxAmount;
+                                taxableAmount * (taxPercent / 100.0);
+                            final finalTotal = taxableAmount + taxAmount;
 
                             return QuickContainer(
                               w: double.infinity,
@@ -498,33 +520,35 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                               context.colors.onSurfaceVariant,
                                             ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: AppSpacing.sm,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: context.colors.primary
-                                              .withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
+                                      if (planName != null &&
+                                          planName.isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.sm,
+                                            vertical: 3,
                                           ),
-                                          border: Border.all(
+                                          decoration: BoxDecoration(
                                             color: context.colors.primary
-                                                .withValues(alpha: 0.5),
-                                            width: 0.8,
+                                                .withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                            border: Border.all(
+                                              color: context.colors.primary
+                                                  .withValues(alpha: 0.5),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            planName.toUpperCase(),
+                                            style: context.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontSize: 9.5,
+                                                  letterSpacing: 0.5,
+                                                )
+                                                .colour(context.colors.primary),
                                           ),
                                         ),
-                                        child: Text(
-                                          context.l10n.executiveTier,
-                                          style: context.textTheme.labelSmall
-                                              ?.copyWith(
-                                                fontSize: 9.5,
-                                                letterSpacing: 0.5,
-                                              )
-                                              .colour(context.colors.primary),
-                                        ),
-                                      ),
                                     ],
                                   ),
 
@@ -572,6 +596,48 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                     ],
                                   ),
                                   AppSpacing.sm.h,
+
+                                  if (discountAmount > 0) ...[
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              context.l10n.membershipDiscount,
+                                              style: context.textTheme.bodySmall
+                                                  ?.colour(
+                                                    context.colors.success,
+                                                  ),
+                                            ),
+                                            if (plan != null)
+                                              Text(
+                                                plan.discountLabel(
+                                                  context.l10n,
+                                                ),
+                                                style: context
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.colour(
+                                                      context
+                                                          .colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          '-${discountAmount.toUsd}',
+                                          style: context.textTheme.bodySmall
+                                              ?.colour(context.colors.success),
+                                        ),
+                                      ],
+                                    ),
+                                    AppSpacing.sm.h,
+                                  ],
 
                                   Row(
                                     mainAxisAlignment:

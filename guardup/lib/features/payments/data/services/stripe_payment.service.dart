@@ -37,6 +37,13 @@ class StripePaymentService {
     return _checkout({'referenceType': 'booking', 'bookingId': bookingId});
   }
 
+  /// Creates a PaymentIntent for the monthly price of the membership plan
+  /// [planId] and presents Stripe PaymentSheet. The server prices the plan and
+  /// the webhook creates the membership once the payment succeeds.
+  Future<StripePaymentResult> payForMembership(String planId) {
+    return _checkout({'referenceType': 'membership', 'planId': planId});
+  }
+
   /// Creates a PaymentIntent for the current guard/company registration fee
   /// and presents Stripe PaymentSheet.
   Future<StripePaymentResult> payForRegistration() {

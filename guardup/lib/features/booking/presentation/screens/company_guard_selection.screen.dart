@@ -17,6 +17,9 @@ import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/extensions/transaction.extension.dart';
+import '/core/extensions/membership_plan.extension.dart';
+import '/features/payments/data/models/membership_plan.model.dart';
+import '/core/extensions/user_membership.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
@@ -223,6 +226,12 @@ class _CompanyGuardSelectionViewState
       companyId:
           widget.args.company?.id ?? widget.args.initialBodyguard?.companyId,
       period: period,
+      discountAmount:
+          user?.currentMembership.discountFor(
+            selectedGuards.fold<double>(0, (sum, g) => sum + g.hourlyRate) *
+                period.totalHours,
+          ) ??
+          0,
       taxPercent: settings.taxPercentage,
       platformCommissionPercent: settings.adminCommissionPercentage,
       address: widget.args.address,
@@ -261,8 +270,10 @@ class _CompanyGuardSelectionViewState
         .read<AdminSettingsCubit>()
         .settings
         .taxPercentage;
-    final taxAmount = operativeCost * (taxPercent / 100.0);
-    final totalAmount = operativeCost + taxAmount;
+    final membership = context.read<AuthBloc>().state.activeMembership;
+    final discountAmount = membership.discountFor(operativeCost);
+    final taxAmount = (operativeCost - discountAmount) * (taxPercent / 100.0);
+    final totalAmount = operativeCost - discountAmount + taxAmount;
 
     AppSheet.show<void>(
       context: context,
@@ -273,6 +284,8 @@ class _CompanyGuardSelectionViewState
         guards: selectedGuards,
         primaryRate: primaryRate,
         operativeCost: operativeCost,
+        discountAmount: discountAmount,
+        plan: membership?.planSnapshot,
         taxPercent: taxPercent,
         taxAmount: taxAmount,
         totalAmount: totalAmount,
@@ -665,8 +678,11 @@ class _StickyBookingBar extends StatelessWidget {
           (sum, g) => sum + g.hourlyRate,
         );
         final operativeCost = primaryRate * period.totalHours;
+        final discountAmount = context.select<AuthBloc, double>(
+          (b) => b.state.activeMembership.discountFor(operativeCost),
+        );
         final totalAmount =
-            operativeCost + operativeCost * (taxPercent / 100.0);
+            (operativeCost - discountAmount) * (1 + taxPercent / 100.0);
 
         return QuickContainer(
           color: context.colors.surfaceContainer,
@@ -754,6 +770,8 @@ class _PaymentSummaryCard extends StatelessWidget {
     required this.guards,
     required this.primaryRate,
     required this.operativeCost,
+    required this.discountAmount,
+    required this.plan,
     required this.taxPercent,
     required this.taxAmount,
     required this.totalAmount,
@@ -763,6 +781,10 @@ class _PaymentSummaryCard extends StatelessWidget {
   final List<BodyGuardModel> guards;
   final double primaryRate;
   final double operativeCost;
+  final double discountAmount;
+
+  /// The customer's active membership plan, if any.
+  final MembershipPlanModel? plan;
   final double taxPercent;
   final double taxAmount;
   final double totalAmount;
@@ -784,22 +806,23 @@ class _PaymentSummaryCard extends StatelessWidget {
                     ?.copyWith(letterSpacing: 1.2)
                     .colour(context.colors.onSurfaceVariant),
               ),
-              QuickContainer(
-                px: AppSpacing.sm,
-                py: AppSpacing.xxs,
-                radius: AppRadius.xs,
-                color: context.colors.primary.withValues(alpha: 0.12),
-                border: Border.all(
-                  color: context.colors.primary.withValues(alpha: 0.4),
-                  width: 1.0,
-                ),
-                child: Text(
-                  context.l10n.executiveTier,
-                  style: context.textTheme.labelSmall?.colour(
-                    context.colors.primary,
+              if (plan != null && plan!.name.isNotEmpty)
+                QuickContainer(
+                  px: AppSpacing.sm,
+                  py: AppSpacing.xxs,
+                  radius: AppRadius.xs,
+                  color: context.colors.primary.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: context.colors.primary.withValues(alpha: 0.4),
+                    width: 1.0,
+                  ),
+                  child: Text(
+                    plan!.name.toUpperCase(),
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.primary,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           AppSpacing.smd.h,
@@ -837,6 +860,38 @@ class _PaymentSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (discountAmount > 0) ...[
+            AppSpacing.md.h,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.membershipDiscount,
+                      style: context.textTheme.bodyMedium?.colour(
+                        context.colors.success,
+                      ),
+                    ),
+                    if (plan != null)
+                      Text(
+                        plan!.discountLabel(context.l10n),
+                        style: context.textTheme.labelSmall?.colour(
+                          context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                Text(
+                  '-${discountAmount.toUsd}',
+                  style: context.textTheme.bodyMedium?.bold().colour(
+                    context.colors.success,
+                  ),
+                ),
+              ],
+            ),
+          ],
           AppSpacing.md.h,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

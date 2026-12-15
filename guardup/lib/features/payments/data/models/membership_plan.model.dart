@@ -16,6 +16,16 @@ DiscountType _discountTypeFromJson(dynamic value) {
 
 String _discountTypeToJson(DiscountType type) => type.apiValue;
 
+/// A stored copy of a plan (a `plan_snapshot`); `null` if it cannot be read.
+MembershipPlanModel? membershipPlanFromJson(dynamic json) {
+  if (json is! Map) return null;
+  try {
+    return MembershipPlanModel.fromJson(Map<String, dynamic>.from(json));
+  } on Object {
+    return null;
+  }
+}
+
 @freezed
 sealed class MembershipPlanModel with _$MembershipPlanModel {
   const MembershipPlanModel._();

@@ -7,6 +7,7 @@ import '/features/body_guard/data/models/user_availability.model.dart';
 import '/features/body_guard/data/models/user_document.model.dart';
 import '/features/company/data/models/company.model.dart';
 import '/features/payments/data/models/user_bank_account.model.dart';
+import '/features/payments/data/models/user_membership.model.dart';
 import '../enums/gender_type.enum.dart';
 import '../enums/user_role.enum.dart';
 import '../enums/user_status.enum.dart';
@@ -25,6 +26,9 @@ List<UserDocumentModel>? _documentsFromJson(dynamic json) =>
 
 List<UserBankAccountModel>? _bankAccountsFromJson(dynamic json) =>
     EmbeddedParser.parseList(json, UserBankAccountModel.fromJson);
+
+UserMembershipModel? _membershipFromJson(dynamic json) =>
+    EmbeddedParser.parseObject(json, UserMembershipModel.fromJson);
 
 List<UserAvailabilityModel>? _availabilitiesFromJson(dynamic json) =>
     EmbeddedParser.parseList(json, UserAvailabilityModel.fromJson);
@@ -72,6 +76,10 @@ abstract class UserModel with _$UserModel {
     List<UserBankAccountModel>? bankAccounts,
     @JsonKey(fromJson: _availabilitiesFromJson, includeToJson: false)
     List<UserAvailabilityModel>? availabilities,
+
+    /// The membership that has not expired yet (`user_memberships`), if any.
+    @JsonKey(fromJson: _membershipFromJson, includeToJson: false)
+    UserMembershipModel? currentMembership,
   }) = _UserModel;
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>

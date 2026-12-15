@@ -197,6 +197,7 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
           alignTitle: .left,
           titleWidget: _buildAppBarTitle(context),
           showNotificationIcon: true,
+          showBackIcon: false,
           bottom: PreferredSize(
             preferredSize: Size(double.infinity, 2),
             child: QuickContainer(color: context.colors.outlineVariant, h: 0.5),

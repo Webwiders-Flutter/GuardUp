@@ -211,6 +211,53 @@ Deno.serve(async (req) => {
         break;
       }
 
+      if (referenceType === "membership") {
+        const planId = pi.metadata?.plan_id;
+        if (!planId) {
+          return json({ received: true, skipped: "missing plan metadata" });
+        }
+
+        // A repeated webhook delivery must not create a second membership.
+        const { data: existing } = await adminClient
+          .from("user_memberships")
+          .select("id")
+          .eq("payment_intent_id", pi.id)
+          .maybeSingle();
+        if (existing) break;
+
+        const { data: plan, error: planError } = await adminClient
+          .from("membership_plans")
+          .select("*")
+          .eq("id", planId)
+          .maybeSingle();
+        if (planError) return json({ error: planError.message }, 500);
+        if (!plan) {
+          return json({ received: true, skipped: "membership plan not found" });
+        }
+
+        const start = new Date();
+        const end = new Date(start);
+        end.setUTCMonth(end.getUTCMonth() + 1);
+
+        // The database trigger records the buyer's debit and the admin's credit.
+        const { error: membershipError } = await adminClient
+          .from("user_memberships")
+          .insert({
+            user_id: userId,
+            plan_id: plan.id,
+            amount,
+            start_date: start.toISOString(),
+            end_date: end.toISOString(),
+            plan_snapshot: plan,
+            payment_intent_id: pi.id,
+          });
+
+        if (membershipError && membershipError.code !== "23505") {
+          return json({ error: membershipError.message }, 500);
+        }
+        break;
+      }
+
       const bookingId = pi.metadata?.booking_id;
       const bookingNumber = pi.metadata?.booking_number;
 

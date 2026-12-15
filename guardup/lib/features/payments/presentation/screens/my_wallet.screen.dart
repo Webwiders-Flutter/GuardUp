@@ -328,6 +328,7 @@ class _MyWalletViewState extends State<_MyWalletView> {
     return switch (type) {
       TransactionReferenceType.booking => 'Booking',
       TransactionReferenceType.promotion => 'Promotion',
+      TransactionReferenceType.membership => 'Membership',
       TransactionReferenceType.registration => 'Registration',
       TransactionReferenceType.other => 'Other',
     };

@@ -14,6 +14,7 @@ import '../bloc/transactions/transactions_bloc.dart';
 import '../bloc/wallet_balance/wallet_balance_cubit.dart';
 import '../data/repositories/bank_account.repository.dart';
 import '../data/repositories/membership_plan.repository.dart';
+import '../data/repositories/user_membership.repository.dart';
 import '../data/repositories/transaction.repository.dart';
 import '../data/services/stripe_payment.service.dart';
 
@@ -48,8 +49,15 @@ void registerPaymentsDependencies(GetIt sl) {
       getUserId: () => sl<AuthRepository>().currentUserId,
     ),
   );
+  sl.registerLazySingleton<UserMembershipRepository>(
+    () => UserMembershipRepository(sl<SupabaseClient>()),
+  );
   sl.registerFactory<MembershipPlansBloc>(
-    () => MembershipPlansBloc(sl<MembershipPlanRepository>()),
+    () => MembershipPlansBloc(
+      sl<MembershipPlanRepository>(),
+      sl<UserMembershipRepository>(),
+      sl<StripePaymentService>(),
+    ),
   );
   sl.registerFactoryParam<RegistrationFeeBloc, UserRole, void>(
     (role, _) => RegistrationFeeBloc(

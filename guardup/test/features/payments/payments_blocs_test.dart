@@ -7,14 +7,22 @@ import 'package:guardup/features/payments/bloc/membership_plans/membership_plans
 import 'package:guardup/features/payments/data/models/bank_account_request.model.dart';
 import 'package:guardup/features/payments/data/models/membership_plan.model.dart';
 import 'package:guardup/features/payments/data/models/user_bank_account.model.dart';
+import 'package:guardup/features/payments/data/models/user_membership.model.dart';
 import 'package:guardup/features/payments/data/repositories/bank_account.repository.dart';
 import 'package:guardup/features/payments/data/repositories/membership_plan.repository.dart';
+import 'package:guardup/features/payments/data/repositories/user_membership.repository.dart';
+import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockBankAccountRepository extends Mock implements BankAccountRepository {}
 
 class MockMembershipPlanRepository extends Mock
     implements MembershipPlanRepository {}
+
+class MockUserMembershipRepository extends Mock
+    implements UserMembershipRepository {}
+
+class MockStripePaymentService extends Mock implements StripePaymentService {}
 
 class FakeBankAccountRequest extends Fake implements BankAccountRequest {}
 
@@ -30,6 +38,15 @@ UserBankAccountModel _makeAccount(String id, {bool isPrimary = false}) {
     isPrimary: isPrimary,
   );
 }
+
+UserMembershipModel _makeMembership(String planId) => UserMembershipModel(
+  id: 'm1',
+  userId: 'u1',
+  planId: planId,
+  amount: 499,
+  startDate: DateTime.utc(2026, 12, 1),
+  endDate: DateTime.utc(2027, 1, 1),
+);
 
 MembershipPlanModel _makePlan(String id, {bool isPopular = false}) {
   return MembershipPlanModel(
@@ -209,41 +226,55 @@ void main() {
 
   group('MembershipPlansBloc', () {
     late MockMembershipPlanRepository mockRepo;
+    late MockUserMembershipRepository mockMemberships;
+    late MockStripePaymentService mockStripe;
 
     setUp(() {
       mockRepo = MockMembershipPlanRepository();
+      mockMemberships = MockUserMembershipRepository();
+      mockStripe = MockStripePaymentService();
     });
 
+    MembershipPlansBloc buildBloc() => MembershipPlansBloc(
+      mockRepo,
+      mockMemberships,
+      mockStripe,
+      pollAttempts: 3,
+      pollInterval: Duration.zero,
+    );
+
     blocTest<MembershipPlansBloc, MembershipPlansState>(
-      'Started loads active plans and auto-selects activePlanId if present',
+      'Started loads active plans and auto-selects the active membership plan',
       build: () {
         when(() => mockRepo.getActive()).thenAnswer(
           (_) async => [_makePlan('p1'), _makePlan('p2', isPopular: true)],
         );
-        return MembershipPlansBloc(mockRepo);
+        return buildBloc();
       },
-      act: (bloc) => bloc.add(const MembershipPlansStarted(activePlanId: 'p1')),
+      act: (bloc) => bloc.add(
+        MembershipPlansStarted(activeMembership: _makeMembership('p1')),
+      ),
       expect: () => [
-        const MembershipPlansState(
-          activePlanId: 'p1',
-          loadStatus: ApiState.loading(),
+        MembershipPlansState(
+          activeMembership: _makeMembership('p1'),
+          loadStatus: const ApiState.loading(),
         ),
         MembershipPlansState(
           plans: [_makePlan('p1'), _makePlan('p2', isPopular: true)],
           selectedPlan: _makePlan('p1'),
-          activePlanId: 'p1',
+          activeMembership: _makeMembership('p1'),
           loadStatus: const ApiState.success(null),
         ),
       ],
     );
 
     blocTest<MembershipPlansBloc, MembershipPlansState>(
-      'Started falls back to popular plan when activePlanId is null',
+      'Started falls back to popular plan when there is no active membership',
       build: () {
         when(() => mockRepo.getActive()).thenAnswer(
           (_) async => [_makePlan('p1'), _makePlan('p2', isPopular: true)],
         );
-        return MembershipPlansBloc(mockRepo);
+        return buildBloc();
       },
       act: (bloc) => bloc.add(const MembershipPlansStarted()),
       expect: () => [
@@ -258,7 +289,7 @@ void main() {
 
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'PlanSelected updates selectedPlan',
-      build: () => MembershipPlansBloc(mockRepo),
+      build: () => buildBloc(),
       seed: () => MembershipPlansState(
         plans: [_makePlan('p1'), _makePlan('p2')],
         selectedPlan: _makePlan('p1'),
@@ -270,6 +301,90 @@ void main() {
           plans: [_makePlan('p1'), _makePlan('p2')],
           selectedPlan: _makePlan('p2'),
           loadStatus: const ApiState.success(null),
+        ),
+      ],
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'PurchaseRequested pays and finds the membership',
+      build: () {
+        when(() => mockStripe.payForMembership('p1')).thenAnswer(
+          (_) async => const StripePaymentResult(
+            succeeded: true,
+            paymentIntentId: 'pi_1',
+          ),
+        );
+        when(() => mockMemberships.getByPaymentIntent('pi_1'))
+            .thenAnswer((_) async => null);
+        var calls = 0;
+        when(
+          () => mockMemberships.getByPaymentIntent('pi_1'),
+        ).thenAnswer((_) async => ++calls < 2 ? null : _makeMembership('p1'));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p1'))),
+      wait: const Duration(milliseconds: 100),
+      expect: () => [
+        const MembershipPlansState(purchaseStatus: ApiState.loading()),
+        MembershipPlansState(
+          activeMembership: _makeMembership('p1'),
+          purchaseStatus: ApiState.success(_makeMembership('p1')),
+        ),
+      ],
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'PurchaseRequested: a cancelled payment changes nothing',
+      build: () {
+        when(() => mockStripe.payForMembership('p1')).thenAnswer(
+          (_) async =>
+              const StripePaymentResult(succeeded: false, cancelled: true),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p1'))),
+      expect: () => [
+        const MembershipPlansState(purchaseStatus: ApiState.loading()),
+        const MembershipPlansState(),
+      ],
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'PurchaseRequested: paid but the membership is not visible yet',
+      build: () {
+        when(() => mockStripe.payForMembership('p1')).thenAnswer(
+          (_) async => const StripePaymentResult(
+            succeeded: true,
+            paymentIntentId: 'pi_1',
+          ),
+        );
+        when(() => mockMemberships.getByPaymentIntent('pi_1'))
+            .thenAnswer((_) async => null);
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p1'))),
+      wait: const Duration(milliseconds: 100),
+      expect: () => [
+        const MembershipPlansState(purchaseStatus: ApiState.loading()),
+        const MembershipPlansState(purchaseStatus: ApiState.success(null)),
+      ],
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'PurchaseRequested: a payment error is a failure',
+      build: () {
+        when(() => mockStripe.payForMembership('p1')).thenThrow(
+          ApiException('Card declined', type: ApiErrorType.validation),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p1'))),
+      expect: () => [
+        const MembershipPlansState(purchaseStatus: ApiState.loading()),
+        isA<MembershipPlansState>().having(
+          (s) => s.purchaseStatus.errorMessageOrNull,
+          'message',
+          'Card declined',
         ),
       ],
     );

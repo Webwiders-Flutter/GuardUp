@@ -1084,7 +1084,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                     entries: billing.entries,
                   ),
           ),
-          if (booking.discountAmount > 0) ...[
+          if (_isCustomer(context) && booking.discountAmount > 0) ...[
             AppSpacing.sm.h,
             _SummaryRow(
               label: context.l10n.discount,

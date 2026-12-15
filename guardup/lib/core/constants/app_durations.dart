@@ -20,6 +20,9 @@ final class AppDurations {
   /// 800ms - Emphasized loading loops and attention animations
   static const slower = Duration(milliseconds: 800);
 
+  /// How often to look again for a record a webhook is about to create.
+  static const poll = Duration(seconds: 1);
+
   /// 5s - Time each slide stays before an auto-sliding carousel moves on
   static const autoSlide = Duration(seconds: 5);
 

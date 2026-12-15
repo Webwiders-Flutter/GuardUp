@@ -5,6 +5,7 @@ import '/features/body_guard/data/enums/document_status.enum.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/body_guard/data/models/user_document.model.dart';
 import '/features/company/data/models/company.model.dart';
+import '/features/payments/data/models/user_membership.model.dart';
 import '/features/services/data/models/service.model.dart';
 import '../data/enums/user_role.enum.dart';
 import '../data/enums/user_status.enum.dart';
@@ -150,9 +151,8 @@ class AuthState extends Equatable {
   /// The administrator profile rejection reason from `users` table.
   String? get profileRejectionReason => user?.rejectionReason;
 
-  /// The user's active membership plan ID from `users` table or metadata.
-  String? get membershipPlanId =>
-      user?.metadata?['membership_plan_id'] as String?;
+  /// The user's membership that has not expired yet, if any.
+  UserMembershipModel? get activeMembership => user?.currentMembership;
 
   /// Backwards compatibility getter for profile rejection reason.
   String? get rejectionReason => profileRejectionReason;
