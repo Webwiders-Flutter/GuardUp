@@ -1,7 +1,7 @@
 # 🎖️ GuardUp – Membership Plans
 
 Customer membership tiers (e.g. *Silver Shield*, *Gold Sentinel*, *Platinum Elite*).
-A customer buys a plan monthly (or yearly, if the plan offers it) and gets a
+A customer buys a plan monthly (the admin panel no longer edits the yearly price) and gets a
 discount on every booking while the plan is active.
 
 This doc covers the plan catalogue that admins manage. Buying a plan, renewals
@@ -60,6 +60,25 @@ The admin form clears `discount_upto` automatically when the type is `FLAT`
 |---|---|---|
 | `set_membership_plans_updated_at` | Before update | Sets `updated_at = now()`. |
 
+### Purchased memberships: `public.user_memberships`
+
+Migration: `supabase/migrations/20261215000005_create_user_memberships_table.sql`
+
+One row per membership a user bought.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` | Primary key. |
+| `user_id` | `uuid` | `public.users(id)`, `ON DELETE CASCADE`. |
+| `plan_id` | `uuid`, nullable | `membership_plans(id)`, `ON DELETE SET NULL`: deleting a plan keeps the purchase. |
+| `amount` | `numeric(12,2)` | What the user paid. `>= 0`. |
+| `start_date`, `end_date` | `timestamptz` | The period covered. `end_date > start_date`. |
+| `plan_snapshot` | `jsonb` | Copy of the plan row at purchase time. Read the discount from here, not from the live plan. |
+| `created_at`, `updated_at` | `timestamptz` | `updated_at` is bumped by a trigger. |
+
+RLS: a user can read their own rows; admins have full access. There is no client write
+policy: rows are created by trusted server code (the payment flow) using the service role.
+
 ---
 
 ## 2. Who Can Read / Write (RLS)
@@ -84,9 +103,11 @@ Code lives in `guardup_admin/lib/features/membership/`:
 | `data/models/membership_plan_request.model.dart` | Create / update payload. |
 | `data/repositories/membership_plan.repository.dart` | Extends `BaseSupabaseRepository`. Searches by `name` only (`description` is an array). |
 | `presentation/controllers/membership_plan.controller.dart` | List state: pagination, search, active filter, reorder, toggle active, delete. |
-| `presentation/screens/membership_plan_management.screen.dart` | Table: drag to reorder, filter Active / Inactive, bulk delete, row tap opens details. |
-| `presentation/screens/membership_plan.form.dart` | Side-panel form for add / edit. |
+| `presentation/screens/membership_plan_management.screen.dart` | Table (no yearly column): drag to reorder, filter Active / Inactive, bulk delete, row tap opens details. |
+| `presentation/screens/membership_plan.form.dart` | Side-panel form for add / edit (no yearly price field; `price_per_year` is left untouched). |
 | `presentation/screens/membership_plan_details.screen.dart` | Details page at `/membership-plans/detail/:id`, with edit / activate / delete. |
+
+**User details:** `UserMembershipSection` (`features/users/presentation/widgets/user_membership.section.dart`) shows the user's current membership (plan name and discount from `plan_snapshot`, amount paid, start and end dates). The current one is the row with `start_date <= now < end_date` that ends last; the section is hidden if there is none.
 
 **Deleting vs deactivating:** deactivating hides a plan from customers but keeps it.
 Once customer subscriptions exist and reference this table, prefer deactivating;

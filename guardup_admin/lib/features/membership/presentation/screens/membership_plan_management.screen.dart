@@ -196,33 +196,6 @@ class _MembershipPlanManagementScreenState
         },
       ),
       TableColumn<MembershipPlan>(
-        title: 'Yearly',
-        flex: 1,
-        alignment: Alignment.centerLeft,
-        cellBuilder: (item, index) {
-          final savingsPercent = item.yearlySavingsPercent;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                item.pricePerYear.toUsdAmountOr(),
-                style: cellStyle?.semiBold(),
-              ),
-              if (savingsPercent != null) ...[
-                (AppSpacing.xs / 2).h,
-                Text(
-                  'Saves $savingsPercent%',
-                  style: context.textTheme.bodySmall?.medium().colour(
-                    colors.success,
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-      TableColumn<MembershipPlan>(
         title: 'Booking Discount',
         flex: 1,
         alignment: Alignment.centerLeft,

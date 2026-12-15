@@ -26,6 +26,7 @@ import '/features/users/presentation/controllers/user_review.controller.dart';
 import '/features/users/presentation/controllers/users.controller.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/features/users/presentation/widgets/user_availability.section.dart';
+import '/features/users/presentation/widgets/user_membership.section.dart';
 import '/features/users/presentation/widgets/user_bank_accounts.section.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -490,6 +491,7 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
         ),
         children: [
           _UserHeader(user: user, links: _links),
+          UserMembershipSection(userId: user.id),
           if (reviewing) ?documentsSection,
           if (user.role.isGuard && user.bodyguard != null)
             BodyguardDetailsSection(

@@ -2,6 +2,8 @@ import '/core/providers/supabase/supabase.provider.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/models/user_model.dart';
+import '/features/users/data/models/user_membership.model.dart';
+import '/features/users/data/repositories/user_membership.repository.dart';
 import '/features/users/data/repositories/user_review.repository.dart';
 import '/features/users/data/repositories/users.repository.dart';
 import '/features/users/presentation/controllers/user_review.controller.dart';
@@ -42,3 +44,15 @@ final userReviewRepositoryProvider = Provider<UserReviewRepository>((ref) {
 /// the user with the given id.
 final userReviewControllerProvider = AsyncNotifierProvider.autoDispose
     .family<UserReviewController, void, String>(UserReviewController.new);
+
+final userMembershipRepositoryProvider = Provider<UserMembershipRepository>((
+  ref,
+) {
+  return UserMembershipRepository(ref.watch(supabaseClientProvider));
+});
+
+/// The membership a user currently has, or `null` if they have none.
+final userCurrentMembershipProvider = FutureProvider.autoDispose
+    .family<UserMembershipModel?, String>((ref, userId) {
+      return ref.read(userMembershipRepositoryProvider).getCurrent(userId);
+    });

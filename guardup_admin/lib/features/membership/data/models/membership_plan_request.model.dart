@@ -35,7 +35,8 @@ class MembershipPlanRequest {
       JsonKeys.name: name.trim(),
       JsonKeys.description: benefits,
       JsonKeys.pricePerMonth: pricePerMonth,
-      JsonKeys.pricePerYear: pricePerYear,
+      // The yearly price is no longer edited in the admin panel; only sent if set.
+      if (pricePerYear != null) JsonKeys.pricePerYear: pricePerYear,
       JsonKeys.discount: discount,
       JsonKeys.discountType: discountType.apiValue,
       // A cap only makes sense for percentage discounts (enforced by a DB check).

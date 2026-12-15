@@ -8,7 +8,6 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_regx.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
-import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -68,7 +67,6 @@ class MembershipPlanFormScreenState
 
   late final TextEditingController _nameController;
   late final TextEditingController _monthlyPriceController;
-  late final TextEditingController _yearlyPriceController;
   late final TextEditingController _discountController;
   late final TextEditingController _discountUptoController;
   late final SelectionController<DiscountType> _discountTypeController;
@@ -92,9 +90,6 @@ class MembershipPlanFormScreenState
     _nameController = TextEditingController(text: plan?.name ?? '');
     _monthlyPriceController = TextEditingController(
       text: _formatAmount(plan?.pricePerMonth),
-    );
-    _yearlyPriceController = TextEditingController(
-      text: _formatAmount(plan?.pricePerYear),
     );
     _discountController = TextEditingController(
       text: _formatAmount(plan?.discount),
@@ -121,7 +116,6 @@ class MembershipPlanFormScreenState
   void dispose() {
     _nameController.dispose();
     _monthlyPriceController.dispose();
-    _yearlyPriceController.dispose();
     _discountController.dispose();
     _discountUptoController.dispose();
     _discountTypeController.dispose();
@@ -161,7 +155,6 @@ class MembershipPlanFormScreenState
       name: _nameController.text,
       description: _benefitsNotifier.value.map((c) => c.text).toList(),
       pricePerMonth: _parseAmount(_monthlyPriceController.text) ?? 0,
-      pricePerYear: _parseAmount(_yearlyPriceController.text),
       discount: _parseAmount(_discountController.text) ?? 0,
       discountType: _discountType,
       discountUpto: _parseAmount(_discountUptoController.text),
@@ -274,108 +267,25 @@ class MembershipPlanFormScreenState
   }
 
   Widget _buildPricingFields(BuildContext context) {
-    final colors = context.colors;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const AppFieldLabel(text: 'Price / Month', isRequired: true),
-                  AppSpacing.xs.h,
-                  AppTextField(
-                    controller: _monthlyPriceController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: _amountFormatters,
-                    validator: (value) => Validators.number(
-                      context,
-                      value,
-                      min: 0,
-                      fieldName: 'Monthly price',
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '0',
-                      prefixText: '${AppConstants.currencySymbol} ',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            AppSpacing.md.w,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const AppFieldLabel(text: 'Price / Year', isRequired: false),
-                  AppSpacing.xs.h,
-                  AppTextField(
-                    controller: _yearlyPriceController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: _amountFormatters,
-                    validator: (value) => Validators.number(
-                      context,
-                      value,
-                      min: 0,
-                      isRequired: false,
-                      fieldName: 'Yearly price',
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Leave empty for monthly only',
-                      prefixText: '${AppConstants.currencySymbol} ',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        // Live hint comparing the yearly price to 12 monthly payments.
-        ListenableBuilder(
-          listenable: Listenable.merge([
-            _monthlyPriceController,
-            _yearlyPriceController,
-          ]),
-          builder: (context, _) {
-            final monthly = _parseAmount(_monthlyPriceController.text);
-            if (monthly == null || monthly <= 0) return const SizedBox.shrink();
-
-            final atMonthlyRate = monthly * 12;
-            final yearly = _parseAmount(_yearlyPriceController.text);
-            final savings = yearly != null ? atMonthlyRate - yearly : null;
-
-            final String hint;
-            Color hintColor = colors.onSurfaceSecondary;
-            if (savings == null) {
-              hint =
-                  '12 months at the monthly price: ${atMonthlyRate.toUsdAmount}';
-            } else if (savings > 0) {
-              final percent = (savings / atMonthlyRate * 100).round();
-              hint =
-                  'Yearly saves ${savings.toUsdAmount} ($percent%) vs. ${atMonthlyRate.toUsdAmount} paid monthly';
-              hintColor = colors.success;
-            } else {
-              hint =
-                  'Yearly costs the same or more than 12 monthly payments (${atMonthlyRate.toUsdAmount})';
-              hintColor = colors.warning;
-            }
-
-            return Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                hint,
-                style: context.textTheme.bodySmall?.medium().colour(hintColor),
-              ),
-            );
-          },
+        const AppFieldLabel(text: 'Price / Month', isRequired: true),
+        AppSpacing.xs.h,
+        AppTextField(
+          controller: _monthlyPriceController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: _amountFormatters,
+          validator: (value) => Validators.number(
+            context,
+            value,
+            min: 0,
+            fieldName: 'Monthly price',
+          ),
+          decoration: const InputDecoration(
+            hintText: '0',
+            prefixText: '${AppConstants.currencySymbol} ',
+          ),
         ),
       ],
     );
