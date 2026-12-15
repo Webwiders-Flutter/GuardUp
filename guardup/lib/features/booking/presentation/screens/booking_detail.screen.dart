@@ -221,7 +221,8 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
       _isCustomer(context)
       ? booking.totalAmount
       : (booking.totalAmount -
-                booking.taxAmount -
+                booking.taxAmount +
+                booking.discountAmount -
                 booking.platformCommissionAmount)
             .clamp(0.0, double.infinity);
 

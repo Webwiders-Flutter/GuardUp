@@ -154,7 +154,8 @@ CreateBookingRequest buildCreateBookingRequest({
   final subtotal = totalHourlyRate * totalHours;
   final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
   final taxableAmount = subtotal - effectiveDiscount;
-  final commissionAmount = taxableAmount * (platformCommissionPercent / 100.0);
+  // Commission is on the pre-discount subtotal: the platform absorbs the discount.
+  final commissionAmount = subtotal * (platformCommissionPercent / 100.0);
   final taxAmount = taxableAmount * (taxPercent / 100.0);
   final totalAmount = taxableAmount + taxAmount;
 
@@ -217,7 +218,8 @@ CreateBookingRequest buildCreateBookingRequestForRange({
   final totalRate = hourlyRates.fold<double>(0.0, (sum, rate) => sum + rate);
   final effectiveDiscount = subtotal > discountAmount ? discountAmount : 0.0;
   final taxableAmount = subtotal - effectiveDiscount;
-  final commissionAmount = taxableAmount * (platformCommissionPercent / 100.0);
+  // Commission is on the pre-discount subtotal: the platform absorbs the discount.
+  final commissionAmount = subtotal * (platformCommissionPercent / 100.0);
   final taxAmount = taxableAmount * (taxPercent / 100.0);
 
   return CreateBookingRequest(

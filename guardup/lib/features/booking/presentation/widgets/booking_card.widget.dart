@@ -450,7 +450,8 @@ class BookingCard extends StatelessWidget {
     final amount = role == UserRole.customer
         ? booking.totalAmount
         : (booking.totalAmount -
-                  booking.taxAmount -
+                  booking.taxAmount +
+                  booking.discountAmount -
                   booking.platformCommissionAmount)
               .clamp(0.0, double.infinity);
 

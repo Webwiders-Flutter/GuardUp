@@ -586,7 +586,8 @@ class _FinancialSection extends StatelessWidget {
               : 0.0);
     final providerPayout =
         (booking.totalAmount -
-                booking.taxAmount -
+                booking.taxAmount +
+                booking.discountAmount -
                 booking.platformCommissionAmount)
             .clamp(0.0, double.infinity);
 
