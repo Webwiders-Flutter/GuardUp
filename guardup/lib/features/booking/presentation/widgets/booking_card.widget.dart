@@ -603,23 +603,28 @@ class BookingCard extends StatelessWidget {
   }
 
   Widget _buildCompletedCustomerActions(BuildContext context) {
+    // Rate & Review only until the booking has been reviewed.
+    final isReviewed = booking.review != null;
+
     return Row(
       children: [
-        Expanded(
-          flex: 3,
-          child: AppButton(
-            text: context.l10n.rateReview,
-            trailing: Icon(
-              Icons.arrow_forward_rounded,
-              size: AppSizes.iconSm,
-              color: context.colors.onPrimary,
+        if (!isReviewed) ...[
+          Expanded(
+            flex: 3,
+            child: AppButton(
+              text: context.l10n.rateReview,
+              trailing: Icon(
+                Icons.arrow_forward_rounded,
+                size: AppSizes.iconSm,
+                color: context.colors.onPrimary,
+              ),
+              type: ButtonType.primary,
+              size: ButtonSize.normal,
+              onPressed: onRateAndReview,
             ),
-            type: ButtonType.primary,
-            size: ButtonSize.normal,
-            onPressed: onRateAndReview,
           ),
-        ),
-        AppSpacing.md.w,
+          AppSpacing.md.w,
+        ],
         Expanded(
           flex: 2,
           child: AppButton(

@@ -18,7 +18,7 @@ import '../../data/models/company.model.dart';
 import '../widgets/company_card.dart';
 import '../widgets/tabs/company_about_tab.dart';
 import '../widgets/tabs/company_bodyguards_tab.dart';
-import '../widgets/tabs/company_reviews_tab.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Company operational profile and details screen.
@@ -62,16 +62,11 @@ class _CompanyDetailsView extends StatefulWidget {
 class _CompanyDetailsViewState extends State<_CompanyDetailsView>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  late final List<String> _tabNames;
 
   @override
   void initState() {
     super.initState();
-    final effectiveCompany = widget.preview ?? companyPlaceholders.first;
-    final reviewsCountLabel = '${effectiveCompany.reviewCount}';
-
-    _tabNames = ['About', 'Bodyguards', 'Reviews ($reviewsCountLabel)'];
-    _tabController = TabController(length: _tabNames.length, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -142,7 +137,11 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
                 // -------------------------------------------------------------
                 AppTabBar.underline(
                   controller: _tabController,
-                  tabNames: _tabNames,
+                  tabNames: [
+                    'About',
+                    'Bodyguards',
+                    context.l10n.reviewsTabTitle(effectiveCompany.reviewCount),
+                  ],
                   isScrollable: true,
                   padding: context.horizontalEdgeInsets,
                 ),
@@ -165,7 +164,11 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView>
                       ),
 
                       // Tab 3: Customer reviews and ratings
-                      const CompanyReviewsTab(),
+                      ReviewsTab(
+                        filters: ReviewFilters(companyId: effectiveCompany.id),
+                        rating: effectiveCompany.rating,
+                        reviewCount: effectiveCompany.reviewCount,
+                      ),
                     ],
                   ),
                 ),

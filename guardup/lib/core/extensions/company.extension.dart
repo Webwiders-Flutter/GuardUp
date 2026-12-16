@@ -21,16 +21,8 @@ extension CompanyModelX on CompanyModel {
 
   DateTime? get joinedAt => createdAt;
 
-  // ---------------------------------------------------------------------------
-  // Phantom values: no database column exists yet. Cards still show them, so
-  // they keep today's values until the data exists.
-  // ---------------------------------------------------------------------------
-
   String? get logoUrl => user?.profileImageUrl;
 
-  // TODO(migration): no reviews table.
-  int get reviewCount => 0;
-
-  // TODO(migration): no presence data.
+  // Always true until there is presence data.
   bool get isOnline => true;
 }

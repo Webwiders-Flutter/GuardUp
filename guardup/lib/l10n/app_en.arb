@@ -1258,7 +1258,6 @@
   "noBookingsAvailable": "No bookings available.",
   "transactionHistoryCaps": "TRANSACTION HISTORY",
   "noRecentTransactions": "No recent transactions.",
-  "online": "ONLINE",
   "earnings": "Earnings",
   "rating": "Rating",
   "perHourSpacedSlash": "/ hr",
@@ -1401,6 +1400,49 @@
   "shareLocation": "Share Location",
   "verified": "Verified",
   "rateYourExperience": "Rate Your Experience",
+  "reviewRatingRequired": "Choose a star rating to continue",
+  "@reviewRatingRequired": {
+    "description": "Hint in the Rate & Review popup while no star is chosen"
+  },
+  "reviewAppliesToAllGuards": "Your rating applies to everyone on this booking.",
+  "@reviewAppliesToAllGuards": {
+    "description": "Note in the Rate & Review popup: every guard of the booking gets the same rating"
+  },
+  "reviewSubmitted": "Thanks! Your review was submitted.",
+  "@reviewSubmitted": {
+    "description": "Snackbar after a review was saved"
+  },
+  "basedOnReviews": "{count, plural, =0{No reviews yet} =1{Based on 1 review} other{Based on {count} reviews}}",
+  "@basedOnReviews": {
+    "description": "Under the average rating of a guard or company",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewsTabTitle": "Reviews ({count})",
+  "@reviewsTabTitle": {
+    "description": "Title of the Reviews tab with the number of reviews",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yourReview": "Your Review",
+  "@yourReview": {
+    "description": "Title of the review section of a booking"
+  },
+  "ratedStars": "{rating} out of 5",
+  "@ratedStars": {
+    "description": "Accessible label of a star rating",
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
   "vetted": "Vetted",
   "typeHere": "Type here.....",
   "supportHours": "10:00 AM – 7:00 PM",

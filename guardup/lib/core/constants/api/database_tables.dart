@@ -23,6 +23,7 @@ final class DatabaseTables {
   static const String bookings = "bookings";
   static const String bookingSlots = "booking_slots";
   static const String bookingLocationShares = "booking_location_shares";
+  static const String reviews = "reviews";
 
   /// Chat (see documentation/chat.md).
   static const String conversations = "conversations";

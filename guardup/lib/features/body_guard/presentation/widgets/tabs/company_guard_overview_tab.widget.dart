@@ -115,13 +115,6 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                   value: '${bodyguard.hourlyRate.toUsd} / hr',
                   valueColor: context.colors.primary,
                 ),
-                // AppSpacing.sm.h,
-                // _buildMetricRow(
-                //   context,
-                //   title: 'Completed Deployments',
-                //   value: '${bodyguard.totalCompletedMissions > 0 ? bodyguard.totalCompletedMissions : 38} Missions',
-                //   valueColor: context.colors.onSurface,
-                // ),
                 AppSpacing.sm.h,
                 _buildMetricRow(
                   context,
@@ -136,11 +129,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                   title: context.l10n.servicesOffered,
                   value: bodyguard.services?.isNotEmpty == true
                       ? bodyguard.services!.map((x) => x.name).join(', ')
-                      : (bodyguard.serviceTypes.isNotEmpty
-                            ? bodyguard.serviceTypes
-                                  .map((x) => x.label)
-                                  .join(', ')
-                            : context.l10n.notSpecified),
+                      : context.l10n.notSpecified,
                   valueColor: context.colors.onSurface,
                 ),
                 if (bodyguard.languages?.trim().isNotEmpty == true) ...[

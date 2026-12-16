@@ -46,6 +46,10 @@ abstract class CompanyModel with _$CompanyModel {
     @NullableDoubleConverter() double? latitude,
     @NullableDoubleConverter() double? longitude,
     @DoubleConverter() @Default(0.0) double rating,
+
+    /// Reviews received (`companies.review_count`). Kept up to date by the
+    /// database, so it is never written back.
+    @JsonKey(includeToJson: false) @IntConverter() @Default(0) int reviewCount,
     @Default(false) bool isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,

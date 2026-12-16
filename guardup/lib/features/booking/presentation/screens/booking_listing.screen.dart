@@ -255,7 +255,13 @@ class _BookingListingViewState extends State<_BookingListingView>
                               currentUserId: currentUserId,
                             ),
                         onRateAndReview: () =>
-                            BookingActionHelper.rateAndReview(context, booking),
+                            BookingActionHelper.rateAndReview(
+                              context,
+                              booking,
+                              onReviewed: () => context
+                                  .read<BookingsBloc>()
+                                  .add(const PaginationLoadRequested()),
+                            ),
                         onBookAgain: () =>
                             BookingActionHelper.bookAgain(context, booking),
                         onChat: () =>

@@ -41,6 +41,10 @@ abstract class BodyGuardModel with _$BodyGuardModel {
     GenderType? gender,
     @DoubleConverter() @Default(0.0) double hourlyRate,
     @DoubleConverter() @Default(0.0) double rating,
+
+    /// Reviews received (`bodyguards.review_count`). Kept up to date by the
+    /// database, so it is never written back.
+    @JsonKey(includeToJson: false) @IntConverter() @Default(0) int reviewCount,
     @IntConverter() @Default(0) int experienceYears,
     @Default('') String bio,
 

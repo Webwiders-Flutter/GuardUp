@@ -56,6 +56,11 @@ final class JsonKeys {
   static const String bodyguardId = 'bodyguard_id';
   static const String hourlyRate = 'hourly_rate';
   static const String rating = 'rating';
+
+  // Reviews (reviews) Keys
+  static const String reviewText = 'review_text';
+  static const String customerName = 'customer_name';
+  static const String customerImageUrl = 'customer_image_url';
   static const String experienceYears = 'experience_years';
   static const String bio = 'bio';
   static const String languages = 'languages';

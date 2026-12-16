@@ -1,6 +1,7 @@
 export 'bloc/booking_period/booking_period_cubit.dart';
 export 'bloc/booking_action/booking_action_cubit.dart';
 export 'bloc/booking_details/booking_details_cubit.dart';
+export 'bloc/booking_count/booking_count_bloc.dart';
 export 'bloc/bookings/bookings_bloc.dart';
 export 'data/enums/booking_status.enum.dart';
 export 'data/fixtures/booking.fixtures.dart';

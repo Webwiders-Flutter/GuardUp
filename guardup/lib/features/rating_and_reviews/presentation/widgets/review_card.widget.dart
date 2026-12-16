@@ -20,8 +20,7 @@ class ReviewCard extends StatelessWidget {
   /// The review data to render.
   final ReviewModel review;
 
-  /// Optional event/service type label shown beside the timestamp
-  /// (e.g. "VIP Private Event"). Falls back to the booking ID if null.
+  /// Optional label shown beside the timestamp (e.g. a booking number).
   final String? eventTypeLabel;
 
   /// Whether to show the gold "Verified" badge on the right.
@@ -40,8 +39,8 @@ class ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitleLabel =
-        eventTypeLabel ?? review.serviceTag ?? review.bookingId;
+    final subtitleLabel = eventTypeLabel;
+    final text = review.reviewText?.trim() ?? '';
 
     return WrapperCard(
       onTap: onTap,
@@ -58,14 +57,14 @@ class ReviewCard extends StatelessWidget {
             children: [
               // Reviewer Name
               Text(
-                review.from.name,
+                review.customerName,
                 style: context.textTheme.titleSmall?.bold(),
               ),
               AppSpacing.xs.w,
 
               // Star rating
               Text(
-                review.rating.toStringAsFixed(1),
+                '${review.rating}',
                 style: context.textTheme.labelMedium?.colour(
                   context.colors.primary,
                 ),
@@ -92,7 +91,7 @@ class ReviewCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                review.customFormattedTimeAgo ?? review.createdAt.timeAgo,
+                review.createdAt.timeAgo,
                 style: context.textTheme.labelSmall?.colour(
                   context.colors.onSurfaceVariant,
                 ),
@@ -118,17 +117,18 @@ class ReviewCard extends StatelessWidget {
             ],
           ),
 
-          AppSpacing.md.h,
-
           // ----------------------------------------------------------------
-          // Row 3: Review description in quotes
+          // Row 3: Review text in quotes (the text is optional)
           // ----------------------------------------------------------------
-          Text(
-            '"${review.reviewDescription}"',
-            style: context.textTheme.bodySmall
-                ?.colour(context.colors.onSurfaceVariant)
-                .lineHeight(1.4),
-          ),
+          if (text.isNotEmpty) ...[
+            AppSpacing.md.h,
+            Text(
+              '"$text"',
+              style: context.textTheme.bodySmall
+                  ?.colour(context.colors.onSurfaceVariant)
+                  .lineHeight(1.4),
+            ),
+          ],
         ],
       ),
     );

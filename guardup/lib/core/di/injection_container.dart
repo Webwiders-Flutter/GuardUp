@@ -25,6 +25,7 @@ import '/features/documents/di/documents.di.dart';
 import '/features/legal/di/legal.di.dart';
 import '/features/notifications/di/notifications.di.dart';
 import '/features/blocking/di/blocking.di.dart';
+import '/features/rating_and_reviews/di/rating_and_reviews.di.dart';
 import '/features/chat/di/chat.di.dart';
 import '/features/reports/di/reports.di.dart';
 import '/features/notifications/notifications.dart';
@@ -118,6 +119,7 @@ Future<void> initDependencies() async {
   registerBookingDependencies(sl);
   registerChatDependencies(sl);
   registerBlockingDependencies(sl);
+  registerRatingAndReviewsDependencies(sl);
   registerReportsDependencies(sl);
   registerCompanyDependencies(sl);
   registerCustomerDependencies(sl);

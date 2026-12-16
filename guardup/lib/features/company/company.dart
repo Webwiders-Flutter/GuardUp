@@ -19,7 +19,6 @@ export 'presentation/widgets/company_card.dart';
 export 'presentation/widgets/company_list_skeleton.dart';
 export 'presentation/widgets/tabs/company_about_tab.dart';
 export 'presentation/widgets/tabs/company_bodyguards_tab.dart';
-export 'presentation/widgets/tabs/company_reviews_tab.dart';
 
 // Screens
 export 'presentation/screens/company_complete_profile.screen.dart';

@@ -184,7 +184,7 @@ Protected columns (`guard_profile_ownership()`, client writes only; admins, trig
 and SECURITY DEFINER functions are not affected):
 
 - `user_id` (both tables) and `company_id` (bodyguards) cannot be changed.
-- `bodyguards.rating` comes from reviews: forced to `0` on insert, cannot be changed.
+- `bodyguards.rating` and `review_count` come from reviews: forced to `0` on insert, cannot be changed by the client. See [reviews.md](reviews.md).
 
 ### Documents of a company-managed bodyguard
 

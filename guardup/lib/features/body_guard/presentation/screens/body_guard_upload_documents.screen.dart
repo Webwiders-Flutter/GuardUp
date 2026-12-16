@@ -128,11 +128,11 @@ class _BodyGuardUploadDocumentsView extends StatelessWidget {
             }
           } else {
             AppSnackbar.success(
-              bodyguard?.verificationStatus == UserStatus.active
+              bodyguard?.status == UserStatus.active
                   ? context.l10n.bodyguardUpdatedSuccessfully
                   : context.l10n.bodyguardSubmittedForAdminReview,
             );
-            if (bodyguard?.verificationStatus != UserStatus.active) {
+            if (bodyguard?.status != UserStatus.active) {
               context.go(
                 AdminApprovalScreen.route,
                 extra: AdminApprovalArgs(

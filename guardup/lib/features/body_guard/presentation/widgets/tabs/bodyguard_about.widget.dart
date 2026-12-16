@@ -379,40 +379,6 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
               );
             }).toList(),
           )
-        else if (widget.bodyguard?.serviceTypes.isNotEmpty == true)
-          Wrap(
-            spacing: AppSpacing.smd,
-            runSpacing: AppSpacing.smd,
-            children: widget.bodyguard!.serviceTypes.map((service) {
-              return QuickContainer(
-                radius: AppRadius.sm,
-                color: context.colors.primary.withValues(alpha: 0.1),
-                border: Border.all(
-                  color: context.colors.primary.withValues(alpha: 0.35),
-                  width: 1,
-                ),
-                px: AppSpacing.md,
-                py: AppSpacing.xs,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      service.icon,
-                      size: AppSizes.iconXs,
-                      color: context.colors.primary,
-                    ),
-                    AppSpacing.xs.w,
-                    Text(
-                      service.label,
-                      style: context.textTheme.labelMedium?.semiBold().colour(
-                        context.colors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          )
         else
           Text(
             context.l10n.noServicesSelectedYetTapThe,

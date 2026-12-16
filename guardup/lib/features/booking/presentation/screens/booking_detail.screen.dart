@@ -41,6 +41,7 @@ import '/core/extensions/booking.extension.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../widgets/booking_action_helper.dart';
 import '../widgets/booking_location_banner.widget.dart';
+import '../widgets/booking_review_card.widget.dart';
 import '../widgets/guard_location_link.widget.dart';
 import '../widgets/range_billing_sheet.widget.dart';
 import '../widgets/shared_location_scope.widget.dart';
@@ -306,6 +307,10 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             _buildGuardsCard(context, booking, guards),
             AppSpacing.lg.h,
           ],
+          if (booking.review != null) ...[
+            BookingReviewCard(review: booking.review!),
+            AppSpacing.lg.h,
+          ],
 
           _buildCustomerCard(context, booking),
           if (booking.company != null) ...[
@@ -436,23 +441,36 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
     BuildContext context,
     BookingModel booking,
   ) {
+    // Rate & Review only until the booking has been reviewed; the review
+    // itself is shown in the details above.
+    final isReviewed = booking.review != null;
+
     return Row(
       children: [
-        Expanded(
-          flex: 3,
-          child: AppButton(
-            text: context.l10n.rateReview,
-            type: ButtonType.primary,
-            trailing: Icon(
-              Icons.arrow_forward_rounded,
-              size: AppSizes.iconSm,
-              color: context.colors.onPrimary,
+        if (!isReviewed) ...[
+          Expanded(
+            flex: 3,
+            child: AppButton(
+              text: context.l10n.rateReview,
+              type: ButtonType.primary,
+              trailing: Icon(
+                Icons.arrow_forward_rounded,
+                size: AppSizes.iconSm,
+                color: context.colors.onPrimary,
+              ),
+              onPressed: () => BookingActionHelper.rateAndReview(
+                context,
+                booking,
+                onReviewed: () {
+                  // The list behind this screen shows the review too.
+                  _didMutate = true;
+                  context.read<BookingDetailsCubit>().load(widget.bookingId);
+                },
+              ),
             ),
-            onPressed: () =>
-                BookingActionHelper.rateAndReview(context, booking),
           ),
-        ),
-        AppSpacing.md.w,
+          AppSpacing.md.w,
+        ],
         Expanded(
           flex: 2,
           child: AppButton(

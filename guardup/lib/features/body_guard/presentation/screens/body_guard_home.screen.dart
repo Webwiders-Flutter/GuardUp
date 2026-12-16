@@ -8,7 +8,6 @@ import 'package:quick_container/quick_container.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '/core/constants/app_constants.dart';
-import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
@@ -43,7 +42,7 @@ import '/core/extensions/localization.extension.dart';
 import '/features/booking/presentation/widgets/location_sharing_resume_scope.widget.dart';
 
 /// Operative dashboard / home screen presenting:
-/// - Header profile in [AppAppBar] with online status badge and notifications
+/// - Header profile in [AppAppBar] with notifications
 /// - Metric overview cards (Earnings, Bookings, Rating) using [WrapperCard]
 /// - Latest bookings feed powered by [AppPagination] and [BookingCard] (guard perspective)
 /// - Transaction history feed powered by [AppPagination] and [TransactionCard.card]
@@ -79,6 +78,24 @@ class BodyGuardHomeScreen extends StatelessWidget {
           create: (_) =>
               sl<TransactionsBloc>()..add(const PaginationLoadRequested()),
         ),
+        // The "Bookings" stat: accepted and finished bookings of this guard.
+        BlocProvider(
+          create: (_) {
+            final bloc = sl<BookingCountBloc>(
+              param1: BookingFilters(
+                bodyguardId: bodyguardId,
+                statuses: const [
+                  BookingStatus.confirmed,
+                  BookingStatus.completed,
+                ],
+              ),
+            );
+            if (bodyguardId != null) bloc.add(const BookingCountRequested());
+            return bloc;
+          },
+        ),
+        // The "Earnings" stat: the wallet balance.
+        BlocProvider(create: (_) => sl<WalletBalanceCubit>()..load()),
       ],
       child: const LocationSharingResumeScope(child: _BodyGuardHomeView()),
     );
@@ -148,7 +165,15 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
     );
     if (didMutate == true && mounted) {
       context.read<BookingsBloc>().add(const PaginationLoadRequested());
+      _reloadStats(context);
     }
+  }
+
+  /// The numbers in the stat cards change when a booking is accepted,
+  /// finished or paid out.
+  void _reloadStats(BuildContext context) {
+    context.read<BookingCountBloc>().add(const BookingCountRequested());
+    context.read<WalletBalanceCubit>().load();
   }
 
   @override
@@ -172,6 +197,7 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                 );
               }
               context.read<BookingsBloc>().add(const PaginationLoadRequested());
+              _reloadStats(context);
             } else if (actionState.isFailure) {
               AppSnackbar.error(
                 context.apiErrorText(
@@ -202,7 +228,6 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
             preferredSize: Size(double.infinity, 2),
             child: QuickContainer(color: context.colors.outlineVariant, h: 0.5),
           ),
-          actions: [_buildOnlineStatusBadge(context)],
         ),
         body: SafeArea(
           child: RefreshIndicator(
@@ -211,6 +236,7 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
               context.read<TransactionsBloc>().add(
                 const PaginationLoadRequested(),
               );
+              _reloadStats(context);
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -481,44 +507,12 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
     );
   }
 
-  Widget _buildOnlineStatusBadge(BuildContext context) {
-    return QuickContainer(
-      radius: AppRadius.full,
-      color: context.colors.surface,
-      border: Border.all(
-        color: context.colors.success.withValues(alpha: 0.4),
-        width: 1.0,
-      ),
-      px: AppSpacing.sm,
-      py: 6.0,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          QuickContainer(
-            shape: QuickContainerShape.circle,
-            color: context.colors.success,
-            w: 6,
-            h: 6,
-          ),
-          AppSpacing.xs.w,
-          Text(
-            context.l10n.online,
-            style: context.textTheme.labelSmall
-                ?.bold()
-                .copyWith(fontSize: 10, letterSpacing: 0.8)
-                .colour(context.colors.success),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMetricCards(BuildContext context) {
     return Padding(
       padding: context.horizontalEdgeInsets,
       child: Row(
         children: [
-          // Earnings Card ($2,480)
+          // Earnings Card: the wallet balance
           Expanded(
             child: WrapperCard(
               onTap: () => context.push(MyWalletScreen.route),
@@ -534,10 +528,12 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                     ),
                   ),
                   AppSpacing.xs.h,
-                  Text(
-                    0.toUsd,
-                    style: context.textTheme.titleMedium?.bold().colour(
-                      context.colors.primary,
+                  BlocBuilder<WalletBalanceCubit, ApiState<double>>(
+                    builder: (context, state) => Text(
+                      state.dataOrNull?.toUsd ?? '--',
+                      style: context.textTheme.titleMedium?.bold().colour(
+                        context.colors.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -546,7 +542,7 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
           ),
           AppSpacing.sm.w,
 
-          // Bookings Card (12)
+          // Bookings Card: accepted and finished bookings
           Expanded(
             child: WrapperCard(
               onTap: () => context.go(BookingListingScreen.route),
@@ -562,14 +558,19 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                     ),
                   ),
                   AppSpacing.xs.h,
-                  Text('0', style: context.textTheme.titleMedium?.bold()),
+                  BlocBuilder<BookingCountBloc, ApiState<int>>(
+                    builder: (context, state) => Text(
+                      state.dataOrNull?.toString() ?? '--',
+                      style: context.textTheme.titleMedium?.bold(),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
           AppSpacing.sm.w,
 
-          // Rating Card (4.8 ★)
+          // Rating Card: the guard's average rating from their reviews
           Expanded(
             child: WrapperCard(
               padding: AppSpacing.lg.allPadding,
@@ -588,7 +589,14 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text('0', style: context.textTheme.titleMedium?.bold()),
+                      Text(
+                        context
+                            .select<AuthBloc, double>(
+                              (bloc) => bloc.state.user?.bodyguard?.rating ?? 0,
+                            )
+                            .toStringAsFixed(1),
+                        style: context.textTheme.titleMedium?.bold(),
+                      ),
                       AppSpacing.xxs.w,
                       Icon(
                         Icons.star_rounded,

@@ -38,7 +38,6 @@ export 'presentation/widgets/guard_save_button.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_about.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_availability.widget.dart';
 export 'presentation/widgets/tabs/bodyguard_documents.widget.dart';
-export 'presentation/widgets/tabs/bodyguard_reviews.widget.dart';
 
 // Screens
 export 'presentation/screens/body_guard_complete_profile.screen.dart';

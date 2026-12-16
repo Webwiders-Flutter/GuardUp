@@ -9,6 +9,7 @@ import '/features/payments/data/services/stripe_payment.service.dart';
 import '../bloc/booking_period/booking_period_cubit.dart';
 import '../bloc/booking_action/booking_action_cubit.dart';
 import '../bloc/booking_details/booking_details_cubit.dart';
+import '../bloc/booking_count/booking_count_bloc.dart';
 import '../bloc/bookings/bookings_bloc.dart';
 import '../bloc/booking_tracking/booking_tracking_cubit.dart';
 import '../bloc/location_share_link/location_share_link_cubit.dart';
@@ -34,6 +35,9 @@ void registerBookingDependencies(GetIt sl) {
       initialFilters: filters ?? const BookingFilters(),
       pageSize: pageSize ?? AppConstants.paginationLimit,
     ),
+  );
+  sl.registerFactoryParam<BookingCountBloc, BookingFilters, void>(
+    (filters, _) => BookingCountBloc(sl<BookingRepository>(), filters: filters),
   );
   sl.registerFactory<BookingActionCubit>(
     () =>

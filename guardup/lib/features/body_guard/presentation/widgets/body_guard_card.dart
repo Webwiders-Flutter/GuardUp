@@ -155,7 +155,7 @@ class BodyGuardCard extends StatelessWidget {
           // Admin verification of a company's bodyguard (hidden once approved
           // and never shown to customers, who only see approved bodyguards).
           if (!_isCustomer(context) &&
-              bodyguard.verificationStatus != UserStatus.active) ...[
+              bodyguard.status != UserStatus.active) ...[
             AppSpacing.md.h,
             _buildVerificationNote(context),
           ],
@@ -652,7 +652,7 @@ class BodyGuardCard extends StatelessWidget {
   }
 
   Widget _buildVerificationNote(BuildContext context) {
-    final verification = bodyguard.verificationStatus;
+    final verification = bodyguard.status;
     final color = verification.color(context);
     final reason = bodyguard.rejectionReason;
     final message = switch (verification) {
@@ -705,7 +705,7 @@ class BodyGuardCard extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(BuildContext context) {
-    final isActive = bodyguard.verificationStatus == UserStatus.active;
+    final isActive = bodyguard.status == UserStatus.active;
 
     final String label;
     final Color color;
@@ -725,7 +725,7 @@ class BodyGuardCard extends StatelessWidget {
       borderColor = effectiveAvailability.badgeBorderColor(context);
       hasDot = effectiveAvailability.hasDot;
     } else {
-      final verification = bodyguard.verificationStatus;
+      final verification = bodyguard.status;
       label = verification.label;
       color = verification.color(context);
       bgColor = verification.color(context).withValues(alpha: 0.12);

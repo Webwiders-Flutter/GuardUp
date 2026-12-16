@@ -59,6 +59,8 @@ For reporting a booking party (tables, chat evidence, admin access), see [user_r
 
 For blocking another account (table, access, effect on chat), see [user_blocks.md](documentation/user_blocks.md).
 
+For ratings and reviews (table, rules, how rating and review count are kept up to date), see [reviews.md](documentation/reviews.md).
+
 For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
 
 For the notification every transaction sends to its party (customer, guard / company, admin), see [transaction_notifications.md](documentation/transaction_notifications.md).

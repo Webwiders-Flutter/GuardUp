@@ -145,13 +145,21 @@ abstract final class BookingActionHelper {
     }
   }
 
-  /// Opens the rate & review dialog for the booking's primary bodyguard.
-  static void rateAndReview(BuildContext context, BookingModel booking) {
-    RateExperienceWidget.showDialog(
+  /// Opens the rate & review popup. The rating goes to every guard of the
+  /// booking (and its company). [onReviewed] runs after it was saved, so the
+  /// screen can reload the booking.
+  static Future<void> rateAndReview(
+    BuildContext context,
+    BookingModel booking, {
+    required VoidCallback onReviewed,
+  }) async {
+    final review = await RateExperienceWidget.showDialog(
       context: context,
       booking: booking,
-      bodyguard: booking.bodyguards?.firstOrNull,
     );
+    if (review == null || !context.mounted) return;
+    AppSnackbar.success(context.l10n.reviewSubmitted);
+    onReviewed();
   }
 
   /// Opens chat for the booking.

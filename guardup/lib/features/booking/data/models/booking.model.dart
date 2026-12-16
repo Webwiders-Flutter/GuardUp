@@ -5,6 +5,7 @@ import '/core/utils/json_converters/enum.jsonconverter.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
+import '/features/rating_and_reviews/data/models/review.model.dart';
 import '../enums/booking_status.enum.dart';
 import 'booking_location_share.model.dart';
 import 'booking_slot.model.dart';
@@ -62,6 +63,9 @@ abstract class BookingModel with _$BookingModel {
     @JsonKey(includeToJson: false) List<BodyGuardModel>? bodyguards,
     @JsonKey(includeToJson: false) CompanyModel? company,
     @JsonKey(includeToJson: false) UserModel? customer,
+
+    /// The customer's review; `null` until the booking is reviewed.
+    @JsonKey(includeToJson: false) ReviewModel? review,
   }) = _BookingModel;
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>

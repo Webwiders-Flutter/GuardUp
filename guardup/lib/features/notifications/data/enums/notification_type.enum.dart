@@ -66,6 +66,10 @@ enum NotificationType {
   @JsonValue('TRANSACTION')
   transaction('TRANSACTION'),
 
+  /// A customer reviewed a booking the user took part in. `data.booking_id`.
+  @JsonValue('REVIEW')
+  review('REVIEW'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -89,6 +93,7 @@ enum NotificationType {
       case NotificationType.promotionSuspended:
         return Assets.svg.profileUpdate;
       case NotificationType.membershipExpiry:
+      case NotificationType.review:
         return Assets.svg.badge;
       case NotificationType.transaction:
         return Assets.svg.payout;
@@ -120,6 +125,7 @@ enum NotificationType {
       case NotificationType.bookingLocationRequested:
       case NotificationType.bookingLocationApproved:
       case NotificationType.bookingLocationRejected:
+      case NotificationType.review:
         return NotificationCategory.booking;
       case NotificationType.membershipExpiry:
       case NotificationType.transaction:

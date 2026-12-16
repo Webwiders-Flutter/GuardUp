@@ -44,7 +44,7 @@ lib/
   gen/            generated (l10n, assets)
 ```
 
-Prototype features with no database table yet (`booking`, `chat`, `rating_and_reviews`, wallet / transactions in `payments`) have screens and `data/fixtures/` only: no repositories, no blocs.
+Prototype features with no database table yet (wallet / transactions in `payments`) have screens and `data/fixtures/` only: no repositories, no blocs. (`rating_and_reviews` is no longer one: see [reviews.md](reviews.md).)
 
 ## 3. State: Bloc vs Cubit
 

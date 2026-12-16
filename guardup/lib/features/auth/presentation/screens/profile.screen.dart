@@ -331,7 +331,7 @@ class ProfileScreen extends StatelessWidget {
               ? state.user!.name
               : context.l10n.operativeGuard);
     final hourlyRate = (guard?.hourlyRate ?? 0) > 0 ? guard!.hourlyRate : 45.0;
-    final rating = guard?.rating ?? 5.0;
+    final rating = guard?.rating ?? 0.0;
     final avatar = (guard?.profileImageUrl?.isNotEmpty == true)
         ? guard!.profileImageUrl!
         : ((state.user?.profileImageUrl?.isNotEmpty == true)

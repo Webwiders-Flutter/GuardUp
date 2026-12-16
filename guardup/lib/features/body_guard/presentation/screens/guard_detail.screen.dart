@@ -37,7 +37,7 @@ import '../widgets/tabs/company_guard_bookings_tab.widget.dart';
 import '../widgets/tabs/company_guard_overview_tab.widget.dart';
 import '../widgets/tabs/customer_guard_about_tab.widget.dart';
 import '../widgets/tabs/customer_guard_experience_tab.widget.dart';
-import '../widgets/tabs/customer_guard_reviews_tab.widget.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import 'body_guard_complete_profile.screen.dart';
 import 'body_guard_profile.screen.dart';
 import '/features/body_guard/data/fixtures/bodyguard.fixtures.dart';
@@ -174,7 +174,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   Future<void> _onEditPressed(BodyGuardModel? guard) async {
     if (guard == null) return;
-    if (guard.verificationStatus == UserStatus.active) {
+    if (guard.status == UserStatus.active) {
       await context.push(BodyGuardProfileScreen.route, extra: guard);
     } else {
       await context.push(BodyGuardCompleteProfileScreen.route, extra: guard);
@@ -409,7 +409,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                                   context.read<AdminSettingsCubit>().settings,
                                 ) ??
                                 BodyguardAvailabilityStatus.notSet,
-                            verificationStatus: guard?.verificationStatus,
+                            verificationStatus: guard?.status,
                           ),
 
                           AppSpacing.md.h,
@@ -484,16 +484,14 @@ class _GuardDetailViewState extends State<_GuardDetailView>
             ? '${currentGuard.experienceYears}+ Years'
             : '0 Years',
 
-        services: (currentGuard.services?.isNotEmpty == true)
-            ? currentGuard.services!.map((s) => s.name).toList()
-            : currentGuard.serviceTypes
-                  .map((s) => s.apiValue.replaceAll('_', ' '))
-                  .toList(),
+        services: (currentGuard.services ?? const [])
+            .map((s) => s.name)
+            .toList(),
       ),
-      CustomerGuardReviewsTabWidget(
-        averageRating: currentGuard.rating,
-        totalReviews: currentGuard.reviewCount,
-        reviews: const [],
+      ReviewsTab(
+        filters: ReviewFilters(bodyguardId: currentGuard.id),
+        rating: currentGuard.rating,
+        reviewCount: currentGuard.reviewCount,
       ),
     ];
   }

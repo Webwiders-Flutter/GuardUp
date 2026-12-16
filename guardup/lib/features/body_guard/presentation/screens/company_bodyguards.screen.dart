@@ -159,7 +159,7 @@ class _CompanyBodyguardsViewState extends State<_CompanyBodyguardsView>
   }
 
   Future<void> _handleEditBodyguard(BodyGuardModel bodyguard) async {
-    if (bodyguard.verificationStatus == UserStatus.active) {
+    if (bodyguard.status == UserStatus.active) {
       await context.push(BodyGuardProfileScreen.route, extra: bodyguard);
     } else {
       await context.push(

@@ -123,6 +123,7 @@ abstract final class NotificationNavigator {
       case NotificationType.bookingLocationRequested:
       case NotificationType.bookingLocationApproved:
       case NotificationType.bookingLocationRejected:
+      case NotificationType.review:
         final bookingId = _string(data, JsonKeys.bookingId);
         if (bookingId == null) return null;
         return (

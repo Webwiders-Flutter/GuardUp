@@ -18,7 +18,7 @@ import '../widgets/sheets/sheets.dart';
 import '../widgets/tabs/bodyguard_about.widget.dart';
 import '../widgets/tabs/bodyguard_availability.widget.dart';
 import '../widgets/tabs/bodyguard_documents.widget.dart';
-import '../widgets/tabs/bodyguard_reviews.widget.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// Bodyguard operational profile screen featuring the profile header card,
@@ -193,7 +193,7 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                     : (user?.name.isNotEmpty == true
                           ? user!.name
                           : 'Bodyguard');
-                final rating = guard?.rating ?? 5.0;
+                final rating = guard?.rating ?? 0.0;
                 final hourlyRate = guard?.hourlyRate ?? 60.0;
                 final avatar = (guard?.profileImageUrl?.isNotEmpty == true)
                     ? guard!.profileImageUrl!
@@ -322,14 +322,16 @@ class _BodyGuardProfileViewState extends State<_BodyGuardProfileView>
                               ),
 
                               // Tab 4: Reviews
-                              Padding(
-                                padding:
-                                    context.horizontalEdgeInsets +
-                                    AppSpacing.md.yPadding,
-                                child: const BodyguardReviewsWidget(
-                                  reviews: [],
+                              // No guard loaded yet: an empty id would match
+                              // every review.
+                              if (guard == null)
+                                const SizedBox.shrink()
+                              else
+                                ReviewsTab(
+                                  filters: ReviewFilters(bodyguardId: guard.id),
+                                  rating: rating,
+                                  reviewCount: guard.reviewCount,
                                 ),
-                              ),
                             ],
                           ),
                         ),

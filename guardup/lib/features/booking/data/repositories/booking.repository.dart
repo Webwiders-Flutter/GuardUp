@@ -41,6 +41,7 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     slots:${DatabaseTables.bookingSlots}(*),
     ${JsonKeys.locationShares}:${DatabaseTables.bookingLocationShares}(*),
     company:${DatabaseTables.companies}(*),
+    review:${DatabaseTables.reviews}(*),
     customer:${DatabaseFunctions.customerInfo}
   ''';
 
@@ -93,6 +94,34 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
 
     final enriched = await _attachBodyguards(result.data);
     return (data: enriched, total: result.total);
+  }
+
+  /// How many bookings match [filters], counted by the database.
+  Future<int> count(BookingFilters filters) async {
+    var query = client.from(tableName).select(JsonKeys.id);
+
+    final statuses = filters.statuses;
+    if (statuses != null && statuses.isNotEmpty) {
+      query = query.inFilter(
+        JsonKeys.status,
+        statuses.map((s) => s.apiValue).toList(),
+      );
+    }
+    final bodyguardId = filters.bodyguardId?.trim();
+    if (bodyguardId != null && bodyguardId.isNotEmpty) {
+      query = query.contains(JsonKeys.bodyguardIds, [bodyguardId]);
+    }
+    final companyId = filters.companyId?.trim();
+    if (companyId != null && companyId.isNotEmpty) {
+      query = query.eq(JsonKeys.companyId, companyId);
+    }
+    final customerId = filters.customerId?.trim();
+    if (customerId != null && customerId.isNotEmpty) {
+      query = query.eq(JsonKeys.customerId, customerId);
+    }
+
+    final response = await query.limit(1).count(CountOption.exact);
+    return response.count;
   }
 
   /// The `or()` filter for [search]: booking number, address, or a guard whose
