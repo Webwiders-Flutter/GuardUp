@@ -6,6 +6,7 @@ import 'package:guardup/features/payments/bloc/bank_accounts/bank_accounts_bloc.
 import 'package:guardup/features/payments/bloc/membership_plans/membership_plans_bloc.dart';
 import 'package:guardup/features/payments/data/models/bank_account_request.model.dart';
 import 'package:guardup/features/payments/data/models/membership_plan.model.dart';
+import 'package:guardup/features/payments/data/models/membership_upgrade_quote.model.dart';
 import 'package:guardup/features/payments/data/models/user_bank_account.model.dart';
 import 'package:guardup/features/payments/data/models/user_membership.model.dart';
 import 'package:guardup/features/payments/data/repositories/bank_account.repository.dart';
@@ -46,6 +47,14 @@ UserMembershipModel _makeMembership(String planId) => UserMembershipModel(
   amount: 499,
   startDate: DateTime.utc(2026, 12, 1),
   endDate: DateTime.utc(2027, 1, 1),
+);
+
+MembershipUpgradeQuote _makeQuote(String planId) => MembershipUpgradeQuote(
+  membershipId: 'm1',
+  planId: planId,
+  charge: 999,
+  newStart: DateTime.utc(2026, 12, 16),
+  newEnd: DateTime.utc(2027, 1, 16),
 );
 
 MembershipPlanModel _makePlan(String id, {bool isPopular = false}) {
@@ -249,6 +258,8 @@ void main() {
         when(() => mockRepo.getActive()).thenAnswer(
           (_) async => [_makePlan('p1'), _makePlan('p2', isPopular: true)],
         );
+        when(() => mockMemberships.getUpgradeQuotes())
+            .thenAnswer((_) async => const []);
         return buildBloc();
       },
       act: (bloc) => bloc.add(
@@ -387,6 +398,68 @@ void main() {
           'Card declined',
         ),
       ],
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'Started with a membership loads the upgrade prices',
+      build: () {
+        when(() => mockRepo.getActive())
+            .thenAnswer((_) async => [_makePlan('p1'), _makePlan('p2')]);
+        when(() => mockMemberships.getUpgradeQuotes())
+            .thenAnswer((_) async => [_makeQuote('p2')]);
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        MembershipPlansStarted(activeMembership: _makeMembership('p1')),
+      ),
+      verify: (bloc) {
+        expect(bloc.state.quoteFor('p2')?.charge, 999);
+        expect(bloc.state.quoteFor('p1'), isNull);
+      },
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'Started still works when the upgrade prices cannot be loaded',
+      build: () {
+        when(() => mockRepo.getActive())
+            .thenAnswer((_) async => [_makePlan('p1'), _makePlan('p2')]);
+        when(() => mockMemberships.getUpgradeQuotes())
+            .thenThrow(ApiException('offline', type: ApiErrorType.network));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        MembershipPlansStarted(activeMembership: _makeMembership('p1')),
+      ),
+      verify: (bloc) {
+        expect(bloc.state.loadStatus.isSuccess, isTrue);
+        expect(bloc.state.upgradeQuotes, isEmpty);
+      },
+    );
+
+    blocTest<MembershipPlansBloc, MembershipPlansState>(
+      'an upgrade replaces the active membership and clears the prices',
+      build: () {
+        when(() => mockStripe.payForMembership('p2')).thenAnswer(
+          (_) async => const StripePaymentResult(
+            succeeded: true,
+            paymentIntentId: 'pi_2',
+          ),
+        );
+        when(() => mockMemberships.getByPaymentIntent('pi_2'))
+            .thenAnswer((_) async => _makeMembership('p2'));
+        return buildBloc();
+      },
+      seed: () => MembershipPlansState(
+        plans: [_makePlan('p1'), _makePlan('p2')],
+        activeMembership: _makeMembership('p1'),
+        upgradeQuotes: [_makeQuote('p2')],
+        loadStatus: const ApiState.success(null),
+      ),
+      act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p2'))),
+      verify: (bloc) {
+        expect(bloc.state.activePlanId, 'p2');
+        expect(bloc.state.upgradeQuotes, isEmpty);
+      },
     );
   });
 }

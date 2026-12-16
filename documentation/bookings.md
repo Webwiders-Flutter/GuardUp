@@ -121,9 +121,11 @@ Sent by the functions (once per request, not per row): `BOOKING_LOCATION_REQUEST
 
 Slot dates and times are wall-clock values at the booking location. The apps show them as stored; do not convert them with `toLocal()` or `toUtc()`.
 
+The booking detail screens label the zone so nobody reads the times as their own: the app adds a "Time zone" row under Booking start/end, the admin panel adds "Times in GMT+5:30 · Kolkata" to the Schedule subtitle. The label comes from `String.timezoneLabelAt` (`core/extensions/timezone.extension.dart`, `timezone` package): the zone's offset **on the slot's date** (so daylight saving is right) plus its city. Store the IANA name, not an offset.
+
 `bookings.timezone` holds the location's IANA name (e.g. `Europe/London`). `buildCreateBookingRequest` derives it from the booking coordinates (`lat_lng_to_timezone`, offline). Without a zone the database uses `Asia/Kolkata`, which also covers bookings made before this column. Unknown names are rejected, and only an admin can change the zone of an existing booking.
 
-Completion, pending booking expiry and expiry reminders all use this zone. Still fixed to `Asia/Kolkata`: guard "available now" and promotion dates.
+Completion, pending booking expiry and expiry reminders all use this zone. Still fixed to `Asia/Kolkata`: guard "available now". Promotion dates use the company's zone (see `promotions.md`).
 
 ## Mobile app booking flows (`guardup/lib/features/booking/`)
 
@@ -183,4 +185,17 @@ The table shows the filter as a removable chip. Removing the chip shows all book
 Display per role:
 - **Customer** (checkout, `BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), Tax, and Total Amount (`total_amount`).
 - **Guard / Company** (`BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), `- Platform Commission`, and their net payout (`subtotal_amount - platform_commission_amount`).
-- **Admin** (`_FinancialSection` in `guardup_admin`): sees Base Amount, Discount (if any), Tax, Total Amount, Platform Gets (`platform_commission_amount`), and Bodyguard / Company Gets (provider payout).
+- **Admin** (`_FinancialSection` in `guardup_admin`): sees Base Amount, Discount (if any), Tax, Total Amount, Platform commission, Membership discount (paid by platform), Platform net (`platform_commission_amount - discount_amount`), and Bodyguard / Company Gets (provider payout).
+
+**Settlement on `COMPLETED`** (`handle_booking_completed_payout`, migration `20261215000010`). Example: base $10, discount $1, tax 5% = $0.45, commission 10%:
+
+| Party | Amount | Transaction |
+|---|---|---|
+| Customer pays | `(base - discount) × (1 + tax)` = $9.45 | `booking_payment` debit |
+| Guard / company | `base - commission` = $9.00 (tax is never included) | `booking_payout` credit |
+| Tax | $0.45 | pass-through, not platform revenue |
+| Admin net | `commission - discount` = $0 | see below |
+
+Admin net `> 0` writes a `booking_commission` **credit**, `< 0` a `booking_commission` **debit** of the absolute value (title "membership discount"), `= 0` writes nothing. `get_admin_total_earnings()` is admin credits minus these booking debits. Bookings completed before this migration were credited the tax to the provider; they are not corrected automatically.
+
+`starts_at(bookings)` is a `timestamptz`: the earliest slot start read in `bookings.timezone` (`20261215000011`), so lists ordered by it are in true time order across time zones.

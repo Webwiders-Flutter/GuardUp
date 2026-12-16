@@ -1539,6 +1539,40 @@
     }
   },
   "purchase": "Purchase",
+  "bookingDiscount": "Booking discount",
+  "membershipPlanPrice": "Plan price (1 month)",
+  "upgradeCreditRow": "Credit ({days} days left)",
+  "@upgradeCreditRow": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "validFor": "Valid for",
+  "oneMonth": "1 month",
+  "confirmAndPay": "Confirm & Pay",
+  "upgradeYourPlan": "Upgrade your plan",
+  "upgradePayToday": "Pay {amount} today",
+  "@upgradePayToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeCreditIncluded": "Includes {credit} credit for {days} days left on your current plan",
+  "@upgradeCreditIncluded": {
+    "placeholders": {
+      "credit": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "upgradeValidForMonth": "Valid for one month from today",
   "paymentProcessingFailedPleaseTryAgain": "Payment processing failed. Please try again.",
   "tapAddToRegisterYourFirst": "Tap Add to register your first bodyguard.",
   "tryAdjustingYourSearchCriteria": "Try adjusting your search criteria.",
@@ -2148,5 +2182,6 @@
     }
   },
   "bookingStart": "Start",
-  "bookingEnd": "End"
+  "bookingEnd": "End",
+  "bookingTimeZone": "Time zone"
 }

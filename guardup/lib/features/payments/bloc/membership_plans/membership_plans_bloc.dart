@@ -7,6 +7,7 @@ import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '../../data/models/membership_plan.model.dart';
+import '../../data/models/membership_upgrade_quote.model.dart';
 import '../../data/models/user_membership.model.dart';
 import '../../data/repositories/membership_plan.repository.dart';
 import '../../data/repositories/user_membership.repository.dart';
@@ -62,11 +63,15 @@ class MembershipPlansBloc
         plans,
         activeMembership?.planId,
       );
+      final quotes = activeMembership == null
+          ? const <MembershipUpgradeQuote>[]
+          : await _loadUpgradeQuotes();
       emit(
         MembershipPlansState(
           plans: plans,
           selectedPlan: selected,
           activeMembership: activeMembership,
+          upgradeQuotes: quotes,
           loadStatus: const ApiState.success(null),
         ),
       );
@@ -105,6 +110,8 @@ class MembershipPlansBloc
       emit(
         state.copyWith(
           activeMembership: membership,
+          // Prices were for the old plan; they are loaded again next time.
+          upgradeQuotes: membership == null ? null : const [],
           purchaseStatus: ApiState.success(membership),
         ),
       );
@@ -126,6 +133,15 @@ class MembershipPlansBloc
       await Future<void>.delayed(pollInterval);
     }
     return null;
+  }
+
+  /// Without prices no plan can be upgraded to, but the screen still works.
+  Future<List<MembershipUpgradeQuote>> _loadUpgradeQuotes() async {
+    try {
+      return await asyncHandler(_userMembershipRepository.getUpgradeQuotes);
+    } on ApiException {
+      return const [];
+    }
   }
 
   MembershipPlanModel? _resolveDefaultSelection(

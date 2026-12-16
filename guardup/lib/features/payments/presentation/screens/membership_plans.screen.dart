@@ -22,6 +22,7 @@ import '/features/auth/bloc/auth_event.dart';
 import '/features/customer/presentation/screens/customer_home.screen.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/misc/skeleton_effect.dart';
@@ -30,7 +31,9 @@ import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/membership_plans/membership_plans_bloc.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '../../data/models/membership_plan.model.dart';
+import '../../data/models/membership_upgrade_quote.model.dart';
 import '../../data/models/user_membership.model.dart';
+import '../widgets/membership_payment_summary.dart';
 import '../widgets/plan_selection_card.dart';
 import 'payment_success.screen.dart';
 import '/core/extensions/localization.extension.dart';
@@ -114,9 +117,33 @@ class _MembershipPlansView extends StatelessWidget {
     this.operativeName,
   });
 
+  /// Shows what will be charged; the payment sheet opens after "Confirm & Pay".
   void _handleAction(BuildContext context, MembershipPlanModel plan) {
-    context.read<MembershipPlansBloc>().add(
-      MembershipPlanPurchaseRequested(plan),
+    final bloc = context.read<MembershipPlansBloc>();
+    AppSheet.show<void>(
+      context: context,
+      title: context.l10n.paymentSummary,
+      action: AppSheetHeaderAction.close,
+      child: MembershipPaymentSummary(
+        plan: plan,
+        quote: bloc.state.quoteFor(plan.id),
+      ),
+      bottom: Padding(
+        padding: context.horizontalEdgeInsets + AppSpacing.md.yPadding,
+        child: AppButton(
+          text: context.l10n.confirmAndPay,
+          type: ButtonType.primary,
+          trailing: Icon(
+            Icons.arrow_forward_rounded,
+            size: AppSizes.iconSm,
+            color: context.colors.onPrimary,
+          ),
+          onPressed: () {
+            context.pop();
+            bloc.add(MembershipPlanPurchaseRequested(plan));
+          },
+        ),
+      ),
     );
   }
 
@@ -147,9 +174,9 @@ class _MembershipPlansView extends StatelessWidget {
           ),
         );
         auth.add(refreshProfile);
-        if (context.mounted &&
-            mode == MembershipPlanMode.booking &&
-            context.canPop()) {
+        // Back to where the flow began (profile, booking); onboarding already
+        // went on to home through the receipt's button.
+        if (context.mounted && !isOnboarding && context.canPop()) {
           context.pop();
         }
       case ApiFailure<UserMembershipModel?>():
@@ -269,6 +296,7 @@ class _MembershipPlansView extends StatelessWidget {
     required List<MembershipPlanModel> plans,
     required MembershipPlanModel? selectedPlan,
     required UserMembershipModel? activeMembership,
+    required List<MembershipUpgradeQuote> upgradeQuotes,
     required bool isBooking,
     required bool isOnboarding,
     bool isSkeleton = false,
@@ -290,14 +318,21 @@ class _MembershipPlansView extends StatelessWidget {
         final isSelected = selectedPlan?.id == plan.id;
         final isCurrentPlan =
             activeMembership != null && plan.id == activeMembership.planId;
-        // While a membership is active, only its own plan can be picked.
-        final isDisabled = activeMembership != null && !isCurrentPlan;
+        // The price of upgrading to this plan; `null` if it is not an upgrade.
+        final quote = upgradeQuotes
+            .where((q) => q.planId == plan.id)
+            .firstOrNull;
+        // While a membership is active, only its own plan and the plans it can
+        // be upgraded to can be picked.
+        final isDisabled =
+            activeMembership != null && !isCurrentPlan && quote == null;
 
         return PlanSelectionCard(
           plan: plan,
           isSelected: isSelected,
           isCurrentPlan: isCurrentPlan,
           validTill: isCurrentPlan ? activeMembership.endDate : null,
+          upgradeQuote: quote,
           isDisabled: isDisabled,
           bookingAmount: isBooking ? (bookingAmount ?? 240.0) : null,
           onTap: (isSkeleton || isDisabled)
@@ -327,6 +362,13 @@ class _MembershipPlansView extends StatelessWidget {
         final selectedPlan = state.selectedPlan;
         final activeMembership = state.activeMembership;
         final hasActiveMembership = state.hasActiveMembership;
+        final selectedQuote = selectedPlan == null
+            ? null
+            : state.quoteFor(selectedPlan.id);
+        // A plan can be bought without a membership, or upgraded to.
+        final canBuy =
+            selectedPlan != null &&
+            (!hasActiveMembership || selectedQuote != null);
         final isCurrent =
             selectedPlan != null && selectedPlan.id == state.activePlanId;
 
@@ -357,6 +399,7 @@ class _MembershipPlansView extends StatelessWidget {
                         plans: membershipPlanPlaceholders,
                         selectedPlan: membershipPlanPlaceholders.first,
                         activeMembership: null,
+                        upgradeQuotes: const [],
                         isBooking: isBooking,
                         isOnboarding: isOnboarding,
                         isSkeleton: true,
@@ -389,6 +432,7 @@ class _MembershipPlansView extends StatelessWidget {
                       plans: plans,
                       selectedPlan: selectedPlan,
                       activeMembership: activeMembership,
+                      upgradeQuotes: state.upgradeQuotes,
                       isBooking: isBooking,
                       isOnboarding: isOnboarding,
                     ),
@@ -435,9 +479,7 @@ class _MembershipPlansView extends StatelessWidget {
                                     color: Color(0xFF191B23),
                                   ),
                                   isLoading: isPurchasing,
-                                  onPressed:
-                                      (selectedPlan != null &&
-                                          !hasActiveMembership)
+                                  onPressed: canBuy
                                       ? () =>
                                             _handleAction(context, selectedPlan)
                                       : null,
@@ -463,6 +505,8 @@ class _MembershipPlansView extends StatelessWidget {
                         : AppButton(
                             text: isCurrent
                                 ? context.l10n.currentPlan
+                                : selectedQuote != null
+                                ? context.l10n.upgradeYourPlan
                                 : context.l10n.purchase,
                             gradient: isCurrent
                                 ? null
@@ -503,8 +547,7 @@ class _MembershipPlansView extends StatelessWidget {
                                     color: Color(0xFF191B23),
                                   ),
                             isLoading: isPurchasing,
-                            onPressed:
-                                (selectedPlan != null && !hasActiveMembership)
+                            onPressed: canBuy
                                 ? () => _handleAction(context, selectedPlan)
                                 : null,
                           ),

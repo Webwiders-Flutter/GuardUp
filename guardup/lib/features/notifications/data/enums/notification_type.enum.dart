@@ -61,6 +61,11 @@ enum NotificationType {
   @JsonValue('PROMOTION_RESTORED')
   promotionRestored('PROMOTION_RESTORED'),
 
+  /// Money moved on the user's account (payment, refund, earnings, fee, ...).
+  /// The text says which; `data.reason` and `data.transaction_type` too.
+  @JsonValue('TRANSACTION')
+  transaction('TRANSACTION'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -85,6 +90,8 @@ enum NotificationType {
         return Assets.svg.profileUpdate;
       case NotificationType.membershipExpiry:
         return Assets.svg.badge;
+      case NotificationType.transaction:
+        return Assets.svg.payout;
       case NotificationType.newUserRegistration:
         return Assets.svg.user;
       case NotificationType.bookingCreated:
@@ -115,6 +122,7 @@ enum NotificationType {
       case NotificationType.bookingLocationRejected:
         return NotificationCategory.booking;
       case NotificationType.membershipExpiry:
+      case NotificationType.transaction:
         return NotificationCategory.payment;
       case NotificationType.accountApproved:
       case NotificationType.accountRejected:

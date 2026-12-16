@@ -3,10 +3,12 @@ import 'dart:async';
 import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/repositories/base.repository.dart';
 import '/core/services/file_storage/file_storage.service.dart';
+import '/features/payments/data/enums/user_membership_status.enum.dart';
 import '../enums/user_status.enum.dart';
 import '../models/user.model.dart';
 import '../models/user_account_request.model.dart';
@@ -45,7 +47,9 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
     )
   ''';
 
-  /// The user's latest membership that has started and not ended. Only
+  /// The user's latest paid membership that has not ended: its last day (UTC)
+  /// is today or later (it starts at purchase, so a start filter would only
+  /// break on device clock skew). Only
   /// [getProfile] embeds it: the filter needs the current time.
   static const String _currentMembershipSelect =
       ', ${JsonKeys.currentMembership}:${DatabaseTables.userMemberships}'
@@ -54,14 +58,17 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
   /// Retrieves full typed profile for [id] with embedded relations.
   Future<UserModel?> getProfile(String id) async {
     AppLogger.d('getProfile: id=$id', tag: _tag);
-    final now = DateTime.now().toUtc().toIso8601String();
+    final today = DateTime.now().utcYyyyMMdd;
     final row = await client
         .from(DatabaseTables.users)
         .select('$_profileSelect$_currentMembershipSelect')
         .eq(JsonKeys.id, id)
         // Embedded filters only trim the membership, never the user row.
-        .lte('${JsonKeys.currentMembership}.${JsonKeys.startDate}', now)
-        .gt('${JsonKeys.currentMembership}.${JsonKeys.endDate}', now)
+        .eq(
+          '${JsonKeys.currentMembership}.${JsonKeys.status}',
+          UserMembershipStatus.paid.apiValue,
+        )
+        .gte('${JsonKeys.currentMembership}.${JsonKeys.endDate}', today)
         .order(
           JsonKeys.endDate,
           referencedTable: JsonKeys.currentMembership,

@@ -59,6 +59,7 @@ dependencies:
   bloc_concurrency: ^0.3.1
   geolocator: ^14.0.1
   lat_lng_to_timezone: ^0.2.0
+  timezone: ^0.11.0
   uuid: ^4.6.0
   flutter_map: ^8.4.0
   latlong2: ^0.10.1

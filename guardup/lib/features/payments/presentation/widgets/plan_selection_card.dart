@@ -13,6 +13,7 @@ import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/misc/app_rich_text.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/membership_plan.model.dart';
+import '../../data/models/membership_upgrade_quote.model.dart';
 import '/core/extensions/localization.extension.dart';
 
 /// A luxury selectable membership plan card matching GuardUp design standards.
@@ -28,6 +29,9 @@ class PlanSelectionCard extends StatelessWidget {
 
   /// When the user's active membership ends; shown on the current plan.
   final DateTime? validTill;
+
+  /// What upgrading to this plan costs; shown when it is an upgrade.
+  final MembershipUpgradeQuote? upgradeQuote;
 
   /// Dims the card and ignores taps (another plan is the active one).
   final bool isDisabled;
@@ -53,6 +57,7 @@ class PlanSelectionCard extends StatelessWidget {
     this.isSelected = false,
     this.isCurrentPlan = false,
     this.validTill,
+    this.upgradeQuote,
     this.isDisabled = false,
     this.badgeText,
     this.badgeColor,
@@ -192,6 +197,47 @@ class PlanSelectionCard extends StatelessWidget {
                       ),
                     ],
                   ),
+
+                  // What upgrading to this plan costs
+                  if (upgradeQuote != null) ...[
+                    AppSpacing.md.h,
+                    QuickContainer(
+                      w: double.infinity,
+                      px: AppSpacing.md,
+                      py: AppSpacing.sm,
+                      radius: AppRadius.md,
+                      color: context.colors.surfaceDim,
+                      border: Border.all(
+                        color: context.colors.primary.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.l10n.upgradePayToday(
+                              upgradeQuote!.charge.toUsd,
+                            ),
+                            style: context.textTheme.bodySmall?.bold().colour(
+                              context.colors.primary,
+                            ),
+                          ),
+                          AppSpacing.xxs.h,
+                          Text(
+                            upgradeQuote!.remainingDays > 0
+                                ? context.l10n.upgradeCreditIncluded(
+                                    upgradeQuote!.credit.toUsd,
+                                    upgradeQuote!.remainingDays,
+                                  )
+                                : context.l10n.upgradeValidForMonth,
+                            style: context.textTheme.labelSmall?.colour(
+                              context.colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   // Optional Instant Booking Saving Strip
                   if (bookingAmount != null && bookingAmount! > 0) ...[

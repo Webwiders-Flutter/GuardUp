@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/core/services/file_storage/file_storage.service.dart';
+import '/core/services/geocoding/timezone.service.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
@@ -39,6 +40,7 @@ void registerCompanyDependencies(GetIt sl) {
       companyRepository: sl<CompanyRepository>(),
       userRepository: sl<UserRepository>(),
       fileStorageService: sl<FileStorageService>(),
+      timezoneService: sl<TimezoneService>(),
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       onAccountUpdated: () {
         if (sl.isRegistered<AuthBloc>()) {

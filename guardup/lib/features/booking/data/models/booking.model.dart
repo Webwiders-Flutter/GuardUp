@@ -43,6 +43,9 @@ abstract class BookingModel with _$BookingModel {
     @DoubleConverter() @Default(0.0) double platformCommissionAmount,
     @DoubleConverter() @Default(0.0) double totalAmount,
     @Default(false) bool isCompleted,
+
+    /// IANA zone of the booking location; slot times are local to it.
+    String? timezone,
     String? address,
     double? latitude,
     double? longitude,

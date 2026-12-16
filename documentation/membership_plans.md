@@ -72,7 +72,7 @@ One row per membership a user bought.
 | `user_id` | `uuid` | `public.users(id)`, `ON DELETE CASCADE`. |
 | `plan_id` | `uuid`, nullable | `membership_plans(id)`, `ON DELETE SET NULL`: deleting a plan keeps the purchase. |
 | `amount` | `numeric(12,2)` | What the user paid. `>= 0`. |
-| `start_date`, `end_date` | `timestamptz` | The period covered. `end_date > start_date`. |
+| `start_date`, `end_date` | `date` | The days covered, on the **UTC** clock; no time of day. `end_date` is the **last day, inclusive**. `end_date >= start_date`. |
 | `plan_snapshot` | `jsonb` | Copy of the plan row at purchase time. Read the discount from here, not from the live plan. |
 | `created_at`, `updated_at` | `timestamptz` | `updated_at` is bumped by a trigger. |
 
@@ -113,7 +113,7 @@ A customer buys a plan for one month at `price_per_month`:
 
 1. The app (`MembershipPlansBloc`, event `MembershipPlanPurchaseRequested`) calls the `create-payment-intent` edge function with `referenceType: 'membership'` and `planId` (`StripePaymentService.payForMembership`). The function refuses non-customers, inactive plans and users who already have an active membership, and prices the plan itself.
 2. The customer pays in the Stripe payment sheet.
-3. `stripe-webhook` (`payment_intent.succeeded`, `reference_type = membership`) inserts a `user_memberships` row: `start_date = now`, `end_date = now + 1 month`, `plan_snapshot` = the plan row, `payment_intent_id` = the PaymentIntent. A repeated delivery is ignored (unique `payment_intent_id`).
+3. `stripe-webhook` (`payment_intent.succeeded`, `reference_type = membership`) inserts a `user_memberships` row: `start_date` = today (UTC), `end_date` = today + 1 month − 1 day (bought 16 Dec: 16 Dec .. 15 Jan; a day past the end of the month clamps), `plan_snapshot` = the plan row, `payment_intent_id` = the PaymentIntent. A repeated delivery is ignored (unique `payment_intent_id`).
 4. The trigger `on_user_membership_created` (`20261215000006_user_membership_purchase_transactions.sql`) records two completed transactions with reason `membership_payment` and reference type `membership`: a **debit** for the buyer and a **credit** for the first admin account. The credit counts in `get_admin_total_earnings()`. Nothing is recorded when `amount` is 0.
 5. The app polls for the row by `payment_intent_id` (up to 10 × 1 s), then reloads the profile so `currentMembership` is set. If the row is not there yet, the payment still stands and the app says the membership will show up shortly.
 
@@ -121,10 +121,24 @@ Memberships cannot be created by the client (no insert policy); only the webhook
 
 **Expiry reminders:** the daily pg_cron job `membership_expiry_daily_notifications` (09:00 UTC, migration `20261215000008_membership_expiry_notifications.sql`, function `notify_expiring_and_expired_memberships()`) uses the same window as documents, `admin_settings.remind_expiry_before`. Every day from that many days before the end date it sends a `MEMBERSHIP_EXPIRY` notification ("expires in N days", then "expires today"), and one "expired" notification the day after. One per membership per day; skipped if the user already renewed or the account is blocked / deleted. Tapping it opens the Membership Plans screen.
 
-**User details:** `UserMembershipSection` (`features/users/presentation/widgets/user_membership.section.dart`) shows the user's current membership (plan name and discount from `plan_snapshot`, amount paid, start and end dates). The current one is the row with `start_date <= now < end_date` that ends last; the section is hidden if there is none.
+### Upgrading to a higher plan
 
-**Mobile app:** `UserRepository.getProfile` embeds the user's current membership as `current_membership` (`user_memberships` rows with `start_date <= now < end_date`, latest end first, limit 1) into `UserModel.currentMembership` (`UserMembershipModel`). `AuthState.activeMembership` exposes it. On the Membership Plans screen the active plan's card shows a green `ACTIVE PLAN` badge (instead of `MOST POPULAR`) and `Valid till <date>`; every other card is dimmed (`AppOpacity.disabled`) and cannot be selected, and the bottom button is disabled.
+A customer with a current membership can only buy a plan with a higher `price_per_month`; the plan card then shows "Pay $X today" and the button says "Upgrade your plan".
+
+- **Status.** `user_memberships.status` is `paid` (usable within its dates), `upgraded` (replaced by a higher plan; `replaced_by` points to the new row) or `refunded`. A membership is *current* only if `status = 'paid'` and it has started and not ended (`start_date <= today <= end_date`, today in UTC). The app profile query, the admin user details, `create-payment-intent` and the expiry reminders all use this. An unknown value in the apps counts as not usable.
+- **Price.** `membership_upgrade_quote(user, plan)` (service role) and `get_membership_upgrade_quotes()` (the app) price it in one place. Inside it, the line `v_remaining_days := 0;` is the switch: with 0 the upgrade costs the full new price and the new row starts now and ends one month later. Comment it and use the commented line below it to credit the unused days instead: `credit = old plan price x remaining days / days in the period`, `charge = new price - credit`, and the new row keeps the old row's start and end dates.
+- **Payment.** `create-payment-intent` prices the upgrade with the quote and puts `upgrade_from_membership_id`, `new_start` and `new_end` in the payment metadata. `stripe-webhook` then calls `upgrade_user_membership(...)`, which in one transaction marks the old row `upgraded` and inserts the new `paid` row (`amount` = what this payment charged). The insert trigger records the buyer's debit and the admin's credit as for any purchase. If the old membership expired or was already replaced while the customer paid, a fresh month from now is created instead and a warning is logged.
+- **Payment summary.** Before the Stripe payment sheet opens, a "Payment summary" bottom sheet (`MembershipPaymentSummary`) shows the plan, its booking discount, the plan price, the credit for the days left (only when `remaining_days` and the credit are above 0), the validity dates and the total. "Confirm & Pay" then starts the payment.
+- **While the switch is 0**, an upgrade forfeits the days left on the current plan.
+
+**User details:** `UserMembershipSection` (`features/users/presentation/widgets/user_membership.section.dart`) shows the user's current membership (plan name and discount from `plan_snapshot`, amount paid, start and end dates). The current one is the row with `start_date <= today <= end_date` (UTC) that ends last; the section is hidden if there is none.
+
+**Mobile app:** `UserRepository.getProfile` embeds the user's current membership as `current_membership` (`user_memberships` rows with `end_date >= today` (UTC), latest end first, limit 1) into `UserModel.currentMembership` (`UserMembershipModel`). `AuthState.activeMembership` exposes it. On the Membership Plans screen the active plan's card shows a green `ACTIVE PLAN` badge (instead of `MOST POPULAR`) and `Valid till <date>`; every other card is dimmed (`AppOpacity.disabled`) and cannot be selected, and the bottom button is disabled.
 
 **Deleting vs deactivating:** deactivating hides a plan from customers but keeps it.
 Once customer subscriptions exist and reference this table, prefer deactivating;
 deleting will need a rule for plans that have subscribers.
+
+## Dates, not moments
+
+Memberships are whole days on the UTC clock (migration `20261215000012_membership_dates_are_days.sql`). Existing rows were converted to the UTC date their old timestamps fell on, so nobody loses the last day. The quote (`membership_upgrade_quote`, `get_membership_upgrade_quotes`) and `upgrade_user_membership` take and return `date`s; with the switch at 0 an upgrade restarts today. The expiry reminders compare dates: "expires today" means the membership is still usable until the end of that UTC day. The apps filter with `DateTime.utcYyyyMMdd`. A customer far from UTC sees a membership change over at the UTC midnight, not their own.

@@ -44,6 +44,9 @@ enum NotificationType {
   @JsonValue('PROMOTION_RESTORED')
   promotionRestored('PROMOTION_RESTORED'),
 
+  @JsonValue('TRANSACTION')
+  transaction('TRANSACTION'),
+
   @JsonValue('SYSTEM')
   system('SYSTEM');
 
@@ -78,6 +81,8 @@ enum NotificationType {
         return 'Advertisement Suspended';
       case NotificationType.promotionRestored:
         return 'Advertisement Restored';
+      case NotificationType.transaction:
+        return 'Transaction';
       case NotificationType.system:
         return 'System';
     }
@@ -103,6 +108,8 @@ enum NotificationType {
       case NotificationType.newUserRegistration:
       case NotificationType.bookingCreated:
         return colors.info;
+      case NotificationType.transaction:
+        return colors.success;
       case NotificationType.system:
         return colors.primary;
     }
@@ -135,6 +142,8 @@ enum NotificationType {
       case NotificationType.promotionRestored:
       case NotificationType.promotionCreated:
         return Icons.campaign_rounded;
+      case NotificationType.transaction:
+        return Icons.payments_outlined;
       case NotificationType.system:
         return Icons.notifications_rounded;
     }

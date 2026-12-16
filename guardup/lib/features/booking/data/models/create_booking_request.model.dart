@@ -1,6 +1,5 @@
-import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart';
-
 import '/core/constants/api/json_keys.dart';
+import '/core/utils/timezone_lookup.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '../enums/booking_status.enum.dart';
@@ -124,15 +123,6 @@ class CreateBookingRequest {
   }
 }
 
-/// IANA time zone at the coordinates, or `null` when it cannot be determined
-/// (the database then applies its default).
-String? _timezoneAt(double? latitude, double? longitude) {
-  if (latitude == null || longitude == null) return null;
-  final zone = latLngToTimezoneString(latitude, longitude);
-  // The package returns "unknown" for points it does not cover.
-  return zone.contains('/') ? zone : null;
-}
-
 /// Builds a [CreateBookingRequest] for [bodyguards] over [period], with one slot
 /// row per guard and day. Takes the
 /// location, and platform tax/commission percentages.
@@ -190,7 +180,7 @@ CreateBookingRequest buildCreateBookingRequest({
     address: address,
     latitude: latitude,
     longitude: longitude,
-    timezone: _timezoneAt(latitude, longitude),
+    timezone: timezoneAt(latitude, longitude),
     slots: slotRequests,
   );
 }
@@ -240,7 +230,7 @@ CreateBookingRequest buildCreateBookingRequestForRange({
     address: address,
     latitude: latitude,
     longitude: longitude,
-    timezone: _timezoneAt(latitude, longitude),
+    timezone: timezoneAt(latitude, longitude),
     slots: [
       for (final entry in guards)
         CreateBookingSlotRequest(

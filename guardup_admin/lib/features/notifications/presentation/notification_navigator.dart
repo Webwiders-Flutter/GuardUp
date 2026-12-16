@@ -6,6 +6,7 @@ import '/features/bookings/presentation/screens/bookings_management.screen.dart'
 import '/features/bookings/presentation/screens/booking_details.screen.dart';
 import '/features/company_bodyguards/presentation/widgets/company_bodyguard_review.panel.dart';
 import '/features/promotions/presentation/screens/promotion_details.screen.dart';
+import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '../data/enums/notification_type.enum.dart';
 
@@ -22,6 +23,8 @@ import '../data/enums/notification_type.enum.dart';
 /// | `booking_id`                           | the booking details side panel       |
 /// | `bodyguard_id` (not a deleted one)     | the company bodyguard review panel   |
 /// | `user_id`                              | the user's details side panel        |
+/// | TRANSACTION with a `booking_id`        | the booking details side panel       |
+/// | TRANSACTION otherwise                  | the transactions page                |
 /// | booking notification type              | the booking details or bookings page |
 /// | nothing of the above (e.g. SYSTEM)     | nothing ([canOpen] is false)         |
 abstract final class NotificationNavigator {
@@ -70,6 +73,14 @@ abstract final class NotificationNavigator {
 
     final promotionId = _string(data, JsonKeys.promotionId);
     if (promotionId != null) return _PromotionTarget(promotionId);
+
+    // Money moved: the booking it was for, else the transactions list.
+    if (type == NotificationType.transaction) {
+      final transactionBookingId = _string(data, JsonKeys.bookingId);
+      return transactionBookingId != null
+          ? _BookingTarget(transactionBookingId)
+          : const _RouteTarget(TransactionsManagementScreen.route);
+    }
 
     // 1. Direct booking ID (from booking_id or id key)
     final bookingId = _string(data, JsonKeys.bookingId) ?? _string(data, 'id');

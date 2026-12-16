@@ -13,6 +13,7 @@ import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/timezone.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -878,6 +879,11 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               label: context.l10n.bookingEnd,
               value: '${end.ddMMMMyyyy}, ${end.time12h}',
             ),
+            // Times are the booking location's clock; say which zone it is.
+            if (booking.timezone?.timezoneLabelAt(start) case final zone?) ...[
+              AppSpacing.sm.h,
+              _SummaryRow(label: context.l10n.bookingTimeZone, value: zone),
+            ],
           ],
         ],
       ),

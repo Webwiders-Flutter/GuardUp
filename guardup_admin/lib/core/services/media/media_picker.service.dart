@@ -181,7 +181,8 @@ class MediaPickerService {
           .where((e) => e.isNotEmpty)
           .toList();
 
-      final isAllImages = cleanExtensions.isNotEmpty &&
+      final isAllImages =
+          cleanExtensions.isNotEmpty &&
           cleanExtensions.every((ext) => ext.isImage);
 
       final file = await FilePicker.pickFile(

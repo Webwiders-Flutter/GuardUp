@@ -8,6 +8,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/booking.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/timezone.extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -430,12 +431,17 @@ class _ScheduleSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final slots = _uniqueSlots(booking.bookingSlots);
     final groups = _groupSlotsByDate(slots);
+    // Slot times are the booking location's clock; say which zone it is.
+    final zone = slots.isEmpty
+        ? null
+        : booking.timezone?.timezoneLabelAt(slots.first.startDate);
 
     return AppDetailSection(
       title: 'Schedule',
       subtitle:
           '${slots.length} slot${slots.length == 1 ? '' : 's'} • '
-          '${booking.calculatedDuration.toStringAsFixed(1)} hrs total',
+          '${booking.calculatedDuration.toStringAsFixed(1)} hrs total'
+          '${zone == null ? '' : ' • Times in $zone'}',
       icon: Icons.event_note_outlined,
       child: groups.isEmpty
           ? const _EmptyNote('No slots recorded for this booking.')
@@ -590,6 +596,9 @@ class _FinancialSection extends StatelessWidget {
                 booking.discountAmount -
                 booking.platformCommissionAmount)
             .clamp(0.0, double.infinity);
+    // The platform funds the membership discount out of its commission.
+    final platformNet =
+        booking.platformCommissionAmount - booking.discountAmount;
 
     final rows = <(String, String)>[
       (
@@ -606,8 +615,19 @@ class _FinancialSection extends StatelessWidget {
     ];
     final shares = <(String, String)>[
       (
-        'Platform gets (${booking.platformCommission.toStringAsFixed(1)}%)',
+        'Platform commission (${booking.platformCommission.toStringAsFixed(1)}%)',
         booking.platformCommissionAmount.toUsdAmount,
+      ),
+      if (booking.discountAmount > 0)
+        (
+          'Membership discount (paid by platform)',
+          '- ${booking.discountAmount.toUsdAmount}',
+        ),
+      (
+        platformNet < 0 ? 'Platform net (loss)' : 'Platform net',
+        platformNet < 0
+            ? '- ${(-platformNet).toUsdAmount}'
+            : platformNet.toUsdAmount,
       ),
       (
         booking.companyId != null ? 'Company gets' : 'Bodyguard gets',

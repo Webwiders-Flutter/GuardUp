@@ -14,9 +14,20 @@ function parseDate(value: unknown): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
-function todayInIndia(): number {
-  const now = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+/** Today's `YYYY-MM-DD` on the clock of an IANA zone ('Asia/Kolkata' if unknown). */
+function todayIn(timeZone: string | null | undefined): string {
+  const format = (zone: string) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  try {
+    return format(timeZone || "Asia/Kolkata");
+  } catch {
+    return format("Asia/Kolkata");
+  }
 }
 
 Deno.serve(async (req) => {
@@ -101,19 +112,24 @@ Deno.serve(async (req) => {
       return json({ error: "start_date and end_date are required" }, 400);
     }
     const days = (endDate - startDate) / DAY_MS + 1;
-    if (startDate < todayInIndia() || days < 1 || days > MAX_AD_DAYS) {
+    if (days < 1 || days > MAX_AD_DAYS) {
       return json({ error: "Invalid advertisement dates" }, 400);
     }
 
     // Refused before charging: the database would reject the saved row.
     const { data: company, error: companyError } = await adminClient
       .from("companies")
-      .select("id")
+      .select("id, timezone")
       .eq("user_id", user.id)
       .maybeSingle();
 
     if (companyError) return json({ error: companyError.message }, 500);
     if (!company) return json({ error: "Company profile not found" }, 404);
+
+    // Run dates are days on the company's clock (companies.timezone).
+    if (startDate < parseDate(todayIn(company.timezone))!) {
+      return json({ error: "Invalid advertisement dates" }, 400);
+    }
 
     const { data: overlapping, error: overlapError } = await adminClient
       .from("promotions")
@@ -171,29 +187,55 @@ Deno.serve(async (req) => {
       return json({ error: "This membership plan is not available" }, 404);
     }
 
-    // One membership at a time: refused before charging.
-    const nowIso = new Date().toISOString();
+    // One membership at a time. With a current one, the only purchase allowed
+    // is an upgrade to a plan that costs more; the database prices it.
+    // Memberships are whole days on the UTC clock; the end date is inclusive.
+    const today = new Date().toISOString().slice(0, 10);
     const { data: current, error: currentError } = await adminClient
       .from("user_memberships")
       .select("id")
       .eq("user_id", user.id)
-      .lte("start_date", nowIso)
-      .gt("end_date", nowIso)
+      .eq("status", "paid")
+      .lte("start_date", today)
+      .gte("end_date", today)
       .limit(1);
 
     if (currentError) return json({ error: currentError.message }, 500);
-    if (current.length > 0) {
-      return json({ error: "You already have an active membership" }, 409);
-    }
 
-    // Bought monthly; the yearly price is no longer offered.
-    amount = Number(plan.price_per_month);
-    metadata = {
-      ...metadata,
-      reference_type: "membership",
-      plan_id: plan.id,
-      plan_name: plan.name,
-    };
+    if (current.length > 0) {
+      const { data: quotes, error: quoteError } = await adminClient.rpc(
+        "membership_upgrade_quote",
+        { p_user_id: user.id, p_plan_id: plan.id },
+      );
+      if (quoteError) return json({ error: quoteError.message }, 500);
+      const quote = Array.isArray(quotes) ? quotes[0] : null;
+      if (!quote) {
+        return json({
+          error: "Choose a plan that costs more than your current plan to upgrade",
+        }, 409);
+      }
+
+      amount = Number(quote.charge);
+      metadata = {
+        ...metadata,
+        reference_type: "membership",
+        plan_id: plan.id,
+        plan_name: plan.name,
+        // The webhook applies exactly what was quoted here.
+        upgrade_from_membership_id: quote.membership_id,
+        new_start: quote.new_start,
+        new_end: quote.new_end,
+      };
+    } else {
+      // Bought monthly; the yearly price is no longer offered.
+      amount = Number(plan.price_per_month);
+      metadata = {
+        ...metadata,
+        reference_type: "membership",
+        plan_id: plan.id,
+        plan_name: plan.name,
+      };
+    }
   } else {
     if (!bookingId) {
       return json({ error: "bookingId is required" }, 400);

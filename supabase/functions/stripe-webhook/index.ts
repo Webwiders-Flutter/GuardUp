@@ -4,6 +4,27 @@ import type Stripe from "https://esm.sh/stripe@17.5.0?target=denonext";
 import { json } from "../_shared/http.ts";
 import { getStripe } from "../_shared/stripe.ts";
 
+/** Midnight UTC of today. */
+function utcToday(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+/** [date] plus whole months; a day past the end of the month clamps (31 Jan + 1 month = 28 Feb). */
+function addMonths(date: Date, months: number): Date {
+  const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+  const lastDay = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(date.getUTCDate(), lastDay));
+  return result;
+}
+
+/** `YYYY-MM-DD` of a UTC date. */
+function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -235,9 +256,31 @@ Deno.serve(async (req) => {
           return json({ received: true, skipped: "membership plan not found" });
         }
 
-        const start = new Date();
-        const end = new Date(start);
-        end.setUTCMonth(end.getUTCMonth() + 1);
+        // An upgrade: the old membership becomes 'upgraded' and a new one is
+        // inserted in one transaction, with the dates quoted when paying.
+        const upgradeFrom = pi.metadata?.upgrade_from_membership_id;
+        if (upgradeFrom) {
+          const { error: upgradeError } = await adminClient.rpc(
+            "upgrade_user_membership",
+            {
+              p_old_id: upgradeFrom,
+              p_user_id: userId,
+              p_plan_id: plan.id,
+              p_amount: amount,
+              p_start: pi.metadata?.new_start,
+              p_end: pi.metadata?.new_end,
+              p_payment_intent_id: pi.id,
+            },
+          );
+          if (upgradeError) return json({ error: upgradeError.message }, 500);
+          break;
+        }
+
+        // Whole days on the UTC clock; the last day is inclusive, so a
+        // membership bought on 16 Dec runs 16 Dec .. 15 Jan.
+        const start = utcToday();
+        const end = addMonths(start, 1);
+        end.setUTCDate(end.getUTCDate() - 1);
 
         // The database trigger records the buyer's debit and the admin's credit.
         const { error: membershipError } = await adminClient
@@ -246,8 +289,8 @@ Deno.serve(async (req) => {
             user_id: userId,
             plan_id: plan.id,
             amount,
-            start_date: start.toISOString(),
-            end_date: end.toISOString(),
+            start_date: isoDay(start),
+            end_date: isoDay(end),
             plan_snapshot: plan,
             payment_intent_id: pi.id,
           });

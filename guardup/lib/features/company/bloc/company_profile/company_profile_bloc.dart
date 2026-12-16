@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '/core/constants/api/storage_buckets.dart';
 import '/core/error/api_exception.dart';
 import '/core/services/file_storage/file_storage.service.dart';
+import '/core/services/geocoding/timezone.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
@@ -24,6 +25,7 @@ class CompanyProfileBloc
     required this.companyRepository,
     required this.userRepository,
     required this.fileStorageService,
+    required this.timezoneService,
     required this.getCurrentUserId,
     this.onAccountUpdated,
   }) : super(const CompanyProfileState()) {
@@ -35,6 +37,7 @@ class CompanyProfileBloc
   final CompanyRepository companyRepository;
   final UserRepository userRepository;
   final FileStorageService fileStorageService;
+  final TimezoneService timezoneService;
   final String? Function() getCurrentUserId;
   final void Function()? onAccountUpdated;
 
@@ -114,9 +117,19 @@ class CompanyProfileBloc
         );
       }
 
+      // The zone of the company's location (saved coordinates, else the device,
+      // else the network). Advertisement dates are days on that clock.
+      final timezone = await timezoneService.resolve(
+        latitude: event.request.latitude,
+        longitude: event.request.longitude,
+      );
+
       // Ordering rule: write the role profile row first, then sync users account.
       await asyncHandler(
-        () => companyRepository.upsertForAccount(userId, event.request),
+        () => companyRepository.upsertForAccount(
+          userId,
+          event.request.withTimezone(timezone),
+        ),
       );
       await asyncHandler(
         () => userRepository.updateAccount(

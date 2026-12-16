@@ -18,6 +18,10 @@ extension DateTimeX on DateTime {
     return DateFormat('MMMM yyyy').format(toLocal());
   }
 
+  /// `yyyy-MM-dd` of the UTC day this instant falls on. Memberships are whole
+  /// days on the UTC clock.
+  String get utcYyyyMMdd => toUtc().toIso8601String().substring(0, 10);
+
   String get yyyyMMdd {
     return DateFormat('yyyy-MM-dd').format(toLocal());
   }

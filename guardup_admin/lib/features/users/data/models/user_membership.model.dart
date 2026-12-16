@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '/core/utils/json_converters/json_converters.dart';
 import '/features/membership/data/models/membership_plan.model.dart';
+import '../enums/user_membership_status.enum.dart';
 
 part 'user_membership.model.freezed.dart';
 part 'user_membership.model.g.dart';
@@ -32,6 +33,11 @@ abstract class UserMembershipModel with _$UserMembershipModel {
 
     /// The plan as it was at purchase time.
     @JsonKey(fromJson: _snapshotFromJson) MembershipPlan? planSnapshot,
+
+    /// An unknown value must never count as usable.
+    @Default(UserMembershipStatus.paid)
+    @JsonKey(unknownEnumValue: UserMembershipStatus.refunded)
+    UserMembershipStatus status,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _UserMembershipModel;

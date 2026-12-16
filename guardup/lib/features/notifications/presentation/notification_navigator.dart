@@ -150,6 +150,26 @@ abstract final class NotificationNavigator {
           replace: false,
         );
 
+      // A booking payment, refund or earning opens the booking; a membership
+      // payment opens the plans. Other money events just show in the list.
+      case NotificationType.transaction:
+        final bookingId = _string(data, JsonKeys.bookingId);
+        if (bookingId != null) {
+          return (
+            location: BookingDetailScreen.routeFor(bookingId),
+            extra: null,
+            replace: false,
+          );
+        }
+        if (_string(data, 'reference_type') == 'membership') {
+          return (
+            location: MembershipPlansScreen.route,
+            extra: null,
+            replace: false,
+          );
+        }
+        return null;
+
       // Admin-only, or informational.
       case NotificationType.newUserRegistration:
       case NotificationType.documentExpiry:

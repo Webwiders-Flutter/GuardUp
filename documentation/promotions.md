@@ -32,7 +32,7 @@ Set in the admin panel → Settings → Fees & Taxes → Ads & Promotions.
 | `suspension_reason` | `TEXT` | Why an admin suspended it. Null unless `BLOCKED` (migration `20261207000008`). |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
-An ad is **live** when `status = ACTIVE` and today (Asia/Kolkata) is within `start_date`..`end_date`. An ad past its `end_date` keeps its `ACTIVE` status, so always check the dates too.
+An ad is **live** when `status = ACTIVE` and today **on the company's clock** (`companies.timezone`) is within `start_date`..`end_date`. An ad past its `end_date` keeps its `ACTIVE` status, so always check the dates too.
 
 ## Rules enforced by the database
 
@@ -90,3 +90,15 @@ A database trigger (`handle_promotion_notifications`) sends the company an in-ap
 ## Limits
 
 - No payment is checked. Until the payment step exists, an active company that calls the API directly gets a live ad without paying.
+
+## Company time zone
+
+Run dates are plain `DATE`s: days on the advertising company's clock. An ad starts at the company's midnight and stops at the company's midnight after `end_date`, so a company west of the customer keeps its ad until later, and one east of the customer ends earlier.
+
+- `companies.timezone` is an IANA name (e.g. `Europe/London`), default `Asia/Kolkata`. The mobile app sets it every time the company profile is saved (`CompanyProfileBloc` → `TimezoneService`, `core/services/geocoding/timezone.service.dart`), from, in order: the company's saved coordinates (the ones edited with its address in company info), the device's current position, the network (IP) position. `timezoneAt` (`core/utils/timezone_lookup.dart`, `lat_lng_to_timezone`, offline) maps coordinates to a zone. If none gives a zone, the stored one stays. Unknown names are rejected by a trigger.
+- Used by: the customer-visible RLS policy, `get_random_live_promotions`, `set_promotion_terms()` ("start date in the past", via `company_today(company_id)`), and the apps' `phaseOn` and ad form (`String?.todayIn`, `core/extensions/timezone.extension.dart`).
+- There is no cron and no `EXPIRED` status: "expired" is computed on read from the dates.
+- Companies that have not saved their profile since this migration keep `Asia/Kolkata`, even if they have coordinates: the database cannot map coordinates to a zone.
+- The Current/Expired tabs filter by the phone's date, so an ad can sit in the other tab for up to a day around its end; its phase chip is exact.
+
+Migration: `20261215000011_company_timezone_for_ads_and_starts_at_instant.sql`.

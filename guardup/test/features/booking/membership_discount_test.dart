@@ -6,6 +6,9 @@ import 'package:guardup/features/booking/data/models/create_booking_request.mode
 import 'package:guardup/features/payments/data/models/membership_plan.model.dart';
 import 'package:guardup/features/payments/data/models/user_membership.model.dart';
 
+/// Inside the memberships below (1 Dec 2026 .. 1 Jan 2027).
+final _today = DateTime.utc(2026, 12, 16);
+
 UserMembershipModel _membership(Map<String, dynamic> plan) =>
     UserMembershipModel(
       id: 'm',
@@ -31,20 +34,20 @@ void main() {
         'discount_upto': 500,
       });
 
-      expect(m.discountFor(1000), 200);
-      expect(m.discountFor(5000), 500);
+      expect(m.discountFor(1000, now: _today), 200);
+      expect(m.discountFor(5000, now: _today), 500);
     });
 
     test('takes a flat amount, never more than the subtotal', () {
       final m = _membership({'discount': 200, 'discount_type': 'FLAT'});
 
-      expect(m.discountFor(1000), 200);
-      expect(m.discountFor(150), 150);
+      expect(m.discountFor(1000, now: _today), 200);
+      expect(m.discountFor(150, now: _today), 150);
     });
 
     test('is 0 without a membership or a readable snapshot', () {
       const UserMembershipModel? none = null;
-      expect(none.discountFor(1000), 0);
+      expect(none.discountFor(1000, now: _today), 0);
 
       final noSnapshot = UserMembershipModel(
         id: 'm',
@@ -53,8 +56,17 @@ void main() {
         startDate: DateTime.utc(2026, 12, 1),
         endDate: DateTime.utc(2027, 1, 1),
       );
-      expect(noSnapshot.discountFor(1000), 0);
+      expect(noSnapshot.discountFor(1000, now: _today), 0);
     });
+  });
+
+  test('an ended or not yet started membership gives no discount', () {
+    final m = _membership({'discount': 200, 'discount_type': 'FLAT'});
+
+    // The last day still counts; the day after does not.
+    expect(m.discountFor(1000, now: DateTime.utc(2027, 1, 1, 23, 59)), 200);
+    expect(m.discountFor(1000, now: DateTime.utc(2027, 1, 2)), 0);
+    expect(m.discountFor(1000, now: DateTime.utc(2026, 11, 30, 23, 59)), 0);
   });
 
   group('booking with a membership discount', () {
@@ -73,7 +85,7 @@ void main() {
         customerId: 'c',
         bodyguards: guards,
         period: period,
-        discountAmount: m.discountFor(subtotal),
+        discountAmount: m.discountFor(subtotal, now: _today),
         taxPercent: 10,
         platformCommissionPercent: 10,
       );

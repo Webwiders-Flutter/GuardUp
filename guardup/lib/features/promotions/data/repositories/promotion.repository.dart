@@ -109,7 +109,12 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         .from(tableName)
         .select('${JsonKeys.startDate}, ${JsonKeys.endDate}')
         .eq(JsonKeys.companyId, companyId)
-        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd);
+        // Two days back covers every time zone's "today"; days before the
+        // company's today are never offered anyway.
+        .gte(
+          JsonKeys.endDate,
+          DateTime.now().subtract(const Duration(days: 2)).yyyyMMdd,
+        );
     return [
       for (final row in rows)
         (

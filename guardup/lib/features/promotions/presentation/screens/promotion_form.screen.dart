@@ -10,6 +10,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/company.extension.dart';
+import '/core/extensions/timezone.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
@@ -141,10 +142,15 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
   );
 
   /// The first and, once picked, last day a new ad runs.
-  final _dates = ValueNotifier<({DateTime start, DateTime? end})>((
-    start: DateUtils.dateOnly(DateTime.now()),
+  late final _dates = ValueNotifier<({DateTime start, DateTime? end})>((
+    start: _today,
     end: null,
   ));
+
+  /// Today on the company's clock: run dates are days there.
+  DateTime get _today =>
+      context.read<AuthBloc>().state.user?.company?.timezone.todayIn() ??
+      DateUtils.dateOnly(DateTime.now());
 
   bool get _isNew => widget.promotion == null;
 
@@ -186,7 +192,7 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
     final (:start, :end) = _dates.value;
     final isFree = !runs.isTaken(start) && !runs.overlaps(start, end ?? start);
     if (isFree) return;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = _today;
     final free = runs.firstFreeDay(today, today.add(_latestStart));
     _dates.value = (start: free ?? start, end: null);
   }
@@ -194,7 +200,7 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
   Future<void> _pickStartDate() async {
     final runs = _bookedRuns;
     if (runs == null) return;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = _today;
     final latest = today.add(_latestStart);
     final free = runs.firstFreeDay(today, latest);
     if (free == null) {

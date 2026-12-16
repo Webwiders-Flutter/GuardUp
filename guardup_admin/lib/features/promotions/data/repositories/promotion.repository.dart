@@ -37,7 +37,7 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
 
   static const String _selectColumns = '''
     *,
-    company:companies!promotions_company_id_fkey(id, user_id, company_name, business_email, company_phone_code, company_phone_number)
+    company:companies!promotions_company_id_fkey(id, user_id, company_name, business_email, company_phone_code, company_phone_number, timezone)
   ''';
 
   /// One page of ads, newest first, matching [filters].
@@ -101,7 +101,12 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         .from(tableName)
         .select('${JsonKeys.startDate}, ${JsonKeys.endDate}')
         .eq(JsonKeys.companyId, companyId)
-        .gte(JsonKeys.endDate, DateTime.now().yyyyMMdd);
+        // Two days back covers every time zone's "today"; days before the
+        // company's today are never offered anyway.
+        .gte(
+          JsonKeys.endDate,
+          DateTime.now().subtract(const Duration(days: 2)).yyyyMMdd,
+        );
     return [
       for (final row in rows)
         (

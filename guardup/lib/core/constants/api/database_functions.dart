@@ -78,6 +78,10 @@ final class DatabaseFunctions {
   /// Ids of the guard's confirmed, uncompleted bookings with approved sharing.
   static const String mySharingBookingIds = 'my_sharing_booking_ids';
 
+  /// What upgrading to each higher plan would cost the signed-in customer.
+  static const String getMembershipUpgradeQuotes =
+      'get_membership_upgrade_quotes';
+
   /// Pauses the guard's approved location sharing on every booking.
   static const String stopMyLocationSharing = 'stop_my_location_sharing';
 

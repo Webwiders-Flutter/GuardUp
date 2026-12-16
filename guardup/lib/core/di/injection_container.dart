@@ -13,6 +13,7 @@ import '/core/services/local_storage/local_storage.service.dart';
 import '/core/services/local_storage/storage.dart';
 import '/core/services/geocoding/address_search.service.dart';
 import '/core/services/geocoding/current_place.service.dart';
+import '/core/services/geocoding/timezone.service.dart';
 import '/core/services/location/geolocator_location.service.dart';
 import '/core/services/location/network_location.service.dart';
 import '/features/auth/di/auth.di.dart';
@@ -78,6 +79,12 @@ Future<void> initDependencies() async {
     ),
   );
 
+  sl.registerLazySingleton<TimezoneService>(
+    () => TimezoneService(
+      location: sl<GeolocatorLocationService>(),
+      network: sl<NetworkLocationService>(),
+    ),
+  );
   sl.registerFactory<CurrentPlaceCubit>(
     () => CurrentPlaceCubit(sl<CurrentPlaceService>()),
   );

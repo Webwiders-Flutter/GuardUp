@@ -7,6 +7,7 @@ import 'package:guardup/core/constants/api/storage_buckets.dart';
 import 'package:guardup/core/error/api_exception.dart';
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
+import 'package:guardup/core/services/geocoding/timezone.service.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/features/auth/data/models/user.model.dart';
 import 'package:guardup/features/auth/data/models/user_account_request.model.dart';
@@ -23,10 +24,13 @@ class _MockUserRepository extends Mock implements UserRepository {}
 
 class _MockFileStorageService extends Mock implements FileStorageService {}
 
+class _MockTimezoneService extends Mock implements TimezoneService {}
+
 void main() {
   late _MockCompanyRepository companyRepository;
   late _MockUserRepository userRepository;
   late _MockFileStorageService fileStorageService;
+  late _MockTimezoneService timezoneService;
 
   setUpAll(() {
     registerFallbackValue(
@@ -50,6 +54,13 @@ void main() {
     companyRepository = _MockCompanyRepository();
     userRepository = _MockUserRepository();
     fileStorageService = _MockFileStorageService();
+    timezoneService = _MockTimezoneService();
+    when(
+      () => timezoneService.resolve(
+        latitude: any(named: 'latitude'),
+        longitude: any(named: 'longitude'),
+      ),
+    ).thenAnswer((_) async => 'Europe/London');
   });
 
   CompanyProfileBloc buildBloc({
@@ -59,6 +70,7 @@ void main() {
     companyRepository: companyRepository,
     userRepository: userRepository,
     fileStorageService: fileStorageService,
+    timezoneService: timezoneService,
     getCurrentUserId: () => currentUserId,
     onAccountUpdated: onAccountUpdated,
   );
@@ -91,6 +103,47 @@ void main() {
         ),
       ],
     );
+
+    test('Submitted writes the time zone of the company location', () async {
+      when(() => companyRepository.upsertForAccount('comp-user-1', any()))
+          .thenAnswer((_) async {});
+      when(() => userRepository.updateAccount('comp-user-1', any())).thenAnswer(
+        (_) async => const UserModel(id: 'comp-user-1', name: 'Apex'),
+      );
+
+      final bloc = buildBloc();
+      bloc.add(
+        const CompanyProfileSubmitted(
+          CompanyProfileRequest(
+            companyName: 'Apex Security',
+            businessEmail: 'ops@apex.io',
+            companyPhoneNumber: '9876543210',
+            latitude: 51.5,
+            longitude: -0.12,
+          ),
+        ),
+      );
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<CompanyProfileState>((s) => s.submitStatus.isSuccess),
+        ),
+      );
+
+      verify(() => timezoneService.resolve(latitude: 51.5, longitude: -0.12))
+          .called(1);
+      final sent =
+          verify(
+                () => companyRepository.upsertForAccount(
+                  'comp-user-1',
+                  captureAny(),
+                ),
+              ).captured.single
+              as CompanyProfileRequest;
+      expect(sent.timezone, 'Europe/London');
+      expect(sent.toJson()['timezone'], 'Europe/London');
+      await bloc.close();
+    });
 
     test('Submitted uploads logo, writes companies row before users account, submits for review when requested, and refreshes auth', () async {
       final callOrder = <String>[];

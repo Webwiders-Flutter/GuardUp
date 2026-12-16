@@ -23,6 +23,9 @@ abstract class CompanyModel with _$CompanyModel {
     int? experienceYears,
     String? bio,
     String? address,
+
+    /// IANA zone of the company location; advertisement dates are days on its clock.
+    String? timezone,
     double? latitude,
     double? longitude,
     @Default(0.0) double rating,

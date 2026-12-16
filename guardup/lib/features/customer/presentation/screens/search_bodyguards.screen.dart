@@ -136,9 +136,11 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
         (label: context.l10n.ratingAndAbove('3.5'), value: 3.5),
       ];
 
+  /// "Not set" is a state of a guard's schedule, not something to search for.
   static const List<BodyguardAvailabilityStatus?> _availabilityOptions = [
     null,
-    ...BodyguardAvailabilityStatus.values,
+    BodyguardAvailabilityStatus.available,
+    BodyguardAvailabilityStatus.notAvailable,
   ];
 
   @override
@@ -201,6 +203,44 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
     _selectedAvailabilityNotifier.dispose();
     _selectedCompaniesNotifier.dispose();
     super.dispose();
+  }
+
+  /// Every filter notifier, to rebuild the Clear button when one changes.
+  late final Listenable _filterChanges = Listenable.merge([
+    _areaNotifier,
+    _genderFilterNotifier,
+    _rateRangeNotifier,
+    _selectedRatingNotifier,
+    _selectedServicesNotifier,
+    _selectedAvailabilityNotifier,
+    _selectedCompaniesNotifier,
+  ]);
+
+  /// Whether the user has chosen anything that [_clearFilters] can undo.
+  /// Filters the screen was opened with and locked do not count.
+  bool get _hasAppliedFilters =>
+      (!widget.lockArea && _areaNotifier.value != null) ||
+      _genderFilterNotifier.value != null ||
+      _rateRangeNotifier.value.start > _minRate ||
+      _rateRangeNotifier.value.end < _maxRate ||
+      _selectedRatingNotifier.value != null ||
+      _selectedServicesNotifier.value.isNotEmpty ||
+      _selectedServiceIds.isNotEmpty ||
+      (!widget.lockAvailability &&
+          _selectedAvailabilityNotifier.value != null) ||
+      (!(widget.lockCompany ?? false) &&
+          _selectedCompaniesNotifier.value.isNotEmpty);
+
+  /// Puts every filter back to "any", except the ones the caller locked.
+  void _clearFilters() {
+    if (!widget.lockArea) _areaNotifier.value = null;
+    _genderFilterNotifier.value = null;
+    _rateRangeNotifier.value = const RangeValues(_minRate, _maxRate);
+    _selectedRatingNotifier.value = null;
+    _selectedServiceIds = const [];
+    _selectedServicesNotifier.value = [];
+    if (!widget.lockAvailability) _selectedAvailabilityNotifier.value = null;
+    if (!(widget.lockCompany ?? false)) _selectedCompaniesNotifier.value = {};
   }
 
   BodyguardFilters _buildFilters() {
@@ -436,7 +476,8 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                                       ),
                                     ),
                                     child: Text(
-                                      '${range.start.round().toUsd} - ${range.end.round().toUsd}',
+                                      // The top of the slider means no upper limit.
+                                      '${range.start.round().toUsd} - ${range.end.round().toUsd}${range.end >= _maxRate ? '+' : ''}',
                                       style: context.textTheme.labelSmall
                                           ?.copyWith(fontSize: 11)
                                           .colour(context.colors.primary),
@@ -628,11 +669,32 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
               padding: context.horizontalEdgeInsets.add(
                 const EdgeInsets.only(bottom: AppSpacing.lg),
               ),
-              child: AppButton(
-                text: context.l10n.search,
-                height: 45,
-                size: ButtonSize.large,
-                onPressed: _onSearchPressed,
+              child: ListenableBuilder(
+                listenable: _filterChanges,
+                builder: (context, _) => Row(
+                  spacing: AppSpacing.md,
+                  children: [
+                    if (_hasAppliedFilters)
+                      Expanded(
+                        child: AppButton(
+                          text: context.l10n.clear,
+                          type: ButtonType.secondaryOff,
+                          height: 45,
+                          size: ButtonSize.large,
+                          onPressed: _clearFilters,
+                        ),
+                      ),
+                    Expanded(
+                      flex: 2,
+                      child: AppButton(
+                        text: context.l10n.search,
+                        height: 45,
+                        size: ButtonSize.large,
+                        onPressed: _onSearchPressed,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

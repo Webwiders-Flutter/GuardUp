@@ -16,6 +16,7 @@ class CompanyProfileRequest {
     this.address,
     this.latitude,
     this.longitude,
+    this.timezone,
   });
 
   final String companyName;
@@ -28,6 +29,25 @@ class CompanyProfileRequest {
   final String? address;
   final double? latitude;
   final double? longitude;
+
+  /// IANA zone of the company location (see `TimezoneService`); advertisement
+  /// dates are days on its clock. Left out when it could not be determined, so
+  /// the stored one stays.
+  final String? timezone;
+
+  CompanyProfileRequest withTimezone(String? timezone) => CompanyProfileRequest(
+    companyName: companyName,
+    businessEmail: businessEmail,
+    companyType: companyType,
+    companyPhoneCode: companyPhoneCode,
+    companyPhoneNumber: companyPhoneNumber,
+    experienceYears: experienceYears,
+    bio: bio,
+    address: address,
+    latitude: latitude,
+    longitude: longitude,
+    timezone: timezone,
+  );
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -42,6 +62,7 @@ class CompanyProfileRequest {
         JsonKeys.address: address!.trim(),
       if (latitude != null) JsonKeys.latitude: latitude,
       if (longitude != null) JsonKeys.longitude: longitude,
+      JsonKeys.timezone: ?timezone,
     };
   }
 }

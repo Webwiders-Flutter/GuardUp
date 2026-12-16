@@ -61,6 +61,8 @@ For blocking another account (table, access, effect on chat), see [user_blocks.m
 
 For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
 
+For the notification every transaction sends to its party (customer, guard / company, admin), see [transaction_notifications.md](documentation/transaction_notifications.md).
+
 For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).
 
 For customers saving bodyguards to My Guards (the `saved` table, the `is_saved` computed field, the heart toggle), see [saved_guards.md](documentation/saved_guards.md).
