@@ -57,7 +57,13 @@ class _MyBankDetailsView extends StatelessWidget {
           style: context.textTheme.titleMedium?.bold(),
         ),
         content: Text(
-          'Are you sure you want to remove the bank account ending in ${account.accountNumber.length >= 4 ? account.accountNumber.substring(account.accountNumber.length - 4) : account.accountNumber}?',
+          context.l10n.removeBankAccountConfirm(
+            account.accountNumber.length >= 4
+                ? account.accountNumber.substring(
+                    account.accountNumber.length - 4,
+                  )
+                : account.accountNumber,
+          ),
           style: context.textTheme.bodyMedium?.colour(
             context.colors.onSurfaceVariant,
           ),

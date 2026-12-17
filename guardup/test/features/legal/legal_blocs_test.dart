@@ -11,6 +11,7 @@ import 'package:guardup/features/legal/bloc/legal_content/legal_content_event.da
 import 'package:guardup/features/legal/bloc/legal_content/legal_content_state.dart';
 import 'package:guardup/features/legal/data/enums/contact_us_status.enum.dart';
 import 'package:guardup/features/legal/data/enums/content_type.enum.dart';
+import 'package:guardup/features/legal/data/fixtures/legal.fixtures.dart';
 import 'package:guardup/features/legal/data/models/contact_us.model.dart';
 import 'package:guardup/features/legal/data/models/contact_us_request.model.dart';
 import 'package:guardup/features/legal/data/models/legal_content.model.dart';
@@ -39,9 +40,7 @@ void main() {
       mockRepo = MockLegalContentRepository();
     });
 
-    final fallbackData = LegalContentModel.staticContent(
-      ContentType.privacyPolicy,
-    );
+    final fallbackData = LegalFixtures.contentFor(ContentType.privacyPolicy);
     final dynamicModel = LegalContentModel(
       id: 'dynamic_id',
       contentType: ContentType.privacyPolicy,

@@ -644,7 +644,9 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        'Tax (${taxPercent.toStringAsFixed(taxPercent % 1 == 0 ? 0 : 1)}%)',
+                                        context.l10n.taxSummary(
+                                          '${taxPercent.toStringAsFixed(taxPercent % 1 == 0 ? 0 : 1)}%',
+                                        ),
                                         style: context.textTheme.bodySmall
                                             ?.colour(
                                               context.colors.onSurfaceVariant,

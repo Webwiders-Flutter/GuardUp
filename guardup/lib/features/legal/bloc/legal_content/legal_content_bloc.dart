@@ -4,7 +4,7 @@ import '/core/di/injection_container.dart';
 import '/core/logger/app_logger.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
-import '../../data/models/legal_content.model.dart';
+import '../../data/fixtures/legal.fixtures.dart';
 import '../../data/repositories/legal_content.repository.dart';
 import 'legal_content_event.dart';
 import 'legal_content_state.dart';
@@ -24,7 +24,7 @@ class LegalContentBloc extends Bloc<LegalContentEvent, LegalContentState> {
     Emitter<LegalContentState> emit,
   ) async {
     // 1. Emit loading with static fake data for Skeletonizer
-    final fallbackData = LegalContentModel.staticContent(event.contentType);
+    final fallbackData = LegalFixtures.contentFor(event.contentType);
     emit(
       state.copyWith(
         contentState: ApiState.loading(previousData: fallbackData),

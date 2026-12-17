@@ -2225,5 +2225,74 @@
   },
   "bookingStart": "Start",
   "bookingEnd": "End",
-  "bookingTimeZone": "Time zone"
+  "bookingTimeZone": "Time zone",
+  "withdrawals": "Withdrawals",
+  "promotion": "Promotion",
+  "membership": "Membership",
+  "registration": "Registration",
+  "other": "Other",
+  "overview": "Overview",
+  "document": "Document",
+  "about": "About",
+  "reviews": "Reviews",
+  "nearBy": "Near By",
+  "rated": "Rated",
+  "solo": "Solo",
+  "yearsExperienceCount": "{count}+ Years",
+  "@yearsExperienceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zeroYears": "0 Years",
+  "yearsShortCount": "{count}+ yrs",
+  "@yearsShortCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zeroYearsShort": "0 yrs",
+  "hourlyRateZero": "$0.00 / hr",
+  "hourlyRateZeroShort": "$0/hr",
+  "hourlyRateMidShort": "$150/hr",
+  "hourlyRateMaxShort": "$300+/hr",
+  "hourlyRatePerHour": "{rate} / hr",
+  "@hourlyRatePerHour": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "platformCommissionSummary": "Platform Commission ({percent})",
+  "@platformCommissionSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "registrationFee": "Registration Fee",
+  "withdrawAmountInvalid": "Please enter a valid amount greater than $0",
+  "withdrawAmountExceedsBalance": "Amount cannot exceed available balance ({balance} USD)",
+  "@withdrawAmountExceedsBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawBankAccountRequired": "Please link or select a bank account to proceed with withdrawal.",
+  "removeBankAccountConfirm": "Are you sure you want to remove the bank account ending in {lastFour}?",
+  "@removeBankAccountConfirm": {
+    "placeholders": {
+      "lastFour": {
+        "type": "String"
+      }
+    }
+  }
 }

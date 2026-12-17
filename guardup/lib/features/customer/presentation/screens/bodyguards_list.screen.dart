@@ -120,7 +120,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
   late final TabController _quickFilterTabController;
   final TextEditingController _searchController = TextEditingController();
 
-  static const List<String> _quickFilters = ['Solo', 'Company'];
+  static const int _quickFilterCount = 2;
 
   Timer? _searchDebounce;
 
@@ -131,9 +131,9 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
   void initState() {
     super.initState();
     _quickFilterTabController = TabController(
-      length: _quickFilters.length,
+      length: _quickFilterCount,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, _quickFilters.length - 1),
+      initialIndex: widget.initialTabIndex.clamp(0, _quickFilterCount - 1),
     );
 
     context.read<DeviceLocationCubit>().resolve();
@@ -326,7 +326,7 @@ class _BodyguardsListViewState extends State<_BodyguardsListView>
                   // Solo vs Company Pill Tabs
                   AppTabBar.pill(
                     controller: _quickFilterTabController,
-                    tabNames: _quickFilters,
+                    tabNames: [context.l10n.solo, context.l10n.company],
                     radius: AppRadius.sm,
                     height: 38,
                   ),

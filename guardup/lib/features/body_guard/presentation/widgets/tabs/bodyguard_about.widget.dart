@@ -274,8 +274,8 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
                 value:
                     widget.experienceYears != null &&
                         widget.experienceYears! > 0
-                    ? '${widget.experienceYears}+ Years'
-                    : '0 Years',
+                    ? context.l10n.yearsExperienceCount(widget.experienceYears!)
+                    : context.l10n.zeroYears,
               ),
               AppSpacing.md.h,
               _buildDetailRow(
@@ -283,8 +283,8 @@ class _BodyguardAboutWidgetState extends State<BodyguardAboutWidget> {
                 icon: Assets.svg.dollar,
                 label: context.l10n.hourlyRate,
                 value: widget.hourlyRate != null && widget.hourlyRate! > 0
-                    ? '${widget.hourlyRate!.toUsd} / hr'
-                    : '\$0.00 / hr',
+                    ? context.l10n.hourlyRatePerHour(widget.hourlyRate!.toUsd)
+                    : context.l10n.hourlyRateZero,
               ),
               AppSpacing.md.h,
               _buildDetailRow(

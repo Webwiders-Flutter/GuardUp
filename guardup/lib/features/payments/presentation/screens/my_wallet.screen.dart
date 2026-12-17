@@ -271,7 +271,7 @@ class _MyWalletViewState extends State<_MyWalletView> {
                   children: [
                     _buildFilterPill(
                       context,
-                      label: 'All',
+                      label: context.l10n.allTab,
                       isSelected: selected == null,
                       onTap: () => _selectReferenceType(null),
                     ),
@@ -279,7 +279,7 @@ class _MyWalletViewState extends State<_MyWalletView> {
                       AppSpacing.sm.w,
                       _buildFilterPill(
                         context,
-                        label: _referenceLabel(ref),
+                        label: _referenceLabel(context, ref),
                         isSelected: selected == ref,
                         onTap: () => _selectReferenceType(ref),
                       ),
@@ -296,21 +296,21 @@ class _MyWalletViewState extends State<_MyWalletView> {
                 children: [
                   _buildFilterPill(
                     context,
-                    label: 'All',
+                    label: context.l10n.allTab,
                     isSelected: selectedType == null,
                     onTap: () => _selectTransactionType(null),
                   ),
                   AppSpacing.sm.w,
                   _buildFilterPill(
                     context,
-                    label: 'Earnings',
+                    label: context.l10n.earnings,
                     isSelected: selectedType == TransactionType.credit,
                     onTap: () => _selectTransactionType(TransactionType.credit),
                   ),
                   AppSpacing.sm.w,
                   _buildFilterPill(
                     context,
-                    label: 'Withdrawals',
+                    label: context.l10n.withdrawals,
                     isSelected: selectedType == TransactionType.debit,
                     onTap: () => _selectTransactionType(TransactionType.debit),
                   ),
@@ -324,13 +324,13 @@ class _MyWalletViewState extends State<_MyWalletView> {
     );
   }
 
-  String _referenceLabel(TransactionReferenceType type) {
+  String _referenceLabel(BuildContext context, TransactionReferenceType type) {
     return switch (type) {
-      TransactionReferenceType.booking => 'Booking',
-      TransactionReferenceType.promotion => 'Promotion',
-      TransactionReferenceType.membership => 'Membership',
-      TransactionReferenceType.registration => 'Registration',
-      TransactionReferenceType.other => 'Other',
+      TransactionReferenceType.booking => context.l10n.bookingTab,
+      TransactionReferenceType.promotion => context.l10n.promotion,
+      TransactionReferenceType.membership => context.l10n.membership,
+      TransactionReferenceType.registration => context.l10n.registration,
+      TransactionReferenceType.other => context.l10n.other,
     };
   }
 

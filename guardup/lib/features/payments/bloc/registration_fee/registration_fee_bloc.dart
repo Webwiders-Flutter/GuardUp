@@ -95,7 +95,7 @@ class RegistrationFeeBloc
         reason: TransactionReason.registrationPayment,
         amount: feeAmount,
         type: TransactionType.debit,
-        title: 'Registration Fee',
+        title: TransactionReason.registrationPayment.label,
         gateway: feeAmount > 0 ? 'Stripe' : 'Free',
         dateTime: now,
       );

@@ -1119,7 +1119,9 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
           if (_isCustomer(context) && booking.taxAmount > 0) ...[
             AppSpacing.sm.h,
             _SummaryRow(
-              label: 'Tax (${booking.taxPercent.toPercentageText})',
+              label: context.l10n.taxSummary(
+                booking.taxPercent.toPercentageText,
+              ),
               value: booking.taxAmount.toUsd,
             ),
           ],
@@ -1127,8 +1129,9 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
               booking.platformCommissionAmount > 0) ...[
             AppSpacing.sm.h,
             _SummaryRow(
-              label:
-                  'Platform Commission (${booking.platformCommission.toPercentageText})',
+              label: context.l10n.platformCommissionSummary(
+                booking.platformCommission.toPercentageText,
+              ),
               value: '-${booking.platformCommissionAmount.toUsd}',
             ),
           ],

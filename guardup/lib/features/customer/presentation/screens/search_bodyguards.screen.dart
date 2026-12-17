@@ -528,7 +528,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                '\$0/hr',
+                                context.l10n.hourlyRateZeroShort,
                                 style: context.textTheme.bodySmall
                                     ?.copyWith(fontSize: 10.5)
                                     .colour(
@@ -537,7 +537,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                                     ),
                               ),
                               Text(
-                                '\$150/hr',
+                                context.l10n.hourlyRateMidShort,
                                 style: context.textTheme.bodySmall
                                     ?.copyWith(fontSize: 10.5)
                                     .colour(
@@ -546,7 +546,7 @@ class _SearchBodyguardsViewState extends State<_SearchBodyguardsView> {
                                     ),
                               ),
                               Text(
-                                '\$300+/hr',
+                                context.l10n.hourlyRateMaxShort,
                                 style: context.textTheme.bodySmall
                                     ?.copyWith(fontSize: 10.5)
                                     .colour(

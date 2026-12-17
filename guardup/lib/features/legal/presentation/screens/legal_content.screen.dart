@@ -22,6 +22,7 @@ import '../../bloc/legal_content/legal_content_bloc.dart';
 import '../../bloc/legal_content/legal_content_event.dart';
 import '../../bloc/legal_content/legal_content_state.dart';
 import '../../data/enums/content_type.enum.dart';
+import '../../data/fixtures/legal.fixtures.dart';
 import '../../data/models/legal_content.model.dart';
 
 /// Screen displaying rich legal content (Privacy Policy, Terms & Conditions, About Us, etc.)
@@ -80,7 +81,7 @@ class _LegalContentView extends StatelessWidget {
 
           // Use static fake data for Skeletonizer preview while loading
           final data =
-              contentState.dataOrNull ?? LegalContentModel.staticContent(type);
+              contentState.dataOrNull ?? LegalFixtures.contentFor(type);
 
           // If structured clauses exist, render as individual sleek cards with Skeletonizer
           if (data.clauses.isNotEmpty) {

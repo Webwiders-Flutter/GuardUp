@@ -16,13 +16,8 @@ class CustomerGuardExperienceTabWidget extends StatelessWidget {
 
   const CustomerGuardExperienceTabWidget({
     super.key,
-    this.yearsExperience = '5+ Years',
-    this.services = const [
-      'VIP Close Protection',
-      'Armed Escort',
-      'Tactical Driver',
-      'Asset Security',
-    ],
+    required this.yearsExperience,
+    required this.services,
   });
 
   @override

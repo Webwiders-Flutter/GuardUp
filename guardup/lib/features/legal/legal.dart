@@ -2,6 +2,9 @@
 export 'data/enums/contact_us_status.enum.dart';
 export 'data/enums/content_type.enum.dart';
 
+// Fixtures
+export 'data/fixtures/legal.fixtures.dart';
+
 // Models
 export 'data/models/contact_us.model.dart';
 export 'data/models/contact_us_request.model.dart';

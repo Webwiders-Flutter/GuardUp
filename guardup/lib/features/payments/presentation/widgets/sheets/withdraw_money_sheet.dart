@@ -88,13 +88,12 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
 
     final value = double.tryParse(text);
     if (value == null || value <= 0) {
-      setState(
-        () => _amountError = 'Please enter a valid amount greater than \$0',
-      );
+      setState(() => _amountError = context.l10n.withdrawAmountInvalid);
     } else if (value > widget.balance) {
       setState(
-        () => _amountError =
-            'Amount cannot exceed available balance (${widget.balance.toUsd} USD)',
+        () => _amountError = context.l10n.withdrawAmountExceedsBalance(
+          widget.balance.toUsd,
+        ),
       );
     } else {
       setState(() => _amountError = null);
@@ -109,8 +108,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
         context: context,
         type: SnackbarType.warning,
         title: context.l10n.bankAccountRequired,
-        message:
-            'Please link or select a bank account to proceed with withdrawal.',
+        message: context.l10n.withdrawBankAccountRequired,
         useOverlay: true,
       );
       return;

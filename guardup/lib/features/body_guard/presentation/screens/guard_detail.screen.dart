@@ -124,28 +124,39 @@ class _GuardDetailViewState extends State<_GuardDetailView>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
-  static const List<String> _companyTabs = ['Overview', 'Document', 'Booking'];
-  static const List<String> _customerTabs = ['About', 'Experience', 'Reviews'];
+  List<String> _companyTabs(BuildContext context) => [
+    context.l10n.overview,
+    context.l10n.document,
+    context.l10n.bookingTab,
+  ];
+  List<String> _customerTabs(BuildContext context) => [
+    context.l10n.about,
+    context.l10n.experience,
+    context.l10n.reviews,
+  ];
 
   bool get _isCompany {
     if (widget.isCompanyView != null) return widget.isCompanyView!;
     return context.read<AuthBloc>().state.isCompany;
   }
 
-  List<String> get _activeTabs => _isCompany ? _companyTabs : _customerTabs;
+  List<String> _activeTabs(BuildContext context) =>
+      _isCompany ? _companyTabs(context) : _customerTabs(context);
 
   /// Only customers save guards to "My Guards".
   bool get _canSave => !_isCompany && context.read<AuthBloc>().state.isCustomer;
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
 
+  static const int _tabCount = 3;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: _activeTabs.length,
+      length: _tabCount,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, _activeTabs.length - 1),
+      initialIndex: widget.initialTabIndex.clamp(0, _tabCount - 1),
     );
   }
 
@@ -396,8 +407,10 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             experience:
                                 (guard?.experienceYears != null &&
                                     guard!.experienceYears > 0)
-                                ? '${guard.experienceYears}+ yrs'
-                                : '0 yrs',
+                                ? context.l10n.yearsShortCount(
+                                    guard.experienceYears,
+                                  )
+                                : context.l10n.zeroYearsShort,
                             qualifications:
                                 (guard?.qualifications?.isNotEmpty == true)
                                 ? guard!.qualifications!
@@ -425,7 +438,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                   // 4. Dynamic Underline Tab Bar
                   AppTabBar.underline(
                     controller: _tabController,
-                    tabNames: _activeTabs,
+                    tabNames: _activeTabs(context),
                     isScrollable: false,
                     indicatorColor: context.colors.primary,
                     dividerColor: context.colors.outlineVariant,
@@ -481,8 +494,8 @@ class _GuardDetailViewState extends State<_GuardDetailView>
       ),
       CustomerGuardExperienceTabWidget(
         yearsExperience: currentGuard.experienceYears > 0
-            ? '${currentGuard.experienceYears}+ Years'
-            : '0 Years',
+            ? context.l10n.yearsExperienceCount(currentGuard.experienceYears)
+            : context.l10n.zeroYears,
 
         services: (currentGuard.services ?? const [])
             .map((s) => s.name)

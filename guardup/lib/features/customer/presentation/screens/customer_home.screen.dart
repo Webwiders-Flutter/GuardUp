@@ -99,7 +99,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
     'all',
   );
 
-  static const List<String> _quickFilters = ['Near By', 'Rated', 'Available'];
+  static const int _quickFilterCount = 3;
 
   late final PaginationController<BodyGuardModel>
   _bodyguardsPaginationController;
@@ -109,7 +109,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
   void initState() {
     super.initState();
     _quickFilterTabController = TabController(
-      length: _quickFilters.length,
+      length: _quickFilterCount,
       vsync: this,
     );
 
@@ -267,7 +267,11 @@ class _CustomerHomeViewState extends State<_CustomerHomeView>
                   // 3. Quick Filter Tabs (Near By, Rated, Available)
                   // AppTabBar.pill(
                   //   controller: _quickFilterTabController,
-                  //   tabNames: _quickFilters,
+                  //   tabNames: [
+                  //     context.l10n.nearBy,
+                  //     context.l10n.rated,
+                  //     context.l10n.available,
+                  //   ],
                   //   radius: AppRadius.sm,
                   //   height: 38,
                   //   onTap: (index) {
