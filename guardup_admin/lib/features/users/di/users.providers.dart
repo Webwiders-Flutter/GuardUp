@@ -1,12 +1,16 @@
 import '/core/providers/supabase/supabase.provider.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
+import '/features/users/data/models/review.model.dart';
+import '/features/users/data/models/review_filters.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '/features/users/data/models/user_membership.model.dart';
+import '/features/users/data/repositories/review.repository.dart';
 import '/features/users/data/repositories/user_membership.repository.dart';
 import '/features/users/data/repositories/user_review.repository.dart';
 import '/features/users/data/repositories/users.repository.dart';
 import '/features/users/presentation/controllers/user_review.controller.dart';
+import '/features/users/presentation/controllers/user_reviews.controller.dart';
 import '/features/users/presentation/controllers/users.controller.dart';
 import '/shared/states/pagination.state.dart';
 
@@ -56,3 +60,15 @@ final userCurrentMembershipProvider = FutureProvider.autoDispose
     .family<UserMembershipModel?, String>((ref, userId) {
       return ref.read(userMembershipRepositoryProvider).getCurrent(userId);
     });
+
+final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
+  return ReviewRepository(ref.watch(supabaseClientProvider));
+});
+
+/// Paginated reviews for a company, bodyguard, or customer.
+final userReviewsControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<
+      UserReviewsController,
+      PaginationState<ReviewModel>,
+      UserReviewsKey
+    >(UserReviewsController.new);

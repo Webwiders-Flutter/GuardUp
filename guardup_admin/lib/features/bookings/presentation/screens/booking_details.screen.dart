@@ -24,14 +24,18 @@ import '/features/transactions/data/enums/transaction_reference_type.enum.dart';
 import '/features/transactions/data/models/transaction_filters.model.dart';
 import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/users/data/models/bodyguard.model.dart';
+import '/features/users/data/models/review.model.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
+import '/shared/widgets/feedbacks/widgets/app_dialog.dart';
 import '/shared/widgets/misc/app_chip.dart';
 import '/shared/widgets/sections/app_detail_page.dart';
 import '/shared/widgets/sections/app_detail_section.dart';
 import '/shared/widgets/state/app_state_view.dart';
+import '../../data/models/billing_window.model.dart';
 import '../../data/models/booking.model.dart';
+import '../../data/models/booking_location_share.model.dart';
 import '../../data/models/booking_slot.model.dart';
 import '../../di/booking.providers.dart';
 import '../widgets/booking_status_chip.widget.dart';
@@ -100,6 +104,7 @@ class _BookingDetailsBody extends StatelessWidget {
           first: _LocationSection(booking: booking),
           second: _FinancialSection(booking: booking),
         ),
+        if (booking.review != null) _ReviewSection(review: booking.review!),
       ],
     );
   }
@@ -322,7 +327,18 @@ class _BodyguardsSection extends StatelessWidget {
             )
           : _RowList(
               children: [
-                for (final guard in guards) _BodyguardRow(guard: guard),
+                for (final guard in guards)
+                  _BodyguardRow(
+                    guard: guard,
+                    locationShare: booking.locationShares
+                        .where(
+                          (s) =>
+                              s.bodyguardId == guard.id &&
+                              s.lat != null &&
+                              s.lng != null,
+                        )
+                        .firstOrNull,
+                  ),
               ],
             ),
     );
@@ -331,9 +347,10 @@ class _BodyguardsSection extends StatelessWidget {
 
 /// Same row as the company's bodyguard list (company details).
 class _BodyguardRow extends StatelessWidget {
-  const _BodyguardRow({required this.guard});
+  const _BodyguardRow({required this.guard, this.locationShare});
 
   final BodyguardModel guard;
+  final BookingLocationShareModel? locationShare;
 
   /// A self-registered guard has an account (user details); a company
   /// bodyguard has none (company bodyguard panel).
@@ -362,6 +379,15 @@ class _BodyguardRow extends StatelessWidget {
       title: guard.name.isNotBlank ? guard.name : 'Unnamed',
       subtitle: details,
       trailing: [
+        if (locationShare != null)
+          AppDetailLink(
+            label: 'See Last Location',
+            icon: Icons.my_location_outlined,
+            onPressed: () => AppLauncher.openGoogleMaps(
+              locationShare!.lat!,
+              locationShare!.lng!,
+            ),
+          ),
         AppChip(
           title: guard.status.label(),
           color: guard.status.color(context),
@@ -507,13 +533,7 @@ class _DateSlotsCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      [
-                        slots[i].timeRangeLabel,
-                        if (slots[i].bodyguard != null)
-                          slots[i].bodyguard!.name.isNotBlank
-                              ? slots[i].bodyguard!.name
-                              : 'Assigned guard',
-                      ].join(' • '),
+                      slots[i].timeRangeLabel,
                       style: context.textTheme.bodySmall?.colour(
                         colors.onSurfaceSecondary,
                       ),
@@ -600,12 +620,17 @@ class _FinancialSection extends StatelessWidget {
     final platformNet =
         booking.platformCommissionAmount - booking.discountAmount;
 
+    final billing = _billingOf(booking);
+    final totalBilledHours = billing?.entries.fold<int>(
+      0,
+      (sum, e) => sum + e.windows.billedHours,
+    );
+    final isMultiGuardRange = billing != null && billing.entries.length > 1;
+    final baseLabel = isMultiGuardRange
+        ? 'Base (${totalBilledHours!} hrs)'
+        : 'Base (${totalBilledHours ?? booking.calculatedDuration.round()} hrs × ${totalHourlyRate.toUsdAmount})';
     final rows = <(String, String)>[
-      (
-        'Base (${booking.calculatedDuration.round()} hrs × '
-            '${totalHourlyRate.toUsdAmount})',
-        booking.subtotalAmount.toUsdAmount,
-      ),
+      (baseLabel, booking.subtotalAmount.toUsdAmount),
       if (booking.discountAmount > 0)
         ('Discount', '- ${booking.discountAmount.toUsdAmount}'),
       (
@@ -635,14 +660,26 @@ class _FinancialSection extends StatelessWidget {
       ),
     ];
 
+    final isRefunded = booking.status.isCancelled || booking.status.isRejected;
+
     return AppDetailSection(
       title: 'Payment',
       icon: Icons.receipt_long_outlined,
       child: Column(
         spacing: AppSpacing.sm,
         children: [
-          for (final (label, amount) in rows)
-            _AmountRow(label: label, amount: amount),
+          for (var i = 0; i < rows.length; i++)
+            _AmountRow(
+              label: rows[i].$1,
+              amount: rows[i].$2,
+              info: i == 0 && billing != null
+                  ? _BillingInfoButton(
+                      start: billing.start,
+                      end: billing.end,
+                      entries: billing.entries,
+                    )
+                  : null,
+            ),
           const Divider(height: 1),
           _AmountRow(
             label: 'Total charged',
@@ -650,8 +687,16 @@ class _FinancialSection extends StatelessWidget {
             emphasised: true,
           ),
           const Divider(height: 1),
-          for (final (label, amount) in shares)
-            _AmountRow(label: label, amount: amount),
+          if (isRefunded)
+            _AmountRow(
+              label: 'Refunded',
+              amount: booking.totalAmount.toUsdAmount,
+              emphasised: true,
+              amountColor: context.colors.info,
+            )
+          else
+            for (final (label, amount) in shares)
+              _AmountRow(label: label, amount: amount),
         ],
       ),
     );
@@ -663,11 +708,15 @@ class _AmountRow extends StatelessWidget {
     required this.label,
     required this.amount,
     this.emphasised = false,
+    this.amountColor,
+    this.info,
   });
 
   final String label;
   final String amount;
   final bool emphasised;
+  final Color? amountColor;
+  final Widget? info;
 
   @override
   Widget build(BuildContext context) {
@@ -679,15 +728,273 @@ class _AmountRow extends StatelessWidget {
       spacing: AppSpacing.md,
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: emphasised
-                ? style
-                : style?.colour(context.colors.onSurfaceSecondary),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: emphasised
+                      ? style
+                      : style?.colour(context.colors.onSurfaceSecondary),
+                ),
+              ),
+              if (info != null) ...[AppSpacing.xs.w, info!],
+            ],
           ),
         ),
-        Text(amount, style: style),
+        Text(
+          amount,
+          style: amountColor != null ? style?.colour(amountColor!) : style,
+        ),
       ],
+    );
+  }
+}
+
+typedef _BillingEntry = ({
+  String name,
+  double rate,
+  List<BillingWindow> windows,
+});
+
+({DateTime start, DateTime end, List<_BillingEntry> entries})? _billingOf(
+  BookingModel booking,
+) {
+  final slots = [
+    for (final slot in booking.bookingSlots)
+      if (slot.bodyguardId != null && slot.billingWindows.isNotEmpty) slot,
+  ];
+  if (slots.isEmpty) return null;
+
+  String nameOf(String id) =>
+      booking.bodyguards.where((g) => g.id == id).firstOrNull?.name ??
+      'Bodyguard';
+  double rateOf(String id) {
+    final index = booking.bodyguardIds.indexOf(id);
+    return index >= 0 && index < booking.hourlyRates.length
+        ? booking.hourlyRates[index]
+        : 0;
+  }
+
+  DateTime? minStart;
+  DateTime? maxEnd;
+  for (final slot in slots) {
+    for (final w in slot.billingWindows) {
+      if (minStart == null || w.start.isBefore(minStart)) minStart = w.start;
+      if (maxEnd == null || w.end.isAfter(maxEnd)) maxEnd = w.end;
+    }
+  }
+  if (minStart == null || maxEnd == null) return null;
+
+  return (
+    start: minStart,
+    end: maxEnd,
+    entries: [
+      for (final slot in slots)
+        (
+          name: nameOf(slot.bodyguardId!),
+          rate: rateOf(slot.bodyguardId!),
+          windows: slot.billingWindows,
+        ),
+    ],
+  );
+}
+
+class _BillingInfoButton extends StatelessWidget {
+  const _BillingInfoButton({
+    required this.start,
+    required this.end,
+    required this.entries,
+  });
+
+  final DateTime start;
+  final DateTime end;
+  final List<_BillingEntry> entries;
+
+  String _worked(int minutes) => '${minutes ~/ 60}h ${minutes % 60}m';
+
+  String _windowLabel(BillingWindow window) {
+    final sameDay =
+        window.start.year == window.end.year &&
+        window.start.month == window.end.month &&
+        window.start.day == window.end.day;
+    final endText = sameDay
+        ? window.end.time12h
+        : '${window.end.readableDate}, ${window.end.time12h}';
+    return '${window.start.readableDate}, ${window.start.time12h} – $endText';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkResponse(
+      onTap: () => AppDialogs.show<void>(
+        context: context,
+        title: 'How hours are calculated',
+        subtitle:
+            '${start.readableDate} ${start.time12h} – '
+            '${end.readableDate} ${end.time12h}',
+        icon: Icon(Icons.calculate_rounded, color: colors.primary),
+        maxWidth: 520,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Billed hours are summed from each guard\'s working windows inside the booking range.',
+              style: context.textTheme.bodySmall?.colour(
+                colors.onSurfaceSecondary,
+              ),
+            ),
+            AppSpacing.md.h,
+            for (final entry in entries) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      entry.name,
+                      style: context.textTheme.titleSmall?.bold(),
+                    ),
+                  ),
+                  Text(
+                    (entry.rate * entry.windows.billedHours).toUsdAmount,
+                    style: context.textTheme.titleSmall?.bold().colour(
+                      colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              AppSpacing.xs.h,
+              for (final window in entry.windows) ...[
+                QuickContainer(
+                  p: AppSpacing.sm,
+                  radius: AppRadius.sm,
+                  color: colors.primary.withValues(alpha: 0.08),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.3),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: AppSpacing.md,
+                        color: colors.primary,
+                      ),
+                      AppSpacing.sm.w,
+                      Expanded(
+                        child: Text(
+                          _windowLabel(window),
+                          style: context.textTheme.bodySmall?.semiBold(),
+                        ),
+                      ),
+                      Text(
+                        _worked(window.minutes),
+                        style: context.textTheme.bodySmall?.semiBold().colour(
+                          colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.xs.h,
+              ],
+              if (entry.windows.isRounded)
+                Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    'Worked ${_worked(entry.windows.minutes)}, rounded up to ${entry.windows.billedHours} hrs',
+                    style: context.textTheme.bodySmall?.colour(
+                      colors.onSurfaceSecondary,
+                    ),
+                  ),
+                ),
+              Text(
+                '${entry.windows.billedHours} hrs × ${entry.rate.toUsdAmount} / hr',
+                style: context.textTheme.bodySmall?.colour(
+                  colors.onSurfaceSecondary,
+                ),
+              ),
+              AppSpacing.md.h,
+            ],
+          ],
+        ),
+      ),
+      child: Tooltip(
+        message: 'How hours are calculated',
+        child: Icon(
+          Icons.info_outline_rounded,
+          size: AppSpacing.md,
+          color: colors.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewSection extends StatelessWidget {
+  const _ReviewSection({required this.review});
+
+  final ReviewModel review;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = review.reviewText?.trim() ?? '';
+
+    return AppDetailSection(
+      title: 'Review',
+      icon: Icons.reviews_outlined,
+      child: QuickContainer(
+        p: AppSpacing.md,
+        radius: AppRadius.sm,
+        color: colors.backgroundLight,
+        border: Border.all(color: colors.borderLight),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    review.customerName.isNotEmpty
+                        ? review.customerName
+                        : 'Customer',
+                    style: context.textTheme.titleSmall?.bold(),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var star = 1; star <= 5; star++)
+                      Icon(
+                        Icons.star_rounded,
+                        size: AppSpacing.md,
+                        color: star <= review.rating
+                            ? colors.primary
+                            : colors.borderLight,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            AppSpacing.xs.h,
+            Text(
+              review.createdAt.readableDate,
+              style: context.textTheme.bodySmall?.colour(
+                colors.onSurfaceSecondary,
+              ),
+            ),
+            if (text.isNotEmpty) ...[
+              AppSpacing.sm.h,
+              Text(
+                text,
+                style: context.textTheme.bodyMedium?.colour(colors.onSurface),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

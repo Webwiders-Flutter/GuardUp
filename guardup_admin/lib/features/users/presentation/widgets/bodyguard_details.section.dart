@@ -46,7 +46,9 @@ class BodyguardDetailsSection extends StatelessWidget {
       ),
       (
         label: 'Rating',
-        value: rating > 0 ? rating.toStringAsFixed(1) : 'Not rated',
+        value: rating > 0
+            ? '${rating.toStringAsFixed(1)} (${bodyguard.reviewCount})'
+            : 'Not rated',
         icon: Icons.star_outline_rounded,
       ),
     ];

@@ -16,6 +16,7 @@ import '/shared/widgets/pagination/pagination.controller.dart';
 import '../../bloc/reviews/reviews_bloc.dart';
 import '../../data/models/review.model.dart';
 import '../../data/models/review_filters.model.dart';
+import 'rating_stars.widget.dart';
 import 'review_card.widget.dart';
 
 /// The "Reviews" tab of a guard or a company: their average rating and review
@@ -147,11 +148,7 @@ class _RatingSummary extends StatelessWidget {
                 style: context.textTheme.headlineMedium?.bold(),
               ),
               AppSpacing.xs.w,
-              Icon(
-                Icons.star_rounded,
-                color: context.colors.primary,
-                size: AppSizes.iconLg,
-              ),
+              RatingStars(rating: rating, size: AppSizes.iconLg),
             ],
           ),
           AppSpacing.xxs.h,

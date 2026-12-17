@@ -141,9 +141,9 @@ class _TransactionsManagementScreenState
     UserDetailsScreen.showAsSidebar(context: context, userId: item.userId);
   }
 
-  void _copyGatewayId(String gatewayId) {
-    Clipboard.setData(ClipboardData(text: gatewayId));
-    AppSnackbar.show(message: 'Gateway ID copied', type: SnackbarType.info);
+  void _copyValue(String label, String value) {
+    Clipboard.setData(ClipboardData(text: value));
+    AppSnackbar.show(message: '$label copied', type: SnackbarType.info);
   }
 
   List<TableColumn<TransactionModel>> _columns(
@@ -167,6 +167,32 @@ class _TransactionsManagementScreenState
               .medium()
               .colour(colors.onSurfaceSecondary),
           textAlign: TextAlign.center,
+        ),
+      ),
+      TableColumn<TransactionModel>(
+        title: 'Transaction ID',
+        width: AppSpacing.xxxl * 4.5,
+        alignment: Alignment.centerLeft,
+        cellBuilder: (item, index) => Row(
+          children: [
+            Flexible(
+              child: Text(
+                item.id,
+                style: secondaryText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            AppSpacing.xs.w,
+            InkWell(
+              onTap: () => _copyValue('Transaction ID', item.id),
+              child: Icon(
+                Icons.copy_rounded,
+                size: AppSpacing.md,
+                color: colors.onSurfaceSecondary,
+              ),
+            ),
+          ],
         ),
       ),
       TableColumn<TransactionModel>(
@@ -244,7 +270,7 @@ class _TransactionsManagementScreenState
                   if (item.gatewayId != null) ...[
                     AppSpacing.xs.w,
                     InkWell(
-                      onTap: () => _copyGatewayId(item.gatewayId!),
+                      onTap: () => _copyValue('Gateway ID', item.gatewayId!),
                       child: Icon(
                         Icons.copy_rounded,
                         size: AppSpacing.md,
@@ -377,7 +403,7 @@ class _TransactionsManagementScreenState
     TransactionListKey listKey,
   ) {
     return DashboardDropdownFilter<TransactionReason?>(
-      prefixLabel: 'Reason',
+      prefixLabel: 'Type',
       selectedValue: listKey.reason,
       options: [
         const DashboardDropdownOption(label: 'All', value: null),
@@ -431,7 +457,7 @@ class _TransactionsManagementScreenState
             activeFilters: [
               if (reason != null)
                 (
-                  label: 'Reason: ${reason.label}',
+                  label: 'Type: ${reason.label}',
                   icon: Icons.label_outline_rounded,
                   key: 'reason',
                   onRemove: () => _showList((

@@ -8,9 +8,12 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
+import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
+import '/features/company/company.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
@@ -177,15 +180,33 @@ class BookingCard extends StatelessWidget {
   }
 
   Widget _buildCustomerViewHeader(BuildContext context) {
+    final company = booking.company;
     final guard = _primaryGuard;
-    final avatarUrl = guard.profileImageUrl;
+    final avatarUrl = company != null ? company.logoUrl : guard.profileImageUrl;
     final isNetworkAvatar = avatarUrl != null && avatarUrl.startsWith('http');
-    final isVerified = guard.isVerified;
+    final isVerified = company != null
+        ? company.accountStatus == UserStatus.active
+        : guard.isVerified;
+    final displayName = company != null ? company.displayName : guard.name;
+    final subtitle = company != null
+        ? (company.bio?.trim().isNotEmpty == true
+              ? company.bio!.trim()
+              : (company.address?.trim().isNotEmpty == true
+                    ? company.address!.trim()
+                    : null))
+        : _primaryGuard.specializationLine;
+    final rating = company != null ? company.rating : guard.rating;
+    final reviewCount = company != null
+        ? company.reviewCount
+        : guard.reviewCount;
+    final experienceYears = company != null
+        ? (company.experienceYears ?? 0)
+        : guard.experienceYears;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bodyguard Avatar with Verified Badge (Squircle matching the design)
+        // Avatar with Verified Badge (Squircle matching the design)
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -196,6 +217,24 @@ class BookingCard extends StatelessWidget {
                     height: 11.hPercent(context),
                     fit: BoxFit.cover,
                     borderRadius: AppRadius.sm.toBorderRadius,
+                  )
+                : company != null
+                ? QuickContainer(
+                    w: 20.wPercent(context),
+                    h: 11.hPercent(context),
+                    radius: AppRadius.sm,
+                    color: context.colors.surfaceDim,
+                    border: Border.all(
+                      color: context.colors.primary,
+                      width: 1.2,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      company.initials ?? company.displayName.getInitials(),
+                      style: context.textTheme.titleMedium?.bold().colour(
+                        context.colors.primary,
+                      ),
+                    ),
                   )
                 : AppImage.asset(
                     assetPath: avatarUrl ?? Assets.images.profilePicture.path,
@@ -228,7 +267,7 @@ class BookingCard extends StatelessWidget {
         ),
         AppSpacing.md.w,
 
-        // Status Badge, Bodyguard Name, Specialization, Star Rating Row
+        // Status Badge, Name, Specialization/Bio, Star Rating Row
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,15 +276,15 @@ class BookingCard extends StatelessWidget {
               _buildStatusBadge(context),
               AppSpacing.xs.h,
               Text(
-                guard.name,
+                displayName,
                 style: context.textTheme.titleMedium?.bold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              if (_primaryGuard.specializationLine != null) ...[
+              if (subtitle != null) ...[
                 AppSpacing.xxs.h,
                 Text(
-                  _primaryGuard.specializationLine!,
+                  subtitle,
                   style: context.textTheme.bodySmall?.colour(
                     context.colors.primary,
                   ),
@@ -256,18 +295,7 @@ class BookingCard extends StatelessWidget {
               AppSpacing.xs.h,
               Row(
                 children: [
-                  Icon(
-                    Icons.star_rounded,
-                    size: AppSizes.iconXs,
-                    color: context.colors.primary,
-                  ),
-                  AppSpacing.xxs.w,
-                  Text(
-                    guard.rating.toStringAsFixed(1),
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.primary,
-                    ),
-                  ),
+                  RatingStars(rating: rating, size: AppSizes.iconXs),
                   Text(
                     '  •  ',
                     style: context.textTheme.labelSmall?.colour(
@@ -275,7 +303,7 @@ class BookingCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${guard.reviewCount} reviews',
+                    '$reviewCount reviews',
                     style: context.textTheme.labelSmall?.colour(
                       context.colors.onSurfaceVariant,
                     ),
@@ -288,9 +316,7 @@ class BookingCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      guard.experienceYears > 0
-                          ? '${guard.experienceYears}+ yrs exp'
-                          : '0 yrs exp',
+                      '$experienceYears yrs exp',
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -305,7 +331,7 @@ class BookingCard extends StatelessWidget {
         ),
         AppSpacing.xs.w,
 
-        // Hourly Rate (e.g. "$60 /hr")
+        // Hourly Rate (e.g. "$60.00 /hr")
         _buildBookingAmount(context),
       ],
     );
@@ -335,7 +361,11 @@ class BookingCard extends StatelessWidget {
               BlendMode.srcIn,
             ),
           ),
-          text: booking.address ?? 'Yorkville Plaza, Toronto, ON',
+          text: booking.address?.trim().isNotEmpty == true
+              ? booking.address!
+              : (booking.company?.address?.trim().isNotEmpty == true
+                    ? booking.company!.address!
+                    : context.l10n.notSpecified),
         ),
       ],
     );
@@ -423,7 +453,11 @@ class BookingCard extends StatelessWidget {
               BlendMode.srcIn,
             ),
           ),
-          text: booking.address ?? 'Yorkville Plaza, Toronto, ON',
+          text: booking.address?.trim().isNotEmpty == true
+              ? booking.address!
+              : (booking.company?.address?.trim().isNotEmpty == true
+                    ? booking.company!.address!
+                    : context.l10n.notSpecified),
         ),
         AppSpacing.sm.h,
         _buildInfoRow(

@@ -37,6 +37,7 @@ abstract class BodyguardModel with _$BodyguardModel {
     String? profileImageUrl,
     double? hourlyRate,
     double? rating,
+    @Default(0) int reviewCount,
     int? experienceYears,
     String? bio,
 

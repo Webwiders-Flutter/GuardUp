@@ -204,6 +204,8 @@ final class JsonKeys {
 
   // public.saved
   static const String referenceId = 'reference_id';
+  static const String gateway = 'gateway';
+  static const String gatewayId = 'gateway_id';
   static const String referenceType = 'reference_type';
 
   /// Computed field `is_saved(public.bodyguards)`.

@@ -128,6 +128,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
     context.l10n.overview,
     context.l10n.document,
     context.l10n.bookingTab,
+    context.l10n.reviews,
   ];
   List<String> _customerTabs(BuildContext context) => [
     context.l10n.about,
@@ -148,15 +149,14 @@ class _GuardDetailViewState extends State<_GuardDetailView>
 
   double _hourlyRate(BodyGuardModel? guard) => guard?.hourlyRate ?? 0.0;
 
-  static const int _tabCount = 3;
-
   @override
   void initState() {
     super.initState();
+    final tabCount = _isCompany ? 4 : 3;
     _tabController = TabController(
-      length: _tabCount,
+      length: tabCount,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, _tabCount - 1),
+      initialIndex: widget.initialTabIndex.clamp(0, tabCount - 1),
     );
   }
 
@@ -379,6 +379,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                             AppSpacing.md.h,
                             CompanyCard(
                               company: company,
+                              showBookings: false,
                               onTap: _isCompany
                                   ? null
                                   : () {
@@ -411,12 +412,7 @@ class _GuardDetailViewState extends State<_GuardDetailView>
                                     guard.experienceYears,
                                   )
                                 : context.l10n.zeroYearsShort,
-                            qualifications:
-                                (guard?.qualifications?.isNotEmpty == true)
-                                ? guard!.qualifications!
-                                : (guard?.bio.isNotEmpty == true
-                                      ? guard!.bio
-                                      : context.l10n.notSpecified),
+                            rating: guard?.rating ?? 0.0,
                             status:
                                 guard?.availabilityStatusWith(
                                   context.read<AdminSettingsCubit>().settings,
@@ -480,6 +476,11 @@ class _GuardDetailViewState extends State<_GuardDetailView>
         ),
       ),
       CompanyGuardBookingsTabWidget(bodyguard: currentGuard),
+      ReviewsTab(
+        filters: ReviewFilters(bodyguardId: currentGuard.id),
+        rating: currentGuard.rating,
+        reviewCount: currentGuard.reviewCount,
+      ),
     ];
   }
 

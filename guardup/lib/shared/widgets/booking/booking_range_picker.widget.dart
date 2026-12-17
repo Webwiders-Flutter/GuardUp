@@ -134,8 +134,7 @@ class _BookingRangePickerState extends State<BookingRangePicker> {
       context: context,
       helpText: isStart ? context.l10n.startTime : context.l10n.endTime,
       initialTime:
-          (isStart ? current.startTime : current.endTime) ??
-          const TimeOfDay(hour: 9, minute: 0),
+          (isStart ? current.startTime : current.endTime) ?? TimeOfDay.now(),
     );
     if (time == null || !mounted) return;
     final latest = _draft.value;

@@ -134,7 +134,7 @@ class _BookingPeriodPickerState extends State<BookingPeriodPicker> {
       showTimePicker(
         context: context,
         helpText: title,
-        initialTime: current ?? const TimeOfDay(hour: 9, minute: 0),
+        initialTime: current ?? TimeOfDay.now(),
       );
 
   @override

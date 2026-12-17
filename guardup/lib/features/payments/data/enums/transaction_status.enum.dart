@@ -14,9 +14,6 @@ enum TransactionStatus {
   @JsonValue('failed')
   failed('failed', 'Failed'),
 
-  @JsonValue('cancelled')
-  cancelled('cancelled', 'Cancelled'),
-
   @JsonValue('refunded')
   refunded('refunded', 'Refunded');
 
@@ -28,7 +25,6 @@ enum TransactionStatus {
   bool get isCompleted => this == TransactionStatus.completed;
   bool get isPending => this == TransactionStatus.pending;
   bool get isFailed => this == TransactionStatus.failed;
-  bool get isCancelled => this == TransactionStatus.cancelled;
   bool get isRefunded => this == TransactionStatus.refunded;
 
   Color color(BuildContext context) {
@@ -39,8 +35,6 @@ enum TransactionStatus {
         return context.colors.primary;
       case TransactionStatus.failed:
         return context.colors.error;
-      case TransactionStatus.cancelled:
-        return context.colors.outline;
       case TransactionStatus.refunded:
         return context.colors.info;
     }
@@ -54,8 +48,6 @@ enum TransactionStatus {
         return context.colors.primary.withValues(alpha: 0.15);
       case TransactionStatus.failed:
         return context.colors.error.withValues(alpha: 0.15);
-      case TransactionStatus.cancelled:
-        return context.colors.outline.withValues(alpha: 0.15);
       case TransactionStatus.refunded:
         return context.colors.info.withValues(alpha: 0.15);
     }
@@ -69,8 +61,6 @@ enum TransactionStatus {
         return context.colors.primary.withValues(alpha: 0.4);
       case TransactionStatus.failed:
         return context.colors.error.withValues(alpha: 0.4);
-      case TransactionStatus.cancelled:
-        return context.colors.outline.withValues(alpha: 0.4);
       case TransactionStatus.refunded:
         return context.colors.info.withValues(alpha: 0.4);
     }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:quick_container/quick_container.dart';
 
-import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -10,9 +8,9 @@ import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
 import '../../data/models/review.model.dart';
-import '/core/extensions/localization.extension.dart';
+import 'rating_stars.widget.dart';
 
-/// A single review card displaying reviewer name, star rating, verified badge,
+/// A single review card displaying reviewer name, star rating,
 /// relative timestamp, optional event type label, and the review body text.
 ///
 /// Matches the GuardUp luxury dark-card design language.
@@ -23,9 +21,6 @@ class ReviewCard extends StatelessWidget {
   /// Optional label shown beside the timestamp (e.g. a booking number).
   final String? eventTypeLabel;
 
-  /// Whether to show the gold "Verified" badge on the right.
-  final bool showVerifiedBadge;
-
   /// Optional tap callback for the entire card.
   final VoidCallback? onTap;
 
@@ -33,7 +28,6 @@ class ReviewCard extends StatelessWidget {
     super.key,
     required this.review,
     this.eventTypeLabel,
-    this.showVerifiedBadge = true,
     this.onTap,
   });
 
@@ -50,36 +44,24 @@ class ReviewCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // ----------------------------------------------------------------
-          // Row 1: Reviewer name + star rating  |  Verified badge
+          // Row 1: Reviewer name  |  Star rating
           // ----------------------------------------------------------------
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Reviewer Name
-              Text(
-                review.customerName,
-                style: context.textTheme.titleSmall?.bold(),
-              ),
-              AppSpacing.xs.w,
-
-              // Star rating
-              Text(
-                '${review.rating}',
-                style: context.textTheme.labelMedium?.colour(
-                  context.colors.primary,
+              Expanded(
+                child: Text(
+                  review.customerName,
+                  style: context.textTheme.titleSmall?.bold(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              AppSpacing.xxs.w,
-              Icon(
-                Icons.star_rounded,
-                size: AppSizes.iconXs,
-                color: context.colors.primary,
-              ),
+              AppSpacing.sm.w,
 
-              const Spacer(),
-
-              // Verified badge
-              if (showVerifiedBadge) const _VerifiedBadge(),
+              // Star rating
+              RatingStars(rating: review.rating, size: AppSizes.iconSm),
             ],
           ),
 
@@ -130,29 +112,6 @@ class ReviewCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Gold-outlined "Verified" pill badge matching the GuardUp luxury design.
-class _VerifiedBadge extends StatelessWidget {
-  const _VerifiedBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return QuickContainer(
-      radius: AppRadius.full,
-      color: context.colors.transparent,
-      border: Border.all(
-        color: context.colors.primary.withValues(alpha: 0.6),
-        width: 1.0,
-      ),
-      px: AppSpacing.sm,
-      py: AppSpacing.xxs,
-      child: Text(
-        context.l10n.verified,
-        style: context.textTheme.labelSmall?.colour(context.colors.primary),
       ),
     );
   }

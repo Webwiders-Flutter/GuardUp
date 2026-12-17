@@ -60,6 +60,10 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
     final sanitizedRaw = raw.replaceAll('"', '');
     final filters = <String>{};
 
+    if (BaseSupabaseRepository.isUuid(sanitizedRaw)) {
+      filters.add('${JsonKeys.id}.eq.$sanitizedRaw');
+    }
+
     // 1. Core account text fields (columns on `users` only)
     filters.add('${JsonKeys.fullName}.ilike."%$sanitizedRaw%"');
     filters.add('${JsonKeys.email}.ilike."%$sanitizedRaw%"');
@@ -201,11 +205,11 @@ final class UsersRepository extends BaseSupabaseRepository<UserModel> {
     company:companies!companies_user_id_fkey(
       id, user_id, company_name, business_email, company_type,
       company_phone_code, company_phone_number, experience_years, bio,
-      is_featured, created_at, updated_at
+      address, latitude, longitude, rating, review_count, is_featured, created_at, updated_at
     ),
     bodyguard:bodyguards!bodyguards_user_id_fkey(
       id, user_id, company_id, name, profile_image_url, address,
-      latitude, longitude, hourly_rate, rating, experience_years,
+      latitude, longitude, hourly_rate, rating, review_count, experience_years,
       bio, languages, certifications, qualifications, is_active, is_featured,
       status, rejection_reason, created_at, updated_at
     ),

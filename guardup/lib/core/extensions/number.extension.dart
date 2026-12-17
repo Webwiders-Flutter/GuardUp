@@ -3,12 +3,12 @@ import 'package:intl/intl.dart';
 
 /// Extensions on [num] (covering [double] and [int]) for currency and number formatting.
 extension NumberFormattingExtension on num {
-  /// Formats this number into USD currency format (e.g. `$60` or `$60.50`).
+  /// Formats this number into USD currency format (e.g. `$60.00` or `$60.50`).
   String get toUsd {
     final formatter = NumberFormat.currency(
       locale: 'en_US',
       symbol: '\$',
-      decimalDigits: this is double && (this % 1 != 0) ? 2 : 0,
+      decimalDigits: 2,
     );
     return formatter.format(this);
   }

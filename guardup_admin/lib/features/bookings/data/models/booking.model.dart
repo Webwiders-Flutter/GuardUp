@@ -3,8 +3,10 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '/core/utils/json_converters/double.jsonconverter.dart';
 import '/features/users/data/models/bodyguard.model.dart';
 import '/features/users/data/models/company.model.dart';
+import '/features/users/data/models/review.model.dart';
 import '/features/users/data/models/user_model.dart';
 import '../enums/booking_status.enum.dart';
+import 'booking_location_share.model.dart';
 import 'booking_slot.model.dart';
 
 part 'booking.model.freezed.dart';
@@ -57,7 +59,10 @@ abstract class BookingModel with _$BookingModel {
     // Embeds (see BookingRepository)
     UserModel? customer,
     CompanyModel? company,
+    ReviewModel? review,
     @Default(<BookingSlotModel>[]) List<BookingSlotModel> bookingSlots,
+    @Default(<BookingLocationShareModel>[])
+    List<BookingLocationShareModel> locationShares,
 
     /// Filled by the repository from [bodyguardIds].
     @Default(<BodyguardModel>[]) List<BodyguardModel> bodyguards,

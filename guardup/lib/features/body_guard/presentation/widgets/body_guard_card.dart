@@ -14,6 +14,7 @@ import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/models/geo_point.model.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -268,22 +269,9 @@ class BodyGuardCard extends StatelessWidget {
                         width: 0.8,
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.star_rounded,
-                          size: 13,
-                          color: context.colors.primary,
-                        ),
-                        AppSpacing.xxs.w,
-                        Text(
-                          bodyguard.rating.toStringAsFixed(1),
-                          style: context.textTheme.labelSmall?.colour(
-                            context.colors.primary,
-                          ),
-                        ),
-                      ],
+                    child: RatingStars(
+                      rating: bodyguard.rating,
+                      size: AppSizes.iconXs,
                     ),
                   ),
                   if (_showSave(context)) ...[
@@ -548,15 +536,9 @@ class BodyGuardCard extends StatelessWidget {
                   // Rating, reviews, experience
                   Row(
                     children: [
-                      Icon(
-                        Icons.star_rounded,
+                      RatingStars(
+                        rating: bodyguard.rating,
                         size: AppSizes.iconXs,
-                        color: context.colors.primary,
-                      ),
-                      AppSpacing.xxs.w,
-                      Text(
-                        bodyguard.rating.toStringAsFixed(1),
-                        style: context.textTheme.labelMedium,
                       ),
                       Text(
                         '  •  ',
@@ -579,7 +561,7 @@ class BodyGuardCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           bodyguard.experienceYears > 0
-                              ? '${bodyguard.experienceYears}+ yrs exp'
+                              ? '${bodyguard.experienceYears} yrs exp'
                               : '0 yrs exp',
                           style: context.textTheme.labelMedium
                               ?.regular()

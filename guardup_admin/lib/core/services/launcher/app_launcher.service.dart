@@ -107,10 +107,20 @@ final class AppLauncher {
   // SMS
   // =========================================================
 
-  /// Opens Google Maps centered on [latitude], [longitude].
+  static bool get _isAppleDevice =>
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  static String _mapCoordinatesUrl(double latitude, double longitude) =>
+      _isAppleDevice
+      ? 'https://maps.apple.com/?ll=$latitude,$longitude&q=$latitude,$longitude'
+      : 'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
+
+  /// Opens Apple Maps on Apple devices or Google Maps otherwise, centered on
+  /// [latitude], [longitude].
   static Future<bool> openGoogleMaps(double latitude, double longitude) {
     return launchUrlString(
-      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+      _mapCoordinatesUrl(latitude, longitude),
       mode: LaunchMode.externalApplication,
     );
   }
@@ -148,8 +158,7 @@ final class AppLauncher {
     required double latitude,
     required double longitude,
   }) async {
-    final url =
-        'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
+    final url = _mapCoordinatesUrl(latitude, longitude);
     final uri = Uri.parse(url);
 
     if (kIsWeb) {

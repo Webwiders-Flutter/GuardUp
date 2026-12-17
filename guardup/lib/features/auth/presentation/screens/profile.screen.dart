@@ -19,6 +19,7 @@ import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/bloc/auth_event.dart';
 import '/features/auth/bloc/auth_state.dart';
 import '/features/blocking/blocking.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
@@ -374,6 +375,7 @@ class ProfileScreen extends StatelessWidget {
       hourlyRate: 0,
       avatarAssetPath: avatar,
       isVerified: true,
+      showRating: false,
       onTap: () => context.push(EditProfileScreen.route),
     );
   }
@@ -388,6 +390,7 @@ class _ProfileCard extends StatelessWidget {
   final num hourlyRate;
   final String avatarAssetPath;
   final bool isVerified;
+  final bool showRating;
   final VoidCallback? onTap;
 
   const _ProfileCard({
@@ -399,6 +402,7 @@ class _ProfileCard extends StatelessWidget {
     required this.avatarAssetPath,
     required this.onTap,
     this.isVerified = true,
+    this.showRating = true,
   });
 
   void _openImagePreview(BuildContext context) {
@@ -479,36 +483,27 @@ class _ProfileCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                AppSpacing.xs.h,
-                Row(
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: AppSizes.iconSm,
-                      color: context.colors.primary,
-                    ),
-                    AppSpacing.xxs.w,
-                    Text(
-                      rating.toStringAsFixed(1),
-                      style: context.textTheme.labelSmall?.colour(
-                        context.colors.primary,
-                      ),
-                    ),
-                    AppSpacing.sm.w,
-                    Text('•', style: context.textTheme.labelSmall),
-                    AppSpacing.sm.w,
-                    Expanded(
-                      child: Text(
-                        location,
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.onSurfaceVariant,
+                if (showRating) ...[
+                  AppSpacing.xs.h,
+                  Row(
+                    children: [
+                      RatingStars(rating: rating, size: AppSizes.iconSm),
+                      AppSpacing.sm.w,
+                      Text('•', style: context.textTheme.labelSmall),
+                      AppSpacing.sm.w,
+                      Expanded(
+                        child: Text(
+                          location,
+                          style: context.textTheme.labelSmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

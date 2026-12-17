@@ -92,13 +92,17 @@ class _Breakdown extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      context.l10n.hoursTimesRate(
-                        period.totalHours,
-                        entry.rate.toUsd,
+                    Expanded(
+                      child: Text(
+                        context.l10n.hoursTimesRate(
+                          period.totalHours,
+                          entry.rate.toUsd,
+                        ),
+                        style: muted,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      style: muted,
                     ),
+                    AppSpacing.sm.w,
                     Text(
                       (entry.rate * period.totalHours).toUsd,
                       style: context.textTheme.titleSmall?.bold().colour(

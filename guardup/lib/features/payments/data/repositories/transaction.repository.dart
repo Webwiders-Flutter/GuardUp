@@ -17,10 +17,34 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
         tableName: DatabaseTables.transactions,
         fromJson: TransactionModel.fromJson,
         entityName: 'transaction',
-        searchFields: const [JsonKeys.title],
+        searchFields: const [
+          JsonKeys.title,
+          JsonKeys.gateway,
+          JsonKeys.gatewayId,
+        ],
         primarySortColumn: JsonKeys.createdAt,
         primarySortAscending: false,
       );
+
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  @override
+  String? buildSearchFilter(String queryStr) {
+    final sanitized = queryStr.replaceAll('"', '').trim();
+    if (sanitized.isEmpty) return null;
+    final filters = <String>[
+      ...searchFields.map((field) => '$field.ilike."%$sanitized%"'),
+      if (_uuidRegex.hasMatch(sanitized)) ...[
+        '${JsonKeys.id}.eq.$sanitized',
+        '${JsonKeys.referenceId}.eq.$sanitized',
+      ],
+      if (double.tryParse(sanitized) case final amount?)
+        '${JsonKeys.amount}.eq.$amount',
+    ];
+    return filters.join(',');
+  }
 
   /// Fetches paginated transactions for [userId], newest first.
   Future<({List<TransactionModel> data, int total})> getForUser({

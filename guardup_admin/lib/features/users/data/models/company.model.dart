@@ -29,6 +29,7 @@ abstract class CompanyModel with _$CompanyModel {
     double? latitude,
     double? longitude,
     @Default(0.0) double rating,
+    @Default(0) int reviewCount,
     @Default(false) bool isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,

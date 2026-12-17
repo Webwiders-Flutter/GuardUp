@@ -19,7 +19,7 @@ class CompanyRepository extends BaseSupabaseRepository<CompanyModel> {
         tableName: DatabaseTables.companies,
         fromJson: CompanyModel.fromJson,
         entityName: 'company',
-        searchFields: const [JsonKeys.companyName],
+        searchFields: const [JsonKeys.companyName, JsonKeys.address],
         selectColumns: listingSelectColumns,
         primarySortColumn: JsonKeys.createdAt,
         primarySortAscending: false,

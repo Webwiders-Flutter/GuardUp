@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,11 +7,13 @@ import 'package:quick_container/quick_container.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../shared/widgets/misc/skeleton_effect.dart';
+import '/core/constants/app_durations.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -18,15 +22,14 @@ import '/core/state/api_state.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/shared/bloc/pagination/paginated_bloc.dart';
+import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/transactions/transactions_bloc.dart';
 import '../../bloc/wallet_balance/wallet_balance_cubit.dart';
-import '../../data/enums/transaction_reference_type.enum.dart';
 import '../../data/enums/transaction_status.enum.dart';
-import '../../data/enums/transaction_type.enum.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '../../data/models/transaction.model.dart';
 import '../widgets/transaction_card.dart';
@@ -74,10 +77,13 @@ class _MyWalletView extends StatefulWidget {
 
 class _MyWalletViewState extends State<_MyWalletView> {
   late final PaginationController<TransactionModel> _paginationController;
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(_onSearchChanged);
     final bloc = context.read<TransactionsBloc>();
     _paginationController = PaginationController<TransactionModel>(
       initialState: bloc.state.pagination,
@@ -95,8 +101,20 @@ class _MyWalletViewState extends State<_MyWalletView> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
     _paginationController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged() {
+    final term = _searchController.text.trim();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(AppDurations.slow, () {
+      if (!mounted) return;
+      context.read<TransactionsBloc>().add(PaginationSearchChanged(term));
+    });
   }
 
   void _handleWithdraw(double balance) {
@@ -107,29 +125,61 @@ class _MyWalletViewState extends State<_MyWalletView> {
     context.push(MyBankDetailsScreen.route);
   }
 
-  void _selectReferenceType(TransactionReferenceType? referenceType) {
+  void _selectDateRange(DateTime? fromDate, DateTime? toDate) {
     final bloc = context.read<TransactionsBloc>();
     final current = bloc.state.filters;
-    if (current.referenceType == referenceType) return;
     bloc.add(
       TransactionFiltersChanged(
         current.copyWith(
-          referenceType: referenceType,
-          clearReferenceType: referenceType == null,
+          fromDate: fromDate,
+          clearFromDate: fromDate == null,
+          toDate: toDate,
+          clearToDate: toDate == null,
         ),
       ),
     );
   }
 
-  void _selectTransactionType(TransactionType? type) {
-    final bloc = context.read<TransactionsBloc>();
-    final current = bloc.state.filters;
-    if (current.type == type) return;
-    bloc.add(
-      TransactionFiltersChanged(
-        current.copyWith(type: type, clearType: type == null),
-      ),
+  Future<void> _pickCustomDateRange(
+    DateTime? currentFrom,
+    DateTime? currentTo,
+  ) async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2024),
+      lastDate: now,
+      initialDateRange: currentFrom != null && currentTo != null
+          ? DateTimeRange(start: currentFrom, end: currentTo)
+          : null,
     );
+    if (picked == null || !mounted) return;
+    final start = DateTime(
+      picked.start.year,
+      picked.start.month,
+      picked.start.day,
+    );
+    final end = DateTime(
+      picked.end.year,
+      picked.end.month,
+      picked.end.day,
+      23,
+      59,
+      59,
+      999,
+    );
+    _selectDateRange(start, end);
+  }
+
+  void _selectPresetDays(int days) {
+    final now = DateTime.now();
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: days - 1));
+    final end = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+    _selectDateRange(start, end);
   }
 
   void _selectStatus(TransactionStatus? status) {
@@ -256,63 +306,80 @@ class _MyWalletViewState extends State<_MyWalletView> {
         ),
         AppSpacing.md.h,
 
-        // Role-specific filter pills
+        // Search input (ID, title, gateway, or amount)
+        Padding(
+          padding: context.horizontalEdgeInsets,
+          child: AppTextField.search(
+            controller: _searchController,
+            size: AppInputSize.small,
+            decoration: InputDecoration(
+              hintText: context.l10n.searchTransactions,
+            ),
+          ),
+        ),
+        AppSpacing.md.h,
+
+        // Date range filter pills
         BlocBuilder<TransactionsBloc, TransactionsState>(
           buildWhen: (prev, curr) =>
-              prev.filters.referenceType != curr.filters.referenceType ||
-              prev.filters.type != curr.filters.type,
+              prev.filters.fromDate != curr.filters.fromDate ||
+              prev.filters.toDate != curr.filters.toDate,
           builder: (context, state) {
-            if (isCustomer) {
-              final selected = state.filters.referenceType;
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: context.horizontalEdgeInsets,
-                child: Row(
-                  children: [
-                    _buildFilterPill(
-                      context,
-                      label: context.l10n.allTab,
-                      isSelected: selected == null,
-                      onTap: () => _selectReferenceType(null),
-                    ),
-                    for (final ref in TransactionReferenceType.values) ...[
-                      AppSpacing.sm.w,
-                      _buildFilterPill(
-                        context,
-                        label: _referenceLabel(context, ref),
-                        isSelected: selected == ref,
-                        onTap: () => _selectReferenceType(ref),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            }
+            final from = state.filters.fromDate;
+            final to = state.filters.toDate;
+            final isAll = from == null && to == null;
+            final now = DateTime.now();
+            final todayStart = DateTime(now.year, now.month, now.day);
+            final is7Days =
+                from != null &&
+                to != null &&
+                todayStart
+                        .difference(DateTime(from.year, from.month, from.day))
+                        .inDays ==
+                    6;
+            final is30Days =
+                from != null &&
+                to != null &&
+                todayStart
+                        .difference(DateTime(from.year, from.month, from.day))
+                        .inDays ==
+                    29;
+            final isCustom = !isAll && !is7Days && !is30Days;
+            final customLabel = isCustom && from != null && to != null
+                ? '${from.shortDayMonth} – ${to.shortDayMonth}'
+                : context.l10n.dateRange;
 
-            final selectedType = state.filters.type;
-            return Padding(
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               padding: context.horizontalEdgeInsets,
               child: Row(
                 children: [
                   _buildFilterPill(
                     context,
                     label: context.l10n.allTab,
-                    isSelected: selectedType == null,
-                    onTap: () => _selectTransactionType(null),
+                    isSelected: isAll,
+                    onTap: () => _selectDateRange(null, null),
                   ),
                   AppSpacing.sm.w,
                   _buildFilterPill(
                     context,
-                    label: context.l10n.earnings,
-                    isSelected: selectedType == TransactionType.credit,
-                    onTap: () => _selectTransactionType(TransactionType.credit),
+                    label: context.l10n.last7Days,
+                    isSelected: is7Days,
+                    onTap: () => _selectPresetDays(7),
                   ),
                   AppSpacing.sm.w,
                   _buildFilterPill(
                     context,
-                    label: context.l10n.withdrawals,
-                    isSelected: selectedType == TransactionType.debit,
-                    onTap: () => _selectTransactionType(TransactionType.debit),
+                    label: context.l10n.last30Days,
+                    isSelected: is30Days,
+                    onTap: () => _selectPresetDays(30),
+                  ),
+                  AppSpacing.sm.w,
+                  _buildFilterPill(
+                    context,
+                    label: customLabel,
+                    isSelected: isCustom,
+                    onTap: () => _pickCustomDateRange(from, to),
                   ),
                 ],
               ),
@@ -322,16 +389,6 @@ class _MyWalletViewState extends State<_MyWalletView> {
         AppSpacing.lg.h,
       ],
     );
-  }
-
-  String _referenceLabel(BuildContext context, TransactionReferenceType type) {
-    return switch (type) {
-      TransactionReferenceType.booking => context.l10n.bookingTab,
-      TransactionReferenceType.promotion => context.l10n.promotion,
-      TransactionReferenceType.membership => context.l10n.membership,
-      TransactionReferenceType.registration => context.l10n.registration,
-      TransactionReferenceType.other => context.l10n.other,
-    };
   }
 
   Widget _buildFilterPill(

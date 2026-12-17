@@ -341,7 +341,7 @@ class _BookingsManagementScreenState
             onRowTap: _openDetails,
             load: asyncState.isLoading,
             activeFilter: listKey.status,
-            maxVisibleChips: 6,
+            maxVisibleChips: 8,
             filterChips: BookingFilterChips.list(),
             // Party filter chip: shown when opened from a user's details.
             activeFilters: [

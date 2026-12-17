@@ -53,27 +53,25 @@ void main() {
       await settle(tester);
     }
 
-    Future<void> pickHour(String label, int hour) async {
+    Future<void> pickHour(String label, {required bool pm}) async {
       await tester.tap(find.text(label));
       await settle(tester);
-      if (hour >= 12) {
-        await tester.tap(find.text('PM'));
-        await settle(tester);
-      }
+      await tester.tap(find.text(pm ? 'PM' : 'AM'));
+      await settle(tester);
       await tester.tap(find.text('OK'));
       await settle(tester);
     }
 
     await pickDate('START DATE', start);
     await pickDate('END DATE', end);
-    await pickHour('DAILY START', 9);
+    await pickHour('DAILY START', pm: false);
     expect(period.value, isNull);
-    await pickHour('DAILY END', 21);
+    await pickHour('DAILY END', pm: true);
 
-    expect(
-      period.value,
-      BookingPeriod(startDate: start, endDate: end, startHour: 9, endHour: 21),
-    );
+    expect(period.value, isNotNull);
+    expect(period.value!.startDate, start);
+    expect(period.value!.endDate, end);
+    expect(period.value!.dailyHours, 12);
     expect(find.text('2 days × 12 hrs = 24 hrs'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -95,8 +93,8 @@ void main() {
     await tester.tap(find.byType(InkResponse));
     await settle(tester);
 
-    expect(find.text('56 hrs × \$20'), findsOneWidget);
-    expect(find.text('\$1,120'), findsOneWidget);
+    expect(find.text('56 hrs × \$20.00'), findsOneWidget);
+    expect(find.text('\$1,120.00'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

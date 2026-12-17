@@ -22,6 +22,7 @@ import '/core/extensions/textstyle.extension.dart';
 import '/core/extensions/user_document.extension.dart';
 import '/core/state/api_state.dart';
 import '/features/promotions/promotions.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/body_guard.dart';
 import '/features/booking/booking.dart';
@@ -531,7 +532,6 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
         final initials = companyName.isNotEmpty
             ? companyName.getInitials()
             : 'CO';
-        final rating = (company?.rating ?? 0.0).toStringAsFixed(1);
         final companyType = company?.companyType != null
             ? company!.companyType!.label(context.l10n)
             : 'Agency';
@@ -617,13 +617,10 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.star_rounded,
+                        RatingStars(
+                          rating: company?.rating ?? 0.0,
                           size: AppSizes.iconXs,
-                          color: context.colors.primary,
                         ),
-                        AppSpacing.xs.w,
-                        Text(rating, style: context.textTheme.labelSmall),
                         Text(
                           '  •  ',
                           style: context.textTheme.labelLarge?.colour(

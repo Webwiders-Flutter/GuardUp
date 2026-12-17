@@ -25,6 +25,7 @@ import '/features/booking/presentation/widgets/booking_list_skeleton.dart';
 import '/features/body_guard/presentation/screens/body_guard_profile.screen.dart';
 import '/features/documents/documents.dart';
 import '/features/payments/payments.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/features/settings/settings.dart';
 import '/gen/assets.gen.dart';
 import '/shared/bloc/pagination/pagination_event.dart';
@@ -510,106 +511,95 @@ class _BodyGuardHomeViewState extends State<_BodyGuardHomeView> {
   Widget _buildMetricCards(BuildContext context) {
     return Padding(
       padding: context.horizontalEdgeInsets,
-      child: Row(
-        children: [
-          // Earnings Card: the wallet balance
-          Expanded(
-            child: WrapperCard(
-              onTap: () => context.push(MyWalletScreen.route),
-              padding: AppSpacing.lg.allPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.l10n.earnings,
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  AppSpacing.xs.h,
-                  BlocBuilder<WalletBalanceCubit, ApiState<double>>(
-                    builder: (context, state) => Text(
-                      state.dataOrNull?.toUsd ?? '--',
-                      style: context.textTheme.titleMedium?.bold().colour(
-                        context.colors.primary,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Earnings Card: the wallet balance
+            Expanded(
+              child: WrapperCard(
+                onTap: () => context.push(MyWalletScreen.route),
+                padding: AppSpacing.lg.allPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.earnings,
+                      style: context.textTheme.labelSmall?.colour(
+                        context.colors.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                ],
+                    AppSpacing.xs.h,
+                    BlocBuilder<WalletBalanceCubit, ApiState<double>>(
+                      builder: (context, state) => Text(
+                        state.dataOrNull?.toUsd ?? '--',
+                        style: context.textTheme.titleMedium?.bold().colour(
+                          context.colors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          AppSpacing.sm.w,
+            AppSpacing.sm.w,
 
-          // Bookings Card: accepted and finished bookings
-          Expanded(
-            child: WrapperCard(
-              onTap: () => context.go(BookingListingScreen.route),
-              padding: AppSpacing.lg.allPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.l10n.navBookings,
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.onSurfaceVariant,
+            // Bookings Card: accepted and finished bookings
+            Expanded(
+              child: WrapperCard(
+                onTap: () => context.go(BookingListingScreen.route),
+                padding: AppSpacing.lg.allPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.navBookings,
+                      style: context.textTheme.labelSmall?.colour(
+                        context.colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  AppSpacing.xs.h,
-                  BlocBuilder<BookingCountBloc, ApiState<int>>(
-                    builder: (context, state) => Text(
-                      state.dataOrNull?.toString() ?? '--',
-                      style: context.textTheme.titleMedium?.bold(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          AppSpacing.sm.w,
-
-          // Rating Card: the guard's average rating from their reviews
-          Expanded(
-            child: WrapperCard(
-              padding: AppSpacing.lg.allPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.l10n.rating,
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  AppSpacing.xs.h,
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        context
-                            .select<AuthBloc, double>(
-                              (bloc) => bloc.state.user?.bodyguard?.rating ?? 0,
-                            )
-                            .toStringAsFixed(1),
+                    AppSpacing.xs.h,
+                    BlocBuilder<BookingCountBloc, ApiState<int>>(
+                      builder: (context, state) => Text(
+                        state.dataOrNull?.toString() ?? '--',
                         style: context.textTheme.titleMedium?.bold(),
                       ),
-                      AppSpacing.xxs.w,
-                      Icon(
-                        Icons.star_rounded,
-                        size: AppSizes.iconSm,
-                        color: context.colors.primary,
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+            AppSpacing.sm.w,
+
+            // Rating Card: the guard's average rating from their reviews
+            Expanded(
+              child: WrapperCard(
+                padding: AppSpacing.lg.allPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.rating,
+                      style: context.textTheme.labelSmall?.colour(
+                        context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                    AppSpacing.xs.h,
+                    RatingStars(
+                      rating: context.select<AuthBloc, double>(
+                        (bloc) => bloc.state.user?.bodyguard?.rating ?? 0,
+                      ),
+                      size: AppSizes.iconSm,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

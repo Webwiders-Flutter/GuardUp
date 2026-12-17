@@ -170,6 +170,11 @@ final class JsonKeys {
   /// `is_completed(public.bookings)` computed field: select it by name.
   static const String isCompleted = 'is_completed';
 
+  // Reviews
+  static const String customerName = 'customer_name';
+  static const String customerImageUrl = 'customer_image_url';
+  static const String reviewText = 'review_text';
+
   // Orders & Logistics Keys
   static const String orderNumber = 'order_number';
   static const String supplyType = 'supply_type';

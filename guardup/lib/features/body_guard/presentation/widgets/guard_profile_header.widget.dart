@@ -89,23 +89,22 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                   ),
                 ),
 
-                // Gradient fade overlay at bottom of photo
+                // Dark scrim at bottom of photo so name & rate stay readable
                 Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  height: 60,
-                  child: Container(
+                  height: 100,
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(AppRadius.lg),
+                      ),
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          context.colors.surfaceContainer.withValues(
-                            alpha: 0.2,
-                          ),
-                          context.colors.surfaceContainer.withValues(
-                            alpha: 0.6,
-                          ),
+                          Colors.black.withValues(alpha: 0.55),
+                          Colors.black.withValues(alpha: 0.88),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -206,7 +205,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                                     name,
                                     style: context.textTheme.titleMedium
                                         ?.bold()
-                                        .colour(context.colors.onSurface),
+                                        .colour(Colors.white),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -242,11 +241,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                             context.l10n.rate,
                             style: context.textTheme.labelSmall
                                 ?.copyWith(fontSize: 10)
-                                .colour(
-                                  context.colors.onSurfaceVariant.withValues(
-                                    alpha: 0.6,
-                                  ),
-                                ),
+                                .colour(Colors.white.withValues(alpha: 0.85)),
                           ),
                           Text.rich(
                             TextSpan(
@@ -262,8 +257,7 @@ class GuardProfileHeaderWidget extends StatelessWidget {
                                   style: context.textTheme.labelSmall
                                       ?.copyWith(fontSize: 10)
                                       .colour(
-                                        context.colors.onSurfaceVariant
-                                            .withValues(alpha: 0.6),
+                                        Colors.white.withValues(alpha: 0.85),
                                       ),
                                 ),
                               ],

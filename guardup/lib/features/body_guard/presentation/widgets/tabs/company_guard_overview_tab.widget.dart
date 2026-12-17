@@ -9,6 +9,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/misc/app_expandable_text.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -119,9 +120,21 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
                 _buildMetricRow(
                   context,
                   title: context.l10n.clientRating,
-                  value:
-                      '${bodyguard.rating.toStringAsFixed(1)} ★ (${bodyguard.reviewCount > 0 ? bodyguard.reviewCount : 0} Reviews)',
+                  value: '',
                   valueColor: context.colors.onSurface,
+                  valueWidget: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RatingStars(rating: bodyguard.rating),
+                      AppSpacing.xs.w,
+                      Text(
+                        '(${bodyguard.reviewCount > 0 ? bodyguard.reviewCount : 0})',
+                        style: context.textTheme.bodyMedium?.colour(
+                          context.colors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 AppSpacing.sm.h,
                 _buildMetricRow(
@@ -174,6 +187,7 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
     required String title,
     required String value,
     required Color valueColor,
+    Widget? valueWidget,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -185,11 +199,13 @@ class CompanyGuardOverviewTabWidget extends StatelessWidget {
           ),
         ),
         Flexible(
-          child: Text(
-            value,
-            style: context.textTheme.bodyMedium?.colour(valueColor),
-            textAlign: .right,
-          ),
+          child:
+              valueWidget ??
+              Text(
+                value,
+                style: context.textTheme.bodyMedium?.colour(valueColor),
+                textAlign: .right,
+              ),
         ),
       ],
     );

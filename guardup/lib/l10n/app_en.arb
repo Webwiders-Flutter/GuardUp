@@ -1439,7 +1439,7 @@
     "description": "Accessible label of a star rating",
     "placeholders": {
       "rating": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -2238,7 +2238,7 @@
   "nearBy": "Near By",
   "rated": "Rated",
   "solo": "Solo",
-  "yearsExperienceCount": "{count}+ Years",
+  "yearsExperienceCount": "{count} Years",
   "@yearsExperienceCount": {
     "placeholders": {
       "count": {
@@ -2247,7 +2247,7 @@
     }
   },
   "zeroYears": "0 Years",
-  "yearsShortCount": "{count}+ yrs",
+  "yearsShortCount": "{count} yrs",
   "@yearsShortCount": {
     "placeholders": {
       "count": {
@@ -2294,5 +2294,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "last7Days": "Last 7 Days",
+  "last30Days": "Last 30 Days",
+  "dateRange": "Date Range",
+  "searchTransactions": "Search by ID, title, or amount"
 }

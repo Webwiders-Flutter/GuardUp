@@ -140,15 +140,24 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
     );
   }
 
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  /// Returns whether [value] is a valid UUID string (safe for `id.eq.<uuid>`).
+  static bool isUuid(String value) => _uuidRegex.hasMatch(value.trim());
+
   /// Builds PostgREST filter string for [queryStr].
   /// Subclasses can override this to implement domain-specific search logic
   /// (e.g. combined phone code and phone number parsing).
   String? buildSearchFilter(String queryStr) {
-    final sanitized = queryStr.replaceAll('"', '');
-    final searchFilters = searchFields
-        .map((field) => '$field.ilike."%$sanitized%"')
-        .join(',');
-    return searchFilters.isNotEmpty ? searchFilters : null;
+    final sanitized = queryStr.replaceAll('"', '').trim();
+    if (sanitized.isEmpty) return null;
+    final filters = <String>[
+      if (isUuid(sanitized)) '${JsonKeys.id}.eq.$sanitized',
+      ...searchFields.map((field) => '$field.ilike."%$sanitized%"'),
+    ];
+    return filters.isNotEmpty ? filters.join(',') : null;
   }
 
   @override

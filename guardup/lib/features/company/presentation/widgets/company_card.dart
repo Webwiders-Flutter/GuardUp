@@ -12,6 +12,7 @@ import '/core/extensions/textstyle.extension.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '/shared/widgets/sections/wrapper_card.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '../../data/models/company.model.dart';
 import '/core/extensions/localization.extension.dart';
 
@@ -36,12 +37,16 @@ class CompanyCard extends StatelessWidget {
   /// Optional callback when the "Book now" action button is tapped.
   final VoidCallback? onBookNow;
 
+  /// Whether to show the bookings count chip (hidden on guard details).
+  final bool showBookings;
+
   const CompanyCard({
     super.key,
     required this.company,
     this.onTap,
     this.onAvatarTap,
     this.onBookNow,
+    this.showBookings = true,
   });
 
   @override
@@ -66,19 +71,37 @@ class CompanyCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Name and rating
+                    // Name
+                    Text(
+                      company.displayName,
+                      style: context.textTheme.titleMedium?.bold(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    AppSpacing.xxs.h,
+                    // Rating & reviews (like BodyGuardCard)
                     Row(
                       children: [
+                        RatingStars(
+                          rating: company.rating,
+                          size: AppSizes.iconXs,
+                        ),
+                        Text(
+                          '  •  ',
+                          style: context.textTheme.labelMedium
+                              ?.regular()
+                              .colour(context.colors.onSurfaceVariant),
+                        ),
                         Expanded(
                           child: Text(
-                            company.displayName,
-                            style: context.textTheme.titleMedium?.bold(),
+                            '${company.reviewCount} reviews',
+                            style: context.textTheme.labelMedium
+                                ?.regular()
+                                .colour(context.colors.onSurfaceVariant),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        AppSpacing.sm.w,
-                        _buildRatingPill(context),
                       ],
                     ),
                     if (address.isNotEmpty) ...[
@@ -113,11 +136,12 @@ class CompanyCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         _buildActiveGuardsPill(context),
-                        _buildInfoChip(
-                          context,
-                          Icons.event_available_outlined,
-                          company.bookingsCount,
-                        ),
+                        if (showBookings)
+                          _buildInfoChip(
+                            context,
+                            Icons.event_available_outlined,
+                            company.bookingsCount,
+                          ),
                         _buildInfoChip(
                           context,
                           Icons.workspace_premium_outlined,
@@ -227,34 +251,6 @@ class CompanyCard extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildRatingPill(BuildContext context) {
-    return QuickContainer(
-      radius: AppRadius.sm,
-      color: context.colors.primary.withValues(alpha: 0.15),
-      border: Border.all(
-        color: context.colors.primary.withValues(alpha: 0.4),
-        width: 0.8,
-      ),
-      px: AppSpacing.xs,
-      py: 2,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.star_rounded,
-            size: AppSizes.iconXs,
-            color: context.colors.primary,
-          ),
-          AppSpacing.xxs.w,
-          Text(
-            company.rating.toStringAsFixed(1),
-            style: context.textTheme.labelSmall?.colour(context.colors.primary),
-          ),
-        ],
-      ),
     );
   }
 

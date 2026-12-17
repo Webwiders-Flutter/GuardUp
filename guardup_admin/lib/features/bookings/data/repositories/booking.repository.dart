@@ -33,6 +33,8 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     ${JsonKeys.isCompleted},
     customer:users!bookings_customer_id_fkey(id, name, email, phone_code, phone_number, role, profile_image_url),
     company:companies!bookings_company_id_fkey(id, user_id, company_name, company_phone_code, company_phone_number),
+    review:${DatabaseTables.reviews}(*),
+    location_shares:${DatabaseTables.bookingLocationShares}(*),
     booking_slots:booking_slots!booking_slots_booking_id_fkey(*, bodyguard:bodyguards(*))
   ''';
 

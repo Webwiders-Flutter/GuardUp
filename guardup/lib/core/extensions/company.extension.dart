@@ -11,7 +11,7 @@ extension CompanyModelX on CompanyModel {
 
   String get experienceYearsFormatted =>
       (experienceYears != null && experienceYears! > 0)
-      ? '$experienceYears+ Yrs Exp'
+      ? '$experienceYears Yrs Exp'
       : '0 Yrs Exp';
 
   /// Confirmed bookings, bucketed (`0`-`9`, `10+`, … `1k+`).

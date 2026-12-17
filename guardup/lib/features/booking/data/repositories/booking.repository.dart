@@ -40,7 +40,7 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     ${JsonKeys.isCompleted},
     slots:${DatabaseTables.bookingSlots}(*),
     ${JsonKeys.locationShares}:${DatabaseTables.bookingLocationShares}(*),
-    company:${DatabaseTables.companies}(*),
+    company:${DatabaseTables.companies}(*, user:${DatabaseTables.users}!companies_user_id_fkey(id, name, status, profile_image_url)),
     review:${DatabaseTables.reviews}(*),
     customer:${DatabaseFunctions.customerInfo}
   ''';
@@ -124,24 +124,40 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     return response.count;
   }
 
-  /// The `or()` filter for [search]: booking number, address, or a guard whose
-  /// name matches. `null` when there is nothing to search.
+  /// The `or()` filter for [search]: booking number, address, a guard whose
+  /// name/address matches, or a company whose name/address matches.
   Future<String?> _searchFilter(String? search) async {
     final text = search?.trim().replaceAll('"', '') ?? '';
     if (text.isEmpty) return null;
-    final rows = await client
+    final guardRowsFuture = client
         .from(DatabaseTables.bodyguards)
         .select(JsonKeys.id)
-        .ilike(JsonKeys.name, '%$text%')
+        .or(
+          '${JsonKeys.name}.ilike."%$text%",${JsonKeys.address}.ilike."%$text%"',
+        )
         .limit(200);
+    final companyRowsFuture = client
+        .from(DatabaseTables.companies)
+        .select(JsonKeys.id)
+        .or(
+          '${JsonKeys.companyName}.ilike."%$text%",${JsonKeys.address}.ilike."%$text%"',
+        )
+        .limit(200);
+    final results = await Future.wait([guardRowsFuture, companyRowsFuture]);
     final guardIds = [
-      for (final row in rows as List<dynamic>)
+      for (final row in results[0] as List<dynamic>)
+        (row as Map<String, dynamic>)[JsonKeys.id] as String,
+    ];
+    final companyIds = [
+      for (final row in results[1] as List<dynamic>)
         (row as Map<String, dynamic>)[JsonKeys.id] as String,
     ];
     return [
       buildSearchFilter(text),
       if (guardIds.isNotEmpty)
         '${JsonKeys.bodyguardIds}.ov.{${guardIds.join(',')}}',
+      if (companyIds.isNotEmpty)
+        '${JsonKeys.companyId}.in.(${companyIds.join(',')})',
     ].whereType<String>().join(',');
   }
 

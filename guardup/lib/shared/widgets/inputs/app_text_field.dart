@@ -716,7 +716,10 @@ class _AppTextFieldState extends State<AppTextField> {
 
   // ── Prefix & Suffix Icon Composition ───────────────────────────────────────
 
-  Widget? _buildPrefixIcon({CountryWithPhoneCode? country}) {
+  Widget? _buildPrefixIcon({
+    CountryWithPhoneCode? country,
+    TextStyle? textStyle,
+  }) {
     if (widget.decoration?.prefixIcon != null) {
       return widget.decoration!.prefixIcon;
     }
@@ -727,6 +730,7 @@ class _AppTextFieldState extends State<AppTextField> {
         enabled: widget.enabled && !_effectiveReadOnly,
         fontSize: _sizeSpec.fontSize,
         iconSize: _sizeSpec.iconSize,
+        textStyle: textStyle,
         onSelected: (selected) {
           _selectedCountryNotifier.value = selected;
           widget.onCountryCodeChanged?.call('+${selected.phoneCode}');
@@ -857,11 +861,15 @@ class _AppTextFieldState extends State<AppTextField> {
   InputDecoration _buildDecoration(
     BuildContext context, {
     CountryWithPhoneCode? country,
+    TextStyle? textStyle,
   }) {
     final baseDecoration = (widget.decoration ?? const InputDecoration())
         .applyDefaults(Theme.of(context).inputDecorationTheme);
 
-    final resolvedPrefixIcon = _buildPrefixIcon(country: country);
+    final resolvedPrefixIcon = _buildPrefixIcon(
+      country: country,
+      textStyle: textStyle,
+    );
     final resolvedSuffixIcon = _buildSuffixIcon();
     final isPhonePrefix = _isPhone && country != null;
 
@@ -948,7 +956,11 @@ class _AppTextFieldState extends State<AppTextField> {
       onSaved: widget.onSaved,
       onFieldSubmitted: widget.onFieldSubmitted,
       onEditingComplete: widget.onEditingComplete,
-      decoration: _buildDecoration(context, country: country),
+      decoration: _buildDecoration(
+        context,
+        country: country,
+        textStyle: effectiveStyle,
+      ),
       onTapOutside: (_) => widget.onOutsideTap != null
           ? widget.onOutsideTap!()
           : FocusManager.instance.primaryFocus?.unfocus(),
@@ -965,6 +977,7 @@ class _PhonePrefixSelector extends StatelessWidget {
   final bool enabled;
   final double fontSize;
   final double iconSize;
+  final TextStyle? textStyle;
   final ValueChanged<CountryWithPhoneCode> onSelected;
 
   const _PhonePrefixSelector({
@@ -972,6 +985,7 @@ class _PhonePrefixSelector extends StatelessWidget {
     required this.enabled,
     required this.fontSize,
     required this.iconSize,
+    this.textStyle,
     required this.onSelected,
   });
 
@@ -1012,21 +1026,25 @@ class _PhonePrefixSelector extends StatelessWidget {
                 AppSpacing.xs.w,
                 Text(
                   '+${country.phoneCode}',
-                  style: context.textTheme.bodySmall
-                      ?.size(fontSize)
-                      .colour(
-                        enabled
-                            ? context.colors.surface
-                            : context.colors.onSurfaceVariant,
-                      ),
+                  style:
+                      textStyle ??
+                      context.textTheme.bodyMedium
+                          ?.size(fontSize)
+                          .colour(
+                            enabled
+                                ? context.colors.surface
+                                : context.colors.surface.withValues(alpha: 0.6),
+                          ),
                 ),
                 AppSpacing.xxs.w,
                 Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: iconSize - 2,
-                  color: enabled
-                      ? context.colors.surface
-                      : context.colors.onSurfaceVariant,
+                  color:
+                      textStyle?.color ??
+                      (enabled
+                          ? context.colors.surface
+                          : context.colors.surface.withValues(alpha: 0.6)),
                 ),
                 AppSpacing.xs.w,
                 QuickContainer(

@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '/core/utils/json_converters/double.jsonconverter.dart';
 import '/core/utils/json_converters/time_of_day.jsonconverter.dart';
 import '/features/users/data/models/bodyguard.model.dart';
+import 'billing_window.model.dart';
 
 part 'booking_slot.model.freezed.dart';
 part 'booking_slot.model.g.dart';
@@ -24,6 +25,7 @@ abstract class BookingSlotModel with _$BookingSlotModel {
     @TimeOfDayConverter() required TimeOfDay startTime,
     @TimeOfDayConverter() required TimeOfDay endTime,
     @DoubleConverter() @Default(0.0) double hours,
+    @Default(<BillingWindow>[]) List<BillingWindow> billingWindows,
     DateTime? createdAt,
     DateTime? updatedAt,
     BodyguardModel? bodyguard,

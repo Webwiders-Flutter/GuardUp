@@ -4,12 +4,12 @@ import '../constants/app_constants.dart';
 
 /// Extensions on [num] (covering [double] and [int]) for currency and number formatting.
 extension NumberFormattingExtension on num {
-  /// Formats this number into USD currency format (e.g. `$28,000` or `$245,000.50`).
+  /// Formats this number into USD currency format (e.g. `$28,000.00` or `$245,000.50`).
   String get toUsdAmount {
     final formatter = NumberFormat.currency(
       locale: 'en_US',
       symbol: AppConstants.currencySymbol,
-      decimalDigits: this is double && (this % 1 != 0) ? 2 : 0,
+      decimalDigits: 2,
     );
     return formatter.format(this);
   }

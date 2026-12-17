@@ -30,9 +30,7 @@ class BackIcon extends StatelessWidget {
   void _handleTap(BuildContext context) {
     if (closeKeyboardFirst) {
       final currentFocus = FocusScope.of(context);
-      final isKeyboardOpen =
-          MediaQuery.viewInsetsOf(context).bottom > 0 ||
-          currentFocus.focusedChild != null;
+      final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
       if (isKeyboardOpen) {
         currentFocus.unfocus();

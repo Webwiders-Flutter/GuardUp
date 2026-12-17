@@ -28,6 +28,7 @@ abstract class TransactionModel with _$TransactionModel {
     @JsonKey(unknownEnumValue: TransactionReferenceType.other)
     TransactionReferenceType? referenceType,
     String? gateway,
+    String? gatewayId,
 
     /// The record paid for, matching [referenceType].
     BookingModel? booking,

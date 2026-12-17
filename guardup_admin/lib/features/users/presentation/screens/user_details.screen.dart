@@ -21,12 +21,14 @@ import '/features/transactions/presentation/screens/transactions_management.scre
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/users/di/users.providers.dart';
 import '/core/extensions/riverpod.extension.dart';
+import '/features/users/data/models/review_filters.model.dart';
 import '/features/users/data/models/user_document.model.dart';
 import '/features/users/presentation/controllers/user_review.controller.dart';
 import '/features/users/presentation/controllers/users.controller.dart';
 import '/features/users/presentation/widgets/review.widgets.dart';
 import '/features/users/presentation/widgets/user_availability.section.dart';
 import '/features/users/presentation/widgets/user_membership.section.dart';
+import '/features/users/presentation/widgets/user_reviews_dialog.dart';
 import '/features/users/presentation/widgets/user_bank_accounts.section.dart';
 import '/shared/widgets/admin_layout/app_side_panel.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -354,6 +356,24 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
     );
   }
 
+  UserReviewsKey? get _reviewsKey {
+    final user = widget.user;
+    if (user.role.isCompany && user.company != null) {
+      return (bodyguardId: null, companyId: user.company!.id, customerId: null);
+    }
+    if (user.role.isGuard && user.bodyguard != null) {
+      return (
+        bodyguardId: user.bodyguard!.id,
+        companyId: null,
+        customerId: null,
+      );
+    }
+    if (user.role.isCustomer) {
+      return (bodyguardId: null, companyId: null, customerId: user.id);
+    }
+    return null;
+  }
+
   /// Buttons to what the account has done on the platform. An account that was
   /// never approved has nothing there yet.
   List<Widget> get _links {
@@ -361,6 +381,7 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
     if (!user.status.wasApproved) return const [];
     final isCompany = user.role.isCompany && user.company != null;
     final bookingPartyFilter = _bookingPartyFilter;
+    final reviewsKey = _reviewsKey;
     return [
       if (isCompany) ...[
         AppDetailLink(
@@ -379,6 +400,16 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
           label: 'See Bookings',
           icon: Icons.calendar_month_outlined,
           onPressed: () => _navigateToBookings(context, bookingPartyFilter),
+        ),
+      if (reviewsKey != null)
+        AppDetailLink(
+          label: 'Show Reviews',
+          icon: Icons.reviews_outlined,
+          onPressed: () => UserReviewsDialog.show(
+            context: context,
+            title: '$_userName — Reviews',
+            reviewsKey: reviewsKey,
+          ),
         ),
       if (!user.role.isAdmin)
         AppDetailLink(
@@ -551,11 +582,18 @@ class _UserHeader extends StatelessWidget {
             icon: companyType?.icon ?? Icons.category_outlined,
           ),
           (
-            label: 'In operation',
+            label: 'Experience',
             value: years > 0
                 ? '$years ${years == 1 ? 'year' : 'years'}'
-                : 'Not set',
+                : 'Under 1 year',
             icon: Icons.workspace_premium_outlined,
+          ),
+          (
+            label: 'Rating',
+            value: (company?.rating ?? 0) > 0
+                ? '${company!.rating.toStringAsFixed(1)} (${company.reviewCount})'
+                : 'Not rated',
+            icon: Icons.star_outline_rounded,
           ),
           (
             label: 'Contact person',
@@ -647,6 +685,10 @@ Widget? _companyAbout(BuildContext context, UserModel user) {
     countryCode: user.company?.companyPhoneCode ?? '+91',
   );
   final bio = user.company?.bio?.trim() ?? '';
+  final address = user.company?.address?.trim() ?? '';
+  final latitude = user.company?.latitude;
+  final longitude = user.company?.longitude;
+  final hasMap = latitude != null && longitude != null;
   final services =
       user.serviceListData
           ?.map((s) => s.name)
@@ -656,6 +698,8 @@ Widget? _companyAbout(BuildContext context, UserModel user) {
 
   if (companyPhone.isEmpty &&
       otherEmail.isEmpty &&
+      address.isEmpty &&
+      !hasMap &&
       bio.isEmpty &&
       services.isEmpty) {
     return null;
@@ -668,6 +712,20 @@ Widget? _companyAbout(BuildContext context, UserModel user) {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.sm,
       children: [
+        if (address.isNotEmpty || hasMap)
+          AppDetailTile(
+            label: 'Address',
+            value: address.isNotEmpty ? address : 'Pinned on the map',
+            icon: Icons.location_on_outlined,
+            trailing: hasMap
+                ? AppDetailLink(
+                    label: 'Open in Google Maps',
+                    icon: Icons.map_outlined,
+                    onPressed: () =>
+                        AppLauncher.openGoogleMaps(latitude, longitude),
+                  )
+                : null,
+          ),
         if (companyPhone.isNotEmpty)
           AppDetailTile(
             label: 'Company Phone',

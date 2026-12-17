@@ -77,12 +77,15 @@ final class CompanyBodyguardsRepository
     )
   ''';
 
-  /// Name query filter.
+  /// Name and ID query filter.
   @override
   String? buildSearchFilter(String queryStr) {
     final raw = queryStr.trim().replaceAll('"', '');
     if (raw.isEmpty) return null;
 
+    if (BaseSupabaseRepository.isUuid(raw)) {
+      return '${JsonKeys.id}.eq.$raw,${JsonKeys.name}.ilike."%$raw%"';
+    }
     return '${JsonKeys.name}.ilike."%$raw%"';
   }
 

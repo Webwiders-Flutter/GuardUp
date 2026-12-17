@@ -14,7 +14,7 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
-import '/shared/functionalities/device_location/device_location.dart';
+import '/features/customer/customer.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/booking_tracking/booking_tracking_cubit.dart';
@@ -62,7 +62,6 @@ class _TrackingViewState extends State<_TrackingView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.colors.transparent,
       appBar: AppAppBar.transparent(
         title: context.l10n.trackingTitle,
         fontSize: 14,
@@ -71,7 +70,7 @@ class _TrackingViewState extends State<_TrackingView> {
           if (context.canPop()) {
             context.pop();
           } else {
-            Navigator.of(context).maybePop();
+            context.go(CustomerHomeScreen.route);
           }
         },
       ),

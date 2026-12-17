@@ -41,6 +41,7 @@ final class DatabaseTables {
   /// Company ads (see documentation/promotions.md).
   static const String promotions = "promotions";
   static const String bookingSlots = "booking_slots";
+  static const String bookingLocationShares = "booking_location_shares";
 
   /// Reports and the chats they are about (see documentation/user_reports.md).
   static const String userReports = "user_reports";
@@ -50,4 +51,5 @@ final class DatabaseTables {
 
   /// Wallet / payment ledger entries.
   static const String transactions = "transactions";
+  static const String reviews = "reviews";
 }

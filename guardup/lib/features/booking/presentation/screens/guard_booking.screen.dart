@@ -20,6 +20,7 @@ import '/core/extensions/membership_plan.extension.dart';
 import '/features/payments/data/models/membership_plan.model.dart';
 import '/core/extensions/user_membership.extension.dart';
 import '/features/auth/bloc/auth_bloc.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/booking/bloc/booking_period/booking_period_cubit.dart';
 import '/features/booking/bloc/booking_action/booking_action_cubit.dart';
@@ -320,25 +321,7 @@ class _GuardBookingScreenState extends State<GuardBookingScreen> {
                   AppSpacing.xs.h,
                 ],
 
-                Row(
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: 13,
-                      color: context.colors.primary,
-                    ),
-                    AppSpacing.xxs.w,
-                    Text(
-                      guard.rating.toStringAsFixed(1),
-                      style: context.textTheme.labelSmall
-                          ?.copyWith(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          )
-                          .colour(context.colors.onSurface),
-                    ),
-                  ],
-                ),
+                RatingStars(rating: guard.rating, size: AppSizes.iconXs),
               ],
             ),
           ),

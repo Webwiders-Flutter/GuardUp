@@ -23,6 +23,7 @@ import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
 import '/features/body_guard/data/models/body_guard.model.dart';
 import '/features/company/data/models/company.model.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
@@ -36,6 +37,7 @@ import '../../bloc/location_share_link/location_share_link_cubit.dart';
 import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/fixtures/booking.fixtures.dart';
+import '../../data/models/billing_window.model.dart';
 import '../../data/models/booking.model.dart';
 import '/core/extensions/booking.extension.dart';
 import '../../data/models/booking_slot.model.dart';
@@ -773,20 +775,12 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                       AppSpacing.xxs.h,
                       Row(
                         children: [
-                          Icon(
-                            Icons.star_rounded,
+                          RatingStars(
+                            rating: guards[i].rating,
                             size: AppSizes.iconXs,
-                            color: context.colors.primary,
-                          ),
-                          AppSpacing.xxs.w,
-                          Text(
-                            guards[i].rating.toStringAsFixed(1),
-                            style: context.textTheme.labelSmall
-                                ?.semiBold()
-                                .colour(context.colors.primary),
                           ),
                           Text(
-                            '  •  ${guards[i].experienceYears}+ yrs',
+                            '  •  ${guards[i].experienceYears} yrs',
                             style: context.textTheme.labelSmall?.colour(
                               context.colors.onSurfaceVariant,
                             ),
@@ -1083,6 +1077,19 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
 
   Widget _buildPaymentSummaryCard(BuildContext context, BookingModel booking) {
     final billing = billingOf(booking);
+    final totalBilledHours = billing?.entries.fold<int>(
+      0,
+      (sum, e) => sum + e.windows.billedHours,
+    );
+    final isMultiGuardRange = billing != null && billing.entries.length > 1;
+    final combinedRate = booking.hourlyRates.isNotEmpty
+        ? booking.hourlyRates.fold<double>(0.0, (sum, r) => sum + r)
+        : (booking.calculatedDuration > 0
+              ? booking.subtotalAmount / booking.calculatedDuration
+              : 0.0);
+    final baseLabel = isMultiGuardRange
+        ? '${context.l10n.baseAmount} (${totalBilledHours!} hrs)'
+        : '${context.l10n.baseAmount} (${(totalBilledHours ?? booking.calculatedDuration.round())} hrs x ${combinedRate.toUsd})';
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1096,8 +1103,7 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             height: 24,
           ),
           _SummaryRow(
-            label:
-                '${context.l10n.baseAmount} (${booking.calculatedDuration.round()} hrs x ${(booking.hourlyRates.isNotEmpty ? booking.hourlyRates.fold<double>(0.0, (sum, r) => sum + r) : (booking.calculatedDuration > 0 ? booking.subtotalAmount / booking.calculatedDuration : 0.0)).toUsd})',
+            label: baseLabel,
             value: booking.subtotalAmount.toUsd,
             // How the hours were counted, for bookings that stored it.
             info: billing == null

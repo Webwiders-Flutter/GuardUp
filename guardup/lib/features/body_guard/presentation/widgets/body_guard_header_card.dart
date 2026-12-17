@@ -8,6 +8,7 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/feedbacks/widgets/app_file_preview.dart';
 import '/shared/widgets/sections/app_image.dart';
@@ -118,18 +119,7 @@ class BodyGuardHeaderCard extends StatelessWidget {
                 AppSpacing.xs.h,
                 Row(
                   children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: AppSizes.iconSm,
-                      color: context.colors.primary,
-                    ),
-                    AppSpacing.xxs.w,
-                    Text(
-                      rating.toStringAsFixed(1),
-                      style: context.textTheme.labelSmall?.colour(
-                        context.colors.primary,
-                      ),
-                    ),
+                    RatingStars(rating: rating, size: AppSizes.iconSm),
                     Text(
                       ' • ',
                       style: context.textTheme.labelSmall?.colour(

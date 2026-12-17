@@ -7,19 +7,20 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/auth/auth.dart';
+import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/core/extensions/localization.extension.dart';
 
-/// Row of 3 metric summary cards: Experience, Qualifications, and Availability or Verification Status.
+/// Row of 3 metric summary cards: Experience, Rating, and Availability or Verification Status.
 class GuardMetricsRowWidget extends StatelessWidget {
   final String experience;
-  final String qualifications;
+  final double rating;
   final BodyguardAvailabilityStatus status;
   final UserStatus? verificationStatus;
 
   const GuardMetricsRowWidget({
     super.key,
     this.experience = '0 yrs',
-    this.qualifications = 'Not specified',
+    this.rating = 0.0,
     this.status = BodyguardAvailabilityStatus.notSet,
     this.verificationStatus,
   });
@@ -63,17 +64,12 @@ class GuardMetricsRowWidget extends StatelessWidget {
         ),
         AppSpacing.sm.w,
 
-        // 2. Qualifications
+        // 2. Rating
         Expanded(
           child: _buildMetricBox(
             context,
-            label: context.l10n.qualifications,
-            valueWidget: Text(
-              qualifications,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall,
-            ),
+            label: context.l10n.rating,
+            valueWidget: RatingStars(rating: rating, size: 12),
           ),
         ),
         AppSpacing.sm.w,
