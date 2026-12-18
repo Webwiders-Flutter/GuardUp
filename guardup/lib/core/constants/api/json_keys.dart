@@ -48,7 +48,7 @@ final class JsonKeys {
   /// belonging to this company (migration 20261126000006_company_active_guards_count.sql).
   static const String activeGuards = 'active_guards';
 
-  /// Computed field `confirmed_bookings(companies)`: count of CONFIRMED
+  /// Computed field `confirmed_bookings(companies)`: count of CONFIRMED + COMPLETED
   /// bookings of this company (migration 20261204000001_company_confirmed_bookings_count.sql).
   static const String confirmedBookings = 'confirmed_bookings';
 

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/error/api_exception.dart';
 
@@ -146,6 +147,40 @@ abstract class BaseSupabaseRepository<T> implements BaseRepository<T> {
 
   /// Returns whether [value] is a valid UUID string (safe for `id.eq.<uuid>`).
   static bool isUuid(String value) => _uuidRegex.hasMatch(value.trim());
+
+  /// Ids of `users` whose name, email or phone number match [queryStr].
+  ///
+  /// Used to extend a list search to the related user (customer, payer):
+  /// PostgREST cannot OR a parent column with an embedded one, so the ids are
+  /// looked up first and added as `<column>.in.(ids)` to the search filter.
+  Future<List<String>> findMatchingUserIds(String queryStr) async {
+    final sanitized = queryStr.replaceAll(RegExp(r'[",()]'), '').trim();
+    if (sanitized.isEmpty) return const [];
+    final rows = await client
+        .from(DatabaseTables.users)
+        .select(JsonKeys.id)
+        .or(
+          [
+            '${JsonKeys.name}.ilike."%$sanitized%"',
+            '${JsonKeys.email}.ilike."%$sanitized%"',
+            '${JsonKeys.mobileNumber}.ilike."%$sanitized%"',
+          ].join(','),
+        )
+        .limit(200);
+    return [for (final row in rows) row[JsonKeys.id] as String];
+  }
+
+  /// [buildSearchFilter] extended with `<userColumn>.in.(matching user ids)`.
+  Future<String?> buildSearchFilterWithUsers(
+    String queryStr,
+    String userColumn,
+  ) async {
+    final base = buildSearchFilter(queryStr);
+    final ids = await findMatchingUserIds(queryStr);
+    final byUser = ids.isEmpty ? null : '$userColumn.in.(${ids.join(',')})';
+    final parts = [?base, ?byUser];
+    return parts.isEmpty ? null : parts.join(',');
+  }
 
   /// Builds PostgREST filter string for [queryStr].
   /// Subclasses can override this to implement domain-specific search logic

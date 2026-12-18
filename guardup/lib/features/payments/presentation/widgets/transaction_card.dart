@@ -86,101 +86,132 @@ class TransactionCard extends StatelessWidget {
     final resolvedTap = _resolveTap(context);
     final gatewayLine = _gatewayLine;
 
-    final content = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final statusColor = transaction.status.color(context);
+
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        QuickContainer(
-          w: 42,
-          h: 42,
-          shape: QuickContainerShape.circle,
-          color: iconCardBgColor,
-          alignment: Alignment.center,
-          borderColor: iconCardBgColor,
-          child: Icon(
-            transaction.type.icon,
-            color: iconColor,
-            size: AppSizes.iconMd,
-          ),
-        ),
-        AppSpacing.md.w,
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                transaction.title,
-                style: context.textTheme.titleSmall?.bold(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            QuickContainer(
+              w: 44,
+              h: 44,
+              radius: AppRadius.md,
+              color: iconCardBgColor,
+              alignment: Alignment.center,
+              child: Icon(
+                transaction.type.icon,
+                color: iconColor,
+                size: AppSizes.iconMd,
               ),
-              AppSpacing.xxs.h,
-              Text(
-                transaction.dateTime.formattedDateTime,
-                style: context.textTheme.labelSmall?.colour(
-                  context.colors.onSurfaceVariant,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            ),
+            AppSpacing.md.w,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    transaction.title,
+                    style: context.textTheme.titleSmall?.bold(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  AppSpacing.xxs.h,
+                  Text(
+                    transaction.dateTime.formattedDateTime,
+                    style: context.textTheme.labelSmall?.colour(
+                      context.colors.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              if (gatewayLine != null) ...[
-                AppSpacing.xxs.h,
+            ),
+            AppSpacing.sm.w,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
+                  '${transaction.type.prefix}${transaction.amount.toUsd}',
+                  style: context.textTheme.titleMedium?.bold().colour(
+                    iconColor,
+                  ),
+                ),
+                AppSpacing.xs.h,
+                QuickContainer(
+                  radius: AppRadius.full,
+                  color: statusColor.withValues(alpha: 0.12),
+                  px: AppSpacing.sm,
+                  py: 2.0,
+                  child: Text(
+                    transaction.status.label,
+                    style: context.textTheme.labelSmall?.semiBold().colour(
+                      statusColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        AppSpacing.smd.h,
+        Row(
+          children: [
+            Flexible(
+              child: GestureDetector(
+                onTap: () => _copyId(context),
+                behavior: HitTestBehavior.opaque,
+                child: QuickContainer(
+                  radius: AppRadius.sm,
+                  color: context.colors.surfaceDim,
+                  px: AppSpacing.sm,
+                  py: AppSpacing.xs,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'ID: ${transaction.id}',
+                          style: context.textTheme.labelSmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      AppSpacing.xs.w,
+                      Icon(
+                        Icons.copy_rounded,
+                        size: AppSizes.iconXs,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (gatewayLine != null) ...[
+              AppSpacing.sm.w,
+              Expanded(
+                child: Text(
                   gatewayLine,
+                  textAlign: TextAlign.end,
                   style: context.textTheme.labelSmall?.colour(
                     context.colors.onSurfaceVariant,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-              ],
-              AppSpacing.xxs.h,
-              GestureDetector(
-                onTap: () => _copyId(context),
-                behavior: HitTestBehavior.opaque,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'ID: ${transaction.id}',
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    AppSpacing.xs.w,
-                    Icon(
-                      Icons.copy_rounded,
-                      size: AppSizes.iconXs,
-                      color: context.colors.onSurfaceVariant,
-                    ),
-                  ],
-                ),
               ),
-            ],
-          ),
-        ),
-        AppSpacing.sm.w,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${transaction.type.prefix}${transaction.amount.toUsd}',
-              style: context.textTheme.titleSmall?.bold().colour(iconColor),
-            ),
-            AppSpacing.xxs.h,
-            Text(
-              transaction.status.label,
-              style: context.textTheme.labelSmall?.colour(
-                transaction.status.color(context),
-              ),
-            ),
+            ] else
+              const Spacer(),
             if (resolvedTap != null) ...[
-              AppSpacing.xs.h,
+              AppSpacing.xs.w,
               Icon(
                 Icons.chevron_right_rounded,
                 size: AppSizes.iconSm,

@@ -27,7 +27,7 @@ import '/core/extensions/localization.extension.dart';
 /// Features dynamic UI adaptations according to role perspective:
 /// - **Customer Role ([UserRole.customer])**:
 ///   - Highlights the assigned operative (bodyguard avatar with verified badge,
-///     name, specialization tag, star rating, review count, and years of experience).
+///     name, specialization tag, star rating, review count and review count).
 ///   - Completed state with review displays an embedded review & star rating box
 ///     plus a prominent [Book Again] action.
 ///   - Completed state without review displays [Rate & Review →] and [Book Again].
@@ -176,7 +176,17 @@ class BookingCard extends StatelessWidget {
         return aMinutes.compareTo(bMinutes);
       });
     final first = sorted.first;
-    return '${first.startDate.readableDate} • ${first.startTime.format(context)}';
+    final last = List.of(slots)
+      ..sort((a, b) {
+        final dateCmp = a.endDate.compareTo(b.endDate);
+        if (dateCmp != 0) return dateCmp;
+        final aMinutes = a.endTime.hour * 60 + a.endTime.minute;
+        final bMinutes = b.endTime.hour * 60 + b.endTime.minute;
+        return aMinutes.compareTo(bMinutes);
+      });
+    final end = last.last;
+    return '${first.startDate.readableDate} ${first.startTime.format(context)}'
+        ' - ${end.endDate.readableDate} ${end.endTime.format(context)}';
   }
 
   Widget _buildCustomerViewHeader(BuildContext context) {
@@ -199,9 +209,6 @@ class BookingCard extends StatelessWidget {
     final reviewCount = company != null
         ? company.reviewCount
         : guard.reviewCount;
-    final experienceYears = company != null
-        ? (company.experienceYears ?? 0)
-        : guard.experienceYears;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,21 +309,9 @@ class BookingCard extends StatelessWidget {
                       context.colors.onSurfaceVariant,
                     ),
                   ),
-                  Text(
-                    '$reviewCount reviews',
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '  •  ',
-                    style: context.textTheme.labelSmall?.colour(
-                      context.colors.onSurfaceVariant,
-                    ),
-                  ),
                   Expanded(
                     child: Text(
-                      '$experienceYears yrs exp',
+                      '$reviewCount reviews',
                       style: context.textTheme.labelSmall?.colour(
                         context.colors.onSurfaceVariant,
                       ),
@@ -420,6 +415,15 @@ class BookingCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              AppSpacing.xs.h,
+              Text(
+                booking.bookingNumber,
+                style: context.textTheme.labelSmall?.colour(
+                  context.colors.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -458,19 +462,6 @@ class BookingCard extends StatelessWidget {
               : (booking.company?.address?.trim().isNotEmpty == true
                     ? booking.company!.address!
                     : context.l10n.notSpecified),
-        ),
-        AppSpacing.sm.h,
-        _buildInfoRow(
-          context: context,
-          icon: Assets.svg.docPage.svg(
-            width: AppSizes.iconXs,
-            height: AppSizes.iconXs,
-            colorFilter: ColorFilter.mode(
-              context.colors.primary,
-              BlendMode.srcIn,
-            ),
-          ),
-          text: booking.bookingNumber,
         ),
       ],
     );

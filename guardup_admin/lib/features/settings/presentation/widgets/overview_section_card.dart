@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quick_container/quick_container.dart';
 
+import '/core/constants/app_constants.dart';
 import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
@@ -66,14 +67,19 @@ class OverviewSectionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: _buildBookingsSnapshot(context)),
-                  AppSpacing.xl.w,
-                  Expanded(child: _buildWithdrawalsSnapshot(context)),
+                  if (AppConstants.showWithdrawal) ...[
+                    AppSpacing.xl.w,
+                    Expanded(child: _buildWithdrawalsSnapshot(context)),
+                  ] else
+                    const Spacer(),
                 ],
               )
             else ...[
               _buildBookingsSnapshot(context),
-              AppSpacing.lg.h,
-              _buildWithdrawalsSnapshot(context),
+              if (AppConstants.showWithdrawal) ...[
+                AppSpacing.lg.h,
+                _buildWithdrawalsSnapshot(context),
+              ],
             ],
 
             AppSpacing.xl.h,

@@ -65,7 +65,7 @@ abstract class CompanyModel with _$CompanyModel {
     /// Computed field `active_guards`: count of ACTIVE company-managed bodyguards.
     @IntConverter() @Default(0) @JsonKey(includeToJson: false) int activeGuards,
 
-    /// Computed field `confirmed_bookings`: count of CONFIRMED bookings.
+    /// Computed field `confirmed_bookings`: count of CONFIRMED + COMPLETED bookings.
     @IntConverter()
     @Default(0)
     @JsonKey(includeToJson: false)

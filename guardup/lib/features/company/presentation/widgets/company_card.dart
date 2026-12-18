@@ -22,7 +22,7 @@ import '/core/extensions/localization.extension.dart';
 /// - Enclosed in high-end [WrapperCard]
 /// - Left avatar circle with gold border, initials / logo, and online presence badge
 /// - Company title with rating pill, and the office address
-/// - Chips: active operative headcount, booking count and verified experience
+/// - Stats row: active operative headcount, booking count and verified experience
 /// - Full-width "Book now" action button
 class CompanyCard extends StatelessWidget {
   /// The company domain model containing credentials, operational stats, and rating.
@@ -127,30 +127,33 @@ class CompanyCard extends StatelessWidget {
                         ],
                       ),
                     ],
-                    AppSpacing.sm.h,
-
-                    // Active guards, bookings and experience
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _buildActiveGuardsPill(context),
-                        if (showBookings)
-                          _buildInfoChip(
-                            context,
-                            Icons.event_available_outlined,
-                            company.bookingsCount,
-                          ),
-                        _buildInfoChip(
-                          context,
-                          Icons.workspace_premium_outlined,
-                          company.experienceYearsFormatted,
-                          color: context.colors.primary,
-                        ),
-                      ],
-                    ),
                   ],
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.md.h,
+          Divider(color: context.colors.outline, thickness: 0.2, height: 1),
+          AppSpacing.md.h,
+          // Active guards, bookings and experience
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: _buildActiveGuardsStat(context)),
+              if (showBookings)
+                Flexible(
+                  child: _buildStat(
+                    context,
+                    Icons.event_available_outlined,
+                    company.bookingsCount,
+                  ),
+                ),
+              Flexible(
+                child: _buildStat(
+                  context,
+                  Icons.workspace_premium_outlined,
+                  company.experienceYearsFormatted,
+                  color: context.colors.primary,
                 ),
               ),
             ],
@@ -254,54 +257,52 @@ class CompanyCard extends StatelessWidget {
     );
   }
 
-  Widget _buildActiveGuardsPill(BuildContext context) {
-    return QuickContainer(
-      radius: AppRadius.full,
-      color: context.colors.success.withValues(alpha: 0.12),
-      px: AppSpacing.sm,
-      py: 3.0,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          QuickContainer(
-            shape: QuickContainerShape.circle,
-            color: context.colors.success,
-            w: 6,
-            h: 6,
-          ),
-          AppSpacing.xs.w,
-          Text(
+  Widget _buildActiveGuardsStat(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        QuickContainer(
+          shape: QuickContainerShape.circle,
+          color: context.colors.success,
+          w: 8,
+          h: 8,
+        ),
+        AppSpacing.xs.w,
+        Flexible(
+          child: Text(
             '${company.activeGuards.toCountBucketText} Guards Active',
-            style: context.textTheme.labelSmall?.colour(context.colors.success),
+            style: context.textTheme.labelMedium?.colour(
+              context.colors.success,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildInfoChip(
+  Widget _buildStat(
     BuildContext context,
     IconData icon,
     String text, {
     Color? color,
   }) {
     final tone = color ?? context.colors.onSurfaceVariant;
-    return QuickContainer(
-      radius: AppRadius.full,
-      color: context.colors.surfaceDim,
-      px: AppSpacing.sm,
-      py: 3.0,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: AppSizes.iconXs, color: tone),
-          AppSpacing.xxs.w,
-          Text(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: AppSizes.iconSm, color: tone),
+        AppSpacing.xs.w,
+        Flexible(
+          child: Text(
             text,
-            style: context.textTheme.labelSmall?.regular().colour(tone),
+            style: context.textTheme.labelMedium?.regular().colour(tone),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

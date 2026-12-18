@@ -667,7 +667,9 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                           valueListenable: _currentSectionNotifier,
                           builder: (context, currentSection, _) {
                             return AppTabBar.pills(
-                              selectedIndex: currentSection.index,
+                              selectedIndex: SettingsSection.visible
+                                  .indexOf(currentSection)
+                                  .clamp(0, SettingsSection.visible.length - 1),
                               items: SettingsSection.visible.map((section) {
                                 return AppTabItem(
                                   tabName: section.label,
@@ -676,7 +678,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                 );
                               }).toList(),
                               onTap: (index) => _handleSectionSwitch(
-                                SettingsSection.values[index],
+                                SettingsSection.visible[index],
                               ),
                             );
                           },

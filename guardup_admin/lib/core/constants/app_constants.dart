@@ -14,9 +14,13 @@ final class AppConstants {
 
   static const int resendSeconds = 60;
 
-  /// Ask GuardUp is not released yet. Set to false to release it.
+  /// Ask GuardUp and withdrawals are not released yet. Set to false to release
+  /// them.
   static const bool isPrereleased = true;
 
   /// Whether to show Ask GuardUp: always in debug builds, so it can be tested.
   static const bool showAskGuardUp = kDebugMode || !isPrereleased;
+
+  /// Whether to show the withdrawal settings: always in debug builds.
+  static const bool showWithdrawal = kDebugMode || !isPrereleased;
 }

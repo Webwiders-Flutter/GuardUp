@@ -65,11 +65,14 @@ enum SettingsSection {
   final IconData icon;
   final IconData selectedIcon;
 
-  /// Tabs to show. Ask GuardUp can be hidden ([AppConstants.showAskGuardUp]).
-  /// It is last, so a section's [index] is also its tab position.
+  /// Tabs to show. Ask GuardUp ([AppConstants.showAskGuardUp]) and
+  /// Withdrawals ([AppConstants.showWithdrawal]) can be hidden, so a section's
+  /// tab position is its index in this list, not its enum [index].
   static List<SettingsSection> get visible => [
     for (final section in values)
-      if (section != assistant || AppConstants.showAskGuardUp) section,
+      if ((section != assistant || AppConstants.showAskGuardUp) &&
+          (section != withdrawals || AppConstants.showWithdrawal))
+        section,
   ];
 
   const SettingsSection({

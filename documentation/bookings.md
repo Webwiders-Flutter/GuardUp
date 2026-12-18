@@ -199,3 +199,7 @@ Display per role:
 Admin net `> 0` writes a `booking_commission` **credit**, `< 0` a `booking_commission` **debit** of the absolute value (title "membership discount"), `= 0` writes nothing. `get_admin_total_earnings()` is admin credits minus these booking debits. Bookings completed before this migration were credited the tax to the provider; they are not corrected automatically.
 
 `starts_at(bookings)` is a `timestamptz`: the earliest slot start read in `bookings.timezone` (`20261215000011`), so lists ordered by it are in true time order across time zones.
+
+### Admin panel search
+
+In `guardup_admin`, the bookings list search matches `booking_number`, `address`, the customer's name, email or phone, the assigned guards' names and the company name; the transactions list search matches title, gateway id and the paying user's name, email or phone. PostgREST cannot OR a parent column with an embedded one, so `BaseSupabaseRepository.buildSearchFilterWithUsers` first looks up matching `users` ids and adds `customer_id.in.(...)` / `user_id.in.(...)` to the same `or` filter (capped at 200 users).

@@ -23,6 +23,14 @@ final class TransactionRepository
         primarySortAscending: false,
       );
 
+  /// Search over the booking/transaction columns plus the related user
+  /// (name, email, phone), or null when [search] is empty.
+  Future<String?> _searchFilter(String? search) async {
+    final text = search?.trim() ?? '';
+    if (text.isEmpty) return null;
+    return buildSearchFilterWithUsers(text, JsonKeys.userId);
+  }
+
   /// One page of transactions, newest first, matching [filters], with [user]
   /// hydrated from `public.users`.
   @override
@@ -34,11 +42,12 @@ final class TransactionRepository
     TransactionFilters filters = const TransactionFilters(),
     CustomQueryBuilder? customQuery,
   }) async {
+    final searchFilter = await _searchFilter(filters.search ?? search);
     final result = await super.getPaginated(
       page: page,
       pageSize: pageSize,
-      search: filters.search ?? search,
       customQuery: (query) {
+        if (searchFilter != null) query = query.or(searchFilter);
         final status = filters.status;
         if (status != null) {
           query = query.eq(JsonKeys.status, status.apiValue);

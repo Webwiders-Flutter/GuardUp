@@ -41,6 +41,37 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
   static const String _bodyguardSelect =
       '*, company:companies!bodyguards_company_id_fkey(id, user_id, company_name, company_phone_code, company_phone_number)';
 
+  /// Search over booking number and address plus the customer (name, email,
+  /// phone), the assigned guards (name) and the company (name), or null when
+  /// [search] is empty. Related rows are looked up first because PostgREST
+  /// cannot OR a parent column with an embedded one.
+  Future<String?> _searchFilter(String? search) async {
+    final text = search?.trim().replaceAll(RegExp(r'[",()]'), '') ?? '';
+    if (text.isEmpty) return null;
+    final base = await buildSearchFilterWithUsers(text, JsonKeys.customerId);
+
+    final guardRows = await client
+        .from(DatabaseTables.bodyguards)
+        .select(JsonKeys.id)
+        .ilike(JsonKeys.name, '%$text%')
+        .limit(200);
+    final companyRows = await client
+        .from(DatabaseTables.companies)
+        .select(JsonKeys.id)
+        .ilike(JsonKeys.companyName, '%$text%')
+        .limit(200);
+    final guardIds = [for (final r in guardRows) r[JsonKeys.id] as String];
+    final companyIds = [for (final r in companyRows) r[JsonKeys.id] as String];
+
+    return [
+      ?base,
+      if (guardIds.isNotEmpty)
+        '${JsonKeys.bodyguardIds}.ov.{${guardIds.join(',')}}',
+      if (companyIds.isNotEmpty)
+        '${JsonKeys.companyId}.in.(${companyIds.join(',')})',
+    ].join(',');
+  }
+
   /// One page of bookings, newest first, matching [filters].
   @override
   Future<({List<BookingModel> data, int total})> getPaginated({
@@ -50,12 +81,13 @@ final class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     String? search,
     BookingFilters filters = const BookingFilters(),
     CustomQueryBuilder? customQuery,
-  }) {
+  }) async {
+    final searchFilter = await _searchFilter(filters.search ?? search);
     return super.getPaginated(
       page: page,
       pageSize: pageSize,
-      search: filters.search ?? search,
       customQuery: (query) {
+        if (searchFilter != null) query = query.or(searchFilter);
         final status = filters.status;
         if (status != null) {
           query = query.eq(JsonKeys.status, status.apiValue);
