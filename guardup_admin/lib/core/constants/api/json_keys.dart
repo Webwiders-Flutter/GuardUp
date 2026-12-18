@@ -26,6 +26,7 @@ final class JsonKeys {
 
   // Contact Us (`contact_us` uses full_name, unlike users.name)
   static const String contactFullName = 'full_name';
+  static const String contactSubject = 'subject';
   static const String createdAt = 'created_at';
   static const String updatedAt = 'updated_at';
   static const String dealTypePreference = 'deal_type_preference';

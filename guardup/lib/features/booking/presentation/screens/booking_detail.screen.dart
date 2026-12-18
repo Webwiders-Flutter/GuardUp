@@ -21,8 +21,8 @@ import '/core/extensions/textstyle.extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
 import '/core/state/api_state.dart';
 import '/features/auth/auth.dart';
-import '/features/body_guard/data/models/body_guard.model.dart';
-import '/features/company/data/models/company.model.dart';
+import '/features/body_guard/body_guard.dart';
+import '/features/company/company.dart';
 import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/gen/assets.gen.dart';
 import '/shared/widgets/buttons/app_button.dart';
@@ -724,104 +724,116 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                 height: AppSpacing.xl,
               ),
             ],
-            Row(
-              children: [
-                Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    QuickContainer(
-                      mb: 3,
-                      mr: 3,
-                      w: AppSizes.avatarSmd,
-                      h: AppSizes.avatarSmd,
-                      radius: AppRadius.md,
-                      clipBehavior: .hardEdge,
-                      borderColor: context.colors.primary.withValues(
-                        alpha: 0.5,
+            InkWell(
+              borderRadius: AppRadius.md.toBorderRadius,
+              onTap: _isCustomer(context)
+                  ? () => context.push(
+                      GuardDetailScreen.route,
+                      extra: GuardDetailsArgs.fromModel(
+                        guards[i],
+                        isCompanyView: false,
                       ),
-                      borderWidth: 0.8,
-                      color: context.colors.surfaceContainer,
-                      child:
-                          guards[i].profileImageUrl != null &&
-                              guards[i].profileImageUrl!.startsWith('http')
-                          ? AppImage.network(
-                              imageUrl: guards[i].profileImageUrl!,
-                              fit: BoxFit.cover,
-                            )
-                          : Icon(
-                              Icons.person_rounded,
-                              size: AppSizes.iconLg,
-                              color: context.colors.onSurfaceVariant,
-                            ),
-                    ),
-                    if (guards[i].isVerified)
-                      Assets.svg.verifiedShieldBadge.svg(
-                        width: AppSizes.iconSm,
-                        height: AppSizes.iconSm,
-                      ),
-                  ],
-                ),
-                AppSpacing.md.w,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    )
+                  : null,
+              child: Row(
+                children: [
+                  Stack(
+                    alignment: Alignment.bottomRight,
                     children: [
-                      Text(
-                        guards[i].name,
-                        style: context.textTheme.titleSmall?.bold().colour(
-                          context.colors.onSurface,
+                      QuickContainer(
+                        mb: 3,
+                        mr: 3,
+                        w: AppSizes.avatarSmd,
+                        h: AppSizes.avatarSmd,
+                        radius: AppRadius.md,
+                        clipBehavior: .hardEdge,
+                        borderColor: context.colors.primary.withValues(
+                          alpha: 0.5,
                         ),
+                        borderWidth: 0.8,
+                        color: context.colors.surfaceContainer,
+                        child:
+                            guards[i].profileImageUrl != null &&
+                                guards[i].profileImageUrl!.startsWith('http')
+                            ? AppImage.network(
+                                imageUrl: guards[i].profileImageUrl!,
+                                fit: BoxFit.cover,
+                              )
+                            : Icon(
+                                Icons.person_rounded,
+                                size: AppSizes.iconLg,
+                                color: context.colors.onSurfaceVariant,
+                              ),
                       ),
-                      AppSpacing.xxs.h,
-                      Row(
-                        children: [
-                          RatingStars(
-                            rating: guards[i].rating,
-                            size: AppSizes.iconXs,
+                      if (guards[i].isVerified)
+                        Assets.svg.verifiedShieldBadge.svg(
+                          width: AppSizes.iconSm,
+                          height: AppSizes.iconSm,
+                        ),
+                    ],
+                  ),
+                  AppSpacing.md.w,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          guards[i].name,
+                          style: context.textTheme.titleSmall?.bold().colour(
+                            context.colors.onSurface,
                           ),
-                          Text(
-                            '  •  ${guards[i].experienceYears} yrs',
-                            style: context.textTheme.labelSmall?.colour(
-                              context.colors.onSurfaceVariant,
+                        ),
+                        AppSpacing.xxs.h,
+                        Row(
+                          children: [
+                            RatingStars(
+                              rating: guards[i].rating,
+                              size: AppSizes.iconXs,
                             ),
+                            Text(
+                              '  •  ${guards[i].experienceYears} yrs',
+                              style: context.textTheme.labelSmall?.colour(
+                                context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_hoursOf(booking, guards[i]) case final hours?) ...[
+                          AppSpacing.xxs.h,
+                          Text(
+                            context.l10n.hrsCount(hours),
+                            style: context.textTheme.labelSmall
+                                ?.semiBold()
+                                .colour(context.colors.onSurfaceVariant),
                           ),
                         ],
-                      ),
-                      if (_hoursOf(booking, guards[i]) case final hours?) ...[
-                        AppSpacing.xxs.h,
-                        Text(
-                          context.l10n.hrsCount(hours),
-                          style: context.textTheme.labelSmall
-                              ?.semiBold()
-                              .colour(context.colors.onSurfaceVariant),
+                      ],
+                    ),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              (i < booking.hourlyRates.length
+                                      ? booking.hourlyRates[i]
+                                      : guards[i].hourlyRate)
+                                  .toUsd,
+                          style: context.textTheme.titleSmall?.bold().colour(
+                            context.colors.primary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: context.l10n.perHourSlashSpaced,
+                          style: context.textTheme.labelSmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text:
-                            (i < booking.hourlyRates.length
-                                    ? booking.hourlyRates[i]
-                                    : guards[i].hourlyRate)
-                                .toUsd,
-                        style: context.textTheme.titleSmall?.bold().colour(
-                          context.colors.primary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: context.l10n.perHourSlashSpaced,
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (!_isCustomer(context))
               GuardLocationLink(booking: booking, guard: guards[i]),
@@ -1031,44 +1043,56 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             title: context.l10n.company.toUpperCase(),
           ),
           AppSpacing.md.h,
-          Row(
-            children: [
-              QuickContainer(
-                w: AppSizes.avatarLg,
-                h: AppSizes.avatarLg,
-                radius: AppRadius.md,
-                color: context.colors.primary.withValues(alpha: 0.12),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.apartment_rounded,
-                  size: AppSizes.iconLg,
-                  color: context.colors.primary,
+          InkWell(
+            borderRadius: AppRadius.md.toBorderRadius,
+            onTap: _isCustomer(context)
+                ? () => context.push(CompanyDetailsScreen.route, extra: company)
+                : null,
+            child: Row(
+              children: [
+                QuickContainer(
+                  w: AppSizes.avatarLg,
+                  h: AppSizes.avatarLg,
+                  radius: AppRadius.md,
+                  color: context.colors.primary.withValues(alpha: 0.12),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.apartment_rounded,
+                    size: AppSizes.iconLg,
+                    color: context.colors.primary,
+                  ),
                 ),
-              ),
-              AppSpacing.md.w,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      company.displayName,
-                      style: context.textTheme.titleSmall?.bold().colour(
-                        context.colors.onSurface,
-                      ),
-                    ),
-                    if (company.businessEmail?.isNotEmpty == true) ...[
-                      AppSpacing.xxs.h,
+                AppSpacing.md.w,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        company.businessEmail!,
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant,
+                        company.displayName,
+                        style: context.textTheme.titleSmall?.bold().colour(
+                          context.colors.onSurface,
                         ),
                       ),
+                      if (company.businessEmail?.isNotEmpty == true) ...[
+                        AppSpacing.xxs.h,
+                        Text(
+                          company.businessEmail!,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                if (_isCustomer(context))
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: AppSizes.iconMd,
+                    color: context.colors.onSurfaceVariant,
+                  ),
+              ],
+            ),
           ),
         ],
       ),

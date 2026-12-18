@@ -96,6 +96,22 @@ void main() {
       await bloc.close();
     });
 
+    test('a blocked customer keeps the BLOCKED status so the blocked screen shows', () async {
+      const blockedCustomer = UserModel(
+        id: 'c2',
+        name: 'Customer',
+        email: 'c2@test.io',
+        role: UserRole.customer,
+        status: UserStatus.blocked,
+      );
+      when(() => userRepository.getProfile('c2'))
+          .thenAnswer((_) async => blockedCustomer);
+
+      final bloc = await createSettledBloc(initialUserId: 'c2');
+      expect(bloc.state.isBlocked, isTrue);
+      await bloc.close();
+    });
+
     test('Row 2: app start with session but missing profile row emits unauthenticated', () async {
       when(() => userRepository.getProfile('u-missing'))
           .thenAnswer((_) async => null);

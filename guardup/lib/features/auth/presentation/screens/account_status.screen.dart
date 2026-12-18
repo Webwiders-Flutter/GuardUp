@@ -37,11 +37,9 @@ class AccountStatusScreen extends StatelessWidget {
         isDeleted || authState.status == UserStatus.deleted;
 
     final badgeText = isAccountDeleted
-        ? 'ACCOUNT DEACTIVATED'
-        : 'ACCOUNT SUSPENDED';
-    final badgeColor = isAccountDeleted
-        ? context.colors.error
-        : context.colors.error;
+        ? context.l10n.accountDeactivatedBadge
+        : context.l10n.accountSuspendedBadge;
+    final badgeColor = context.colors.error;
 
     final titleText = isAccountDeleted
         ? context.l10n.accountDeleted
@@ -67,7 +65,9 @@ class AccountStatusScreen extends StatelessWidget {
             previous.isBlocked != current.isBlocked ||
             previous.isDeleted != current.isDeleted,
         listener: (context, state) {
-          if (!state.isBlocked && !isAccountDeleted) {
+          // Restored only when still signed in: signing out also clears the
+          // blocked status and must not look like an unblock.
+          if (state.isAuthenticated && !state.isBlocked && !isAccountDeleted) {
             AppSnackbar.success(context.l10n.yourAccountAccessHasBeenRestored);
             if (state.isPendingApproval || state.isRejected) {
               context.go(AdminApprovalScreen.route);
@@ -190,7 +190,9 @@ class AccountStatusScreen extends StatelessWidget {
                                       AppSpacing.sm.w,
                                       Expanded(
                                         child: Text(
-                                          'Account: $userIdentifier',
+                                          context.l10n.accountIdentifier(
+                                            userIdentifier,
+                                          ),
                                           style: context.textTheme.bodySmall
                                               ?.colour(
                                                 context.colors.onSurfaceVariant,
@@ -220,7 +222,24 @@ class AccountStatusScreen extends StatelessWidget {
                             size: AppSizes.iconSmd,
                           ),
                           onPressed: () {
-                            context.push(ContactUsScreen.route);
+                            context.push(
+                              ContactUsScreen.route,
+                              extra: ContactUsArgs(
+                                subject: isAccountDeleted
+                                    ? context.l10n.contactSubjectAccountDeleted
+                                    : context
+                                          .l10n
+                                          .contactSubjectAccountSuspended,
+                                message: isAccountDeleted
+                                    ? context.l10n.contactMessageAccountDeleted(
+                                        userIdentifier,
+                                      )
+                                    : context.l10n
+                                          .contactMessageAccountSuspended(
+                                            userIdentifier,
+                                          ),
+                              ),
+                            );
                           },
                         ),
                         AppSpacing.md.h,

@@ -8,8 +8,9 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/settings/settings.dart';
-import '/core/services/launcher/app_launcher.service.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/features/legal/presentation/screens/contact_us.screen.dart';
+import '/shared/widgets/sections/support_contact_section.dart';
 
 /// Full-screen view shown when the platform is marked as under maintenance.
 class AppMaintenanceScreen extends StatelessWidget {
@@ -119,67 +120,15 @@ class AppMaintenanceScreen extends StatelessWidget {
                   AppSpacing.xxl.h,
 
                   // Support Section
-                  if (settings != null) ...[
-                    Divider(
-                      color: context.colors.borderColor.withValues(alpha: 0.4),
+                  SupportContactSection(
+                    settings: settings,
+                    contactArgs: ContactUsArgs(
+                      subject: l10n.contactSubjectMaintenance,
+                      message: l10n.contactMessageMaintenance,
                     ),
-                    AppSpacing.md.h,
-                    Text(
-                      l10n.needUrgentAssistance,
-                      style: context.textTheme.bodySmall?.semiBold().colour(
-                        context.colors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (settings!.supportHours != null &&
-                        settings!.supportHours!.isNotEmpty) ...[
-                      (AppSpacing.xs / 2).h,
-                      Text(
-                        settings!.supportHours!,
-                        style: context.textTheme.labelSmall?.colour(
-                          context.colors.onSurfaceVariant.withValues(
-                            alpha: 0.7,
-                          ),
-                        ),
-                      ),
-                    ],
-                    AppSpacing.md.h,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // WhatsApp
-                        IconButton.filledTonal(
-                          onPressed: () {
-                            AppLauncher.openWhatsApp(
-                              phone: settings!.supportWhatsappPhoneNumber,
-                              message: l10n.maintenanceWhatsAppMessage,
-                            );
-                          },
-                          icon: const Icon(Icons.chat_bubble_outline_rounded),
-                        ),
-                        AppSpacing.md.w,
-                        // Call
-                        IconButton.filledTonal(
-                          onPressed: () {
-                            AppLauncher.callPhone(
-                              settings!.supportCallPhoneNumber,
-                            );
-                          },
-                          icon: const Icon(Icons.phone_outlined),
-                        ),
-                        AppSpacing.md.w,
-                        // Email
-                        IconButton.filledTonal(
-                          onPressed: () {
-                            AppLauncher.sendEmail(
-                              email: settings!.supportEmail,
-                              subject: l10n.maintenanceEmailSubject,
-                            );
-                          },
-                          icon: const Icon(Icons.mail_outline_rounded),
-                        ),
-                      ],
-                    ),
-                  ],
+                    whatsAppMessage: l10n.maintenanceWhatsAppMessage,
+                    emailSubject: l10n.maintenanceEmailSubject,
+                  ),
                 ],
               ),
             ),

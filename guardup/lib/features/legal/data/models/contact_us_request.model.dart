@@ -9,6 +9,7 @@ class ContactUsRequest {
     required this.role,
     required this.fullName,
     required this.email,
+    this.subject,
     required this.message,
     this.status = ContactUsStatus.pending,
   });
@@ -17,6 +18,7 @@ class ContactUsRequest {
   final UserRole role;
   final String fullName;
   final String email;
+  final String? subject;
   final String message;
   final ContactUsStatus status;
 
@@ -26,6 +28,7 @@ class ContactUsRequest {
       JsonKeys.role: role.apiValue,
       JsonKeys.fullName: fullName.trim(),
       JsonKeys.email: email.trim(),
+      if (subject?.trim().isNotEmpty == true) JsonKeys.subject: subject!.trim(),
       JsonKeys.message: message.trim(),
       JsonKeys.status: status.apiValue,
     };

@@ -11,7 +11,7 @@ Amounts show as `$12.50` (`usd`) or `EUR 12.50`.
 | Reason | Type | Who | Title |
 |---|---|---|---|
 | `booking_payment` | debit | customer | Payment successful |
-| `booking_refund` | credit | customer | Refund issued |
+| `booking_refund` | credit | customer | Refund issued: "$X for booking N has been refunded to your original payment method. It may take 5-10 business days to appear in your account." (wording from `20261218000002_refund_notification_wording.sql`) |
 | `booking_payout` | credit | guard / company | Booking earnings received |
 | `booking_commission` | credit | admin | Commission earned |
 | `booking_commission` | debit | admin | Membership discount absorbed |

@@ -573,6 +573,8 @@
     "description": "Edit information button label"
   },
   "contactUs": "Contact Us",
+  "whatsApp": "WhatsApp",
+  "callAction": "Call",
   "@contactUs": {
     "description": "Contact Us screen and card title"
   },
@@ -1071,6 +1073,18 @@
   "@callSupport": {
     "description": "Tooltip for call support icon"
   },
+  "contactSubjectMaintenance": "App under maintenance - need help",
+  "contactMessageMaintenance": "Hello GuardUp Support,\n\nThe app shows that it is under maintenance and I cannot use it. Could you please tell me when it will be available again?\n\nThank you.",
+  "contactSubjectForceUpdate": "Cannot update the app",
+  "contactMessageForceUpdate": "Hello GuardUp Support,\n\nThe app asks me to update to version {version} but I am not able to. Could you please help me with the update?\n\nThank you.",
+  "@contactMessageForceUpdate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "forceUpdateEmailSubject": "GuardUp App Update Help",
   "maintenanceEmailSubject": "GuardUp App Maintenance Inquiry",
   "@maintenanceEmailSubject": {
     "description": "Default email subject for maintenance inquiry"
@@ -1651,7 +1665,37 @@
   "accountDeleted": "Account Deleted",
   "accountSuspended": "Account Suspended",
   "yourAccountHasBeenDeletedAll": "Your account has been deleted. All operational privileges, memberships, and records have been terminated.",
-  "yourAccountAccessHasBeenSuspended": "Your account access has been suspended by an administrator due to security compliance or terms of service violations.",
+  "yourAccountAccessHasBeenSuspended": "Your account has been suspended by an administrator, so you can no longer use GuardUp for now. Your bookings and data are kept safe. If you think this is a mistake, or want to know more, please contact our support team.",
+  "subject": "Subject",
+  "subjectHint": "What is this about?",
+  "contactSubjectAccountSuspended": "Account suspended - request for review",
+  "contactSubjectAccountDeleted": "Account deleted - need help",
+  "contactMessageAccountSuspended": "Hello GuardUp Support,\n\nMy account ({identifier}) has been suspended and I can no longer use the app. Could you please tell me the reason and what I need to do to get it restored?\n\nThank you.",
+  "@contactMessageAccountSuspended": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "contactMessageAccountDeleted": "Hello GuardUp Support,\n\nMy account ({identifier}) shows as deleted. Could you please confirm what happened and whether it can be restored?\n\nThank you.",
+  "@contactMessageAccountDeleted": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSuspendedBadge": "ACCOUNT SUSPENDED",
+  "accountDeactivatedBadge": "ACCOUNT DEACTIVATED",
+  "accountIdentifier": "Account: {identifier}",
+  "@accountIdentifier": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
   "failedToUpdateProfile": "Failed to update profile",
   "yourApplicationWasRejectedPleaseReview": "Your application was rejected. Please review feedback and resubmit.",
   "failedToCheckStatusPleaseCheck": "Failed to check status. Please check your connection.",

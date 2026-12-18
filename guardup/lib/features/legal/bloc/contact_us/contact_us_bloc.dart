@@ -40,6 +40,7 @@ class ContactUsBloc extends Bloc<ContactUsEvent, ContactUsState> {
         role: role,
         fullName: event.submission.fullName,
         email: event.submission.email,
+        subject: event.submission.subject,
         message: event.submission.message,
         status: ContactUsStatus.pending,
       );

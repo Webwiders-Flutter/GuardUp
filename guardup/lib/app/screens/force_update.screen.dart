@@ -8,8 +8,9 @@ import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/features/settings/settings.dart';
-import '/core/services/launcher/app_launcher.service.dart';
 import '/shared/widgets/buttons/app_button.dart';
+import '/features/legal/presentation/screens/contact_us.screen.dart';
+import '/shared/widgets/sections/support_contact_section.dart';
 
 /// Full-screen non-dismissible view when a mandatory update is required.
 class ForceUpdateScreen extends StatelessWidget {
@@ -177,30 +178,21 @@ class ForceUpdateScreen extends StatelessWidget {
                       onPressed: onUpdateNow,
                     ),
                   ),
-                  AppSpacing.lg.h,
+                  AppSpacing.xxl.h,
 
-                  // Contact support link if stuck
-                  if (settings != null)
-                    TextButton.icon(
-                      onPressed: () {
-                        AppLauncher.openWhatsApp(
-                          phone: settings!.supportWhatsappPhoneNumber,
-                          message: l10n.forceUpdateWhatsAppMessage(
-                            targetVersion,
-                          ),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.help_outline_rounded,
-                        size: AppSpacing.lg + 2,
-                      ),
-                      label: Text(
-                        l10n.havingTroubleUpdating,
-                        style: context.textTheme.bodyMedium?.colour(
-                          context.colors.primary,
-                        ),
-                      ),
+                  // Support Section
+                  SupportContactSection(
+                    settings: settings,
+                    contactArgs: ContactUsArgs(
+                      subject: l10n.contactSubjectForceUpdate,
+                      message: l10n.contactMessageForceUpdate(targetVersion),
                     ),
+                    whatsAppMessage: l10n.forceUpdateWhatsAppMessage(
+                      targetVersion,
+                    ),
+                    emailSubject: l10n.forceUpdateEmailSubject,
+                    emailBody: l10n.forceUpdateWhatsAppMessage(targetVersion),
+                  ),
                 ],
               ),
             ),

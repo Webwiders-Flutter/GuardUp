@@ -12,6 +12,7 @@ the **Help & Support** screen of the admin panel.
 | `user_id` | Sender's account; `NULL` for guests. Set to `NULL` if the user is deleted (`ON DELETE SET NULL`). |
 | `role` | Sender's role at the time (`user_role`), `NULL` for guests |
 | `full_name`, `email`, `message` | Required |
+| `subject` | Short subject, optional (`NULL` for older rows). The app pre-fills it and the message when the user comes from the blocked screen (`ContactUsArgs`). Migration `20261218000001_contact_us_subject.sql` |
 | `status` | `contact_us_status`: `PENDING` (default) → `IN_PROGRESS` → `RESOLVED` / `CLOSED` |
 | `created_at`, `updated_at` | `updated_at` is set by the `set_contact_us_updated_at` trigger on every update |
 

@@ -18,6 +18,7 @@ sealed class ContactUs with _$ContactUs {
     UserRoleType? role,
     required String fullName,
     required String email,
+    String? subject,
     required String message,
     @Default(ContactUsStatus.pending)
     @JsonKey(unknownEnumValue: ContactUsStatus.pending)

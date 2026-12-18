@@ -198,21 +198,16 @@ class _HelpSupportManagementScreenState
         },
       ),
       TableColumn<ContactUs>(
-        title: 'Role',
+        title: 'Subject',
         width: AppSpacing.xxxl * 5,
-        alignment: Alignment.center,
+        alignment: Alignment.centerLeft,
         cellBuilder: (item, index) {
-          if (item.role != null) {
-            return AppChip(
-              color: item.role!.color(context),
-              title: item.role!.label(context.l10n),
-              size: AppChipSize.small,
-            );
-          }
-          return AppChip(
-            color: colors.onSurfaceSecondary,
-            title: 'General / Guest',
-            size: AppChipSize.small,
+          final subject = item.subject?.trim() ?? '';
+          return Text(
+            subject.isEmpty ? '—' : subject,
+            style: context.textTheme.bodyMedium?.decreaseSize(1).semiBold(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           );
         },
       ),
@@ -224,7 +219,9 @@ class _HelpSupportManagementScreenState
           return AppShowMoreText(
             text: item.message,
             maxLines: 2,
-            dialogTitle: '${item.fullName} — Inquiry Message',
+            dialogTitle: item.subject?.trim().isNotEmpty == true
+                ? item.subject!.trim()
+                : '${item.fullName} — Inquiry Message',
             dialogSubtitle: item.email,
           );
         },

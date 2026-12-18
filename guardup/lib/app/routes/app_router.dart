@@ -474,7 +474,8 @@ final class AppRouter {
       ),
       GoRoute(
         path: ContactUsScreen.route,
-        builder: (context, state) => const ContactUsScreen(),
+        builder: (context, state) =>
+            ContactUsScreen(args: state.extra as ContactUsArgs?),
       ),
     ],
   );

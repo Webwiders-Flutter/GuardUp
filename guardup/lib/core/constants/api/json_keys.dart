@@ -103,6 +103,7 @@ final class JsonKeys {
   // Contact Us Keys
   static const String fullName = 'full_name';
   static const String message = 'message';
+  static const String subject = 'subject';
 
   // Legal & Content Keys
   static const String contentType = 'content_type';

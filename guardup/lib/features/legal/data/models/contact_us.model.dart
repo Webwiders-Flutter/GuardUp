@@ -34,6 +34,7 @@ sealed class ContactUsModel with _$ContactUsModel {
     UserRole? role,
     @JsonKey(name: 'full_name') required String fullName,
     required String email,
+    String? subject,
     required String message,
     @JsonKey(name: 'status', fromJson: _statusFromJson, toJson: _statusToJson)
     @Default(ContactUsStatus.pending)
@@ -54,6 +55,7 @@ abstract class ContactUsSubmission with _$ContactUsSubmission {
     required String email,
     @Default('+1') String phoneCode,
     required String mobileNumber,
+    String? subject,
     required String message,
     required DateTime submittedAt,
   }) = _ContactUsSubmission;

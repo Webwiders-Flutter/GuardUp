@@ -37,7 +37,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   AuthState _authenticatedState(UserModel profile) {
-    final effectiveStatus = profile.role == UserRole.customer
+    // Customers need no admin review, so they are ACTIVE, except when an admin
+    // has blocked them: that must reach the blocked screen.
+    final effectiveStatus =
+        profile.role == UserRole.customer &&
+            profile.status != UserStatus.blocked
         ? UserStatus.active
         : profile.status;
     return AuthState.authenticated(

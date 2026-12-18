@@ -186,35 +186,65 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
       );
     }
 
+    // The account row is the one that carries status changes (blocked,
+    // approved, ...), so its stream must never stay dead: when the realtime
+    // channel errors or closes (network drop, app in the background, socket
+    // timeout) it is re-opened after a short delay. Every subscribe replays the
+    // current row, so a change made while it was down is caught up.
+    Timer? resubscribeTimer;
+    var resubscribeAttempt = 0;
+    StreamSubscription<List<Map<String, dynamic>>>? accountSubscription;
+
+    void subscribeAccount() {
+      if (isClosed) return;
+      unawaited(accountSubscription?.cancel());
+
+      void scheduleResubscribe() {
+        if (isClosed) return;
+        resubscribeTimer?.cancel();
+        final seconds = (1 << resubscribeAttempt).clamp(1, 30);
+        if (resubscribeAttempt < 5) resubscribeAttempt++;
+        resubscribeTimer = Timer(Duration(seconds: seconds), subscribeAccount);
+      }
+
+      accountSubscription = client
+          .from(DatabaseTables.users)
+          .stream(primaryKey: [JsonKeys.id])
+          .eq(JsonKeys.id, userId)
+          .listen(
+            (rows) {
+              resubscribeAttempt = 0;
+              if (rows.isEmpty) {
+                AppLogger.w(
+                  'Realtime stream received empty rows for userId=$userId (User might be deleted)',
+                  tag: _tag,
+                );
+                generation++;
+                accountRow = null;
+                lastMerged = null;
+                controller.add(null);
+                return;
+              }
+              final row = rows.first;
+              accountRow = row;
+              watchRelatedTables(row[JsonKeys.role] as String?);
+              emitMerged();
+            },
+            onError: (Object error) {
+              logError(error);
+              scheduleResubscribe();
+            },
+            onDone: scheduleResubscribe,
+          );
+    }
+
     controller = StreamController<UserModel?>(
-      onListen: () {
-        subscriptions.add(
-          client
-              .from(DatabaseTables.users)
-              .stream(primaryKey: [JsonKeys.id])
-              .eq(JsonKeys.id, userId)
-              .listen((rows) {
-                if (rows.isEmpty) {
-                  AppLogger.w(
-                    'Realtime stream received empty rows for userId=$userId (User might be deleted)',
-                    tag: _tag,
-                  );
-                  generation++;
-                  accountRow = null;
-                  lastMerged = null;
-                  controller.add(null);
-                  return;
-                }
-                final row = rows.first;
-                accountRow = row;
-                watchRelatedTables(row[JsonKeys.role] as String?);
-                emitMerged();
-              }, onError: logError),
-        );
-      },
+      onListen: subscribeAccount,
       onCancel: () async {
         isClosed = true;
         mergeDebounce?.cancel();
+        resubscribeTimer?.cancel();
+        await accountSubscription?.cancel();
         for (final subscription in subscriptions) {
           await subscription.cancel();
         }

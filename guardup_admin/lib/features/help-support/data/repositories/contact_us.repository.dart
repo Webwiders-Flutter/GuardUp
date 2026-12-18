@@ -18,6 +18,7 @@ final class ContactUsRepository extends BaseSupabaseRepository<ContactUs> {
         searchFields: const [
           JsonKeys.contactFullName,
           JsonKeys.email,
+          JsonKeys.contactSubject,
           JsonKeys.message,
         ],
         primarySortColumn: JsonKeys.createdAt,
