@@ -11,6 +11,11 @@ enum UserRoleType {
   @JsonValue('ADMIN')
   admin('ADMIN'),
 
+  /// Admin-panel user limited by the permissions of one admin role
+  /// (see documentation/admin_roles_and_permissions.md).
+  @JsonValue('SUBADMIN')
+  subadmin('SUBADMIN'),
+
   @JsonValue('CUSTOMER')
   customer('CUSTOMER'),
 
@@ -25,6 +30,10 @@ enum UserRoleType {
   const UserRoleType(this.apiValue);
 
   bool get isAdmin => this == UserRoleType.admin;
+  bool get isSubAdmin => this == UserRoleType.subadmin;
+
+  /// Admin or sub-admin: an account of the admin panel, not of the platform.
+  bool get isStaff => isAdmin || isSubAdmin;
   bool get isCustomer => this == UserRoleType.customer;
   bool get isGuard => this == UserRoleType.guard;
   bool get isCompany => this == UserRoleType.company;
@@ -40,6 +49,8 @@ enum UserRoleType {
         return 'company';
       case UserRoleType.admin:
         return 'admin';
+      case UserRoleType.subadmin:
+        return 'subadmin';
     }
   }
 
@@ -81,6 +92,8 @@ enum UserRoleType {
     switch (this) {
       case UserRoleType.admin:
         return 'Admin';
+      case UserRoleType.subadmin:
+        return 'Sub Admin';
       case UserRoleType.customer:
         return 'Customer';
       case UserRoleType.guard:
@@ -94,6 +107,8 @@ enum UserRoleType {
     switch (this) {
       case UserRoleType.admin:
         return 'Administrator with full system privileges';
+      case UserRoleType.subadmin:
+        return 'Administrator limited by the permissions of an admin role';
       case UserRoleType.customer:
         return 'Client hiring protection services';
       case UserRoleType.guard:
@@ -106,6 +121,7 @@ enum UserRoleType {
   String redirectionRoute(UserStatus? status) {
     switch (this) {
       case UserRoleType.admin:
+      case UserRoleType.subadmin:
         return DashboardScreen.route;
       case UserRoleType.customer:
       case UserRoleType.guard:
@@ -121,6 +137,8 @@ enum UserRoleType {
     switch (this) {
       case UserRoleType.admin:
         return colors.primary;
+      case UserRoleType.subadmin:
+        return colors.info;
       case UserRoleType.customer:
         return colors.success;
       case UserRoleType.guard:
@@ -140,6 +158,8 @@ enum UserRoleType {
         return Icons.business_outlined;
       case UserRoleType.admin:
         return Icons.admin_panel_settings_outlined;
+      case UserRoleType.subadmin:
+        return Icons.manage_accounts_outlined;
     }
   }
 }

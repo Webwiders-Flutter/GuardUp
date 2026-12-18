@@ -11,6 +11,6 @@ abstract final class ContactUsFilterChips {
     for (final status in ContactUsStatus.values)
       (label: status.label(l10n), value: status),
     for (final role in UserRoleType.values)
-      if (!role.isAdmin) (label: role.label(l10n), value: role),
+      if (!role.isStaff) (label: role.label(l10n), value: role),
   ];
 }

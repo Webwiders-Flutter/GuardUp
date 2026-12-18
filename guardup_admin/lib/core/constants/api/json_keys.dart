@@ -59,6 +59,7 @@ final class JsonKeys {
   static const String companyPhoneNumber = 'company_phone_number';
   static const String registrationStatus = 'status';
   static const String userId = 'user_id';
+  static const String emailSent = 'email_sent';
   static const String bodyguardId = 'bodyguard_id';
 
   // Notification `data` payload keys (also sent with the push)
@@ -350,4 +351,19 @@ final class JsonKeys {
   // Transactions
   static const String gateway = 'gateway';
   static const String gatewayId = 'gateway_id';
+
+  // Admin roles and permissions
+  static const String adminRoleId = 'admin_role_id';
+  static const String adminRole = 'admin_role';
+  static const String adminRoles = 'admin_roles';
+  static const String resource = 'resource';
+  static const String action = 'action';
+  static const String permissions = 'permissions';
+  static const String isSuperAdmin = 'is_super_admin';
+  static const String password = 'password';
+  static const String phone = 'phone';
+  static const String pRoleId = 'p_role_id';
+  static const String pName = 'p_name';
+  static const String pDescription = 'p_description';
+  static const String pPermissions = 'p_permissions';
 }

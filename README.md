@@ -43,6 +43,8 @@ For the admin assistant Ask GuardUp (read-only tools, database functions, cards)
 
 For database performance rules (RLS policies, indexes, Supabase Performance Advisor), see [database_performance.md](documentation/database_performance.md).
 
+For sub-admins, roles and permissions (schema, RLS, Edge Function, admin app), see [admin_roles_and_permissions.md](documentation/admin_roles_and_permissions.md).
+
 For database security rules (function access, storage, Supabase Security Advisor), see [database_security.md](documentation/database_security.md).
 
 For contact / support requests (statuses, RLS, admin Help & Support screen), see [contact_us.md](documentation/contact_us.md).

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -137,6 +140,10 @@ class _NotificationManagementScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final canDelete = ref.can(
+      PermissionResource.notifications,
+      PermissionAction.delete,
+    );
     final asyncState = ref.watch(provider);
     final paginationState =
         asyncState.value ?? const PaginationState<NotificationModel>();
@@ -295,13 +302,14 @@ class _NotificationManagementScreenState
               ],
 
               // Delete Button
-              AppButton.outline(
-                size: .small,
-                type: .danger,
-                tooltip: 'Delete Notification',
-                icon: Icons.delete_outline_rounded,
-                onPressed: () => _onDeleteNotification(item),
-              ),
+              if (canDelete)
+                AppButton.outline(
+                  size: .small,
+                  type: .danger,
+                  tooltip: 'Delete Notification',
+                  icon: Icons.delete_outline_rounded,
+                  onPressed: () => _onDeleteNotification(item),
+                ),
             ],
           );
         },
@@ -320,7 +328,7 @@ class _NotificationManagementScreenState
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        showCheckbox: true,
+        showCheckbox: canDelete,
         onRowTap: _onOpenNotification,
         selectedItemsNotifier: _selectedItemsNotifier,
         selectionActions: [

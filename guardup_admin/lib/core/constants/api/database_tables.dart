@@ -52,4 +52,9 @@ final class DatabaseTables {
   /// Wallet / payment ledger entries.
   static const String transactions = "transactions";
   static const String reviews = "reviews";
+
+  /// Admin roles and their permissions (see
+  /// documentation/admin_roles_and_permissions.md).
+  static const String adminRoles = "admin_roles";
+  static const String permissions = "permissions";
 }

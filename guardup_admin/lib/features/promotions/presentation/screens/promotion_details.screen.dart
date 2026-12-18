@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/promotion.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/string.extension.dart';
@@ -117,31 +120,40 @@ class _PromotionBody extends ConsumerWidget {
         .isLoading;
     final phase = promotion.phaseOn(DateTime.now());
     final isBlocked = promotion.status.isBlocked;
+    final canUpdate = ref.can(
+      PermissionResource.promotions,
+      PermissionAction.update,
+    );
+    final canViewTransactions = ref.can(
+      PermissionResource.transactions,
+      PermissionAction.read,
+    );
 
     return AppDetailPage(
       actions: [
-        AppButton.outline(
-          text: 'See Transactions',
-          size: .small,
-          fullWidth: false,
-          icon: Icons.receipt_long_outlined,
-          onPressed: () {
-            Navigator.of(
-              context,
-              rootNavigator: true,
-            ).popUntil((route) => route is! PopupRoute);
-            context.go(
-              TransactionsManagementScreen.route,
-              extra: TransactionScopeFilter(
-                referenceType: TransactionReferenceType.promotion,
-                referenceId: promotion.id,
-                label: 'Advertisement: ${promotion.title}',
-              ),
-            );
-          },
-        ),
+        if (canViewTransactions)
+          AppButton.outline(
+            text: 'See Transactions',
+            size: .small,
+            fullWidth: false,
+            icon: Icons.receipt_long_outlined,
+            onPressed: () {
+              Navigator.of(
+                context,
+                rootNavigator: true,
+              ).popUntil((route) => route is! PopupRoute);
+              context.go(
+                TransactionsManagementScreen.route,
+                extra: TransactionScopeFilter(
+                  referenceType: TransactionReferenceType.promotion,
+                  referenceId: promotion.id,
+                  label: 'Advertisement: ${promotion.title}',
+                ),
+              );
+            },
+          ),
         // An expired ad is no longer shown, so there is nothing to suspend.
-        if (phase != PromotionPhase.expired)
+        if (canUpdate && phase != PromotionPhase.expired)
           AppButton.outline(
             text: isBlocked ? 'Restore Advertisement' : 'Suspend Advertisement',
             type: isBlocked ? .success : .danger,
@@ -164,13 +176,14 @@ class _PromotionBody extends ConsumerWidget {
 }
 
 /// The advertising company.
-class _CompanySection extends StatelessWidget {
+class _CompanySection extends ConsumerWidget {
   const _CompanySection({required this.promotion});
 
   final PromotionModel promotion;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canOpen = ref.can(PermissionResource.users, PermissionAction.read);
     final company = promotion.company;
     final userId = company?.userId ?? '';
     final phone = (company?.companyPhoneNumber ?? '').toE164(
@@ -180,7 +193,7 @@ class _CompanySection extends StatelessWidget {
     return AppDetailSection(
       title: 'Security Company',
       icon: Icons.business_outlined,
-      trailing: userId.isBlank
+      trailing: userId.isBlank || !canOpen
           ? null
           : AppDetailLink(
               label: 'View',

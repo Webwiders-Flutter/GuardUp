@@ -6,6 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '/core/constants/api/json_keys.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
+import '/core/extensions/settings_section.extension.dart';
+import '/shared/widgets/sections/info_banner.dart';
 import '/core/error/api_exception.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -615,6 +620,16 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final asyncSettings = ref.watch(provider);
+    final canViewSettings = ref.can(
+      PermissionResource.settings,
+      PermissionAction.read,
+    );
+    // Tabs this role may open; a tab is editable only with update on the
+    // resource it belongs to (e.g. Bookings for the booking settings).
+    final tabs = [
+      for (final section in SettingsSection.visible)
+        if (ref.canViewSection(section)) section,
+    ];
 
     return Scaffold(
       backgroundColor: colors.backgroundLight,
@@ -634,6 +649,14 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             if (!hasInit) {
               _syncControllersWithModel(settings);
               hasInit = true;
+            }
+            if (!canViewSettings) {
+              return const Center(
+                child: AppStateView.unauthorized(
+                  message: 'No access',
+                  subtitle: 'Your role cannot view the settings.',
+                ),
+              );
             }
             return RefreshIndicator(
               onRefresh: () async => controller.refreshSettings(),
@@ -667,19 +690,18 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                           valueListenable: _currentSectionNotifier,
                           builder: (context, currentSection, _) {
                             return AppTabBar.pills(
-                              selectedIndex: SettingsSection.visible
+                              selectedIndex: tabs
                                   .indexOf(currentSection)
-                                  .clamp(0, SettingsSection.visible.length - 1),
-                              items: SettingsSection.visible.map((section) {
+                                  .clamp(0, tabs.length - 1),
+                              items: tabs.map((section) {
                                 return AppTabItem(
                                   tabName: section.label,
                                   icon: section.icon,
                                   selectedIcon: section.selectedIcon,
                                 );
                               }).toList(),
-                              onTap: (index) => _handleSectionSwitch(
-                                SettingsSection.visible[index],
-                              ),
+                              onTap: (index) =>
+                                  _handleSectionSwitch(tabs[index]),
                             );
                           },
                         ),
@@ -689,123 +711,154 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                         // ── Active Section Content ──
                         ValueListenableBuilder<SettingsSection>(
                           valueListenable: _currentSectionNotifier,
-                          builder: (context, currentSection, _) {
-                            switch (currentSection) {
-                              case SettingsSection.overview:
-                                return OverviewSectionCard(
-                                  settings: settings,
-                                  onNavigateToSection: _handleSectionSwitch,
-                                );
+                          builder: (context, requested, _) {
+                            final currentSection = tabs.contains(requested)
+                                ? requested
+                                : SettingsSection.overview;
+                            final editable = ref.canEditSection(currentSection);
+                            Widget content() {
+                              switch (currentSection) {
+                                case SettingsSection.overview:
+                                  return OverviewSectionCard(
+                                    settings: settings,
+                                    onNavigateToSection: _handleSectionSwitch,
+                                    sections: tabs.toSet(),
+                                  );
 
-                              case SettingsSection.fees:
-                                return FeesSettingsCard(
-                                  formKey: _feesFormKey,
-                                  bodyguardFeeController:
-                                      _bodyguardFeeController,
-                                  companyFeeController: _companyFeeController,
-                                  adFeeController: _adFeeController,
-                                  minimumHourlyRateController:
-                                      _minimumHourlyRateController,
-                                  maximumHourlyRateController:
-                                      _maximumHourlyRateController,
-                                  adminCommissionPercentageController:
-                                      _adminCommissionPercentageController,
-                                  taxPercentageController:
-                                      _taxPercentageController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.fees:
+                                  return FeesSettingsCard(
+                                    formKey: _feesFormKey,
+                                    bodyguardFeeController:
+                                        _bodyguardFeeController,
+                                    companyFeeController: _companyFeeController,
+                                    adFeeController: _adFeeController,
+                                    minimumHourlyRateController:
+                                        _minimumHourlyRateController,
+                                    maximumHourlyRateController:
+                                        _maximumHourlyRateController,
+                                    adminCommissionPercentageController:
+                                        _adminCommissionPercentageController,
+                                    taxPercentageController:
+                                        _taxPercentageController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.bookings:
-                                return BookingSettingsCard(
-                                  formKey: _bookingsFormKey,
-                                  minimumBookingHoursController:
-                                      _minimumBookingHoursController,
-                                  maxBookingDaysController:
-                                      _maxBookingDaysController,
-                                  defaultStartHourController:
-                                      _defaultStartHourController,
-                                  defaultEndHourController:
-                                      _defaultEndHourController,
-                                  bookingExpiryReminderHoursController:
-                                      _bookingExpiryReminderHoursController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.bookings:
+                                  return BookingSettingsCard(
+                                    formKey: _bookingsFormKey,
+                                    minimumBookingHoursController:
+                                        _minimumBookingHoursController,
+                                    maxBookingDaysController:
+                                        _maxBookingDaysController,
+                                    defaultStartHourController:
+                                        _defaultStartHourController,
+                                    defaultEndHourController:
+                                        _defaultEndHourController,
+                                    bookingExpiryReminderHoursController:
+                                        _bookingExpiryReminderHoursController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.withdrawals:
-                                return WithdrawalSettingsCard(
-                                  formKey: _withdrawalsFormKey,
-                                  minWithdrawAmountController:
-                                      _minWithdrawAmountController,
-                                  maxWithdrawAmountController:
-                                      _maxWithdrawAmountController,
-                                  maxPendingWithdrawRequestsController:
-                                      _maxPendingWithdrawRequestsController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.withdrawals:
+                                  return WithdrawalSettingsCard(
+                                    formKey: _withdrawalsFormKey,
+                                    minWithdrawAmountController:
+                                        _minWithdrawAmountController,
+                                    maxWithdrawAmountController:
+                                        _maxWithdrawAmountController,
+                                    maxPendingWithdrawRequestsController:
+                                        _maxPendingWithdrawRequestsController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.documents:
-                                return DocumentSettingsCard(
-                                  formKey: _documentsFormKey,
-                                  remindExpiryBeforeController:
-                                      _remindExpiryBeforeController,
-                                  extendedBufferDaysController:
-                                      _extendedBufferDaysController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.documents:
+                                  return DocumentSettingsCard(
+                                    formKey: _documentsFormKey,
+                                    remindExpiryBeforeController:
+                                        _remindExpiryBeforeController,
+                                    extendedBufferDaysController:
+                                        _extendedBufferDaysController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.maintenance:
-                                return MaintenanceSettingsCard(
-                                  formKey: _maintenanceFormKey,
-                                  titleController: _maintenanceTitleController,
-                                  messageController:
-                                      _maintenanceMessageController,
-                                  isUnderMaintenanceNotifier:
-                                      _isUnderMaintenanceNotifier,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.maintenance:
+                                  return MaintenanceSettingsCard(
+                                    formKey: _maintenanceFormKey,
+                                    titleController:
+                                        _maintenanceTitleController,
+                                    messageController:
+                                        _maintenanceMessageController,
+                                    isUnderMaintenanceNotifier:
+                                        _isUnderMaintenanceNotifier,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.mobileApps:
-                                return MobileAppsSettingsCard(
-                                  formKey: _mobileAppsFormKey,
-                                  latestIosVersionController:
-                                      _latestIosVersionController,
-                                  minimumIosVersionController:
-                                      _minimumIosVersionController,
-                                  iosUpdateMessageController:
-                                      _iosUpdateMessageController,
-                                  iosAppUrlController: _iosAppUrlController,
-                                  latestAndroidVersionController:
-                                      _latestAndroidVersionController,
-                                  minimumAndroidVersionController:
-                                      _minimumAndroidVersionController,
-                                  androidUpdateMessageController:
-                                      _androidUpdateMessageController,
-                                  androidAppUrlController:
-                                      _androidAppUrlController,
-                                  deeplinkBaseUrlController:
-                                      _deeplinkBaseUrlController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.mobileApps:
+                                  return MobileAppsSettingsCard(
+                                    formKey: _mobileAppsFormKey,
+                                    latestIosVersionController:
+                                        _latestIosVersionController,
+                                    minimumIosVersionController:
+                                        _minimumIosVersionController,
+                                    iosUpdateMessageController:
+                                        _iosUpdateMessageController,
+                                    iosAppUrlController: _iosAppUrlController,
+                                    latestAndroidVersionController:
+                                        _latestAndroidVersionController,
+                                    minimumAndroidVersionController:
+                                        _minimumAndroidVersionController,
+                                    androidUpdateMessageController:
+                                        _androidUpdateMessageController,
+                                    androidAppUrlController:
+                                        _androidAppUrlController,
+                                    deeplinkBaseUrlController:
+                                        _deeplinkBaseUrlController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.support:
-                                return SupportSettingsCard(
-                                  formKey: _supportFormKey,
-                                  emailController: _supportEmailController,
-                                  callPhoneController:
-                                      _supportCallPhoneController,
-                                  callCountryCodeController:
-                                      _supportCallCountryCodeController,
-                                  whatsappPhoneController:
-                                      _supportWhatsappPhoneController,
-                                  whatsappCountryCodeController:
-                                      _supportWhatsappCountryCodeController,
-                                  hoursController: _supportHoursController,
-                                  onChanged: _markDirty,
-                                );
+                                case SettingsSection.support:
+                                  return SupportSettingsCard(
+                                    formKey: _supportFormKey,
+                                    emailController: _supportEmailController,
+                                    callPhoneController:
+                                        _supportCallPhoneController,
+                                    callCountryCodeController:
+                                        _supportCallCountryCodeController,
+                                    whatsappPhoneController:
+                                        _supportWhatsappPhoneController,
+                                    whatsappCountryCodeController:
+                                        _supportWhatsappCountryCodeController,
+                                    hoursController: _supportHoursController,
+                                    onChanged: _markDirty,
+                                  );
 
-                              case SettingsSection.assistant:
-                                return const AssistantSettingsCard();
+                                case SettingsSection.assistant:
+                                  return const AssistantSettingsCard();
+                              }
                             }
+
+                            // Overview only links to other tabs, so it
+                            // stays usable.
+                            final locked =
+                                !editable &&
+                                currentSection != SettingsSection.overview;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (locked) ...[
+                                  const InfoBanner(
+                                    iconData: Icons.lock_outline_rounded,
+                                    heading: 'View-only access',
+                                    description: 'Your role can see these settings but not change them.',
+                                  ),
+                                  AppSpacing.lg.h,
+                                ],
+                                AbsorbPointer(
+                                  absorbing: locked,
+                                  child: content(),
+                                ),
+                              ],
+                            );
                           },
                         ),
 

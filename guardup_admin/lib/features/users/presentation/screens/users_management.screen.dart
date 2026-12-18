@@ -11,6 +11,9 @@ import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -246,6 +249,14 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
           );
           final currentProvider = usersControllerProvider(currentKey);
           final currentController = ref.read(currentProvider.notifier);
+          final canUpdate = ref.can(
+            PermissionResource.users,
+            PermissionAction.update,
+          );
+          final canDelete = ref.can(
+            PermissionResource.users,
+            PermissionAction.delete,
+          );
           final asyncState = ref.watch(currentProvider);
           final paginationState =
               asyncState.value ?? const PaginationState<UserModel>();
@@ -460,49 +471,56 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
                       // ),
                     ] else if (isVerified) ...[
                       // Block button
-                      AppButton.outline(
-                        icon: Icons.block_outlined,
-                        tooltip: 'Block User',
-                        type: .warning,
-                        onPressed: () => _onToggleBlock(item, true),
-                        size: .small,
-                      ),
-                      AppSpacing.sm.w,
+                      if (canUpdate) ...[
+                        AppButton.outline(
+                          icon: Icons.block_outlined,
+                          tooltip: 'Block User',
+                          type: .warning,
+                          onPressed: () => _onToggleBlock(item, true),
+                          size: .small,
+                        ),
+                        AppSpacing.sm.w,
+                      ],
                       // Delete button
-                      AppButton.outline(
-                        icon: Icons.delete_outline_rounded,
-                        tooltip: 'Delete User',
-                        type: .danger,
-                        onPressed: () => _onDeleteUser(item),
-                        size: .small,
-                      ),
+                      if (canDelete)
+                        AppButton.outline(
+                          icon: Icons.delete_outline_rounded,
+                          tooltip: 'Delete User',
+                          type: .danger,
+                          onPressed: () => _onDeleteUser(item),
+                          size: .small,
+                        ),
                     ] else if (isBlocked) ...[
                       // Unblock button
-                      AppButton.outline(
-                        icon: Icons.lock_open_rounded,
-                        tooltip: 'Unblock User',
-                        type: .success,
-                        onPressed: () => _onToggleBlock(item, false),
-                        size: .small,
-                      ),
-                      AppSpacing.sm.w,
+                      if (canUpdate) ...[
+                        AppButton.outline(
+                          icon: Icons.lock_open_rounded,
+                          tooltip: 'Unblock User',
+                          type: .success,
+                          onPressed: () => _onToggleBlock(item, false),
+                          size: .small,
+                        ),
+                        AppSpacing.sm.w,
+                      ],
                       // Delete button
-                      AppButton.outline(
-                        icon: Icons.delete_outline_rounded,
-                        tooltip: 'Delete User',
-                        type: .danger,
-                        onPressed: () => _onDeleteUser(item),
-                        size: .small,
-                      ),
+                      if (canDelete)
+                        AppButton.outline(
+                          icon: Icons.delete_outline_rounded,
+                          tooltip: 'Delete User',
+                          type: .danger,
+                          onPressed: () => _onDeleteUser(item),
+                          size: .small,
+                        ),
                     ] else ...[
                       // Other states: delete only. Approval happens on the details screen.
-                      AppButton.outline(
-                        icon: Icons.delete_outline_rounded,
-                        tooltip: 'Delete User',
-                        type: .danger,
-                        onPressed: () => _onDeleteUser(item),
-                        size: .small,
-                      ),
+                      if (canDelete)
+                        AppButton.outline(
+                          icon: Icons.delete_outline_rounded,
+                          tooltip: 'Delete User',
+                          type: .danger,
+                          onPressed: () => _onDeleteUser(item),
+                          size: .small,
+                        ),
                     ],
 
                     AppSpacing.sm.w,

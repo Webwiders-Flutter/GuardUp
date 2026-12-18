@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '/core/constants/app_constants.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/features/admin_access/data/models/admin_session.model.dart';
+import '/features/admin_access/presentation/screens/admin_roles_management.screen.dart';
+import '/features/admin_access/presentation/screens/sub_admins_management.screen.dart';
 import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
@@ -10,6 +15,7 @@ import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
 import '/features/help-support/presentation/screens/help_support_management.screen.dart';
 import '/features/legal/data/enums/content_type.enum.dart';
+import '/features/legal/presentation/screens/faq_management.screen.dart';
 import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
 import '/features/notifications/presentation/screens/notification_management.screen.dart';
@@ -172,6 +178,25 @@ final class AdminNavigation {
         ),
       ],
     ),
+    if (AppConstants.showAccessControl)
+      (
+        title: 'Access Control',
+        items: const [
+          AdminNavItem(
+            icon: Icons.admin_panel_settings_outlined,
+            label: 'Admin Roles',
+            route: AdminRolesManagementScreen.route,
+            description:
+                'Create roles and choose what each role may view or change',
+          ),
+          AdminNavItem(
+            icon: Icons.manage_accounts_outlined,
+            label: 'Sub Admins',
+            route: SubAdminsManagementScreen.route,
+            description: 'Sub-admin accounts and the role each one has',
+          ),
+        ],
+      ),
     (
       title: 'System',
       items: [
@@ -230,6 +255,97 @@ final class AdminNavigation {
     route: AskGuardUpScreen.route,
     description: 'AI assistant for admin questions',
   );
+
+  /// Resource each page belongs to: the page needs [PermissionAction.read] on
+  /// it. Keys are route prefixes, so detail pages and sub-routes (`/users/...`,
+  /// `/content/...`) are covered too. A route in none of these lists is open to
+  /// every admin (e.g. My Account).
+  static const Map<String, PermissionResource> _routeResources = {
+    DashboardScreen.route: PermissionResource.dashboard,
+    BookingsManagementScreen.route: PermissionResource.bookings,
+    TransactionsManagementScreen.route: PermissionResource.transactions,
+    UserReportsManagementScreen.route: PermissionResource.reports,
+    PromotionsManagementScreen.route: PermissionResource.promotions,
+    UsersManagementScreen.route: PermissionResource.users,
+    ServicesManagementScreen.route: PermissionResource.services,
+    DocumentTypeManagementScreen.route: PermissionResource.documentTypes,
+    MembershipPlanManagementScreen.route: PermissionResource.membershipPlans,
+    ContentManagementScreen.route: PermissionResource.legalContent,
+    FaqManagementScreen.route: PermissionResource.legalContent,
+    NotificationManagementScreen.route: PermissionResource.notifications,
+    HelpSupportManagementScreen.route: PermissionResource.support,
+    AdminSettingsScreen.route: PermissionResource.settings,
+  };
+
+  /// Pages only the super admin may open (they have no permission to grant).
+  static const List<String> _superAdminRoutes = [
+    AdminRolesManagementScreen.route,
+    SubAdminsManagementScreen.route,
+    AskGuardUpScreen.route,
+  ];
+
+  static const List<String> _accessControlRoutes = [
+    AdminRolesManagementScreen.route,
+    SubAdminsManagementScreen.route,
+  ];
+
+  static bool _isUnder(String location, String route) =>
+      location == route || location.startsWith('$route/');
+
+  /// Whether [session] may open [location].
+  static bool isAllowed(AdminSession session, String location) {
+    // Not released yet: nobody opens these pages, not even the super admin.
+    if (!AppConstants.showAccessControl &&
+        _accessControlRoutes.any((route) => _isUnder(location, route))) {
+      return false;
+    }
+    if (session.isSuperAdmin) return true;
+    if (_superAdminRoutes.any((route) => _isUnder(location, route))) {
+      return false;
+    }
+    for (final entry in _routeResources.entries) {
+      if (_isUnder(location, entry.key)) return session.canView(entry.value);
+    }
+    return true;
+  }
+
+  /// Sections and items [session] may open. Groups with nothing left are
+  /// dropped, and a parent stays when any of its children does.
+  static List<AdminNavSection> visibleSections(
+    List<AdminNavSection> sections,
+    AdminSession session,
+  ) {
+    List<AdminNavItem> visible(List<AdminNavItem> items) {
+      final result = <AdminNavItem>[];
+      for (final item in items) {
+        final children = visible(item.children);
+        final route = item.route;
+        final ownAllowed = route == null || isAllowed(session, route);
+        if (item.hasChildren) {
+          if (children.isNotEmpty) result.add(item.withChildren(children));
+        } else if (ownAllowed) {
+          result.add(item);
+        }
+      }
+      return result;
+    }
+
+    return [
+      for (final section in sections)
+        if (visible(section.items) case final items when items.isNotEmpty)
+          (title: section.title, items: items),
+    ];
+  }
+
+  /// Where [session] lands when it asks for a page it may not open: the
+  /// dashboard, else the first page it can open, else My Account.
+  static String homeFor(AdminSession session) {
+    final first = visibleSections(sections, session)
+        .expand((section) => section.items)
+        .expand((item) => item.routableDescendants)
+        .firstOrNull;
+    return first?.route ?? ProfileScreen.route;
+  }
 
   /// Sections plus footer items, for lookups and the command palette.
   static List<AdminNavSection> get searchable => [

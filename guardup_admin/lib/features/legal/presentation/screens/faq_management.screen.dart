@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -114,6 +117,18 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final canCreate = ref.can(
+      PermissionResource.legalContent,
+      PermissionAction.create,
+    );
+    final canUpdate = ref.can(
+      PermissionResource.legalContent,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.legalContent,
+      PermissionAction.delete,
+    );
     final asyncState = ref.watch(provider);
     final paginationState = asyncState.value ?? const PaginationState<Faq>();
 
@@ -233,29 +248,33 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
                 child: Switch.adaptive(
                   value: item.isActive,
                   activeTrackColor: colors.secondary,
-                  onChanged: (value) async {
-                    await controller.toggleActiveStatus(item.id, value);
-                  },
+                  onChanged: canUpdate
+                      ? (value) async {
+                          await controller.toggleActiveStatus(item.id, value);
+                        }
+                      : null,
                 ),
               ),
-              AppSpacing.xs.w,
-              // Edit
-              AppButton.outline(
-                size: .small,
-                type: .primary,
-                tooltip: 'Edit FAQ',
-                icon: Icons.edit_outlined,
-                onPressed: () => _openFaqForm(item: item),
-              ),
-              AppSpacing.xs.w,
-              // Delete
-              AppButton.outline(
-                size: .small,
-                type: .danger,
-                tooltip: 'Delete FAQ',
-                icon: Icons.delete_outline_rounded,
-                onPressed: () => _onDeleteFaq(item),
-              ),
+              if (canUpdate) ...[
+                AppSpacing.xs.w,
+                AppButton.outline(
+                  size: .small,
+                  type: .primary,
+                  tooltip: 'Edit FAQ',
+                  icon: Icons.edit_outlined,
+                  onPressed: () => _openFaqForm(item: item),
+                ),
+              ],
+              if (canDelete) ...[
+                AppSpacing.xs.w,
+                AppButton.outline(
+                  size: .small,
+                  type: .danger,
+                  tooltip: 'Delete FAQ',
+                  icon: Icons.delete_outline_rounded,
+                  onPressed: () => _onDeleteFaq(item),
+                ),
+              ],
             ],
           );
         },
@@ -274,7 +293,7 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        showCheckbox: true,
+        showCheckbox: canDelete,
         selectedItemsNotifier: _selectedItemsNotifier,
         selectionActions: [
           AppButton(
@@ -289,13 +308,15 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
             onPressed: _onDeleteFaqs,
           ),
         ],
-        onReorder: (oldIndex, newIndex) async {
-          controller.reorderRecords(
-            paginationState.items[oldIndex].id,
-            oldIndex,
-            newIndex,
-          );
-        },
+        onReorder: canUpdate
+            ? (oldIndex, newIndex) async {
+                controller.reorderRecords(
+                  paginationState.items[oldIndex].id,
+                  oldIndex,
+                  newIndex,
+                );
+              }
+            : null,
         load: asyncState.isLoading,
         activeFilter: controller.filters.role,
         filterChips: FaqFilterChips.list(context.l10n),
@@ -316,17 +337,18 @@ class _FaqManagementScreenState extends ConsumerState<FaqManagementScreen> {
         onLimitChange: (limit) =>
             controller.getPaginatedRecords(forceRefresh: true, pageSize: limit),
         actions: [
-          AppButton(
-            text: 'Add',
-            leading: Icon(
-              Icons.add_rounded,
-              size: AppSpacing.lg,
-              color: colors.onPrimary,
+          if (canCreate)
+            AppButton(
+              text: 'Add',
+              leading: Icon(
+                Icons.add_rounded,
+                size: AppSpacing.lg,
+                color: colors.onPrimary,
+              ),
+              size: ButtonSize.normal,
+              fullWidth: false,
+              onPressed: () => _openFaqForm(),
             ),
-            size: ButtonSize.normal,
-            fullWidth: false,
-            onPressed: () => _openFaqForm(),
-          ),
         ],
       ),
     );

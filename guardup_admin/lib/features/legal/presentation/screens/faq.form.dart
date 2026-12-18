@@ -240,13 +240,15 @@ class FaqFormScreenState extends ConsumerState<FaqFormScreen> {
                   subtitle:
                       'Visible to everyone across all mobile apps and portals',
                 ),
-                ...UserRoleType.values.map(
-                  (role) => AppRadioOption(
-                    value: role.apiValue,
-                    label: role.label(context.l10n),
-                    subtitle: role.description(context.l10n),
-                  ),
-                ),
+                ...UserRoleType.values
+                    .where((role) => !role.isSubAdmin)
+                    .map(
+                      (role) => AppRadioOption(
+                        value: role.apiValue,
+                        label: role.label(context.l10n),
+                        subtitle: role.description(context.l10n),
+                      ),
+                    ),
               ],
             ),
           ),

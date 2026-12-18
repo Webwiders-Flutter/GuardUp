@@ -582,7 +582,7 @@ class _ContentManagementScreenState
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.xs,
                             children: UserRoleType.values
-                                .where((x) => !x.isAdmin)
+                                .where((x) => !x.isStaff)
                                 .map((role) {
                                   final isSelected = role == selectedRole;
                                   return ChoiceChip(

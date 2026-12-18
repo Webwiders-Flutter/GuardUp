@@ -10,7 +10,10 @@ import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/timezone.extension.dart';
 import '/core/services/launcher/app_launcher.service.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
 import '/core/extensions/number.extension.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
@@ -79,13 +82,23 @@ class BookingDetailsScreen extends ConsumerWidget {
   }
 }
 
-class _BookingDetailsBody extends StatelessWidget {
+class _BookingDetailsBody extends ConsumerWidget {
   const _BookingDetailsBody({required this.booking});
 
   final BookingModel booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Money and reviews are shown only to roles that may read them.
+    final canSeeFinancials = ref.can(
+      PermissionResource.transactions,
+      PermissionAction.read,
+    );
+    final canSeeReview = ref.can(
+      PermissionResource.reviews,
+      PermissionAction.read,
+    );
+
     // An independent booking has no company to show.
     final customer = _CustomerSection(booking: booking);
 
@@ -100,11 +113,15 @@ class _BookingDetailsBody extends StatelessWidget {
             : customer,
         _BodyguardsSection(booking: booking),
         _ScheduleSection(booking: booking),
-        AppDetailColumns(
-          first: _LocationSection(booking: booking),
-          second: _FinancialSection(booking: booking),
-        ),
-        if (booking.review != null) _ReviewSection(review: booking.review!),
+        if (canSeeFinancials)
+          AppDetailColumns(
+            first: _LocationSection(booking: booking),
+            second: _FinancialSection(booking: booking),
+          )
+        else
+          _LocationSection(booking: booking),
+        if (canSeeReview && booking.review != null)
+          _ReviewSection(review: booking.review!),
       ],
     );
   }
@@ -150,8 +167,21 @@ class _BookingHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reportCount =
-        ref.watch(bookingReportCountProvider(booking.id)).value ?? 0;
+    final canSeeTransactions = ref.can(
+      PermissionResource.transactions,
+      PermissionAction.read,
+    );
+    final canSeeReports = ref.can(
+      PermissionResource.reports,
+      PermissionAction.read,
+    );
+    final canSeeUsers = ref.can(
+      PermissionResource.users,
+      PermissionAction.read,
+    );
+    final reportCount = canSeeReports
+        ? ref.watch(bookingReportCountProvider(booking.id)).value ?? 0
+        : 0;
     final colors = context.colors;
     final createdAt = booking.createdAt;
     final cancelledAt = booking.cancelledAt;
@@ -196,18 +226,19 @@ class _BookingHeader extends ConsumerWidget {
           ),
       ],
       links: [
-        AppDetailLink(
-          label: 'See Transactions',
-          icon: Icons.receipt_long_outlined,
-          onPressed: () => _openTransactions(context),
-        ),
+        if (canSeeTransactions)
+          AppDetailLink(
+            label: 'See Transactions',
+            icon: Icons.receipt_long_outlined,
+            onPressed: () => _openTransactions(context),
+          ),
         if (reportCount > 0)
           AppDetailLink(
             label: 'See Reports ($reportCount)',
             icon: Icons.flag_outlined,
             onPressed: () => _openReports(context),
           ),
-        if (booking.status.isCancelled && cancelledBy.isNotBlank)
+        if (canSeeUsers && booking.status.isCancelled && cancelledBy.isNotBlank)
           AppDetailLink(
             label: 'View who cancelled',
             icon: Icons.person_search_outlined,
@@ -237,13 +268,14 @@ class _ViewButton extends StatelessWidget {
   );
 }
 
-class _CustomerSection extends StatelessWidget {
+class _CustomerSection extends ConsumerWidget {
   const _CustomerSection({required this.booking});
 
   final BookingModel booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canOpen = ref.can(PermissionResource.users, PermissionAction.read);
     final customer = booking.customer;
     final phone = (customer?.phoneNumber ?? '').toE164(
       countryCode: customer?.phoneCode ?? '',
@@ -252,12 +284,14 @@ class _CustomerSection extends StatelessWidget {
     return AppDetailSection(
       title: 'Customer',
       icon: Icons.person_outline_rounded,
-      trailing: _ViewButton(
-        onPressed: () => UserDetailsScreen.showAsSidebar(
-          context: context,
-          userId: booking.customerId,
-        ),
-      ),
+      trailing: canOpen
+          ? _ViewButton(
+              onPressed: () => UserDetailsScreen.showAsSidebar(
+                context: context,
+                userId: booking.customerId,
+              ),
+            )
+          : null,
       items: [
         (
           label: 'Name',
@@ -271,13 +305,14 @@ class _CustomerSection extends StatelessWidget {
   }
 }
 
-class _CompanySection extends StatelessWidget {
+class _CompanySection extends ConsumerWidget {
   const _CompanySection({required this.booking});
 
   final BookingModel booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canOpen = ref.can(PermissionResource.users, PermissionAction.read);
     final company = booking.company;
     final companyUserId = company?.userId ?? '';
     final phone = (company?.companyPhoneNumber ?? '').toE164(
@@ -287,7 +322,7 @@ class _CompanySection extends StatelessWidget {
     return AppDetailSection(
       title: 'Security Company',
       icon: Icons.business_outlined,
-      trailing: companyUserId.isNotBlank
+      trailing: canOpen && companyUserId.isNotBlank
           ? _ViewButton(
               onPressed: () => UserDetailsScreen.showAsSidebar(
                 context: context,
@@ -307,14 +342,15 @@ class _CompanySection extends StatelessWidget {
   }
 }
 
-class _BodyguardsSection extends StatelessWidget {
+class _BodyguardsSection extends ConsumerWidget {
   const _BodyguardsSection({required this.booking});
 
   final BookingModel booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final guards = booking.bodyguards;
+    final canOpen = ref.can(PermissionResource.users, PermissionAction.read);
 
     return AppDetailSection(
       title: 'Assigned Bodyguards',
@@ -330,6 +366,7 @@ class _BodyguardsSection extends StatelessWidget {
                 for (final guard in guards)
                   _BodyguardRow(
                     guard: guard,
+                    canOpen: canOpen,
                     locationShare: booking.locationShares
                         .where(
                           (s) =>
@@ -347,9 +384,16 @@ class _BodyguardsSection extends StatelessWidget {
 
 /// Same row as the company's bodyguard list (company details).
 class _BodyguardRow extends StatelessWidget {
-  const _BodyguardRow({required this.guard, this.locationShare});
+  const _BodyguardRow({
+    required this.guard,
+    required this.canOpen,
+    this.locationShare,
+  });
 
   final BodyguardModel guard;
+
+  /// Opening the account needs the Users permission.
+  final bool canOpen;
   final BookingLocationShareModel? locationShare;
 
   /// A self-registered guard has an account (user details); a company
@@ -374,7 +418,7 @@ class _BodyguardRow extends StatelessWidget {
     ].join(' • ');
 
     return _Row(
-      onTap: () => _open(context),
+      onTap: canOpen ? () => _open(context) : null,
       leading: CompanyBodyguardAvatar(bodyguard: guard, size: 40),
       title: guard.name.isNotBlank ? guard.name : 'Unnamed',
       subtitle: details,
@@ -393,7 +437,7 @@ class _BodyguardRow extends StatelessWidget {
           color: guard.status.color(context),
           size: AppChipSize.small,
         ),
-        const Icon(Icons.chevron_right_rounded),
+        if (canOpen) const Icon(Icons.chevron_right_rounded),
       ],
     );
   }

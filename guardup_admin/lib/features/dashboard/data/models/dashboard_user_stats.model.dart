@@ -101,6 +101,7 @@ class DashboardUserStats {
       case UserRoleType.company:
         return companyCount;
       case UserRoleType.admin:
+      case UserRoleType.subadmin:
         return adminCount;
     }
   }

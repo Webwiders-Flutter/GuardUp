@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/booking.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
@@ -118,6 +121,10 @@ class _ReportBody extends ConsumerWidget {
 
   List<Widget> _actions(BuildContext context, WidgetRef ref, bool isSaving) {
     final status = report.status;
+
+    if (!ref.can(PermissionResource.reports, PermissionAction.update)) {
+      return const [];
+    }
 
     if (status.isClosed) {
       return [
@@ -269,7 +276,7 @@ class _StatementSection extends StatelessWidget {
   }
 }
 
-class _PartySection extends StatelessWidget {
+class _PartySection extends ConsumerWidget {
   const _PartySection({
     required this.title,
     required this.icon,
@@ -281,7 +288,8 @@ class _PartySection extends StatelessWidget {
   final UserModel? user;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canOpen = ref.can(PermissionResource.users, PermissionAction.read);
     final account = user;
     final phone = (account?.phoneNumber ?? '').toE164(
       countryCode: account?.phoneCode ?? '',
@@ -290,7 +298,7 @@ class _PartySection extends StatelessWidget {
     return AppDetailSection(
       title: title,
       icon: icon,
-      trailing: account == null
+      trailing: account == null || !canOpen
           ? null
           : AppDetailLink(
               label: 'View',
@@ -319,13 +327,14 @@ class _PartySection extends StatelessWidget {
   }
 }
 
-class _BookingSection extends StatelessWidget {
+class _BookingSection extends ConsumerWidget {
   const _BookingSection({required this.booking});
 
   final BookingModel booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canOpen = ref.can(PermissionResource.bookings, PermissionAction.read);
     final slots = [...booking.bookingSlots]
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
@@ -338,14 +347,15 @@ class _BookingSection extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           BookingStatusChip(booking: booking),
-          AppDetailLink(
-            label: 'View',
-            icon: Icons.open_in_new_rounded,
-            onPressed: () => BookingDetailsScreen.show(
-              context: context,
-              bookingId: booking.id,
+          if (canOpen)
+            AppDetailLink(
+              label: 'View',
+              icon: Icons.open_in_new_rounded,
+              onPressed: () => BookingDetailsScreen.show(
+                context: context,
+                bookingId: booking.id,
+              ),
             ),
-          ),
         ],
       ),
       items: [

@@ -27,3 +27,8 @@ verify_jwt = false
 # Called by database trigger on PENDING -> REJECTED (verified via x-internal-secret).
 [functions.refund-booking]
 verify_jwt = false
+
+# Called by the admin panel to create and manage sub-admin accounts. Authorizes
+# the ADMIN session itself (authorizeSuperAdmin in _shared/auth.ts).
+[functions.manage-subadmin]
+verify_jwt = false

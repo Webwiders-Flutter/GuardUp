@@ -71,6 +71,21 @@ class AdminNavItem {
 extension AdminNavItemX on AdminNavItem {
   bool get hasChildren => children.isNotEmpty;
 
+  /// This item with [children] in place of its own (every other field kept).
+  AdminNavItem withChildren(List<AdminNavItem> children) => AdminNavItem(
+    icon: icon,
+    label: label,
+    route: route,
+    description: description,
+    onTap: onTap,
+    children: children,
+    badgeCount: badgeCount,
+    badgeText: badgeText,
+    badgeColor: badgeColor,
+    enabled: enabled,
+    matchPrefix: matchPrefix,
+  );
+
   /// Whether this item's own route matches [location].
   bool matches(String location) {
     final route = this.route;

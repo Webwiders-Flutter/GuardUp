@@ -28,11 +28,7 @@ class AppDocumentCard extends StatelessWidget {
     final colors = context.colors;
 
     void openPreview() {
-      AppFileViewer.show(
-        context: context,
-        fileUrl: fileUrl,
-        title: title,
-      );
+      AppFileViewer.show(context: context, fileUrl: fileUrl, title: title);
     }
 
     return ConstrainedBox(

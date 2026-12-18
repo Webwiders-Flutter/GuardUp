@@ -8,6 +8,6 @@ abstract final class FaqFilterChips {
   static List<TableFilterChip> list(AppLocalizations l10n) => [
     (label: 'All', value: null),
     for (final role in UserRoleType.values)
-      if (!role.isAdmin) (label: role.label(l10n), value: role),
+      if (!role.isStaff) (label: role.label(l10n), value: role),
   ];
 }

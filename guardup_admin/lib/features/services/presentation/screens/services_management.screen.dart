@@ -5,6 +5,9 @@ import 'package:quick_container/quick_container.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -110,6 +113,18 @@ class _ServicesManagementScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final canCreate = ref.can(
+      PermissionResource.services,
+      PermissionAction.create,
+    );
+    final canUpdate = ref.can(
+      PermissionResource.services,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.services,
+      PermissionAction.delete,
+    );
     final asyncState = ref.watch(provider);
     final paginationState =
         asyncState.value ?? const PaginationState<ServiceModel>();
@@ -225,27 +240,33 @@ class _ServicesManagementScreenState
                 child: Switch.adaptive(
                   value: item.isActive,
                   activeTrackColor: colors.primary,
-                  onChanged: (value) async {
-                    await controller.toggleActiveStatus(item.id, value);
-                  },
+                  onChanged: canUpdate
+                      ? (value) async {
+                          await controller.toggleActiveStatus(item.id, value);
+                        }
+                      : null,
                 ),
               ),
-              AppSpacing.sm.w,
-              AppButton.outline(
-                icon: Icons.edit_outlined,
-                tooltip: 'Edit Service',
-                type: .primary,
-                size: .small,
-                onPressed: () => _openServiceForm(item: item),
-              ),
-              AppSpacing.sm.w,
-              AppButton.outline(
-                icon: Icons.delete_outline_rounded,
-                tooltip: 'Delete Service',
-                type: .danger,
-                size: .small,
-                onPressed: () => _onDeleteService(item),
-              ),
+              if (canUpdate) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Edit Service',
+                  type: .primary,
+                  size: .small,
+                  onPressed: () => _openServiceForm(item: item),
+                ),
+              ],
+              if (canDelete) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: 'Delete Service',
+                  type: .danger,
+                  size: .small,
+                  onPressed: () => _onDeleteService(item),
+                ),
+              ],
             ],
           );
         },
@@ -264,7 +285,7 @@ class _ServicesManagementScreenState
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        showCheckbox: true,
+        showCheckbox: canDelete,
         selectedItemsNotifier: _selectedItemsNotifier,
         selectionActions: [
           AppButton(
@@ -279,13 +300,15 @@ class _ServicesManagementScreenState
             onPressed: _onDeleteServices,
           ),
         ],
-        onReorder: (oldIndex, newIndex) async {
-          controller.reorderRecords(
-            paginationState.items[oldIndex].id,
-            oldIndex,
-            newIndex,
-          );
-        },
+        onReorder: canUpdate
+            ? (oldIndex, newIndex) async {
+                controller.reorderRecords(
+                  paginationState.items[oldIndex].id,
+                  oldIndex,
+                  newIndex,
+                );
+              }
+            : null,
         load: asyncState.isLoading,
         activeFilter: controller.filters.isActive,
         filterChips: ActiveFilterChips.list(),
@@ -315,17 +338,18 @@ class _ServicesManagementScreenState
           controller.getPaginatedRecords(forceRefresh: true, pageSize: limit);
         },
         actions: [
-          AppButton(
-            text: 'Add',
-            leading: Icon(
-              Icons.add_rounded,
-              size: AppSpacing.lg,
-              color: colors.onPrimary,
+          if (canCreate)
+            AppButton(
+              text: 'Add',
+              leading: Icon(
+                Icons.add_rounded,
+                size: AppSpacing.lg,
+                color: colors.onPrimary,
+              ),
+              size: ButtonSize.normal,
+              fullWidth: false,
+              onPressed: () => _openServiceForm(),
             ),
-            size: ButtonSize.normal,
-            fullWidth: false,
-            onPressed: () => _openServiceForm(),
-          ),
         ],
       ),
     );

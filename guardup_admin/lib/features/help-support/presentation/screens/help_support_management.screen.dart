@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
@@ -143,6 +146,14 @@ class _HelpSupportManagementScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final canUpdate = ref.can(
+      PermissionResource.support,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.support,
+      PermissionAction.delete,
+    );
     final asyncState = ref.watch(provider);
     final paginationState =
         asyncState.value ?? const PaginationState<ContactUs>();
@@ -261,6 +272,7 @@ class _HelpSupportManagementScreenState
               // Registered sender: open their profile.
               PopupMenuButton<ContactUsStatus>(
                 tooltip: 'Change status',
+                enabled: canUpdate,
                 initialValue: item.status,
                 onSelected: (status) => _onUpdateStatus(item, status),
                 itemBuilder: (context) => [
@@ -300,14 +312,16 @@ class _HelpSupportManagementScreenState
                   ),
                 ),
               ],
-              AppSpacing.sm.w,
-              AppButton.outline(
-                size: .small,
-                type: .danger,
-                tooltip: 'Delete Request',
-                icon: Icons.delete_outline_rounded,
-                onPressed: () => _onDeleteContactUs(item),
-              ),
+              if (canDelete) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  size: .small,
+                  type: .danger,
+                  tooltip: 'Delete Request',
+                  icon: Icons.delete_outline_rounded,
+                  onPressed: () => _onDeleteContactUs(item),
+                ),
+              ],
             ],
           );
         },
@@ -326,38 +340,40 @@ class _HelpSupportManagementScreenState
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        showCheckbox: true,
+        showCheckbox: canUpdate || canDelete,
         selectedItemsNotifier: _selectedItemsNotifier,
         selectionActions: [
-          for (final status in ContactUsStatus.values)
+          if (canUpdate)
+            for (final status in ContactUsStatus.values)
+              AppButton(
+                text: 'Mark ${status.label(context.l10n)}',
+                leading: Icon(
+                  status.icon,
+                  size: AppSpacing.md + 2,
+                  color: colors.onSurface,
+                ),
+                size: ButtonSize.small,
+                type: switch (status) {
+                  ContactUsStatus.pending => ButtonType.warning,
+                  ContactUsStatus.inProgress => ButtonType.info,
+                  ContactUsStatus.resolved => ButtonType.success,
+                  ContactUsStatus.closed => ButtonType.secondaryOff,
+                },
+                fullWidth: false,
+                onPressed: () => _onUpdateSelectedStatus(status),
+              ),
+          if (canDelete)
             AppButton(
-              text: 'Mark ${status.label(context.l10n)}',
+              text: 'Delete',
               leading: Icon(
-                status.icon,
+                Icons.delete_outline_rounded,
                 size: AppSpacing.md + 2,
-                color: colors.onSurface,
               ),
               size: ButtonSize.small,
-              type: switch (status) {
-                ContactUsStatus.pending => ButtonType.warning,
-                ContactUsStatus.inProgress => ButtonType.info,
-                ContactUsStatus.resolved => ButtonType.success,
-                ContactUsStatus.closed => ButtonType.secondaryOff,
-              },
+              type: ButtonType.danger,
               fullWidth: false,
-              onPressed: () => _onUpdateSelectedStatus(status),
+              onPressed: _onDeleteSelectedContactUs,
             ),
-          AppButton(
-            text: 'Delete',
-            leading: Icon(
-              Icons.delete_outline_rounded,
-              size: AppSpacing.md + 2,
-            ),
-            size: ButtonSize.small,
-            type: ButtonType.danger,
-            fullWidth: false,
-            onPressed: _onDeleteSelectedContactUs,
-          ),
         ],
         load: asyncState.isLoading,
         activeFilter: controller.currentFilter,

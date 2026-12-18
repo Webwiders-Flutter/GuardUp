@@ -62,8 +62,10 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
             '${JsonKeys.role}, ${JsonKeys.registrationStatus}, ${JsonKeys.createdAt}',
           );
 
-      // Negate admin role from platform user stats
-      query = query.neq(JsonKeys.role, UserRoleType.admin.apiValue);
+      // Negate admin and sub-admin roles from platform user stats
+      query = query
+          .neq(JsonKeys.role, UserRoleType.admin.apiValue)
+          .neq(JsonKeys.role, UserRoleType.subadmin.apiValue);
 
       // Negate deleted users and incomplete profiles
       query = query
@@ -159,9 +161,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
         final rawRole = map[JsonKeys.role]?.toString();
         final rawStatus = map[JsonKeys.registrationStatus]?.toString();
 
-        if (rawRole != null &&
-            rawRole.toUpperCase() ==
-                UserRoleType.admin.apiValue.toUpperCase()) {
+        if (UserRoleType.fromApi(rawRole)?.isStaff ?? false) {
           continue;
         }
 
@@ -201,6 +201,7 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
             companies++;
             break;
           case UserRoleType.admin:
+          case UserRoleType.subadmin:
           case null:
             break;
         }

@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+
+import '/features/admin_access/di/admin_access.providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '/core/constants/app_layout.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
@@ -68,6 +74,15 @@ class UserDetailsScreen extends ConsumerWidget {
     required BuildContext context,
     required String userId,
   }) {
+    // Many lists link to an account (bookings, transactions, ...). Without the
+    // Users permission the account cannot be opened from any of them.
+    final session = ProviderScope.containerOf(context)
+        .read(adminSessionControllerProvider)
+        .value;
+    if (session != null && !session.canView(PermissionResource.users)) {
+      AppSnackbar.warning('Your role cannot view user accounts.');
+      return Future.value();
+    }
     return AppSidePanel.showDetails(
       context: context,
       title: 'User Details',
@@ -382,26 +397,48 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
     final isCompany = user.role.isCompany && user.company != null;
     final bookingPartyFilter = _bookingPartyFilter;
     final reviewsKey = _reviewsKey;
+    final canViewUsers = ref.can(
+      PermissionResource.users,
+      PermissionAction.read,
+    );
+    final canViewAds = ref.can(
+      PermissionResource.promotions,
+      PermissionAction.read,
+    );
+    final canViewBookings = ref.can(
+      PermissionResource.bookings,
+      PermissionAction.read,
+    );
+    final canViewReviews = ref.can(
+      PermissionResource.reviews,
+      PermissionAction.read,
+    );
+    final canViewTransactions = ref.can(
+      PermissionResource.transactions,
+      PermissionAction.read,
+    );
     return [
       if (isCompany) ...[
-        AppDetailLink(
-          label: 'See Bodyguards',
-          icon: Icons.groups_outlined,
-          onPressed: () => _navigateToCompanyBodyguards(context),
-        ),
-        AppDetailLink(
-          label: 'See Advertisements',
-          icon: Icons.campaign_outlined,
-          onPressed: () => _navigateToAds(context),
-        ),
+        if (canViewUsers)
+          AppDetailLink(
+            label: 'See Bodyguards',
+            icon: Icons.groups_outlined,
+            onPressed: () => _navigateToCompanyBodyguards(context),
+          ),
+        if (canViewAds)
+          AppDetailLink(
+            label: 'See Advertisements',
+            icon: Icons.campaign_outlined,
+            onPressed: () => _navigateToAds(context),
+          ),
       ],
-      if (bookingPartyFilter != null)
+      if (canViewBookings && bookingPartyFilter != null)
         AppDetailLink(
           label: 'See Bookings',
           icon: Icons.calendar_month_outlined,
           onPressed: () => _navigateToBookings(context, bookingPartyFilter),
         ),
-      if (reviewsKey != null)
+      if (canViewReviews && reviewsKey != null)
         AppDetailLink(
           label: 'Show Reviews',
           icon: Icons.reviews_outlined,
@@ -411,7 +448,7 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
             reviewsKey: reviewsKey,
           ),
         ),
-      if (!user.role.isAdmin)
+      if (canViewTransactions && !user.role.isStaff)
         AppDetailLink(
           label: 'See Transactions',
           icon: Icons.receipt_long_outlined,
@@ -422,8 +459,17 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
 
   List<Widget> _actions({required bool isBusy, required bool canApprove}) {
     final status = widget.user.status;
+    final canUpdate = ref.can(
+      PermissionResource.users,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.users,
+      PermissionAction.delete,
+    );
 
     if (status.isPendingApproval) {
+      if (!canUpdate) return const [];
       return [
         AppButton.outline(
           text: 'Reject Profile',
@@ -446,7 +492,7 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
 
     return [
       // Only an approved profile is listed; a leftover flag can be removed.
-      if (_canToggleFeatured && (status.isApproved || _isFeatured))
+      if (canUpdate && _canToggleFeatured && (status.isApproved || _isFeatured))
         AppButton.outline(
           text: _isFeatured ? 'Remove Featured' : 'Mark as Featured',
           leading: Icon(
@@ -457,20 +503,22 @@ class _UserDetailsBodyState extends ConsumerState<_UserDetailsBody> {
           fullWidth: false,
           onPressed: isBusy ? null : _onToggleFeatured,
         ),
-      AppButton.outline(
-        text: status.isBlocked ? 'Unblock User' : 'Block User',
-        type: status.isBlocked ? .success : .warning,
-        size: .small,
-        fullWidth: false,
-        onPressed: isBusy ? null : () => _onToggleBlock(!status.isBlocked),
-      ),
-      AppButton.outline(
-        text: 'Delete User',
-        type: .danger,
-        size: .small,
-        fullWidth: false,
-        onPressed: isBusy ? null : _onDelete,
-      ),
+      if (canUpdate)
+        AppButton.outline(
+          text: status.isBlocked ? 'Unblock User' : 'Block User',
+          type: status.isBlocked ? .success : .warning,
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy ? null : () => _onToggleBlock(!status.isBlocked),
+        ),
+      if (canDelete)
+        AppButton.outline(
+          text: 'Delete User',
+          type: .danger,
+          size: .small,
+          fullWidth: false,
+          onPressed: isBusy ? null : _onDelete,
+        ),
     ];
   }
 
@@ -832,7 +880,10 @@ class _UserDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return DocumentReviewList(
       documents: user.documents ?? const [],
-      canReview: !user.status.isBlocked && !user.status.isDeleted,
+      canReview:
+          !user.status.isBlocked &&
+          !user.status.isDeleted &&
+          ref.can(PermissionResource.users, PermissionAction.update),
       isReviewing: ref.watch(userReviewControllerProvider(user.id)).isLoading,
       emptyMessage: 'User has not uploaded any verification credentials yet.',
       onApprove: (doc, title) => _onApproveDocument(context, ref, doc, title),

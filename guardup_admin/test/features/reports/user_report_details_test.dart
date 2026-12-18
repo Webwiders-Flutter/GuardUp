@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardup_admin/app/theme/app_theme.dart';
+import 'package:guardup_admin/features/admin_access/data/models/admin_session.model.dart';
+import 'package:guardup_admin/features/admin_access/di/admin_access.providers.dart';
+import 'package:guardup_admin/features/admin_access/presentation/controllers/admin_session.controller.dart';
 import 'package:guardup_admin/features/reports/data/enums/user_report_status.enum.dart';
 import 'package:guardup_admin/features/reports/data/models/report_message.model.dart';
 import 'package:guardup_admin/features/reports/data/models/user_report.model.dart';
@@ -21,6 +24,11 @@ UserReportModel _report(UserReportStatus status) => UserReportModel.fromJson({
   'booking': {'id': 'b1', 'booking_number': 'BK-1', 'customer_id': 'u1'},
 });
 
+class _SuperAdminSession extends AdminSessionController {
+  @override
+  AdminSession? build() => const AdminSession(isSuperAdmin: true);
+}
+
 void main() {
   Future<void> pump(
     WidgetTester tester,
@@ -33,6 +41,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          adminSessionControllerProvider.overrideWith(
+            () => _SuperAdminSession(),
+          ),
           userReportDetailsProvider('r1')
               .overrideWith((ref) async => _report(status)),
           reportedMessagesProvider('r1').overrideWith(

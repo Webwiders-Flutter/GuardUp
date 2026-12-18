@@ -73,3 +73,53 @@ export async function authorizeSystemOrAdmin(
 
   return { authorized: true };
 }
+
+/**
+ * Allows a request only from a signed-in SUPER ADMIN (public.users.role = ADMIN
+ * and status ACTIVE). Sub-admins and the database are rejected: use this for
+ * functions that manage admin accounts themselves.
+ *
+ * Returns the caller's user id when authorized.
+ */
+export async function authorizeSuperAdmin(
+  req: Request,
+  supabaseUrl: string,
+  serviceKey: string,
+): Promise<{ authorized: boolean; userId?: string; error?: string; status?: number }> {
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    return { authorized: false, error: "Missing credentials", status: 401 };
+  }
+
+  const supabaseClient = createClient(supabaseUrl, serviceKey);
+  const {
+    data: { user },
+    error: authError,
+  } = await supabaseClient.auth.getUser(token);
+
+  if (authError || !user) {
+    return { authorized: false, error: "Invalid or expired session", status: 401 };
+  }
+
+  const { data: profile, error: profileError } = await supabaseClient
+    .from("users")
+    .select("role, status")
+    .eq("id", user.id)
+    .single();
+
+  if (
+    profileError ||
+    !profile ||
+    profile.role?.toUpperCase() !== "ADMIN" ||
+    profile.status?.toUpperCase() !== "ACTIVE"
+  ) {
+    return {
+      authorized: false,
+      error: "Unauthorized: only the administrator can manage sub-admins",
+      status: 403,
+    };
+  }
+
+  return { authorized: true, userId: user.id };
+}

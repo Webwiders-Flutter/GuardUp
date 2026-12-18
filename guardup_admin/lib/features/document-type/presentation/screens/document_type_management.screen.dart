@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
 import '/core/extensions/spacing.extension.dart';
@@ -112,6 +115,18 @@ class _DocumentTypeManagementScreenState
   Widget build(BuildContext context) {
     final colors = context.colors;
     final asyncState = ref.watch(provider);
+    final canCreate = ref.can(
+      PermissionResource.documentTypes,
+      PermissionAction.create,
+    );
+    final canUpdate = ref.can(
+      PermissionResource.documentTypes,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.documentTypes,
+      PermissionAction.delete,
+    );
     final paginationState =
         asyncState.value ?? const PaginationState<DocumentTypeModel>();
 
@@ -193,7 +208,9 @@ class _DocumentTypeManagementScreenState
               color: item.isRequired ? colors.error : colors.info,
               title: item.isRequired ? 'Required' : 'Optional',
               size: AppChipSize.small,
-              onTap: () => controller.toggleRequired(item.id, !item.isRequired),
+              onTap: canUpdate
+                  ? () => controller.toggleRequired(item.id, !item.isRequired)
+                  : null,
             ),
           );
         },
@@ -211,27 +228,33 @@ class _DocumentTypeManagementScreenState
                 child: Switch.adaptive(
                   value: item.isActive,
                   activeTrackColor: colors.primary,
-                  onChanged: (value) async {
-                    await controller.toggleActiveStatus(item.id, value);
-                  },
+                  onChanged: canUpdate
+                      ? (value) async {
+                          await controller.toggleActiveStatus(item.id, value);
+                        }
+                      : null,
                 ),
               ),
-              AppSpacing.sm.w,
-              AppButton.outline(
-                icon: Icons.edit_outlined,
-                tooltip: 'Edit Document Type',
-                type: .primary,
-                size: .small,
-                onPressed: () => _openDocumentTypeForm(item: item),
-              ),
-              AppSpacing.sm.w,
-              AppButton.outline(
-                icon: Icons.delete_outline_rounded,
-                tooltip: 'Delete Document Type',
-                type: .danger,
-                size: .small,
-                onPressed: () => _onDeleteDocumentType(item),
-              ),
+              if (canUpdate) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Edit Document Type',
+                  type: .primary,
+                  size: .small,
+                  onPressed: () => _openDocumentTypeForm(item: item),
+                ),
+              ],
+              if (canDelete) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: 'Delete Document Type',
+                  type: .danger,
+                  size: .small,
+                  onPressed: () => _onDeleteDocumentType(item),
+                ),
+              ],
             ],
           );
         },
@@ -249,7 +272,7 @@ class _DocumentTypeManagementScreenState
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        showCheckbox: true,
+        showCheckbox: canDelete,
         selectedItemsNotifier: _selectedItemsNotifier,
         selectionActions: [
           AppButton(
@@ -264,13 +287,15 @@ class _DocumentTypeManagementScreenState
             onPressed: _onDeleteDocumentTypes,
           ),
         ],
-        onReorder: (oldIndex, newIndex) async {
-          controller.reorderRecords(
-            paginationState.items[oldIndex].id,
-            oldIndex,
-            newIndex,
-          );
-        },
+        onReorder: canUpdate
+            ? (oldIndex, newIndex) async {
+                controller.reorderRecords(
+                  paginationState.items[oldIndex].id,
+                  oldIndex,
+                  newIndex,
+                );
+              }
+            : null,
         load: asyncState.isLoading,
         activeFilter: controller.filters.targetRole,
         filterChips: DocumentTypeFilterChips.list(),
@@ -300,17 +325,18 @@ class _DocumentTypeManagementScreenState
           controller.getPaginatedRecords(forceRefresh: true, pageSize: limit);
         },
         actions: [
-          AppButton(
-            text: 'Add',
-            leading: Icon(
-              Icons.add_rounded,
-              size: AppSpacing.lg,
-              color: colors.onPrimary,
+          if (canCreate)
+            AppButton(
+              text: 'Add',
+              leading: Icon(
+                Icons.add_rounded,
+                size: AppSpacing.lg,
+                color: colors.onPrimary,
+              ),
+              size: ButtonSize.normal,
+              fullWidth: false,
+              onPressed: () => _openDocumentTypeForm(),
             ),
-            size: ButtonSize.normal,
-            fullWidth: false,
-            onPressed: () => _openDocumentTypeForm(),
-          ),
         ],
       ),
     );

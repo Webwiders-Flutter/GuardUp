@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // import 'package:go_router/go_router.dart';
 
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
@@ -180,6 +183,10 @@ class _PlanHero extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canUpdate = ref.can(
+      PermissionResource.membershipPlans,
+      PermissionAction.update,
+    );
     final colors = context.colors;
     final accent = plan.isPopular ? colors.warning : colors.primary;
 
@@ -284,46 +291,51 @@ class _PlanHero extends ConsumerWidget {
               ),
             ],
           ),
-          AppSpacing.md.h,
-          Divider(color: colors.borderLight.withValues(alpha: 0.6), height: 1),
-          AppSpacing.md.h,
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              AppButton.fill(
-                text: 'Edit Plan',
-                leading: const Icon(Icons.edit_outlined),
-                size: .small,
-                fullWidth: false,
-                onPressed: () => _onEdit(context),
-              ),
-              AppButton.outline(
-                text: plan.isActive ? 'Deactivate' : 'Activate',
-                leading: Icon(
-                  plan.isActive
-                      ? Icons.pause_circle_outline_rounded
-                      : Icons.play_circle_outline_rounded,
+          if (canUpdate) ...[
+            AppSpacing.md.h,
+            Divider(
+              color: colors.borderLight.withValues(alpha: 0.6),
+              height: 1,
+            ),
+            AppSpacing.md.h,
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                AppButton.fill(
+                  text: 'Edit Plan',
+                  leading: const Icon(Icons.edit_outlined),
+                  size: .small,
+                  fullWidth: false,
+                  onPressed: () => _onEdit(context),
                 ),
-                size: .small,
-                type: plan.isActive ? .warning : .success,
-                fullWidth: false,
-                onPressed: () => _onToggleActive(ref),
-              ),
-              // Delete is disabled for now.
-              // AppButton(
-              // text: 'Delete',
-              // leading: Icon(
-              // Icons.delete_outline_rounded,
-              // size: AppSpacing.md + 2,
-              // ),
-              // size: ButtonSize.small,
-              // type: ButtonType.danger,
-              // fullWidth: false,
-              // onPressed: () => _onDelete(context, ref),
-              // ),
-            ],
-          ),
+                AppButton.outline(
+                  text: plan.isActive ? 'Deactivate' : 'Activate',
+                  leading: Icon(
+                    plan.isActive
+                        ? Icons.pause_circle_outline_rounded
+                        : Icons.play_circle_outline_rounded,
+                  ),
+                  size: .small,
+                  type: plan.isActive ? .warning : .success,
+                  fullWidth: false,
+                  onPressed: () => _onToggleActive(ref),
+                ),
+                // Delete is disabled for now.
+                // AppButton(
+                // text: 'Delete',
+                // leading: Icon(
+                // Icons.delete_outline_rounded,
+                // size: AppSpacing.md + 2,
+                // ),
+                // size: ButtonSize.small,
+                // type: ButtonType.danger,
+                // fullWidth: false,
+                // onPressed: () => _onDelete(context, ref),
+                // ),
+              ],
+            ),
+          ],
         ],
       ),
     );

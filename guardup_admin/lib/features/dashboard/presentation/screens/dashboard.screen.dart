@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '/core/constants/app_layout.dart';
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
 import '/core/extensions/context.extension.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -19,6 +22,7 @@ import '/features/dashboard/presentation/controllers/dashboard_stats.controller.
 import '/features/dashboard/presentation/controllers/dashboard_transaction_stats.controller.dart';
 import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
+import '/shared/widgets/state/app_state_view.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
 import '/shared/widgets/dashboard/widgets/dashboard_dropdown_filter.dart';
 import '/shared/widgets/dashboard/widgets/dashboard_stats_card.dart';
@@ -73,32 +77,47 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
+  /// Whether the admin may see the stats of [resource]. A card for something
+  /// the admin cannot read is not built at all, so it is not even fetched.
+  bool _canSee(PermissionResource resource) =>
+      ref.can(resource, PermissionAction.read);
+
   void _refreshAll() {
-    ref
-        .read(
-          dashboardStatsControllerProvider(_roleFilterNotifier.value).notifier,
-        )
-        .refresh();
-    ref
-        .read(
-          dashboardBookingStatsControllerProvider(_bookingFilterNotifier.value)
-              .notifier,
-        )
-        .refresh();
-    ref
-        .read(
-          dashboardPromotionStatsControllerProvider(
-            _promotionFilterNotifier.value,
-          ).notifier,
-        )
-        .refresh();
-    ref
-        .read(
-          dashboardTransactionStatsControllerProvider(
-            _transactionFilterNotifier.value,
-          ).notifier,
-        )
-        .refresh();
+    if (_canSee(PermissionResource.users)) {
+      ref
+          .read(
+            dashboardStatsControllerProvider(_roleFilterNotifier.value)
+                .notifier,
+          )
+          .refresh();
+    }
+    if (_canSee(PermissionResource.bookings)) {
+      ref
+          .read(
+            dashboardBookingStatsControllerProvider(
+              _bookingFilterNotifier.value,
+            ).notifier,
+          )
+          .refresh();
+    }
+    if (_canSee(PermissionResource.promotions)) {
+      ref
+          .read(
+            dashboardPromotionStatsControllerProvider(
+              _promotionFilterNotifier.value,
+            ).notifier,
+          )
+          .refresh();
+    }
+    if (_canSee(PermissionResource.transactions)) {
+      ref
+          .read(
+            dashboardTransactionStatsControllerProvider(
+              _transactionFilterNotifier.value,
+            ).notifier,
+          )
+          .refresh();
+    }
   }
 
   @override
@@ -114,47 +133,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _buildTopHeader(context),
             AppSpacing.xl.h,
 
-            // ── Users, Bookings and Ads ──
-            // Two cards per row at most; stacked on narrow content widths.
+            // ── Users, Bookings, Ads and Transactions ──
+            // Only the cards the admin may read. Two per row at most; stacked
+            // on narrow content widths.
             LayoutBuilder(
               builder: (context, constraints) {
-                final roleCard = _buildRoleCard(context);
-                final bookingCard = _buildBookingCard(context);
-                final promotionCard = _buildPromotionCard(context);
-                final transactionCard = _buildTransactionCard(context);
+                final cards = <Widget>[
+                  if (_canSee(PermissionResource.users))
+                    _buildRoleCard(context),
+                  if (_canSee(PermissionResource.bookings))
+                    _buildBookingCard(context),
+                  if (_canSee(PermissionResource.promotions))
+                    _buildPromotionCard(context),
+                  if (_canSee(PermissionResource.transactions))
+                    _buildTransactionCard(context),
+                ];
 
-                if (constraints.maxWidth < AppLayout.compactBreakpoint) {
-                  return Column(
-                    children: [
-                      roleCard,
-                      AppSpacing.xl.h,
-                      bookingCard,
-                      AppSpacing.xl.h,
-                      promotionCard,
-                      AppSpacing.xl.h,
-                      transactionCard,
-                    ],
+                if (cards.isEmpty) {
+                  return const AppStateView.empty(
+                    message: 'Nothing to show here',
+                    subtitle:
+                        'Your role does not include any dashboard statistics.',
                   );
                 }
+
+                final compact =
+                    constraints.maxWidth < AppLayout.compactBreakpoint;
+                final perRow = compact ? 1 : 2;
                 return Column(
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: roleCard),
-                        AppSpacing.xl.w,
-                        Expanded(child: bookingCard),
-                      ],
-                    ),
-                    AppSpacing.xl.h,
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: promotionCard),
-                        AppSpacing.xl.w,
-                        Expanded(child: transactionCard),
-                      ],
-                    ),
+                    for (var i = 0; i < cards.length; i += perRow) ...[
+                      if (i > 0) AppSpacing.xl.h,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var j = i; j < i + perRow; j++) ...[
+                            if (j > i) AppSpacing.xl.w,
+                            Expanded(
+                              child: j < cards.length
+                                  ? cards[j]
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ],
                 );
               },

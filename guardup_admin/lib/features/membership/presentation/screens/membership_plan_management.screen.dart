@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -111,6 +114,18 @@ class _MembershipPlanManagementScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final canCreate = ref.can(
+      PermissionResource.membershipPlans,
+      PermissionAction.create,
+    );
+    final canUpdate = ref.can(
+      PermissionResource.membershipPlans,
+      PermissionAction.update,
+    );
+    final canDelete = ref.can(
+      PermissionResource.membershipPlans,
+      PermissionAction.delete,
+    );
     final asyncState = ref.watch(membershipPlanControllerProvider);
     final paginationState =
         asyncState.value ?? const PaginationState<MembershipPlan>();
@@ -237,8 +252,10 @@ class _MembershipPlanManagementScreenState
                   child: Switch.adaptive(
                     value: item.isActive,
                     activeTrackColor: colors.primary,
-                    onChanged: (value) =>
-                        _controller.toggleActiveStatus(item.id, value),
+                    onChanged: canUpdate
+                        ? (value) =>
+                              _controller.toggleActiveStatus(item.id, value)
+                        : null,
                   ),
                 ),
               ),
@@ -249,23 +266,26 @@ class _MembershipPlanManagementScreenState
               //   color: colors.secondary,
               //   onTap: () => _openDetails(item),
               // ),
-              AppSpacing.sm.w,
-              AppButton.outline(
-                size: .small,
-                type: .primary,
-                tooltip: 'Edit Plan',
-                icon: Icons.edit_outlined,
-                onPressed: () => _openForm(item: item),
-              ),
-              // Delete is disabled for now.
-              AppSpacing.sm.w,
-              AppButton.outline(
-                size: .small,
-                type: .danger,
-                tooltip: 'Delete Plan',
-                icon: Icons.delete_outline_rounded,
-                onPressed: () => _onDelete(item),
-              ),
+              if (canUpdate) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  size: .small,
+                  type: .primary,
+                  tooltip: 'Edit Plan',
+                  icon: Icons.edit_outlined,
+                  onPressed: () => _openForm(item: item),
+                ),
+              ],
+              if (canDelete) ...[
+                AppSpacing.sm.w,
+                AppButton.outline(
+                  size: .small,
+                  type: .danger,
+                  tooltip: 'Delete Plan',
+                  icon: Icons.delete_outline_rounded,
+                  onPressed: () => _onDelete(item),
+                ),
+              ],
             ],
           );
         },
@@ -283,8 +303,7 @@ class _MembershipPlanManagementScreenState
         currentPage: paginationState.page,
         totalEntries: paginationState.total,
         rowsPerPage: paginationState.pageSize,
-        // Delete is disabled for now.
-        showCheckbox: true,
+        showCheckbox: canDelete,
         selectedItemsNotifier: _selectedItemsNotifier,
         // onRowTap: _openDetails,
         selectionActions: [
@@ -300,13 +319,15 @@ class _MembershipPlanManagementScreenState
             onPressed: _onDeleteSelected,
           ),
         ],
-        onReorder: (oldIndex, newIndex) async {
-          await _controller.reorderRecords(
-            paginationState.items[oldIndex].id,
-            oldIndex,
-            newIndex,
-          );
-        },
+        onReorder: canUpdate
+            ? (oldIndex, newIndex) async {
+                await _controller.reorderRecords(
+                  paginationState.items[oldIndex].id,
+                  oldIndex,
+                  newIndex,
+                );
+              }
+            : null,
         load: asyncState.isLoading,
         activeFilter: _controller.filters.isActive,
         filterChips: ActiveFilterChips.list(),
@@ -336,17 +357,18 @@ class _MembershipPlanManagementScreenState
           _controller.getPaginatedRecords(forceRefresh: true, pageSize: limit);
         },
         actions: [
-          AppButton(
-            text: 'Add Plan',
-            leading: Icon(
-              Icons.add_rounded,
-              size: AppSpacing.lg,
-              color: colors.onPrimary,
+          if (canCreate)
+            AppButton(
+              text: 'Add Plan',
+              leading: Icon(
+                Icons.add_rounded,
+                size: AppSpacing.lg,
+                color: colors.onPrimary,
+              ),
+              size: ButtonSize.normal,
+              fullWidth: false,
+              onPressed: () => _openForm(),
             ),
-            size: ButtonSize.normal,
-            fullWidth: false,
-            onPressed: () => _openForm(),
-          ),
         ],
       ),
     );

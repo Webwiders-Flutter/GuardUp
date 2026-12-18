@@ -34,4 +34,17 @@ final class DatabaseFunctions {
 
   /// Admin: total platform earnings across completed commissions and fees.
   static const String getAdminTotalEarnings = 'get_admin_total_earnings';
+
+  /// Admin panel sign-in: the caller's admin role and permissions in one call.
+  /// Fails for accounts that are not an active admin or sub-admin.
+  /// See documentation/admin_roles_and_permissions.md.
+  static const String getMyAdminSession = 'get_my_admin_session';
+
+  /// Super admin: creates or updates an admin role and replaces its
+  /// permissions (pass [JsonKeys.pRoleId], [JsonKeys.pName],
+  /// [JsonKeys.pDescription], [JsonKeys.pPermissions]).
+  static const String saveAdminRole = 'save_admin_role';
+
+  /// Super admin: deletes a role nobody uses (pass [JsonKeys.pRoleId]).
+  static const String deleteAdminRole = 'delete_admin_role';
 }

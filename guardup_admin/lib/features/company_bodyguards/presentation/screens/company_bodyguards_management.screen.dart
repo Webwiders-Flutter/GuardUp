@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/riverpod.extension.dart';
@@ -227,6 +230,10 @@ class _CompanyBodyguardsManagementScreenState
             currentKey,
           );
           final currentController = ref.read(currentProvider.notifier);
+          final canDelete = ref.can(
+            PermissionResource.users,
+            PermissionAction.delete,
+          );
           final asyncState = ref.watch(currentProvider);
           final paginationState =
               asyncState.value ?? const PaginationState<BodyguardModel>();
@@ -380,7 +387,7 @@ class _CompanyBodyguardsManagementScreenState
                   children: [
                     // Same as the users list: approve / reject live in the review
                     // panel; pending rows only open it.
-                    if (!status.isPendingApproval) ...[
+                    if (canDelete && !status.isPendingApproval) ...[
                       AppButton.outline(
                         icon: Icons.delete_outline_rounded,
                         tooltip: 'Delete Bodyguard',

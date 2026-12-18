@@ -19,10 +19,14 @@ class OverviewSectionCard extends StatelessWidget {
   final AdminSettingsModel settings;
   final ValueChanged<SettingsSection> onNavigateToSection;
 
+  /// Tabs the admin may open. Snapshots of the others are left out.
+  final Set<SettingsSection> sections;
+
   const OverviewSectionCard({
     super.key,
     required this.settings,
     required this.onNavigateToSection,
+    required this.sections,
   });
 
   @override
@@ -30,6 +34,13 @@ class OverviewSectionCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 900;
+        final bookingsAndWithdrawals = <Widget>[
+          if (sections.contains(SettingsSection.bookings))
+            _buildBookingsSnapshot(context),
+          if (AppConstants.showWithdrawal &&
+              sections.contains(SettingsSection.withdrawals))
+            _buildWithdrawalsSnapshot(context),
+        ];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,47 +57,56 @@ class OverviewSectionCard extends StatelessWidget {
                 children: [
                   Expanded(child: _buildMobileAppsSnapshot(context)),
                   AppSpacing.xl.w,
-                  Expanded(child: _buildSupportSnapshot(context)),
+                  Expanded(
+                    child: sections.contains(SettingsSection.support)
+                        ? _buildSupportSnapshot(context)
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               )
             else ...[
               _buildMobileAppsSnapshot(context),
-              AppSpacing.lg.h,
-              _buildSupportSnapshot(context),
-            ],
-
-            AppSpacing.xl.h,
-
-            // ── Section 3: Fees, Bookings & Documents ──
-            _buildFeesSnapshot(context),
-
-            AppSpacing.xl.h,
-
-            if (isDesktop)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _buildBookingsSnapshot(context)),
-                  if (AppConstants.showWithdrawal) ...[
-                    AppSpacing.xl.w,
-                    Expanded(child: _buildWithdrawalsSnapshot(context)),
-                  ] else
-                    const Spacer(),
-                ],
-              )
-            else ...[
-              _buildBookingsSnapshot(context),
-              if (AppConstants.showWithdrawal) ...[
+              if (sections.contains(SettingsSection.support)) ...[
                 AppSpacing.lg.h,
-                _buildWithdrawalsSnapshot(context),
+                _buildSupportSnapshot(context),
               ],
             ],
 
             AppSpacing.xl.h,
 
-            _buildDocumentsSnapshot(context),
+            // ── Section 3: Fees, Bookings & Documents ──
+            if (sections.contains(SettingsSection.fees)) ...[
+              _buildFeesSnapshot(context),
+              AppSpacing.xl.h,
+            ],
 
-            AppSpacing.xl.h,
+            if (bookingsAndWithdrawals.isNotEmpty) ...[
+              if (isDesktop)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < 2; i++) ...[
+                      if (i > 0) AppSpacing.xl.w,
+                      Expanded(
+                        child: i < bookingsAndWithdrawals.length
+                            ? bookingsAndWithdrawals[i]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                )
+              else
+                for (var i = 0; i < bookingsAndWithdrawals.length; i++) ...[
+                  if (i > 0) AppSpacing.lg.h,
+                  bookingsAndWithdrawals[i],
+                ],
+              AppSpacing.xl.h,
+            ],
+
+            if (sections.contains(SettingsSection.documents)) ...[
+              _buildDocumentsSnapshot(context),
+              AppSpacing.xl.h,
+            ],
           ],
         );
       },

@@ -4,8 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '/app/routes/auth_refresh_listenable.dart';
 import '/app/screens/admin_shell.dart';
+import '/app/routes/admin_navigation.dart';
 import '/app/screens/not_found_screen.dart';
 import '/core/enums/language.enum.dart';
+import '/features/admin_access/di/admin_access.providers.dart';
+import '/features/admin_access/presentation/screens/admin_roles_management.screen.dart';
+import '/features/admin_access/presentation/screens/sub_admins_management.screen.dart';
 import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/di/auth.providers.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
@@ -80,6 +84,17 @@ final class AppRouter {
         // Logged in and accessing login
         if (isAuthenticated && isLoginRoute) {
           return DashboardScreen.route;
+        }
+
+        // Signed in, but the page is not part of this admin's permissions:
+        // send them to the first page they can open. While the session loads
+        // (or failed) nothing is known, and the shell shows that state.
+        final session = ref.read(adminSessionControllerProvider).value;
+        if (isAuthenticated &&
+            !isPublicRoute &&
+            session != null &&
+            !AdminNavigation.isAllowed(session, state.matchedLocation)) {
+          return AdminNavigation.homeFor(session);
         }
 
         return null;
@@ -462,7 +477,23 @@ final class AppRouter {
               ],
             ),
 
-            // 10. Policies & legal content: /content/<type>
+            // 10. Admin roles and sub-admins (super admin only)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AdminRolesManagementScreen.route,
+                  builder: (context, state) =>
+                      const AdminRolesManagementScreen(),
+                ),
+                GoRoute(
+                  path: SubAdminsManagementScreen.route,
+                  builder: (context, state) =>
+                      const SubAdminsManagementScreen(),
+                ),
+              ],
+            ),
+
+            // 11. Policies & legal content: /content/<type>
             StatefulShellBranch(
               routes: [
                 GoRoute(
@@ -488,6 +519,10 @@ final class AppRouter {
         ),
       ],
     );
+
+    // The guard above reads the session: run it again once the permissions
+    // load or change.
+    ref.listen(adminSessionControllerProvider, (_, _) => router.refresh());
 
     return router;
   });

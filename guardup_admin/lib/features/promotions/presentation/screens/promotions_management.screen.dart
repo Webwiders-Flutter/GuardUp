@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/number.extension.dart';
@@ -258,6 +261,11 @@ class _PromotionsManagementScreenState
 
   @override
   Widget build(BuildContext context) {
+    final canCreate = ref.can(
+      PermissionResource.promotions,
+      PermissionAction.create,
+    );
+
     return ValueListenableBuilder<PromotionListKey>(
       valueListenable: _listKeyNotifier,
       builder: (context, listKey, _) {
@@ -321,17 +329,18 @@ class _PromotionsManagementScreenState
               pageSize: limit,
             ),
             actions: [
-              AppButton(
-                text: 'Add',
-                leading: Icon(
-                  Icons.add_rounded,
-                  size: AppSpacing.lg,
-                  color: context.colors.onPrimary,
+              if (canCreate)
+                AppButton(
+                  text: 'Add',
+                  leading: Icon(
+                    Icons.add_rounded,
+                    size: AppSpacing.lg,
+                    color: context.colors.onPrimary,
+                  ),
+                  size: ButtonSize.normal,
+                  fullWidth: false,
+                  onPressed: _openForm,
                 ),
-                size: ButtonSize.normal,
-                fullWidth: false,
-                onPressed: _openForm,
-              ),
             ],
           ),
         );
