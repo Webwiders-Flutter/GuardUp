@@ -5,6 +5,7 @@ import '/features/users/data/models/user_model.dart';
 import '/features/auth/data/repositories/admin_user.repository.dart';
 import '/features/auth/di/auth.providers.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '/core/constants/api/json_keys.dart';
@@ -71,7 +72,11 @@ class AdminUserController extends AsyncNotifier<UserModel?> {
         final currentEmail = _authRepo.currentUser?.email;
         if (email.isNotEmpty &&
             email.toLowerCase() != currentEmail?.toLowerCase()) {
-          final response = await _authRepo.updateUser(email: email);
+          final response = await _authRepo.updateUser(
+            email: email,
+            // Back to this panel, not the project's default Site URL.
+            emailRedirectTo: kIsWeb ? Uri.base.origin : null,
+          );
           emailChangePending = response.user?.newEmail != null;
         }
 

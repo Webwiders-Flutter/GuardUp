@@ -51,7 +51,7 @@ class SubAdminFormScreen extends ConsumerStatefulWidget {
 }
 
 class SubAdminFormScreenState extends ConsumerState<SubAdminFormScreen> {
-  static const int _minPasswordLength = 8;
+  static const int _minPasswordLength = 6;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 

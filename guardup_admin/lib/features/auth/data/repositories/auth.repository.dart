@@ -42,9 +42,11 @@ class AuthRepository {
     String? email,
     String? password,
     Map<String, dynamic>? data,
+    String? emailRedirectTo,
   }) {
     return _auth.updateUser(
       UserAttributes(email: email, password: password, data: data),
+      emailRedirectTo: emailRedirectTo,
     );
   }
 

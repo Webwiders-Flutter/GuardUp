@@ -132,7 +132,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .read(adminUserControllerProvider)
         .handleResult(
           successMessage: controller.emailChangePending
-              ? 'Profile updated. Confirm the link sent to your new email to finish changing it.'
+              ? 'Profile updated. To finish changing your email, open the confirmation link sent to both your current and your new email.'
               : 'Profile updated successfully',
           fallbackErrorMessage: 'Failed to update profile. Please try again.',
         );
@@ -736,58 +736,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
 
-            AppSpacing.md.h,
-
-            // Dynamic Security Criteria Badges
-            ListenableBuilder(
-              listenable: _newPasswordController,
-              builder: (context, _) {
-                final pwd = _newPasswordController.text;
-                final hasMinLength = pwd.length >= 6;
-                final hasLetter = RegExp(r'[a-zA-Z]').hasMatch(pwd);
-                final hasNumberOrSpecial = RegExp(r'[0-9!@#\$&*~]')
-                    .hasMatch(pwd);
-
-                return QuickContainer(
-                  p: AppSpacing.md,
-                  radius: AppRadius.md,
-                  color: colors.backgroundLight,
-                  border: Border.all(
-                    color: colors.borderLight.withValues(alpha: 0.6),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Password Requirements',
-                        style: context.textTheme.labelMedium?.bold().colour(
-                          colors.onSurface,
-                        ),
-                      ),
-                      AppSpacing.xs.h,
-                      _buildRequirementItem(
-                        context,
-                        label: 'At least 6 characters',
-                        isMet: hasMinLength,
-                      ),
-                      (AppSpacing.xs / 2).h,
-                      _buildRequirementItem(
-                        context,
-                        label: 'Contains letters (a-z, A-Z)',
-                        isMet: hasLetter,
-                      ),
-                      (AppSpacing.xs / 2).h,
-                      _buildRequirementItem(
-                        context,
-                        label: 'Contains numbers or special characters',
-                        isMet: hasNumberOrSpecial,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-
             AppSpacing.xxl.h,
             Divider(
               color: colors.borderLight.withValues(alpha: 0.6),
@@ -818,34 +766,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildRequirementItem(
-    BuildContext context, {
-    required String label,
-    required bool isMet,
-  }) {
-    final colors = context.colors;
-    final color = isMet ? colors.success : colors.onSurfaceSecondary;
-
-    return Row(
-      children: [
-        Icon(
-          isMet
-              ? Icons.check_circle_rounded
-              : Icons.radio_button_unchecked_rounded,
-          size: AppSpacing.md + 1,
-          color: color,
-        ),
-        (AppSpacing.xs + 2).w,
-        Text(
-          label,
-          style: context.textTheme.bodySmall
-              ?.size(AppSpacing.md - 1)
-              .colour(color),
-        ),
-      ],
     );
   }
 }
