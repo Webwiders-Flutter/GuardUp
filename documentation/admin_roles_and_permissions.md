@@ -12,7 +12,7 @@ The super admin (`users.role = 'ADMIN'`) can create **sub-admins** (`role = 'SUB
 | `permissions` | One row per grant: `resource` + `action`, aimed at either `role` (a `user_role`, for all users of that type) or `admin_role_id` (exactly one, CHECK). |
 | `users.admin_role_id` | The single role of a sub-admin. Only allowed when `role = 'SUBADMIN'`. |
 
-Resources: DASHBOARD, USERS, BOOKINGS, TRANSACTIONS, REPORTS, REVIEWS, PROMOTIONS, SERVICES, DOCUMENT_TYPES, MEMBERSHIP_PLANS, LEGAL_CONTENT, NOTIFICATIONS, SUPPORT, SETTINGS, PROFILE. Actions: READ, CREATE, UPDATE, DELETE. The panel only offers the actions that make sense per resource (`PermissionResource.actions`); anything other than READ requires READ.
+Resources: DASHBOARD, USERS, BOOKINGS, TRANSACTIONS, REPORTS, REVIEWS, PROMOTIONS, SERVICES, DOCUMENT_TYPES, MEMBERSHIP_PLANS, LEGAL_CONTENT, NOTIFICATIONS, SUPPORT, SETTINGS, PROFILE, WITHDRAWALS. Actions: READ, CREATE, UPDATE, DELETE. The panel only offers the actions that make sense per resource (`PermissionResource.actions`); anything other than READ requires READ.
 
 ## Database
 

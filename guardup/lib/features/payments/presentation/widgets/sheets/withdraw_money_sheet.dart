@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_container/quick_container.dart';
@@ -8,21 +7,25 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/di/injection_container.dart';
+import '/core/extensions/api_error.extension.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/core/state/api_state.dart';
 import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/feedbacks/widgets/app_sheet.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
-import '/shared/widgets/inputs/app_text_field.dart';
 import '../../../bloc/bank_accounts/bank_accounts_bloc.dart';
+import '../../../bloc/withdrawals/withdrawal_request_cubit.dart';
 import '../../../data/models/user_bank_account.model.dart';
 import '../../screens/my_bank_details.screen.dart';
 
-/// Modal bottom sheet allowing users to withdraw funds from their wallet
-/// into a selected bank account.
+/// Modal bottom sheet to withdraw the whole wallet balance into a saved bank
+/// account. The amount is the full balance and cannot be changed.
+///
+/// Completes with `true` when a request was submitted.
 class WithdrawMoneySheet extends StatelessWidget {
   /// Total available balance in the wallet.
   final double balance;
@@ -30,8 +33,8 @@ class WithdrawMoneySheet extends StatelessWidget {
   const WithdrawMoneySheet({super.key, required this.balance});
 
   /// Presents the [WithdrawMoneySheet] using the standardized [AppSheet].
-  static Future<void> show(BuildContext context, {required double balance}) {
-    return AppSheet.show<void>(
+  static Future<bool?> show(BuildContext context, {required double balance}) {
+    return AppSheet.show<bool>(
       context: context,
       title: context.l10n.withdraw,
       subtitle: context.l10n.transferFundsDirectlyToYourVerified,
@@ -44,8 +47,14 @@ class WithdrawMoneySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<BankAccountsBloc>()..add(const BankAccountsStarted()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              sl<BankAccountsBloc>()..add(const BankAccountsStarted()),
+        ),
+        BlocProvider(create: (_) => sl<WithdrawalRequestCubit>()),
+      ],
       child: _WithdrawMoneyView(balance: balance),
     );
   }
@@ -61,49 +70,11 @@ class _WithdrawMoneyView extends StatefulWidget {
 }
 
 class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
-  final _amountController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
   UserBankAccountModel? _selectedAccount;
-  String? _amountError;
 
-  @override
-  void dispose() {
-    _amountController.dispose();
-    super.dispose();
-  }
-
-  void _applyPercentage(double fraction) {
-    final target = widget.balance * fraction;
-    _amountController.text = target.toStringAsFixed(2);
-    _validateAmount();
-  }
-
-  void _validateAmount() {
-    final text = _amountController.text.trim();
-    if (text.isEmpty) {
-      setState(() => _amountError = null);
-      return;
-    }
-
-    final value = double.tryParse(text);
-    if (value == null || value <= 0) {
-      setState(() => _amountError = context.l10n.withdrawAmountInvalid);
-    } else if (value > widget.balance) {
-      setState(
-        () => _amountError = context.l10n.withdrawAmountExceedsBalance(
-          widget.balance.toUsd,
-        ),
-      );
-    } else {
-      setState(() => _amountError = null);
-    }
-  }
-
-  void _handleProceed() {
-    _validateAmount();
-
-    if (_selectedAccount == null) {
+  void _handleSubmit() {
+    final account = _selectedAccount;
+    if (account == null) {
       AppSnackbar.show(
         context: context,
         type: SnackbarType.warning,
@@ -113,76 +84,84 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
       );
       return;
     }
+    context.read<WithdrawalRequestCubit>().submit(account.id);
+  }
 
-    final text = _amountController.text.trim();
-    final value = double.tryParse(text);
-    if (value == null || value <= 0 || value > widget.balance) {
-      _validateAmount();
-      return;
+  void _onRequestState(BuildContext context, ApiState<String> state) {
+    switch (state) {
+      case ApiSuccess():
+        AppSnackbar.show(
+          context: context,
+          type: SnackbarType.success,
+          title: context.l10n.withdrawalSubmitted,
+          message: context.l10n.withdrawalSubmittedMessage,
+          useOverlay: true,
+        );
+        context.pop(true);
+      case ApiFailure(:final error, :final message):
+        AppSnackbar.show(
+          context: context,
+          type: SnackbarType.error,
+          title: context.l10n.withdraw,
+          message: context.apiErrorText(error, fallback: message),
+          useOverlay: true,
+        );
+      default:
+        break;
     }
-
-    // Dismiss bottom sheet
-    context.pop();
-
-    // Display Coming Soon feedback notification
-    AppSnackbar.show(
-      context: context,
-      type: SnackbarType.info,
-      title: context.l10n.comingSoon,
-      message:
-          'Withdrawal request for ${value.toUsd} to ${_selectedAccount?.bankName ?? 'Bank'} is under processing. Feature coming soon!',
-      useOverlay: true,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<BankAccountsBloc, BankAccountsState>(
-      listenWhen: (previous, current) => previous.accounts != current.accounts,
-      listener: (context, state) {
-        if (_selectedAccount == null ||
-            !state.accounts.any((a) => a.id == _selectedAccount!.id)) {
-          setState(() => _selectedAccount = state.accounts.firstOrNull);
-        }
-      },
-      builder: (context, state) {
-        return Form(
-          key: _formKey,
-          child: Column(
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BankAccountsBloc, BankAccountsState>(
+          listenWhen: (previous, current) =>
+              previous.accounts != current.accounts,
+          listener: (context, state) {
+            if (_selectedAccount == null ||
+                !state.accounts.any((a) => a.id == _selectedAccount!.id)) {
+              setState(() => _selectedAccount = state.accounts.firstOrNull);
+            }
+          },
+        ),
+        BlocListener<WithdrawalRequestCubit, ApiState<String>>(
+          listener: _onRequestState,
+        ),
+      ],
+      child: BlocBuilder<BankAccountsBloc, BankAccountsState>(
+        builder: (context, state) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ── Balance Display Card ──────────────────────────────────────────
+              // The whole balance, shown but not editable.
               _buildBalanceCard(context),
-              AppSpacing.lg.h,
-
-              // ── Select Bank Account Section ───────────────────────────────────
-              _buildBankSelectionSection(context, state),
-              AppSpacing.lg.h,
-
-              // ── Withdrawal Amount Input ───────────────────────────────────────
-              _buildAmountInput(context),
               AppSpacing.sm.h,
-
-              // ── Quick Percentage Shortcuts ───────────────────────────────────
-              _buildQuickPercentageChips(context),
+              Text(
+                context.l10n.withdrawalAmountLocked,
+                style: context.textTheme.bodySmall?.colour(
+                  context.colors.onSurfaceVariant,
+                ),
+              ),
               AppSpacing.lg.h,
 
-              // ── Fee & Delivery Breakdown ──────────────────────────────────────
-              _buildTransferDetails(context),
+              _buildBankSelectionSection(context, state),
               AppSpacing.xl.h,
 
-              // ── Proceed Button ───────────────────────────────────────────────
-              AppButton(
-                text: context.l10n.proceedToWithdraw,
-                size: ButtonSize.large,
-                onPressed: _handleProceed,
+              BlocBuilder<WithdrawalRequestCubit, ApiState<String>>(
+                builder: (context, request) => AppButton(
+                  text: context.l10n.submitWithdrawalRequest,
+                  size: ButtonSize.large,
+                  isLoading: request.isLoading,
+                  onPressed: _handleSubmit,
+                ),
               ),
               AppSpacing.md.h,
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -216,7 +195,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  context.l10n.totalAvailableBalance,
+                  context.l10n.withdrawAmount,
                   style: context.textTheme.labelMedium?.colour(
                     context.colors.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
@@ -236,7 +215,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
             radius: AppRadius.full,
             color: context.colors.successContainer.withValues(alpha: 0.4),
             child: Text(
-              context.l10n.available,
+              context.l10n.withdrawalFullBalance,
               style: context.textTheme.labelSmall?.semiBold().colour(
                 context.colors.success,
               ),
@@ -268,10 +247,15 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              context.l10n.selectBankAccount,
-              style: context.textTheme.titleSmall?.bold(),
+            Expanded(
+              child: Text(
+                context.l10n.selectBankAccount,
+                style: context.textTheme.titleSmall?.bold(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+            AppSpacing.sm.w,
             GestureDetector(
               onTap: openAddAccount,
               child: Text(
@@ -334,6 +318,7 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
                 AppButton(
                   text: context.l10n.add,
                   size: ButtonSize.small,
+                  isFlexible: true,
                   onPressed: openAddAccount,
                 ),
               ],
@@ -415,133 +400,6 @@ class _WithdrawMoneyViewState extends State<_WithdrawMoneyView> {
             }).toList(),
           ),
       ],
-    );
-  }
-
-  Widget _buildAmountInput(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          context.l10n.withdrawAmount,
-          style: context.textTheme.titleSmall?.bold(),
-        ),
-        AppSpacing.xs.h,
-        AppTextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-          ],
-          decoration: InputDecoration(
-            hintText: '0.00',
-            prefixIcon: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              child: Text(
-                '\$',
-                style: context.textTheme.titleMedium?.bold().colour(
-                  context.colors.onSurface,
-                ),
-              ),
-            ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 0,
-            ),
-            suffixText: 'USD',
-            suffixStyle: context.textTheme.labelMedium?.bold().colour(
-              context.colors.onSurfaceVariant,
-            ),
-            errorText: _amountError,
-          ),
-          onChanged: (_) => _validateAmount(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickPercentageChips(BuildContext context) {
-    final chips = [('25%', 0.25), ('50%', 0.50), ('75%', 0.75), ('Max', 1.0)];
-
-    return Row(
-      children: chips.map((chip) {
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
-            child: QuickContainer(
-              onTap: () => _applyPercentage(chip.$2),
-              py: AppSpacing.xs,
-              radius: AppRadius.sm,
-              alignment: Alignment.center,
-              color: context.colors.surfaceContainer,
-              border: Border.all(
-                color: context.colors.outline.withValues(alpha: 0.25),
-              ),
-              child: Text(
-                chip.$1,
-                style: context.textTheme.labelSmall?.semiBold().colour(
-                  context.colors.onSurface,
-                ),
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildTransferDetails(BuildContext context) {
-    return QuickContainer(
-      p: AppSpacing.md,
-      radius: AppRadius.md,
-      color: context.colors.surfaceContainer,
-      border: Border.all(
-        color: context.colors.outline.withValues(alpha: 0.2),
-        width: 1,
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                context.l10n.transferFee,
-                style: context.textTheme.bodySmall?.colour(
-                  context.colors.onSurfaceVariant,
-                ),
-              ),
-              Text(
-                'Free (\$0.00)',
-                style: context.textTheme.bodySmall?.semiBold().colour(
-                  context.colors.success,
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.xs.h,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                context.l10n.estimatedArrival,
-                style: context.textTheme.bodySmall?.colour(
-                  context.colors.onSurfaceVariant,
-                ),
-              ),
-              Text(
-                context.l10n.oneToThreeBusinessDays,
-                style: context.textTheme.bodySmall?.semiBold().colour(
-                  context.colors.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

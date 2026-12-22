@@ -37,8 +37,7 @@ class OverviewSectionCard extends StatelessWidget {
         final bookingsAndWithdrawals = <Widget>[
           if (sections.contains(SettingsSection.bookings))
             _buildBookingsSnapshot(context),
-          if (AppConstants.showWithdrawal &&
-              sections.contains(SettingsSection.withdrawals))
+          if (sections.contains(SettingsSection.withdrawals))
             _buildWithdrawalsSnapshot(context),
         ];
 
@@ -592,12 +591,13 @@ class OverviewSectionCard extends StatelessWidget {
           value: settings.maxWithdrawAmount.toUsdAmount,
           valueColor: colors.primary,
         ),
-        _buildFeeMetricCard(
-          context,
-          label: 'Open Requests',
-          value: '${settings.maxPendingWithdrawRequests}',
-          valueColor: colors.warning,
-        ),
+        if (AppConstants.showMaxPendingWithdrawRequests)
+          _buildFeeMetricCard(
+            context,
+            label: 'Open Requests',
+            value: '${settings.maxPendingWithdrawRequests}',
+            valueColor: colors.warning,
+          ),
       ],
     );
   }

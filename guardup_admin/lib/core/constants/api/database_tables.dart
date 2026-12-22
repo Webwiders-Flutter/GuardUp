@@ -51,6 +51,7 @@ final class DatabaseTables {
 
   /// Wallet / payment ledger entries.
   static const String transactions = "transactions";
+  static const String withdrawalRequests = "withdrawal_requests";
   static const String reviews = "reviews";
 
   /// Admin roles and their permissions (see

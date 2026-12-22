@@ -22,7 +22,7 @@ Amounts show as `$12.50` (`usd`) or `EUR 12.50`.
 | `promotion_refund` | credit | company | Advertisement refund |
 | `registration_payment` | debit | guard / company | Registration fee paid |
 | `registration_payment` | credit | admin | Registration fee received |
-| `withdrawal` | any | requester | Withdrawal completed |
+| `withdrawal` | debit | requester | Withdrawal request submitted (pending), Withdrawal approved (completed), Withdrawal rejected (rejected; with the reason). See `withdrawals.md` |
 | anything else | credit / debit | owner | Amount credited / debited |
 
 A `pending` or `failed` transaction, whatever its reason, is reported as "Transaction pending" / "Transaction failed". When a pending one is later settled (`status` updated), the owner is notified again.

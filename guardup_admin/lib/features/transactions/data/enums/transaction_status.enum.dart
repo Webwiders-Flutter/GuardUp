@@ -15,7 +15,11 @@ enum TransactionStatus {
   failed('failed', 'Failed'),
 
   @JsonValue('refunded')
-  refunded('refunded', 'Refunded');
+  refunded('refunded', 'Refunded'),
+
+  /// A withdrawal that was rejected.
+  @JsonValue('rejected')
+  rejected('rejected', 'Rejected');
 
   final String apiValue;
   final String label;
@@ -37,6 +41,7 @@ enum TransactionStatus {
       case TransactionStatus.pending:
         return context.colors.warning;
       case TransactionStatus.failed:
+      case TransactionStatus.rejected:
         return context.colors.error;
       case TransactionStatus.refunded:
         return context.colors.info;

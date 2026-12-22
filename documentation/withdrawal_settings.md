@@ -18,6 +18,8 @@ Check constraints: `min >= 0`, `max >= min`, open requests `>= 1`.
 
 Admin panel → Settings → Withdrawals (and the Withdrawals card on the Overview).
 
+> Requests are built now: see [withdrawals.md](withdrawals.md). The amount is always the whole balance, so `max_withdraw_amount` and `max_pending_withdraw_requests` are not used (one pending request per user is fixed). The minimum is enforced in the app and in `request_withdrawal()`.
+
 ## Where it applies
 
 Both apps carry the values in `AdminSettingsModel` (`minWithdrawAmount`, `maxWithdrawAmount`, `maxPendingWithdrawRequests`).

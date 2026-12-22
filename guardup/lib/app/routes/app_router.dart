@@ -332,6 +332,10 @@ final class AppRouter {
         builder: (context, state) => const MyBankDetailsScreen(),
       ),
       GoRoute(
+        path: WithdrawalHistoryScreen.route,
+        builder: (context, state) => const WithdrawalHistoryScreen(),
+      ),
+      GoRoute(
         path: MyWalletScreen.route,
         builder: (context, state) => const MyWalletScreen(),
       ),

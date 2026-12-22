@@ -10,6 +10,7 @@ import '/features/ask_guardup/ask_guardup.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
 import '/features/transactions/presentation/screens/transactions_management.screen.dart';
+import '/features/withdrawals/presentation/screens/withdrawals_management.screen.dart';
 import '/features/company_bodyguards/presentation/screens/company_bodyguards_management.screen.dart';
 import '/features/dashboard/presentation/screens/dashboard.screen.dart';
 import '/features/document-type/presentation/screens/document_type_management.screen.dart';
@@ -71,9 +72,19 @@ final class AdminNavigation {
     description: 'Booking payments, refunds, earnings, commissions and fees',
   );
 
+  static const AdminNavItem withdrawals = AdminNavItem(
+    icon: Icons.account_balance_outlined,
+    label: 'Withdrawals',
+    route: WithdrawalsManagementScreen.route,
+    description: 'Guard and company payout requests: accept or reject',
+  );
+
   static final List<AdminNavSection> sections = [
     (title: null, items: const [dashboard]),
-    (title: 'Operations', items: const [bookings, transactions, reports, ads]),
+    (
+      title: 'Operations',
+      items: const [bookings, transactions, withdrawals, reports, ads],
+    ),
     (
       title: 'Users',
       items: [
@@ -178,25 +189,24 @@ final class AdminNavigation {
         ),
       ],
     ),
-    if (AppConstants.showAccessControl)
-      (
-        title: 'Access Control',
-        items: const [
-          AdminNavItem(
-            icon: Icons.admin_panel_settings_outlined,
-            label: 'Admin Roles',
-            route: AdminRolesManagementScreen.route,
-            description:
-                'Create roles and choose what each role may view or change',
-          ),
-          AdminNavItem(
-            icon: Icons.manage_accounts_outlined,
-            label: 'Sub Admins',
-            route: SubAdminsManagementScreen.route,
-            description: 'Sub-admin accounts and the role each one has',
-          ),
-        ],
-      ),
+    (
+      title: 'Access Control',
+      items: const [
+        AdminNavItem(
+          icon: Icons.admin_panel_settings_outlined,
+          label: 'Admin Roles',
+          route: AdminRolesManagementScreen.route,
+          description:
+              'Create roles and choose what each role may view or change',
+        ),
+        AdminNavItem(
+          icon: Icons.manage_accounts_outlined,
+          label: 'Sub Admins',
+          route: SubAdminsManagementScreen.route,
+          description: 'Sub-admin accounts and the role each one has',
+        ),
+      ],
+    ),
     (
       title: 'System',
       items: [
@@ -264,6 +274,7 @@ final class AdminNavigation {
     DashboardScreen.route: PermissionResource.dashboard,
     BookingsManagementScreen.route: PermissionResource.bookings,
     TransactionsManagementScreen.route: PermissionResource.transactions,
+    WithdrawalsManagementScreen.route: PermissionResource.withdrawals,
     UserReportsManagementScreen.route: PermissionResource.reports,
     PromotionsManagementScreen.route: PermissionResource.promotions,
     UsersManagementScreen.route: PermissionResource.users,
@@ -285,21 +296,11 @@ final class AdminNavigation {
     AskGuardUpScreen.route,
   ];
 
-  static const List<String> _accessControlRoutes = [
-    AdminRolesManagementScreen.route,
-    SubAdminsManagementScreen.route,
-  ];
-
   static bool _isUnder(String location, String route) =>
       location == route || location.startsWith('$route/');
 
   /// Whether [session] may open [location].
   static bool isAllowed(AdminSession session, String location) {
-    // Not released yet: nobody opens these pages, not even the super admin.
-    if (!AppConstants.showAccessControl &&
-        _accessControlRoutes.any((route) => _isUnder(location, route))) {
-      return false;
-    }
     if (session.isSuperAdmin) return true;
     if (_superAdminRoutes.any((route) => _isUnder(location, route))) {
       return false;

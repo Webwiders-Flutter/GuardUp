@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '/core/constants/app_constants.dart';
 import '/core/utils/validators.dart';
 import '/shared/widgets/inputs/app_text_field.dart';
 import 'settings_panel.dart';
 
-/// Withdrawals section: how much a user can withdraw at once and how many
-/// requests they can have open.
+/// Withdrawals section: the smallest and largest balance a user can withdraw.
+/// (How many requests can be open is fixed at one; see
+/// [AppConstants.showMaxPendingWithdrawRequests].)
 class WithdrawalSettingsCard extends StatelessWidget {
   final GlobalKey<FormState>? formKey;
   final TextEditingController minWithdrawAmountController;
@@ -97,31 +99,31 @@ class WithdrawalSettingsCard extends StatelessWidget {
                     onChanged: (_) => onChanged(),
                   ),
                 ),
-                SettingsField(
-                  label: 'Max Open Requests',
-                  tooltip:
-                      'A user cannot send a new request while this many are '
-                      'still waiting to be paid or rejected.',
-                  help:
-                      'Requests one user can have open at a time (at least 1).',
-                  child: AppTextField(
-                    controller: maxPendingWithdrawRequestsController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: (value) => Validators.number(
-                      context,
-                      value,
-                      min: 1,
-                      integerOnly: true,
-                      fieldName: 'Max Open Requests',
+                if (AppConstants.showMaxPendingWithdrawRequests)
+                  SettingsField(
+                    label: 'Max Open Requests',
+                    tooltip:
+                        'A user cannot send a new request while this many are '
+                        'still waiting to be paid or rejected.',
+                    help: 'Requests one user can have open at a time (at least 1).',
+                    child: AppTextField(
+                      controller: maxPendingWithdrawRequestsController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: (value) => Validators.number(
+                        context,
+                        value,
+                        min: 1,
+                        integerOnly: true,
+                        fieldName: 'Max Open Requests',
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: '1',
+                        prefixIcon: Icon(Icons.pending_actions_rounded),
+                      ),
+                      onChanged: (_) => onChanged(),
                     ),
-                    decoration: const InputDecoration(
-                      hintText: '1',
-                      prefixIcon: Icon(Icons.pending_actions_rounded),
-                    ),
-                    onChanged: (_) => onChanged(),
                   ),
-                ),
               ],
             ),
           ),

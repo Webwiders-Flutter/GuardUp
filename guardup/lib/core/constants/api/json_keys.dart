@@ -189,6 +189,8 @@ final class JsonKeys {
   static const String cancelledAt = 'cancelled_at';
   static const String bookingId = 'booking_id';
   static const String pBookingId = 'p_booking_id';
+  static const String pBankAccountId = 'p_bank_account_id';
+  static const String requestNumber = 'request_number';
   static const String startDate = 'start_date';
   static const String endDate = 'end_date';
   static const String startTime = 'start_time';

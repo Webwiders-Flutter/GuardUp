@@ -43,4 +43,7 @@ final class DatabaseTables {
 
   /// Wallet / payment ledger entries.
   static const String transactions = "transactions";
+
+  /// Withdrawal requests of guards and companies (see documentation/withdrawals.md).
+  static const String withdrawalRequests = "withdrawal_requests";
 }

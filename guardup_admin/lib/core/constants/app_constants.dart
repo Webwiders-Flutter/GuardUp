@@ -14,18 +14,14 @@ final class AppConstants {
 
   static const int resendSeconds = 60;
 
-  /// Ask GuardUp, withdrawals and access control (sub-admins and roles) are
-  /// not released yet. Set to false to release
-  /// them.
+  /// Ask GuardUp is not released yet. Set to false to release it.
   static const bool isPrereleased = true;
 
   /// Whether to show Ask GuardUp: always in debug builds, so it can be tested.
   static const bool showAskGuardUp = kDebugMode || !isPrereleased;
 
-  /// Whether to show Admin Roles and Sub Admins: always in debug builds. While
-  /// hidden, their pages cannot be opened either.
-  static const bool showAccessControl = kDebugMode || true;
-
-  /// Whether to show the withdrawal settings: always in debug builds.
-  static const bool showWithdrawal = kDebugMode || !isPrereleased;
+  /// Whether to show "Max Open Requests" in the withdrawal settings. Hidden:
+  /// the withdrawal flow allows exactly one pending request per user (the
+  /// database enforces it), so the setting has no effect. The column stays.
+  static const bool showMaxPendingWithdrawRequests = false;
 }

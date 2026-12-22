@@ -52,7 +52,10 @@ enum PermissionResource {
   settings('SETTINGS'),
 
   @JsonValue('PROFILE')
-  profile('PROFILE');
+  profile('PROFILE'),
+
+  @JsonValue('WITHDRAWALS')
+  withdrawals('WITHDRAWALS');
 
   const PermissionResource(this.apiValue);
 
@@ -91,6 +94,8 @@ enum PermissionResource {
         return 'Settings';
       case PermissionResource.profile:
         return 'My Account';
+      case PermissionResource.withdrawals:
+        return 'Withdrawals';
     }
   }
 
@@ -126,6 +131,8 @@ enum PermissionResource {
         return 'Platform preferences and configuration';
       case PermissionResource.profile:
         return 'Their own account page. Edit lets them change their name, email and phone';
+      case PermissionResource.withdrawals:
+        return 'Guard and company payout requests. Edit lets them accept or reject a request';
     }
   }
 
@@ -161,6 +168,8 @@ enum PermissionResource {
         return Icons.tune_rounded;
       case PermissionResource.profile:
         return Icons.account_circle_outlined;
+      case PermissionResource.withdrawals:
+        return Icons.account_balance_outlined;
     }
   }
 
@@ -185,6 +194,7 @@ enum PermissionResource {
       case PermissionResource.reports:
       case PermissionResource.settings:
       case PermissionResource.profile:
+      case PermissionResource.withdrawals:
         return const [read, update];
       case PermissionResource.users:
       case PermissionResource.support:

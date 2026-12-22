@@ -366,4 +366,11 @@ final class JsonKeys {
   static const String pName = 'p_name';
   static const String pDescription = 'p_description';
   static const String pPermissions = 'p_permissions';
+  static const String pSearch = 'p_search';
+  static const String pStatus = 'p_status';
+  static const String pLimit = 'p_limit';
+  static const String pOffset = 'p_offset';
+  static const String pRequestId = 'p_request_id';
+  static const String pApprove = 'p_approve';
+  static const String pReason = 'p_reason';
 }

@@ -97,4 +97,12 @@ final class DatabaseFunctions {
 
   /// Signed-in guard writes their position to every approved, unexpired share.
   static const String pushMyLocation = 'push_my_location';
+
+  /// Guard / company asks to withdraw the whole wallet balance
+  /// (pass [JsonKeys.pBankAccountId]). Returns the new request id.
+  static const String requestWithdrawal = 'request_withdrawal';
+
+  /// The caller's wallet balance: booking credits and debits, minus the
+  /// withdrawals that are pending or paid.
+  static const String getMyWalletBalance = 'get_my_wallet_balance';
 }

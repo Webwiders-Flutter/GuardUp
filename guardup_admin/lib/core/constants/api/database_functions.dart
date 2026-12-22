@@ -47,4 +47,14 @@ final class DatabaseFunctions {
 
   /// Super admin: deletes a role nobody uses (pass [JsonKeys.pRoleId]).
   static const String deleteAdminRole = 'delete_admin_role';
+
+  /// Staff with WITHDRAWALS/READ: withdrawal requests with the user's details,
+  /// filtered and paginated (pass [JsonKeys.pSearch], [JsonKeys.pStatus],
+  /// [JsonKeys.pLimit], [JsonKeys.pOffset]).
+  /// Returns `{ total, items }`.
+  static const String listWithdrawalRequests = 'list_withdrawal_requests';
+
+  /// Staff with WITHDRAWALS/UPDATE: accepts or rejects a pending request
+  /// (pass [JsonKeys.pRequestId], [JsonKeys.pApprove], [JsonKeys.pReason]).
+  static const String processWithdrawal = 'process_withdrawal';
 }

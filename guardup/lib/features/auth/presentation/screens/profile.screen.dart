@@ -39,6 +39,7 @@ import '/features/legal/presentation/screens/legal_content.screen.dart';
 import '/features/auth/presentation/screens/login.screen.dart';
 import '/features/payments/presentation/screens/my_bank_details.screen.dart';
 import '/features/payments/presentation/screens/my_wallet.screen.dart';
+import '/features/payments/presentation/screens/withdrawal_history.screen.dart';
 import '/features/customer/presentation/screens/my_guards.screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -167,6 +168,13 @@ class ProfileScreen extends StatelessWidget {
                         },
                       ),
                       _ProfileMenuCard(
+                        title: context.l10n.withdrawalHistory.toUpperCase(),
+                        icon: Icons.history_rounded,
+                        onTap: () {
+                          context.push(WithdrawalHistoryScreen.route);
+                        },
+                      ),
+                      _ProfileMenuCard(
                         title: context.l10n.reviewAndRatings,
                         icon: Icons.star_outline_rounded,
                         onTap: () {
@@ -193,6 +201,13 @@ class ProfileScreen extends StatelessWidget {
                         icon: Icons.account_balance_outlined,
                         onTap: () {
                           context.push(MyBankDetailsScreen.route);
+                        },
+                      ),
+                      _ProfileMenuCard(
+                        title: context.l10n.withdrawalHistory.toUpperCase(),
+                        icon: Icons.history_rounded,
+                        onTap: () {
+                          context.push(WithdrawalHistoryScreen.route);
                         },
                       ),
                       _ProfileMenuCard(

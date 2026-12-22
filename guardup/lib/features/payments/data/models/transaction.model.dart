@@ -30,6 +30,9 @@ abstract class TransactionModel with _$TransactionModel {
     String? gateway,
     String? gatewayId,
 
+    /// Why a withdrawal was rejected (status `rejected`).
+    String? rejectionReason,
+
     /// The record paid for, matching [referenceType].
     BookingModel? booking,
     PromotionModel? promotion,

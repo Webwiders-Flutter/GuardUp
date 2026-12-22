@@ -2342,5 +2342,54 @@
   "last7Days": "Last 7 Days",
   "last30Days": "Last 30 Days",
   "dateRange": "Date Range",
-  "searchTransactions": "Search by ID, title, or amount"
+  "searchTransactions": "Search by ID, title, or amount",
+  "withdrawalHistory": "Withdrawal History",
+  "noWithdrawalsYet": "No withdrawals yet",
+  "noWithdrawalsYetSubtitle": "Your withdrawal requests will appear here.",
+  "withdrawalRequestNumber": "Request {number}",
+  "@withdrawalRequestNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawalRejectionReason": "Reason: {reason}",
+  "@withdrawalRejectionReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawalProcessedOn": "Processed on {date}",
+  "@withdrawalProcessedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawalAmountLocked": "The whole available balance is withdrawn. The amount cannot be changed.",
+  "withdrawalMinimumNote": "Minimum withdrawal: {amount} USD",
+  "@withdrawalMinimumNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawalBelowMinimum": "You need at least {amount} USD in your wallet to withdraw.",
+  "@withdrawalBelowMinimum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawalSubmitted": "Withdrawal request submitted",
+  "withdrawalSubmittedMessage": "It is pending. We will notify you once it is processed.",
+  "submitWithdrawalRequest": "Submit Request",
+  "withdrawalPendingNotice": "You already have a pending withdrawal request. Please wait until your existing request is processed before submitting another withdrawal request.",
+  "withdrawalFullBalance": "Full balance"
 }

@@ -12,10 +12,13 @@ import '../bloc/membership_plans/membership_plans_bloc.dart';
 import '../bloc/registration_fee/registration_fee_bloc.dart';
 import '../bloc/transactions/transactions_bloc.dart';
 import '../bloc/wallet_balance/wallet_balance_cubit.dart';
+import '../bloc/withdrawals/withdrawal_request_cubit.dart';
+import '../bloc/withdrawals/withdrawals_bloc.dart';
 import '../data/repositories/bank_account.repository.dart';
 import '../data/repositories/membership_plan.repository.dart';
 import '../data/repositories/user_membership.repository.dart';
 import '../data/repositories/transaction.repository.dart';
+import '../data/repositories/withdrawal.repository.dart';
 import '../data/services/stripe_payment.service.dart';
 
 void registerPaymentsDependencies(GetIt sl) {
@@ -27,6 +30,15 @@ void registerPaymentsDependencies(GetIt sl) {
   );
   sl.registerLazySingleton<TransactionRepository>(
     () => TransactionRepository(sl<SupabaseClient>()),
+  );
+  sl.registerLazySingleton<WithdrawalRepository>(
+    () => WithdrawalRepository(sl<SupabaseClient>()),
+  );
+  sl.registerFactory<WithdrawalsBloc>(
+    () => WithdrawalsBloc(sl<WithdrawalRepository>()),
+  );
+  sl.registerFactory<WithdrawalRequestCubit>(
+    () => WithdrawalRequestCubit(sl<WithdrawalRepository>()),
   );
   sl.registerLazySingleton<StripePaymentService>(
     () => StripePaymentService(sl<SupabaseClient>()),

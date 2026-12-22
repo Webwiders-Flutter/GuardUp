@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '/core/constants/api/database_functions.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
@@ -108,27 +109,10 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
         .toList();
   }
 
-  /// Computes the user's net wallet balance (`credits - debits`) across
-  /// completed booking-related transactions.
-  Future<double> getBalance(String userId) async {
-    final rows = await client
-        .from(tableName)
-        .select('${JsonKeys.amount}, ${JsonKeys.type}, reference_type')
-        .eq(JsonKeys.userId, userId)
-        .eq(JsonKeys.status, TransactionStatus.completed.name)
-        .eq('reference_type', 'booking');
-
-    var balance = 0.0;
-    for (final row in rows as List<dynamic>) {
-      final map = row as Map<String, dynamic>;
-      final amount = (map[JsonKeys.amount] as num?)?.toDouble() ?? 0.0;
-      final type = map[JsonKeys.type] as String?;
-      if (type == TransactionType.credit.name) {
-        balance += amount;
-      } else if (type == TransactionType.debit.name) {
-        balance -= amount;
-      }
-    }
-    return balance;
+  /// The wallet balance, computed by the database: completed booking credits
+  /// minus debits, minus withdrawals that are pending or paid.
+  Future<double> getBalance() async {
+    final balance = await client.rpc(DatabaseFunctions.getMyWalletBalance);
+    return (balance as num?)?.toDouble() ?? 0.0;
   }
 }

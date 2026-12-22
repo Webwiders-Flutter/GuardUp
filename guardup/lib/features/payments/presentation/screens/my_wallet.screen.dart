@@ -19,22 +19,25 @@ import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
 import '/core/state/api_state.dart';
+import '/features/settings/bloc/admin_settings_cubit.dart';
 import '/features/auth/bloc/auth_bloc.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/shared/bloc/pagination/paginated_bloc.dart';
-import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/inputs/app_text_field.dart';
 import '/shared/widgets/pagination/app_pagination.dart';
 import '/shared/widgets/pagination/pagination.controller.dart';
 import '/shared/widgets/sections/app_appbar.dart';
 import '../../bloc/transactions/transactions_bloc.dart';
 import '../../bloc/wallet_balance/wallet_balance_cubit.dart';
+import '../../bloc/withdrawals/withdrawal_request_cubit.dart';
 import '../../data/enums/transaction_status.enum.dart';
 import '../../data/fixtures/payments.fixtures.dart';
 import '../../data/models/transaction.model.dart';
 import '../widgets/transaction_card.dart';
 import '../widgets/wallet_balance_card.dart';
 import 'my_bank_details.screen.dart';
+import '../widgets/sheets/withdraw_money_sheet.dart';
 
 /// Screen displaying user's digital wallet, balance card, and paginated
 /// transaction history.
@@ -55,6 +58,7 @@ class MyWalletScreen extends StatelessWidget {
           create: (_) =>
               sl<TransactionsBloc>()..add(const PaginationLoadRequested()),
         ),
+        BlocProvider(create: (_) => sl<WithdrawalRequestCubit>()),
         BlocProvider(
           create: (_) {
             final cubit = sl<WalletBalanceCubit>();
@@ -117,8 +121,37 @@ class _MyWalletViewState extends State<_MyWalletView> {
     });
   }
 
-  void _handleWithdraw(double balance) {
-    AppSnackbar.info(context.l10n.comingSoon);
+  void _warn(String title, String message) => AppSnackbar.show(
+    context: context,
+    type: SnackbarType.warning,
+    title: title,
+    message: message,
+    useOverlay: true,
+  );
+
+  Future<void> _handleWithdraw(double balance, double minimum) async {
+    // A request already waiting for the admin comes first.
+    final hasPending = await context
+        .read<WithdrawalRequestCubit>()
+        .hasPending();
+    if (!mounted) return;
+    if (hasPending) {
+      _warn(context.l10n.withdraw, context.l10n.withdrawalPendingNotice);
+      return;
+    }
+    if (balance <= 0 || balance < minimum) {
+      _warn(
+        context.l10n.withdraw,
+        context.l10n.withdrawalBelowMinimum(minimum.toUsd),
+      );
+      return;
+    }
+
+    final submitted = await WithdrawMoneySheet.show(context, balance: balance);
+    if (submitted != true || !mounted) return;
+    // The new pending withdrawal shows in the list.
+    context.read<TransactionsBloc>().add(const PaginationLoadRequested());
+    await context.read<WalletBalanceCubit>().load();
   }
 
   void _handleAddBankAccount() {
@@ -217,19 +250,13 @@ class _MyWalletViewState extends State<_MyWalletView> {
             controller: _paginationController,
             header: _buildHeader(context),
             initialLoaderBuilder: (_) => _buildSkeletonLoader(),
-            separatorBuilder: (context, index) => Column(
-              children: [
-                AppSpacing.md.h,
-                Divider(
-                  color: context.colors.outline.withValues(alpha: 0.35),
-                  height: 1,
-                  thickness: 1,
-                ),
-                AppSpacing.md.h,
-              ],
-            ),
+            separatorBuilder: (_, _) => AppSpacing.md.h,
             itemBuilder: (context, transaction, index) {
-              return TransactionCard(transaction: transaction);
+              // The header has its own side padding, so each card carries its own.
+              return Padding(
+                padding: context.horizontalEdgeInsets,
+                child: TransactionCard.card(transaction: transaction),
+              );
             },
           ),
         ),
@@ -243,13 +270,16 @@ class _MyWalletViewState extends State<_MyWalletView> {
       enabled: true,
       effect: SkeletonEffect.adaptiveShimmer(context),
 
-      child: Column(
-        children: [
-          for (var i = 0; i < placeholders.length; i++) ...[
-            if (i > 0) AppSpacing.md.h,
-            TransactionCard(transaction: placeholders[i]),
+      child: Padding(
+        padding: context.horizontalEdgeInsets,
+        child: Column(
+          children: [
+            for (var i = 0; i < placeholders.length; i++) ...[
+              if (i > 0) AppSpacing.md.h,
+              TransactionCard.card(transaction: placeholders[i]),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -270,9 +300,12 @@ class _MyWalletViewState extends State<_MyWalletView> {
           BlocBuilder<WalletBalanceCubit, ApiState<double>>(
             builder: (context, state) {
               final balance = state.dataOrNull ?? 0.0;
+              final minimum = context.select(
+                (AdminSettingsCubit cubit) => cubit.settings.minWithdrawAmount,
+              );
               return WalletBalanceCard(
                 balance: balance,
-                onWithdraw: () => _handleWithdraw(balance),
+                onWithdraw: () => _handleWithdraw(balance, minimum),
                 onAddBankAccount: _handleAddBankAccount,
               );
             },

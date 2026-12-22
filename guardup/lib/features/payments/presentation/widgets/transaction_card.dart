@@ -8,6 +8,7 @@ import '/core/constants/app_sizes.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
+import '/core/extensions/localization.extension.dart';
 import '/core/extensions/number.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
@@ -88,6 +89,8 @@ class TransactionCard extends StatelessWidget {
 
     final statusColor = transaction.status.color(context);
 
+    final reason = transaction.rejectionReason?.trim() ?? '';
+
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,44 +162,44 @@ class TransactionCard extends StatelessWidget {
             ),
           ],
         ),
-        AppSpacing.smd.h,
+        if (transaction.status.isRejected && reason.isNotEmpty) ...[
+          AppSpacing.md.h,
+          QuickContainer(
+            p: AppSpacing.md,
+            radius: AppRadius.md,
+            color: context.colors.error.withValues(alpha: 0.08),
+            child: Text(
+              context.l10n.withdrawalRejectionReason(reason),
+              style: context.textTheme.bodySmall?.colour(context.colors.error),
+            ),
+          ),
+        ],
+        AppSpacing.md.h,
         Row(
           children: [
-            Flexible(
-              child: GestureDetector(
-                onTap: () => _copyId(context),
-                behavior: HitTestBehavior.opaque,
-                child: QuickContainer(
-                  radius: AppRadius.sm,
-                  color: context.colors.surfaceDim,
-                  px: AppSpacing.sm,
-                  py: AppSpacing.xs,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'ID: ${transaction.id}',
-                          style: context.textTheme.labelSmall?.colour(
-                            context.colors.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      AppSpacing.xs.w,
-                      Icon(
-                        Icons.copy_rounded,
-                        size: AppSizes.iconXs,
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                    ],
+            GestureDetector(
+              onTap: () => _copyId(context),
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '#${transaction.id.split('-').first.toUpperCase()}',
+                    style: context.textTheme.labelSmall?.semiBold().colour(
+                      context.colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                  AppSpacing.xs.w,
+                  Icon(
+                    Icons.copy_rounded,
+                    size: AppSizes.iconXs,
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ],
               ),
             ),
             if (gatewayLine != null) ...[
-              AppSpacing.sm.w,
+              AppSpacing.md.w,
               Expanded(
                 child: Text(
                   gatewayLine,
