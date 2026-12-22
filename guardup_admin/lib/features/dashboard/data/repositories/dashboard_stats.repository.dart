@@ -38,7 +38,6 @@ abstract interface class IDashboardStatsRepository {
   Future<DashboardTransactionStats> getTransactionStats({
     required DateFilterOption option,
     DateTimeRange? customRange,
-    TransactionStatus? status,
   });
 }
 
@@ -351,13 +350,12 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
     }
   }
 
-  /// Totals and counts of transactions within the selected date range,
-  /// optionally filtered by [status].
+  /// Totals and counts of completed transactions within the selected date
+  /// range. Every other status (pending, failed, refunded, rejected) is left out.
   @override
   Future<DashboardTransactionStats> getTransactionStats({
     required DateFilterOption option,
     DateTimeRange? customRange,
-    TransactionStatus? status,
   }) async {
     try {
       final range = option == DateFilterOption.custom && customRange != null
@@ -366,16 +364,14 @@ final class DashboardStatsRepository implements IDashboardStatsRepository {
 
       var query = _client
           .from(DatabaseTables.transactions)
-          .select('${JsonKeys.amount}, ${JsonKeys.reason}');
+          .select('${JsonKeys.amount}, ${JsonKeys.reason}')
+          .eq(JsonKeys.status, TransactionStatus.completed.apiValue);
 
       if (range.start != null) {
         query = query.gte(JsonKeys.createdAt, range.start!.toIso8601String());
       }
       if (range.end != null) {
         query = query.lte(JsonKeys.createdAt, range.end!.toIso8601String());
-      }
-      if (status != null) {
-        query = query.eq(JsonKeys.status, status.apiValue);
       }
 
       final amountByReason = <TransactionReason, double>{};

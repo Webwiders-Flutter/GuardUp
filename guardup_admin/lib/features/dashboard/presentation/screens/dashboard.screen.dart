@@ -20,7 +20,6 @@ import '/features/dashboard/presentation/controllers/dashboard_booking_stats.con
 import '/features/dashboard/presentation/controllers/dashboard_promotion_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_stats.controller.dart';
 import '/features/dashboard/presentation/controllers/dashboard_transaction_stats.controller.dart';
-import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/shared/widgets/state/app_state_view.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
@@ -65,7 +64,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   _transactionFilterNotifier = ValueNotifier<DashboardTransactionFilterParam>((
     option: DateFilterOption.last30Days,
     customRange: null,
-    status: null,
   ));
 
   @override
@@ -391,7 +389,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // Transactions by Reason Card (Status + Reason + Date Filters)
+  // Transactions by Reason Card (completed transactions only)
   // ─────────────────────────────────────────────────────────────────────────────
 
   Widget _buildTransactionCard(BuildContext context) {
@@ -404,39 +402,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         final stats = txAsync.value ?? const DashboardTransactionStats.zero();
 
         return DashboardStatsCard(
-          chartData: stats.toReasonChartData(
-            context,
-            statusFilter: param.status,
-          ),
+          chartData: stats.toReasonChartData(context),
           heading: 'Transactions',
           height: 350,
           initialChartType: ChartDisplayType.ring,
           initialDateFilter: param.option,
           initialCustomRange: param.customRange,
           isLoading: txAsync.isLoading,
-          filters: [
-            DashboardDropdownFilter<TransactionStatus?>(
-              prefixLabel: 'Status',
-              selectedValue: param.status,
-              options: [
-                const DashboardDropdownOption(label: 'All', value: null),
-                for (final status in TransactionStatus.values)
-                  DashboardDropdownOption(label: status.label, value: status),
-              ],
-              onSelected: (selectedStatus) {
-                _transactionFilterNotifier.value = (
-                  option: param.option,
-                  customRange: param.customRange,
-                  status: selectedStatus,
-                );
-              },
-            ),
-          ],
           onDateFilterChanged: (option, customRange) {
             _transactionFilterNotifier.value = (
               option: option,
               customRange: customRange,
-              status: param.status,
             );
           },
           onRefresh: () => ref

@@ -59,3 +59,5 @@ Migration `20261222000005`: a new request notifies the super admin and every act
 ## Admin panel (`features/withdrawals`)
 
 Withdrawals page under Operations, gated by the `WITHDRAWALS` permission (READ opens it, UPDATE accepts and rejects). Status chips, search by user or request number/id. The bank account number is shown in full and copyable, because the admin pays it by hand.
+
+The dashboard's **Transactions** card (`DashboardStatsRepository.getTransactionStats`) sums only `completed` transactions, for every reason. Pending and rejected withdrawals are not counted, so the card has no status filter.

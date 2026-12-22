@@ -6,13 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/dashboard/data/models/dashboard_transaction_stats.model.dart';
 import '/features/dashboard/di/dashboard.providers.dart';
-import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
 
 typedef DashboardTransactionFilterParam = ({
   DateFilterOption option,
   DateTimeRange? customRange,
-  TransactionStatus? status,
 });
 
 class DashboardTransactionStatsController
@@ -31,7 +29,6 @@ class DashboardTransactionStatsController
           .getTransactionStats(
             option: filterParam.option,
             customRange: filterParam.customRange,
-            status: filterParam.status,
           ),
     );
   }
