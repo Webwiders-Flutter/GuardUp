@@ -8,7 +8,10 @@ import '/core/constants/app_radius.dart';
 import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/layout.extension.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
 import '/core/extensions/menu.extension.dart';
+import '/core/extensions/permission.extension.dart';
 import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/string.extension.dart';
 import '/core/extensions/textstyle_extension.dart';
@@ -41,6 +44,10 @@ class ShellAccountMenu extends ConsumerWidget {
     final adminEmail = adminUser?.email ?? '';
     final email = adminEmail.isNotBlank ? adminEmail : (authUser?.email ?? '');
 
+    final canOpenProfile = ref.can(
+      PermissionResource.profile,
+      PermissionAction.read,
+    );
     final showDetails = context.screenWidth >= AppLayout.expandedBreakpoint;
 
     return Builder(
@@ -52,7 +59,13 @@ class ShellAccountMenu extends ConsumerWidget {
             type: MaterialType.transparency,
             child: InkWell(
               borderRadius: AppRadius.mdRadius,
-              onTap: () => _openMenu(anchor, ref, name: name, email: email),
+              onTap: () => _openMenu(
+                anchor,
+                ref,
+                name: name,
+                email: email,
+                canOpenProfile: canOpenProfile,
+              ),
               child: AnimatedContainer(
                 duration: AppDurations.instant,
                 padding: EdgeInsets.only(
@@ -125,6 +138,7 @@ class ShellAccountMenu extends ConsumerWidget {
     WidgetRef ref, {
     required String name,
     required String email,
+    required bool canOpenProfile,
   }) async {
     final colors = anchor.colors;
 
@@ -170,17 +184,19 @@ class ShellAccountMenu extends ConsumerWidget {
             ],
           ),
         ),
-        const PopupMenuDivider(height: 1),
-        PopupMenuItem<_AccountAction>(
-          value: _AccountAction.profile,
-          height: AppLayout.menuItemHeight,
-          child: _MenuRow(
-            icon: Icons.person_outline_rounded,
-            label: 'Account profile',
-            color: colors.onSurface,
-            iconColor: colors.onSurfaceSecondary,
+        if (canOpenProfile) ...[
+          const PopupMenuDivider(height: 1),
+          PopupMenuItem<_AccountAction>(
+            value: _AccountAction.profile,
+            height: AppLayout.menuItemHeight,
+            child: _MenuRow(
+              icon: Icons.person_outline_rounded,
+              label: 'Account profile',
+              color: colors.onSurface,
+              iconColor: colors.onSurfaceSecondary,
+            ),
           ),
-        ),
+        ],
         const PopupMenuDivider(height: 1),
         PopupMenuItem<_AccountAction>(
           value: _AccountAction.signOut,

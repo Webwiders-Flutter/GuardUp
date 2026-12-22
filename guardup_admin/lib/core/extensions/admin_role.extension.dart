@@ -2,6 +2,12 @@ import '/features/admin_access/data/models/admin_role.model.dart';
 
 /// Display helpers for [AdminRole].
 extension AdminRoleX on AdminRole {
+  /// The trimmed description, or `null` when it is missing or blank.
+  String? get descriptionText {
+    final text = description?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
   /// How many modules the role gives any access to.
   int get moduleCount =>
       permissions.map((permission) => permission.resource).toSet().length;

@@ -259,7 +259,7 @@ final class AdminNavigation {
   /// Resource each page belongs to: the page needs [PermissionAction.read] on
   /// it. Keys are route prefixes, so detail pages and sub-routes (`/users/...`,
   /// `/content/...`) are covered too. A route in none of these lists is open to
-  /// every admin (e.g. My Account).
+  /// every admin.
   static const Map<String, PermissionResource> _routeResources = {
     DashboardScreen.route: PermissionResource.dashboard,
     BookingsManagementScreen.route: PermissionResource.bookings,
@@ -275,6 +275,7 @@ final class AdminNavigation {
     NotificationManagementScreen.route: PermissionResource.notifications,
     HelpSupportManagementScreen.route: PermissionResource.support,
     AdminSettingsScreen.route: PermissionResource.settings,
+    ProfileScreen.route: PermissionResource.profile,
   };
 
   /// Pages only the super admin may open (they have no permission to grant).
@@ -338,7 +339,9 @@ final class AdminNavigation {
   }
 
   /// Where [session] lands when it asks for a page it may not open: the
-  /// dashboard, else the first page it can open, else My Account.
+  /// dashboard, else the first page it can open, else My Account (which a
+  /// sub-admin without access to anything may not open either; callers must
+  /// not redirect to the page they are already on).
   static String homeFor(AdminSession session) {
     final first = visibleSections(sections, session)
         .expand((section) => section.items)

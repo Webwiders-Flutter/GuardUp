@@ -80,7 +80,12 @@ class _AdminShellContent extends StatelessWidget {
         AdminNavigation.sections,
         session,
       ),
-      footerItems: AdminNavigation.footerItems,
+      footerItems: [
+        for (final item in AdminNavigation.footerItems)
+          if (item.route == null ||
+              AdminNavigation.isAllowed(session, item.route!))
+            item,
+      ],
       location: location,
       page: AdminNavigation.pageFor(location),
       onNavigate: navigate,

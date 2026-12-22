@@ -1,6 +1,6 @@
 # Admin roles and permissions (sub-admins)
 
-The super admin (`users.role = 'ADMIN'`) can create **sub-admins** (`role = 'SUBADMIN'`) and give each one a **role** made of permissions. Migrations: `20261219000000` to `20261219000002`.
+The super admin (`users.role = 'ADMIN'`) can create **sub-admins** (`role = 'SUBADMIN'`) and give each one a **role** made of permissions. Migrations: `20261219000000` to `20261219000003`, `20261222000001` and `20261222000002`.
 
 ## Model
 
@@ -12,7 +12,7 @@ The super admin (`users.role = 'ADMIN'`) can create **sub-admins** (`role = 'SUB
 | `permissions` | One row per grant: `resource` + `action`, aimed at either `role` (a `user_role`, for all users of that type) or `admin_role_id` (exactly one, CHECK). |
 | `users.admin_role_id` | The single role of a sub-admin. Only allowed when `role = 'SUBADMIN'`. |
 
-Resources: DASHBOARD, USERS, BOOKINGS, TRANSACTIONS, REPORTS, REVIEWS, PROMOTIONS, SERVICES, DOCUMENT_TYPES, MEMBERSHIP_PLANS, LEGAL_CONTENT, NOTIFICATIONS, SUPPORT, SETTINGS. Actions: READ, CREATE, UPDATE, DELETE. The panel only offers the actions that make sense per resource (`PermissionResource.actions`); anything other than READ requires READ.
+Resources: DASHBOARD, USERS, BOOKINGS, TRANSACTIONS, REPORTS, REVIEWS, PROMOTIONS, SERVICES, DOCUMENT_TYPES, MEMBERSHIP_PLANS, LEGAL_CONTENT, NOTIFICATIONS, SUPPORT, SETTINGS, PROFILE. Actions: READ, CREATE, UPDATE, DELETE. The panel only offers the actions that make sense per resource (`PermissionResource.actions`); anything other than READ requires READ.
 
 ## Database
 
@@ -24,7 +24,7 @@ Resources: DASHBOARD, USERS, BOOKINGS, TRANSACTIONS, REPORTS, REVIEWS, PROMOTION
 
 ## Edge Function `manage-subadmin`
 
-Super admin only (`authorizeSuperAdmin`). Actions: `create` (auth user + users row; super admin supplies the password), `update`, `deactivate` (BLOCKED + auth ban), `reactivate`, `delete` (soft delete: status DELETED, auth user removed, row kept). Works on SUBADMIN targets only. Sends the emails below. Sub-admins are exempt from the customer lifecycle emails and notifications.
+Super admin only (`authorizeSuperAdmin`). Actions: `create` (auth user + users row; super admin supplies the password), `update`, `deactivate` (BLOCKED + auth ban), `reactivate`, `delete` (soft delete: status DELETED, auth user removed, row kept). `update` can also change the login email (Supabase Auth, no confirmation; `public.users.email` follows through a trigger). Works on SUBADMIN targets only. Sends the emails below. Sub-admins are exempt from the customer lifecycle emails and notifications.
 
 ## Admin app (`features/admin_access`)
 
@@ -32,6 +32,12 @@ Super admin only (`authorizeSuperAdmin`). Actions: `create` (auth user + users r
 - `AdminNavigation.isAllowed / visibleSections / homeFor` drive the sidebar, command palette and the router redirect.
 - Buttons: `ref.can(PermissionResource.x, PermissionAction.y)` or `PermissionGate`.
 - Screens: Admin Roles (`/admin-roles`) and Sub Admins (`/sub-admins`), super admin only.
+
+## My Account (PROFILE)
+
+`PROFILE` controls the sub-admin's own account page: READ opens My Account (the page, the sidebar entry and the account-menu item are hidden without it), UPDATE lets them change their own name, email and phone (without it the fields are read-only). Changing the password stays available on the page. Super admin always has it. Migrations `20261222000001` (enum value) and `20261222000002` (backfills READ + UPDATE on every existing role, and extends `guard_user_status_and_role()` so a sub-admin cannot change their own name, email or phone without PROFILE/UPDATE).
+
+The login email lives in Supabase Auth. The admin panel changes it with `auth.updateUser(email)` (Supabase may require the confirmation link, the panel says so) and trigger `on_auth_user_email_changed` copies the new email to `public.users.email`. The panel never writes `users.email` itself.
 
 ## Settings tabs
 

@@ -11,6 +11,10 @@ import '../../../../core/extensions/context.extension.dart';
 import '../../../../core/extensions/riverpod.extension.dart';
 import '../../../../core/extensions/spacing.extension.dart';
 import '../../../../core/extensions/textstyle_extension.dart';
+import '/core/enums/permission_action.enum.dart';
+import '/core/enums/permission_resource.enum.dart';
+import '/core/extensions/permission.extension.dart';
+import '/features/admin_access/di/admin_access.providers.dart';
 import '/core/utils/validators.dart';
 import '../../../users/data/models/user_model.dart';
 import '/features/auth/di/auth.providers.dart';
@@ -49,6 +53,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   late final TextEditingController _phoneController;
 
   // ── Password Controllers ────────────────────────────────────────────────────
+  late final TextEditingController _currentPasswordController;
   late final TextEditingController _newPasswordController;
   late final TextEditingController _confirmPasswordController;
 
@@ -67,6 +72,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _emailController = TextEditingController();
     _phoneController = TextEditingController();
 
+    _currentPasswordController = TextEditingController();
     _newPasswordController = TextEditingController();
     _confirmPasswordController = TextEditingController();
   }
@@ -79,6 +85,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -120,10 +127,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!mounted) return;
     _isSavingProfileNotifier.value = false;
 
+    final controller = ref.read(adminUserControllerProvider.notifier);
     ref
         .read(adminUserControllerProvider)
         .handleResult(
-          successMessage: 'Profile updated successfully',
+          successMessage: controller.emailChangePending
+              ? 'Profile updated. Confirm the link sent to your new email to finish changing it.'
+              : 'Profile updated successfully',
           fallbackErrorMessage: 'Failed to update profile. Please try again.',
         );
   }
@@ -136,7 +146,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _isChangingPasswordNotifier.value = true;
 
     final newPassword = _newPasswordController.text;
-    await ref.read(authControllerProvider.notifier).changePassword(newPassword);
+    // Only a sub-admin has to prove they know the current password.
+    final isSubAdmin =
+        !(ref.read(adminSessionControllerProvider).value?.isSuperAdmin ?? true);
+    await ref
+        .read(authControllerProvider.notifier)
+        .changePassword(
+          newPassword,
+          currentPassword: isSubAdmin ? _currentPasswordController.text : null,
+        );
 
     if (!mounted) return;
     _isChangingPasswordNotifier.value = false;
@@ -149,6 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         );
 
     if (ok) {
+      _currentPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
       _passwordFormKey.currentState?.reset();
@@ -456,6 +475,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   // ── Profile Information Edit Card ───────────────────────────────────────────
 
   Widget _buildProfileEditCard(BuildContext context, UserModel? user) {
+    final canEdit = ref.can(
+      PermissionResource.profile,
+      PermissionAction.update,
+    );
     final colors = context.colors;
 
     return QuickContainer(
@@ -523,6 +546,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             (AppSpacing.xs + 2).h,
             AppTextField(
               controller: _nameController,
+              enabled: canEdit,
               customPrefixIcon: Icon(
                 Icons.person_outline_rounded,
                 size: AppSpacing.lg,
@@ -542,6 +566,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             (AppSpacing.xs + 2).h,
             AppTextField.email(
               controller: _emailController,
+              enabled: canEdit,
               customPrefixIcon: Icon(
                 Icons.mail_outline_rounded,
                 size: AppSpacing.lg,
@@ -559,35 +584,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             AppSpacing.lg.h,
 
             // Card Action Buttons
-            ValueListenableBuilder<bool>(
-              valueListenable: _isSavingProfileNotifier,
-              builder: (context, isSaving, _) {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    AppButton(
-                      text: 'Reset',
-                      leading: const Icon(Icons.refresh_rounded),
-                      type: ButtonType.secondaryOff,
-                      size: ButtonSize.normal,
-                      fullWidth: false,
-                      enabled: !isSaving,
-                      onPressed: () => _resetProfileForm(user),
-                    ),
-                    AppSpacing.md.w,
-                    AppButton(
-                      text: 'Save Changes',
-                      leading: const Icon(Icons.check_rounded),
-                      type: ButtonType.primary,
-                      size: ButtonSize.normal,
-                      fullWidth: false,
-                      isLoading: isSaving,
-                      onPressed: _handleSaveProfile,
-                    ),
-                  ],
-                );
-              },
-            ),
+            if (!canEdit)
+              Text(
+                'Your role does not allow you to change these details.',
+                style: context.textTheme.bodySmall?.colour(
+                  colors.onSurfaceSecondary,
+                ),
+              )
+            else
+              ValueListenableBuilder<bool>(
+                valueListenable: _isSavingProfileNotifier,
+                builder: (context, isSaving, _) {
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      AppButton(
+                        text: 'Reset',
+                        leading: const Icon(Icons.refresh_rounded),
+                        type: ButtonType.secondaryOff,
+                        size: ButtonSize.normal,
+                        fullWidth: false,
+                        enabled: !isSaving,
+                        onPressed: () => _resetProfileForm(user),
+                      ),
+                      AppSpacing.md.w,
+                      AppButton(
+                        text: 'Save Changes',
+                        leading: const Icon(Icons.check_rounded),
+                        type: ButtonType.primary,
+                        size: ButtonSize.normal,
+                        fullWidth: false,
+                        isLoading: isSaving,
+                        onPressed: _handleSaveProfile,
+                      ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -658,6 +691,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               height: 1,
             ),
             AppSpacing.xl.h,
+
+            if (!ref.isSuperAdmin) ...[
+              const AppFieldLabel(text: 'Current Password', isRequired: true),
+              (AppSpacing.xs + 2).h,
+              AppTextField.password(
+                controller: _currentPasswordController,
+                decoration: const InputDecoration(
+                  hintText: 'Enter current password',
+                ),
+                validator: (value) => Validators.required(
+                  context,
+                  value,
+                  fieldName: 'Current Password',
+                ),
+              ),
+              AppSpacing.lg.h,
+            ],
 
             // New Password Input
             const AppFieldLabel(text: 'New Password', isRequired: true),

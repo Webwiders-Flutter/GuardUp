@@ -36,7 +36,7 @@ class SubAdminFormScreen extends ConsumerStatefulWidget {
       context: context,
       title: isEditing ? 'Edit Sub Admin' : 'Add Sub Admin',
       subtitle: isEditing
-          ? 'Change the name, the role or the password of this sub-admin'
+          ? 'Change the name, email, role or password of this sub-admin'
           : 'Create a sign-in for a sub-admin and choose their role',
       body: SubAdminFormScreen(key: formKey, subAdmin: subAdmin),
       saveLabel: isEditing ? 'Save Changes' : 'Create Sub Admin',
@@ -118,6 +118,7 @@ class SubAdminFormScreenState extends ConsumerState<SubAdminFormScreen> {
         SubAdminUpdateRequest(
           userId: subAdmin.id,
           name: _nameController.text,
+          email: _emailController.text,
           adminRoleId: roleId,
           password: _passwordController.text,
         ),
@@ -169,9 +170,6 @@ class SubAdminFormScreenState extends ConsumerState<SubAdminFormScreen> {
           AppTextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            // The email is the login and cannot change after creation.
-            readOnly: _isEditing,
-            enabled: !_isEditing,
             validator: (value) => Validators.email(context, value),
             decoration: const InputDecoration(hintText: 'name@company.com'),
           ),
@@ -193,7 +191,7 @@ class SubAdminFormScreenState extends ConsumerState<SubAdminFormScreen> {
           ),
           AppSpacing.xs.h,
           Text(
-            _isEditing ? 'Share a new password with the sub-admin yourself.' : 'Share this password with the sub-admin yourself. They can change it from My Account.',
+            _isEditing ? 'Share a new password with the sub-admin yourself.' : 'Share this password with the sub-admin yourself. They can change it from My Account if their role allows it.',
             style: context.textTheme.bodySmall?.colour(
               colors.onSurfaceSecondary,
             ),
@@ -226,7 +224,7 @@ class SubAdminFormScreenState extends ConsumerState<SubAdminFormScreen> {
                         AppRadioOption(
                           value: role.id,
                           label: role.name,
-                          subtitle: role.accessSummary,
+                          subtitle: role.descriptionText,
                         ),
                     ],
                   ),

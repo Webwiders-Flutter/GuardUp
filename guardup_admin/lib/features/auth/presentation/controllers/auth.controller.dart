@@ -1,6 +1,7 @@
 import 'package:guardup_admin/core/logger/app_logger.dart';
 import 'package:guardup_admin/features/notifications/di/user_device.providers.dart';
 
+import '/core/error/api_exception.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/features/auth/di/auth.providers.dart';
 
@@ -80,16 +81,39 @@ class AuthController extends AsyncNotifier<User?> {
     return !state.hasError;
   }
 
-  Future<bool> changePassword(String newPassword) async {
+  /// Changes the password. With [currentPassword] it is checked first (a
+  /// sub-admin must prove they know it); the super admin passes none.
+  Future<bool> changePassword(
+    String newPassword, {
+    String? currentPassword,
+  }) async {
     state = const AsyncLoading();
 
     state = await AsyncValue.guard(
       () => asyncHandler(() async {
+        if (currentPassword != null) {
+          await _verifyCurrentPassword(currentPassword);
+        }
         final response = await _repository.updateUser(password: newPassword);
         return response.user;
       }),
     );
 
     return !state.hasError;
+  }
+
+  Future<void> _verifyCurrentPassword(String password) async {
+    final email = _repository.currentUser?.email;
+    if (email == null || email.isEmpty) {
+      throw ApiException('Could not verify your current password.');
+    }
+    try {
+      await _repository.signInWithPassword(email: email, password: password);
+    } on AuthException catch (error) {
+      if (error.code == 'invalid_credentials') {
+        throw ApiException('Your current password is incorrect.');
+      }
+      rethrow;
+    }
   }
 }

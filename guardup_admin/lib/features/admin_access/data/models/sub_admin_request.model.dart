@@ -28,18 +28,21 @@ class SubAdminUpdateRequest {
   const SubAdminUpdateRequest({
     required this.userId,
     this.name,
+    this.email,
     this.adminRoleId,
     this.password,
   });
 
   final String userId;
   final String? name;
+  final String? email;
   final String? adminRoleId;
   final String? password;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     JsonKeys.userId: userId,
     if (name != null) JsonKeys.name: name!.trim(),
+    if (email != null) JsonKeys.email: email!.trim(),
     if (adminRoleId != null) JsonKeys.adminRoleId: adminRoleId,
     if (password != null && password!.isNotEmpty) JsonKeys.password: password,
   };

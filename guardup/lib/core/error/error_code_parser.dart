@@ -67,7 +67,7 @@ String getAuthMessage(AuthException exception) {
       return 'This sign-in method is currently unavailable.';
 
     case 'user_banned':
-      return 'This account is currently unavailable.';
+      return 'Your account has been suspended by the platform.';
 
     case 'validation_failed':
       return 'Please check the information you entered.';

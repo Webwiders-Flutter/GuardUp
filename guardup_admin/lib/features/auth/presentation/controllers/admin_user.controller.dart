@@ -7,6 +7,7 @@ import '/features/auth/di/auth.providers.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '/core/constants/api/json_keys.dart';
 import '/core/logger/app_logger.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
 
@@ -50,31 +51,34 @@ class AdminUserController extends AsyncNotifier<UserModel?> {
     if (ref.mounted && result.hasValue) state = result;
   }
 
+  /// `true` when the last [updateProfile] asked Supabase Auth to change the
+  /// login email and it still waits for the confirmation link.
+  bool emailChangePending = false;
+
+  /// Saves the name and phone, and changes the login email when it differs.
+  ///
+  /// The email lives in Supabase Auth: `public.users.email` follows it through
+  /// a database trigger, so it is never written here.
   Future<void> updateProfile({
     required String fullName,
     required String email,
     required String mobileNumber,
   }) async {
+    emailChangePending = false;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => asyncHandler(() async {
-        final data = <String, dynamic>{
-          'full_name': fullName,
-          'email': email,
-          'mobile_number': mobileNumber,
-        };
-
-        // Sync email with auth if changed
-        final currentAuthEmail = _authRepo.currentUser?.email;
-        if (email.isNotEmpty && email != currentAuthEmail) {
-          try {
-            await _authRepo.updateUser(email: email);
-          } catch (e) {
-            AppLogger.w('Auth email update notice: $e');
-          }
+        final currentEmail = _authRepo.currentUser?.email;
+        if (email.isNotEmpty &&
+            email.toLowerCase() != currentEmail?.toLowerCase()) {
+          final response = await _authRepo.updateUser(email: email);
+          emailChangePending = response.user?.newEmail != null;
         }
 
-        return await _repo.updateProfile(data);
+        return await _repo.updateProfile(<String, dynamic>{
+          JsonKeys.fullName: fullName,
+          JsonKeys.mobileNumber: mobileNumber,
+        });
       }),
     );
 

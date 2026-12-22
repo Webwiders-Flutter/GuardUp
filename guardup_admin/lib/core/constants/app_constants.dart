@@ -24,7 +24,7 @@ final class AppConstants {
 
   /// Whether to show Admin Roles and Sub Admins: always in debug builds. While
   /// hidden, their pages cannot be opened either.
-  static const bool showAccessControl = kDebugMode || !isPrereleased;
+  static const bool showAccessControl = kDebugMode || true;
 
   /// Whether to show the withdrawal settings: always in debug builds.
   static const bool showWithdrawal = kDebugMode || !isPrereleased;

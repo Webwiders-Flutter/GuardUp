@@ -94,7 +94,9 @@ final class AppRouter {
             !isPublicRoute &&
             session != null &&
             !AdminNavigation.isAllowed(session, state.matchedLocation)) {
-          return AdminNavigation.homeFor(session);
+          final home = AdminNavigation.homeFor(session);
+          // Nothing is open to this account: stay put instead of looping.
+          return home == state.matchedLocation ? null : home;
         }
 
         return null;

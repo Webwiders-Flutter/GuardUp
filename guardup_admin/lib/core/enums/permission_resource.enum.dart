@@ -49,7 +49,10 @@ enum PermissionResource {
   support('SUPPORT'),
 
   @JsonValue('SETTINGS')
-  settings('SETTINGS');
+  settings('SETTINGS'),
+
+  @JsonValue('PROFILE')
+  profile('PROFILE');
 
   const PermissionResource(this.apiValue);
 
@@ -86,6 +89,8 @@ enum PermissionResource {
         return 'Help & Support';
       case PermissionResource.settings:
         return 'Settings';
+      case PermissionResource.profile:
+        return 'My Account';
     }
   }
 
@@ -119,6 +124,8 @@ enum PermissionResource {
         return 'Contact requests from the apps';
       case PermissionResource.settings:
         return 'Platform preferences and configuration';
+      case PermissionResource.profile:
+        return 'Their own account page. Edit lets them change their name, email and phone';
     }
   }
 
@@ -152,6 +159,8 @@ enum PermissionResource {
         return Icons.support_agent_rounded;
       case PermissionResource.settings:
         return Icons.tune_rounded;
+      case PermissionResource.profile:
+        return Icons.account_circle_outlined;
     }
   }
 
@@ -175,6 +184,7 @@ enum PermissionResource {
       case PermissionResource.bookings:
       case PermissionResource.reports:
       case PermissionResource.settings:
+      case PermissionResource.profile:
         return const [read, update];
       case PermissionResource.users:
       case PermissionResource.support:

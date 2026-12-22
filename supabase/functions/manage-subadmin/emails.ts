@@ -16,7 +16,7 @@ interface Settings {
 
 export type SubAdminEmail =
   | { kind: "created"; name: string; email: string; password: string; roleName: string }
-  | { kind: "updated"; name: string; email: string; roleName?: string; password?: string }
+  | { kind: "updated"; name: string; email: string; emailChanged?: boolean; roleName?: string; password?: string }
   | { kind: "removed"; name: string; email: string };
 
 function escapeHtml(value: string): string {
@@ -99,6 +99,9 @@ function build(mail: SubAdminEmail, settings: Settings): { subject: string; html
       const changes: string[] = [];
       if (mail.roleName) {
         changes.push(`<p>Your role is now <strong>${escapeHtml(mail.roleName)}</strong>. What you can see and do in the admin panel has changed with it.</p>`);
+      }
+      if (mail.emailChanged) {
+        changes.push(`<p>Your sign-in email is now <strong>${escapeHtml(mail.email)}</strong>.</p>`);
       }
       if (mail.password) {
         changes.push(`<p>Your password was changed. Sign in with:</p>${credentialsBox([["Email", mail.email], ["Password", mail.password]])}`);

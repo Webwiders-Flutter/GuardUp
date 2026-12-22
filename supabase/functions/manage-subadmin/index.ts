@@ -13,7 +13,7 @@ import { sendSubAdminEmail } from "./emails.ts";
  * Body: { "action": <action>, ...fields }
  *
  *   create      { email, password, name, admin_role_id, phone_code?, phone? }
- *   update      { user_id, name?, admin_role_id?, phone_code?, phone?, password? }
+ *   update      { user_id, name?, email?, admin_role_id?, phone_code?, phone?, password? }
  *   deactivate  { user_id }   status BLOCKED + the login is banned
  *   reactivate  { user_id }   status ACTIVE + the ban is lifted
  *   delete      { user_id }   status DELETED, the login is removed, the row stays
@@ -174,6 +174,22 @@ async function updateSubAdmin(admin: Admin, body: Body) {
     if (error) throw new Error(error.message);
   }
 
+  // The login email: Supabase Auth first (no confirmation needed, the super
+  // admin vouches for it); the sync trigger then updates public.users.email.
+  let newEmail: string | undefined;
+  if (body.email !== undefined) {
+    const email = text(body.email).toLowerCase();
+    if (!EMAIL_PATTERN.test(email)) throw new HttpError("Enter a valid email address.");
+    if (email !== (current.email ?? "").toLowerCase()) {
+      const { error } = await admin.auth.admin.updateUserById(userId, { email, email_confirm: true });
+      if (error) {
+        const duplicate = /already|registered|exists|duplicate/i.test(error.message);
+        throw new HttpError(duplicate ? "An account with this email already exists." : error.message, duplicate ? 409 : 400);
+      }
+      newEmail = email;
+    }
+  }
+
   let newPassword: string | undefined;
   if (body.password !== undefined && body.password !== "") {
     newPassword = requirePassword(body.password);
@@ -182,11 +198,13 @@ async function updateSubAdmin(admin: Admin, body: Body) {
   }
 
   let emailSent: boolean | undefined;
-  if ((newRoleName || newPassword) && current.email) {
+  const signInEmail = newEmail ?? current.email;
+  if ((newRoleName || newPassword || newEmail) && signInEmail) {
     emailSent = await sendSubAdminEmail(admin, {
       kind: "updated",
       name: (changes.name as string | undefined) ?? current.name ?? "",
-      email: current.email,
+      email: signInEmail,
+      emailChanged: newEmail !== undefined,
       roleName: newRoleName,
       password: newPassword,
     });
