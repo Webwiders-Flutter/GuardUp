@@ -7,7 +7,9 @@ import 'package:guardup/core/extensions/promotion.extension.dart';
 import 'package:guardup/core/state/api_state.dart';
 import 'package:guardup/core/services/file_storage/file_storage.service.dart';
 import 'package:guardup/core/services/file_storage/models/file_upload_request.model.dart';
-import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
+import 'package:guardup/features/payments/data/models/payment_request.model.dart';
+import 'package:guardup/features/payments/data/models/payment_result.model.dart';
+import 'package:guardup/features/payments/data/services/payment.service.dart';
 import 'package:guardup/features/promotions/promotions.dart';
 import 'package:guardup/shared/bloc/pagination/pagination.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,7 +19,7 @@ class MockPromotionRepository extends Mock implements PromotionRepository {}
 
 class MockFileStorageService extends Mock implements FileStorageService {}
 
-class MockStripePaymentService extends Mock implements StripePaymentService {}
+class MockPaymentService extends Mock implements PaymentService {}
 
 class FakeRequest extends Fake implements PromotionRequest {}
 
@@ -40,6 +42,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(FakeRequest());
+    registerFallbackValue(const RegistrationPayment());
     registerFallbackValue(FakeUpload());
     registerFallbackValue(PromotionStatus.active);
     registerFallbackValue(const PromotionFilters());
@@ -155,11 +158,11 @@ void main() {
       PromotionModel? promotion,
       PromotionModel? repostOf,
       double adFee = 0,
-      StripePaymentService? stripePaymentService,
+      PaymentService? paymentService,
     }) => PromotionFormBloc(
       repository: repository,
       fileStorageService: storage,
-      stripePaymentService: stripePaymentService ?? MockStripePaymentService(),
+      paymentService: paymentService ?? MockPaymentService(),
       companyId: 'c1',
       getCurrentUserId: () => 'u1',
       getAdFee: () => adFee,
@@ -304,15 +307,15 @@ void main() {
   });
 
   group('PromotionFormBloc with a fee', () {
-    late MockStripePaymentService stripe;
+    late MockPaymentService payments;
 
-    PromotionFormBloc build(StripePaymentResult result) {
-      stripe = MockStripePaymentService();
-      when(() => stripe.payForPromotion(any())).thenAnswer((_) async => result);
+    PromotionFormBloc build(PaymentResult result) {
+      payments = MockPaymentService();
+      when(() => payments.pay(any())).thenAnswer((_) async => result);
       return PromotionFormBloc(
         repository: repository,
         fileStorageService: storage,
-        stripePaymentService: stripe,
+        paymentService: payments,
         companyId: 'c1',
         getCurrentUserId: () => 'u1',
         getAdFee: () => 10,
@@ -336,17 +339,15 @@ void main() {
         var looks = 0;
         when(() => repository.findById('p1'))
             .thenAnswer((_) async => ++looks == 2 ? _promotion() : null);
-        return build(
-          const StripePaymentResult(succeeded: true, promotionId: 'p1'),
-        );
+        return build(const PaymentResult.paid(promotionId: 'p1'));
       },
       act: pickAndSubmit,
       wait: const Duration(milliseconds: 50),
       verify: (bloc) {
         final paid =
-            verify(() => stripe.payForPromotion(captureAny())).captured.single
-                as PromotionRequest;
-        expect(paid.toJson(), {
+            verify(() => payments.pay(captureAny())).captured.single
+                as PromotionPayment;
+        expect(paid.promotion.toJson(), {
           JsonKeys.title: 'Ad',
           JsonKeys.bannerUrl: 'new-url',
           JsonKeys.description: null,
@@ -365,9 +366,7 @@ void main() {
       'a paid ad that is not published yet is a success and keeps its banner',
       build: () {
         when(() => repository.findById('p1')).thenAnswer((_) async => null);
-        return build(
-          const StripePaymentResult(succeeded: true, promotionId: 'p1'),
-        );
+        return build(const PaymentResult.paid(promotionId: 'p1'));
       },
       act: pickAndSubmit,
       wait: const Duration(milliseconds: 50),
@@ -380,8 +379,7 @@ void main() {
 
     blocTest<PromotionFormBloc, PromotionFormState>(
       'a closed checkout removes the uploaded banner and creates nothing',
-      build: () =>
-          build(const StripePaymentResult(succeeded: false, cancelled: true)),
+      build: () => build(const PaymentResult.cancelled()),
       act: pickAndSubmit,
       verify: (bloc) {
         expect(

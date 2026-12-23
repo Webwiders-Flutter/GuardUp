@@ -19,7 +19,8 @@ import '../data/repositories/membership_plan.repository.dart';
 import '../data/repositories/user_membership.repository.dart';
 import '../data/repositories/transaction.repository.dart';
 import '../data/repositories/withdrawal.repository.dart';
-import '../data/services/stripe_payment.service.dart';
+import '../data/services/payment.service.dart';
+import '../data/services/stripe_payment_gateway.service.dart';
 
 void registerPaymentsDependencies(GetIt sl) {
   sl.registerLazySingleton<BankAccountRepository>(
@@ -40,9 +41,16 @@ void registerPaymentsDependencies(GetIt sl) {
   sl.registerFactory<WithdrawalRequestCubit>(
     () => WithdrawalRequestCubit(sl<WithdrawalRepository>()),
   );
-  sl.registerLazySingleton<StripePaymentService>(
-    () => StripePaymentService(sl<SupabaseClient>()),
-  );
+  // Which gateway takes each kind of payment: change it here only.
+  sl.registerLazySingleton<PaymentService>(() {
+    final stripe = StripePaymentGateway(sl<SupabaseClient>());
+    return PaymentService(
+      registration: stripe,
+      promotion: stripe,
+      booking: stripe,
+      membership: stripe,
+    );
+  });
   sl.registerFactory<BankAccountsBloc>(
     () => BankAccountsBloc(
       sl<BankAccountRepository>(),
@@ -68,14 +76,14 @@ void registerPaymentsDependencies(GetIt sl) {
     () => MembershipPlansBloc(
       sl<MembershipPlanRepository>(),
       sl<UserMembershipRepository>(),
-      sl<StripePaymentService>(),
+      sl<PaymentService>(),
     ),
   );
   sl.registerFactoryParam<RegistrationFeeBloc, UserRole, void>(
     (role, _) => RegistrationFeeBloc(
       adminSettingsCubit: sl<AdminSettingsCubit>(),
       userRepository: sl<UserRepository>(),
-      stripePaymentService: sl<StripePaymentService>(),
+      paymentService: sl<PaymentService>(),
       role: role,
       getCurrentUserId: () => sl<AuthRepository>().currentUserId,
       onPaymentRecorded: () {

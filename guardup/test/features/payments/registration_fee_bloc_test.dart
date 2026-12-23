@@ -9,32 +9,33 @@ import 'package:guardup/features/auth/data/repositories/user.repository.dart';
 import 'package:guardup/features/payments/bloc/registration_fee/registration_fee_bloc.dart';
 import 'package:guardup/features/payments/data/enums/transaction_reference_type.enum.dart';
 import 'package:guardup/features/payments/data/enums/transaction_type.enum.dart';
-import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
+import 'package:guardup/features/payments/data/models/payment_request.model.dart';
+import 'package:guardup/features/payments/data/models/payment_result.model.dart';
+import 'package:guardup/features/payments/data/services/payment.service.dart';
 import 'package:guardup/features/settings/bloc/admin_settings_cubit.dart';
 
 class _MockAdminSettingsCubit extends Mock implements AdminSettingsCubit {}
 
 class _MockUserRepository extends Mock implements UserRepository {}
 
-class _MockStripePaymentService extends Mock implements StripePaymentService {}
+class _MockPaymentService extends Mock implements PaymentService {}
 
 void main() {
   late _MockAdminSettingsCubit adminSettingsCubit;
   late _MockUserRepository userRepository;
-  late _MockStripePaymentService stripePaymentService;
+  late _MockPaymentService paymentService;
   late int callbackCount;
 
   setUp(() {
     callbackCount = 0;
     adminSettingsCubit = _MockAdminSettingsCubit();
     userRepository = _MockUserRepository();
-    stripePaymentService = _MockStripePaymentService();
-    when(() => stripePaymentService.payForRegistration()).thenAnswer(
-      (_) async => const StripePaymentResult(
-        succeeded: true,
-        paymentIntentId: 'pi_test_1',
-      ),
-    );
+    paymentService = _MockPaymentService();
+    when(
+      () => paymentService.pay(const RegistrationPayment()),
+    ).thenAnswer((_) async => const PaymentResult.paid(paymentId: 'pi_test_1'));
+    when(() => paymentService.gatewayName(const RegistrationPayment()))
+        .thenReturn('Test gateway');
   });
 
   RegistrationFeeBloc buildBloc({
@@ -44,7 +45,7 @@ void main() {
   }) => RegistrationFeeBloc(
     adminSettingsCubit: adminSettingsCubit,
     userRepository: userRepository,
-    stripePaymentService: stripePaymentService,
+    paymentService: paymentService,
     role: role,
     getCurrentUserId: () => currentUserId,
     onPaymentRecorded: onPaymentRecorded,
@@ -84,6 +85,7 @@ void main() {
       verify: (bloc) {
         final tx = bloc.state.paymentStatus.dataOrNull!;
         expect(tx.id, 'pi_test_1');
+        expect(tx.gateway, 'Test gateway');
         expect(tx.amount, 199.0);
         expect(tx.type, TransactionType.debit);
         expect(tx.referenceType, TransactionReferenceType.registration);
@@ -113,10 +115,8 @@ void main() {
       build: () {
         when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
             .thenReturn(49.0);
-        when(() => stripePaymentService.payForRegistration()).thenAnswer(
-          (_) async =>
-              const StripePaymentResult(succeeded: false, cancelled: true),
-        );
+        when(() => paymentService.pay(const RegistrationPayment()))
+            .thenAnswer((_) async => const PaymentResult.cancelled());
         return buildBloc();
       },
       act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
@@ -140,7 +140,7 @@ void main() {
       verify: (bloc) {
         expect(bloc.state.paymentStatus.isSuccess, isTrue);
         verify(() => userRepository.submitFreeRegistration()).called(1);
-        verifyNever(() => stripePaymentService.payForRegistration());
+        verifyNever(() => paymentService.pay(const RegistrationPayment()));
       },
     );
 
@@ -163,6 +163,28 @@ void main() {
                   'Fee is due',
         ),
       ],
+    );
+
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'Started shows the price of a gateway that has its own',
+      build: () {
+        when(() => paymentService.priceLabel(const RegistrationPayment()))
+            .thenAnswer((_) async => '₹4,999.00');
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeStarted()),
+      expect: () => const [RegistrationFeeState(priceLabel: '₹4,999.00')],
+    );
+
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'Started keeps the admin fee when the price cannot be loaded',
+      build: () {
+        when(() => paymentService.priceLabel(const RegistrationPayment()))
+            .thenThrow(ApiException('offline'));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeStarted()),
+      expect: () => const <RegistrationFeeState>[],
     );
   });
 }

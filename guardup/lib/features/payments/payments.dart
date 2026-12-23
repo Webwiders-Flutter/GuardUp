@@ -12,6 +12,8 @@ export 'data/fixtures/payments.fixtures.dart';
 // Models
 export 'data/models/bank_account_request.model.dart';
 export 'data/models/membership_plan.model.dart';
+export 'data/models/payment_request.model.dart';
+export 'data/models/payment_result.model.dart';
 export 'data/models/transaction.model.dart';
 export 'data/models/transaction_filters.model.dart';
 export 'data/models/user_bank_account.model.dart';
@@ -22,7 +24,9 @@ export 'data/repositories/bank_account.repository.dart';
 export 'data/repositories/membership_plan.repository.dart';
 export 'data/repositories/transaction.repository.dart';
 export 'data/repositories/withdrawal.repository.dart';
-export 'data/services/stripe_payment.service.dart';
+export 'data/services/payment.service.dart';
+export 'data/services/payment_gateway.service.dart';
+export 'data/services/stripe_payment_gateway.service.dart';
 
 // Blocs
 export 'bloc/bank_accounts/bank_accounts_bloc.dart';

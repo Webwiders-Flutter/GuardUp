@@ -112,7 +112,7 @@ Code lives in `guardup_admin/lib/features/membership/`:
 
 A customer buys a plan for one month at `price_per_month`:
 
-1. The app (`MembershipPlansBloc`, event `MembershipPlanPurchaseRequested`) calls the `create-payment-intent` edge function with `referenceType: 'membership'` and `planId` (`StripePaymentService.payForMembership`). The function refuses non-customers, inactive plans and users who already have an active membership, and prices the plan itself.
+1. The app (`MembershipPlansBloc`, event `MembershipPlanPurchaseRequested`) calls the `create-payment-intent` edge function with `referenceType: 'membership'` and `planId` (`PaymentService.pay(MembershipPayment(planId))`). The function refuses non-customers, inactive plans and users who already have an active membership, and prices the plan itself.
 2. The customer pays in the Stripe payment sheet.
 3. `stripe-webhook` (`payment_intent.succeeded`, `reference_type = membership`) inserts a `user_memberships` row: `start_date` = today (UTC), `end_date` = today + 1 month − 1 day (bought 16 Dec: 16 Dec .. 15 Jan; a day past the end of the month clamps), `plan_snapshot` = the plan row, `payment_intent_id` = the PaymentIntent. A repeated delivery is ignored (unique `payment_intent_id`). If the plan was deleted meanwhile, the payment is refunded (see [payments.md](payments.md)).
 4. The trigger `on_user_membership_created` (`20261215000006_user_membership_purchase_transactions.sql`) records two completed transactions with reason `membership_payment` and reference type `membership`: a **debit** for the buyer and a **credit** for the first admin account. The credit counts in `get_admin_total_earnings()`. Nothing is recorded when `amount` is 0.

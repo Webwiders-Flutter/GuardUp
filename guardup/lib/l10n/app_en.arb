@@ -782,9 +782,15 @@
   "@lifetime": {
     "description": "Lifetime duration label"
   },
-  "securePaymentWithStripe": "Secure payment with Stripe",
-  "@securePaymentWithStripe": {
-    "description": "Stripe security badge text"
+  "securePaymentWith": "Secure payment with {gateway}",
+  "@securePaymentWith": {
+    "description": "Security badge text with the name of the payment gateway",
+    "placeholders": {
+      "gateway": {
+        "type": "String",
+        "example": "Stripe"
+      }
+    }
   },
   "payNow": "PAY NOW",
   "@payNow": {
@@ -1211,7 +1217,6 @@
   "applyInstantTierDiscountsToYour": "Apply instant tier discounts to your ",
   "bookingWith": " booking with ",
   "skip": "Skip",
-  "stripe": "stripe",
   "off": "OFF",
   "instantBookingSaving": "Instant booking saving: ",
   "transferFundsDirectlyToYourVerified": "Transfer funds directly to your verified bank account",

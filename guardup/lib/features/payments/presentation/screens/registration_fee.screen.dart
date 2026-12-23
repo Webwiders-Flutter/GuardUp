@@ -36,7 +36,9 @@ class RegistrationFeeScreen extends StatelessWidget {
     final role = authState.user?.role ?? authState.sessionRole;
 
     return BlocProvider(
-      create: (_) => sl<RegistrationFeeBloc>(param1: role),
+      create: (_) =>
+          sl<RegistrationFeeBloc>(param1: role)
+            ..add(const RegistrationFeeStarted()),
       child: _RegistrationFeeView(role: role),
     );
   }
@@ -78,6 +80,7 @@ class _RegistrationFeeView extends StatelessWidget {
       },
       builder: (context, state) {
         final isLoading = state.paymentStatus.isLoading;
+        final gatewayName = context.read<RegistrationFeeBloc>().gatewayName;
 
         return Scaffold(
           appBar: AppAppBar.transparent(
@@ -177,7 +180,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                   textBaseline: TextBaseline.alphabetic,
                                   children: [
                                     Text(
-                                      registrationFee.toUsd,
+                                      state.priceLabel ?? registrationFee.toUsd,
                                       style: context.textTheme.headlineLarge
                                           ?.bold()
                                           .colour(context.colors.primary)
@@ -197,7 +200,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                 ),
                                 AppSpacing.xxl.h,
 
-                                // 5. Secure Stripe Pill Badge
+                                // 5. Secure Payment Pill Badge
                                 QuickContainer(
                                   px: AppSpacing.lg,
                                   py: AppSpacing.sm,
@@ -213,7 +216,9 @@ class _RegistrationFeeView extends StatelessWidget {
                                       ),
                                       AppSpacing.xs.w,
                                       Text(
-                                        context.l10n.securePaymentWithStripe,
+                                        context.l10n.securePaymentWith(
+                                          gatewayName,
+                                        ),
                                         style: context.textTheme.labelSmall
                                             ?.colour(
                                               context.colors.onSurfaceVariant,
@@ -237,7 +242,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                 ),
                                 AppSpacing.lg.h,
 
-                                // 7. Powered by Stripe Footer
+                                // 7. Powered By Footer
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -250,7 +255,7 @@ class _RegistrationFeeView extends StatelessWidget {
                                           ),
                                     ),
                                     Text(
-                                      context.l10n.stripe,
+                                      gatewayName,
                                       style: context.textTheme.titleSmall
                                           ?.textSpacing(-0.2),
                                     ),

@@ -5,7 +5,8 @@ import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/callback/wait_for_record.dart';
-import '/features/payments/data/services/stripe_payment.service.dart';
+import '/features/payments/data/models/payment_request.model.dart';
+import '/features/payments/data/services/payment.service.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/models/booking.model.dart';
 import '../../data/models/create_booking_request.model.dart';
@@ -15,17 +16,17 @@ import '../../data/repositories/booking.repository.dart';
 class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
   BookingActionCubit(
     this._repository,
-    this._stripePaymentService, {
+    this._paymentService, {
     this.pollInterval = AppDurations.poll,
   }) : super(const ApiState.initial());
 
   final BookingRepository _repository;
-  final StripePaymentService _stripePaymentService;
+  final PaymentService _paymentService;
 
   /// Time between two looks for the booking the webhook marks as paid.
   final Duration pollInterval;
 
-  /// Creates a `PAYMENT_PENDING` booking, runs Stripe PaymentSheet, waits for
+  /// Creates a `PAYMENT_PENDING` booking, takes the payment, waits for
   /// the webhook to mark it as paid, and cleans up the pending booking if
   /// checkout is cancelled or fails.
   Future<void> createBooking(CreateBookingRequest request) async {
@@ -37,7 +38,7 @@ class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
       );
       created = booking;
       final paymentResult = await asyncHandler(
-        () => _stripePaymentService.payForBooking(booking.id),
+        () => _paymentService.pay(BookingPayment(booking.id)),
       );
 
       if (paymentResult.cancelled) {

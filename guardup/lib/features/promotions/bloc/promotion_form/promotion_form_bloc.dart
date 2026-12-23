@@ -11,7 +11,8 @@ import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/callback/wait_for_record.dart';
-import '/features/payments/data/services/stripe_payment.service.dart';
+import '/features/payments/data/models/payment_request.model.dart';
+import '/features/payments/data/services/payment.service.dart';
 import '../../data/models/promotion.model.dart';
 import '../../data/models/promotion_request.model.dart';
 import '../../data/repositories/promotion.repository.dart';
@@ -28,7 +29,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
   PromotionFormBloc({
     required this.repository,
     required this.fileStorageService,
-    required this.stripePaymentService,
+    required this.paymentService,
     required this.companyId,
     required this.getCurrentUserId,
     required this.getAdFee,
@@ -52,7 +53,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
 
   final PromotionRepository repository;
   final FileStorageService fileStorageService;
-  final StripePaymentService stripePaymentService;
+  final PaymentService paymentService;
   final String companyId;
   final String? Function() getCurrentUserId;
   final double Function() getAdFee;
@@ -105,7 +106,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
       );
       if (isNew && getAdFee() > 0) {
         final paymentResult = await asyncHandler(
-          () => stripePaymentService.payForPromotion(request),
+          () => paymentService.pay(PromotionPayment(request)),
         );
         if (paymentResult.cancelled) {
           if (uploadedUrl != null) await _discard(uploadedUrl);

@@ -4,7 +4,7 @@ Only the server confirms a payment. The app opens the Stripe payment sheet and t
 
 ## Flow
 
-1. The app calls the `create-payment-intent` Edge Function (`StripePaymentService`). It checks who is paying and what for, sets the price itself (for a booking, see [Price of a booking](#price-of-a-booking)) and returns the payment for the Stripe sheet.
+1. The app calls the `create-payment-intent` Edge Function (`PaymentService` → `StripePaymentGateway`, see [Gateways in the app](#gateways-in-the-app)). It checks who is paying and what for, sets the price itself (for a booking, see [Price of a booking](#price-of-a-booking)) and returns the payment for the Stripe sheet.
 2. The user pays in the Stripe sheet.
 3. Stripe calls `stripe-webhook` (`payment_intent.succeeded`). It calls one database function, which applies the payment **and** records its transactions together.
 4. The app looks for the result up to 10 times, one second apart (`waitForRecord`, `core/utils/callback/wait_for_record.dart`). If the server is slower, the payment still stands: the app shows success and the result appears a moment later.
@@ -50,9 +50,46 @@ Admins with the matching permission, the service role and `SECURITY DEFINER` fun
 
 **No fee set (0):** a guard or company is submitted by the RPC `submit_free_registration()`, which checks that the fee really is 0. A company inserts its ad directly.
 
-## Adding another gateway
+## Gateways in the app
 
-The `complete_*_payment` functions and `record_refunded_payment` take `p_gateway` and `p_gateway_id`, so a second webhook (e.g. in-app purchase) can call them too. They return `completed`, `already_recorded` or `refund`; on `refund` the caller gives the money back and then calls `record_refunded_payment`. An ad needs its `promotion_orders` row first.
+Blocs pay through `PaymentService` and never know which gateway is used. Files: `guardup/lib/features/payments/data/services/`.
+
+| Class | Role |
+|---|---|
+| `PaymentRequest` | What is paid for: `RegistrationPayment`, `PromotionPayment`, `BookingPayment` or `MembershipPayment`. Carries ids, never an amount. |
+| `PaymentGateway` | The contract: `name`, `pay(request)` and `priceLabel(request)`. |
+| `StripePaymentGateway` | The only gateway today. |
+| `PaymentService` | Sends each kind of payment to its gateway. |
+| `PaymentResult` | `paid` (with the gateway's payment id) or `cancelled`. A failure is an `ApiException`. |
+
+Which gateway takes which payment is set in one place, `payments.di.dart`:
+
+```dart
+PaymentService(
+  registration: stripe,
+  promotion: stripe,
+  booking: stripe,
+  membership: stripe,
+);
+```
+
+`priceLabel` is for gateways with their own prices, such as the app stores. Stripe returns `null`, and the app shows GuardUp's price. Only the registration fee screen reads it so far.
+
+### What can use in-app purchase
+
+| Payment | In-app purchase |
+|---|---|
+| Registration fee | Yes, one product for guards and one for companies. |
+| Advertisement | Only once ads are sold in fixed packs; a store product has a fixed price. |
+| Booking | No. Each booking has its own price, for a service in the real world. |
+| Membership | No. The price of an upgrade differs per user. |
+
+### Adding a gateway
+
+1. **App:** write a class that implements `PaymentGateway` and pass it to `PaymentService` for the payments it takes.
+2. **Server:** check the payment with the gateway, then call the matching `complete_*_payment` function with its `p_gateway` and `p_gateway_id`. It returns `completed`, `already_recorded` or `refund`. On `refund`, give the money back and then call `record_refunded_payment`. Apple does not let us refund a purchase; the user has to ask Apple. An ad needs its `promotion_orders` row first.
+3. **Registration fee:** the receipt still shows the admin's fee as the amount. Use the gateway's own amount when it sets the price.
+4. **Membership:** the app finds a new membership by `user_memberships.payment_intent_id`, which is a Stripe id.
 
 ## Deploying
 

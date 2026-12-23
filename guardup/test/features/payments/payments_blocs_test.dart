@@ -12,7 +12,9 @@ import 'package:guardup/features/payments/data/models/user_membership.model.dart
 import 'package:guardup/features/payments/data/repositories/bank_account.repository.dart';
 import 'package:guardup/features/payments/data/repositories/membership_plan.repository.dart';
 import 'package:guardup/features/payments/data/repositories/user_membership.repository.dart';
-import 'package:guardup/features/payments/data/services/stripe_payment.service.dart';
+import 'package:guardup/features/payments/data/models/payment_request.model.dart';
+import 'package:guardup/features/payments/data/models/payment_result.model.dart';
+import 'package:guardup/features/payments/data/services/payment.service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockBankAccountRepository extends Mock implements BankAccountRepository {}
@@ -23,7 +25,7 @@ class MockMembershipPlanRepository extends Mock
 class MockUserMembershipRepository extends Mock
     implements UserMembershipRepository {}
 
-class MockStripePaymentService extends Mock implements StripePaymentService {}
+class MockPaymentService extends Mock implements PaymentService {}
 
 class FakeBankAccountRequest extends Fake implements BankAccountRequest {}
 
@@ -236,18 +238,18 @@ void main() {
   group('MembershipPlansBloc', () {
     late MockMembershipPlanRepository mockRepo;
     late MockUserMembershipRepository mockMemberships;
-    late MockStripePaymentService mockStripe;
+    late MockPaymentService mockPayments;
 
     setUp(() {
       mockRepo = MockMembershipPlanRepository();
       mockMemberships = MockUserMembershipRepository();
-      mockStripe = MockStripePaymentService();
+      mockPayments = MockPaymentService();
     });
 
     MembershipPlansBloc buildBloc() => MembershipPlansBloc(
       mockRepo,
       mockMemberships,
-      mockStripe,
+      mockPayments,
       pollAttempts: 3,
       pollInterval: Duration.zero,
     );
@@ -319,12 +321,9 @@ void main() {
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'PurchaseRequested pays and finds the membership',
       build: () {
-        when(() => mockStripe.payForMembership('p1')).thenAnswer(
-          (_) async => const StripePaymentResult(
-            succeeded: true,
-            paymentIntentId: 'pi_1',
-          ),
-        );
+        when(
+          () => mockPayments.pay(const MembershipPayment('p1')),
+        ).thenAnswer((_) async => const PaymentResult.paid(paymentId: 'pi_1'));
         when(() => mockMemberships.getByPaymentIntent('pi_1'))
             .thenAnswer((_) async => null);
         var calls = 0;
@@ -347,10 +346,8 @@ void main() {
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'PurchaseRequested: a cancelled payment changes nothing',
       build: () {
-        when(() => mockStripe.payForMembership('p1')).thenAnswer(
-          (_) async =>
-              const StripePaymentResult(succeeded: false, cancelled: true),
-        );
+        when(() => mockPayments.pay(const MembershipPayment('p1')))
+            .thenAnswer((_) async => const PaymentResult.cancelled());
         return buildBloc();
       },
       act: (bloc) => bloc.add(MembershipPlanPurchaseRequested(_makePlan('p1'))),
@@ -363,12 +360,9 @@ void main() {
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'PurchaseRequested: paid but the membership is not visible yet',
       build: () {
-        when(() => mockStripe.payForMembership('p1')).thenAnswer(
-          (_) async => const StripePaymentResult(
-            succeeded: true,
-            paymentIntentId: 'pi_1',
-          ),
-        );
+        when(
+          () => mockPayments.pay(const MembershipPayment('p1')),
+        ).thenAnswer((_) async => const PaymentResult.paid(paymentId: 'pi_1'));
         when(() => mockMemberships.getByPaymentIntent('pi_1'))
             .thenAnswer((_) async => null);
         return buildBloc();
@@ -384,7 +378,7 @@ void main() {
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'PurchaseRequested: a payment error is a failure',
       build: () {
-        when(() => mockStripe.payForMembership('p1')).thenThrow(
+        when(() => mockPayments.pay(const MembershipPayment('p1'))).thenThrow(
           ApiException('Card declined', type: ApiErrorType.validation),
         );
         return buildBloc();
@@ -439,12 +433,9 @@ void main() {
     blocTest<MembershipPlansBloc, MembershipPlansState>(
       'an upgrade replaces the active membership and clears the prices',
       build: () {
-        when(() => mockStripe.payForMembership('p2')).thenAnswer(
-          (_) async => const StripePaymentResult(
-            succeeded: true,
-            paymentIntentId: 'pi_2',
-          ),
-        );
+        when(
+          () => mockPayments.pay(const MembershipPayment('p2')),
+        ).thenAnswer((_) async => const PaymentResult.paid(paymentId: 'pi_2'));
         when(() => mockMemberships.getByPaymentIntent('pi_2'))
             .thenAnswer((_) async => _makeMembership('p2'));
         return buildBloc();

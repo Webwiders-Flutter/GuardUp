@@ -9,9 +9,10 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '/core/utils/callback/wait_for_record.dart';
 import '../../data/models/membership_plan.model.dart';
 import '../../data/models/membership_upgrade_quote.model.dart';
+import '../../data/models/payment_request.model.dart';
 import '../../data/repositories/membership_plan.repository.dart';
 import '../../data/repositories/user_membership.repository.dart';
-import '../../data/services/stripe_payment.service.dart';
+import '../../data/services/payment.service.dart';
 import 'membership_plans_event.dart';
 import 'membership_plans_state.dart';
 
@@ -24,7 +25,7 @@ class MembershipPlansBloc
   MembershipPlansBloc(
     this._repository,
     this._userMembershipRepository,
-    this._stripePaymentService, {
+    this._paymentService, {
     this.pollAttempts = 10,
     this.pollInterval = AppDurations.poll,
   }) : super(const MembershipPlansState()) {
@@ -38,7 +39,7 @@ class MembershipPlansBloc
 
   final MembershipPlanRepository _repository;
   final UserMembershipRepository _userMembershipRepository;
-  final StripePaymentService _stripePaymentService;
+  final PaymentService _paymentService;
 
   /// How often (and how many times) to look for the membership the webhook
   /// creates after a payment.
@@ -95,18 +96,18 @@ class MembershipPlansBloc
 
     try {
       final payment = await asyncHandler(
-        () => _stripePaymentService.payForMembership(event.plan.id),
+        () => _paymentService.pay(MembershipPayment(event.plan.id)),
       );
       if (payment.cancelled) {
         emit(state.copyWith(purchaseStatus: const ApiState.initial()));
         return;
       }
 
-      final intentId = payment.paymentIntentId;
-      final membership = intentId == null
+      final paymentId = payment.paymentId;
+      final membership = paymentId == null
           ? null
           : await waitForRecord(
-              () => _userMembershipRepository.getByPaymentIntent(intentId),
+              () => _userMembershipRepository.getByPaymentIntent(paymentId),
               attempts: pollAttempts,
               interval: pollInterval,
             );

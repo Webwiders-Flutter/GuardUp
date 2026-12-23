@@ -5,7 +5,7 @@ import '/core/config/config.dart';
 import '/core/constants/app_constants.dart';
 import '/core/services/location/geolocator_location.service.dart';
 import '/features/auth/data/repositories/auth.repository.dart';
-import '/features/payments/data/services/stripe_payment.service.dart';
+import '/features/payments/data/services/payment.service.dart';
 import '../bloc/booking_period/booking_period_cubit.dart';
 import '../bloc/booking_action/booking_action_cubit.dart';
 import '../bloc/booking_details/booking_details_cubit.dart';
@@ -41,8 +41,7 @@ void registerBookingDependencies(GetIt sl) {
     (filters, _) => BookingCountBloc(sl<BookingRepository>(), filters: filters),
   );
   sl.registerFactory<BookingActionCubit>(
-    () =>
-        BookingActionCubit(sl<BookingRepository>(), sl<StripePaymentService>()),
+    () => BookingActionCubit(sl<BookingRepository>(), sl<PaymentService>()),
   );
   sl.registerFactory<BookingDetailsCubit>(
     () => BookingDetailsCubit(sl<BookingRepository>()),
