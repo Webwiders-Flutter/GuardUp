@@ -19,6 +19,15 @@ enum WithdrawalStatus {
 
   const WithdrawalStatus(this.apiValue, this.label);
 
+  /// Parses a `withdrawal_status` value; null for an unknown or missing one.
+  static WithdrawalStatus? fromApi(String? value) {
+    final normalized = value?.trim().toLowerCase();
+    for (final status in WithdrawalStatus.values) {
+      if (status.apiValue == normalized) return status;
+    }
+    return null;
+  }
+
   bool get isPending => this == WithdrawalStatus.pending;
 
   IconData get icon => switch (this) {

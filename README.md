@@ -9,10 +9,11 @@
 ```
 GuardUp/
 ├── documentation/                   # Architecture, requirements & workflows
-│   ├── initial/                     # Original specifications & assets
-│   └── system_analysis_and_architecture.md
-├── guardup/                         # Flutter Mobile App (Customer & Bodyguard)
-├── guardup-admin/                   # Super Admin Web Panel (Coming soon)
+│   ├── initial/                     # Original specifications & architecture analysis
+│   └── updates/                     # Dated client updates
+├── guardup/                         # Flutter Mobile App (Customer, Bodyguard & Company)
+├── guardup_admin/                   # Super Admin Web Panel (Flutter web)
+├── supabase/                        # Migrations and Edge Functions
 ├── .gitignore
 └── README.md
 ```
@@ -25,11 +26,18 @@ GuardUp/
 ```bash
 cd guardup
 flutter pub get
-flutter run
+flutter run --flavor dev -t lib/main_dev.dart
+```
+
+### Admin Panel (Flutter web)
+```bash
+cd guardup_admin
+flutter pub get
+flutter run -d chrome -t lib/main_dev.dart
 ```
 
 ### Documentation
-Refer to [system_analysis_and_architecture.md](documentation/system_analysis_and_architecture.md) for full project specifications, flows, and technical details.
+Refer to [system_analysis_and_architecture.md](documentation/initial/system_analysis_and_architecture.md) for the original specification. It is not kept up to date; the docs below describe what is built.
 
 For user status changes, push notifications, emails and the related database triggers, see [notifications_and_user_lifecycle.md](documentation/notifications_and_user_lifecycle.md).
 
@@ -56,6 +64,8 @@ For the withdrawal amount limits and open request limit set by the admin, see [w
 For the withdrawal flow (request, accept / reject, wallet balance, notifications), see [withdrawals.md](documentation/withdrawals.md).
 
 For company ads and promotions, see [promotions.md](documentation/promotions.md).
+
+For bookings (time range, status and payment, refunds, pricing and payouts, live location), see [bookings.md](documentation/bookings.md).
 
 For chat between customers and providers (tables, access rules, read-only state, admin lock), see [chat.md](documentation/chat.md).
 

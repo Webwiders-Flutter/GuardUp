@@ -2,7 +2,7 @@
 
 A security company pays a per-day fee to show a banner advertisement between a start and an end date it picks.
 
-Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. Payment is not connected to a gateway yet.
+Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. The company pays the fee by card (Stripe) in the app before the ad is created.
 
 ## Settings
 
@@ -89,7 +89,7 @@ A database trigger (`handle_promotion_notifications`) sends the company an in-ap
 
 ## Limits
 
-- No payment is checked. Until the payment step exists, an active company that calls the API directly gets a live ad without paying.
+- The database does not check the payment: an active company that calls the API directly gets a live ad without paying.
 
 ## Company time zone
 

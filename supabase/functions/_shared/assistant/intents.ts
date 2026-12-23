@@ -63,6 +63,28 @@ const SYNONYMS: Record<string, string> = {
   applications: 'application',
   requests: 'request',
   tickets: 'request',
+  withdrawals: 'withdrawal',
+  withdraw: 'withdrawal',
+  reviews: 'review',
+  ratings: 'rating',
+  refunds: 'refund',
+  payments: 'payment',
+  transactions: 'transaction',
+  wallets: 'wallet',
+  balances: 'balance',
+  members: 'membership',
+  member: 'membership',
+  roles: 'role',
+  'sub-admin': 'subadmin',
+  'sub-admins': 'subadmin',
+  subadmins: 'subadmin',
+  admins: 'admin',
+  earning: 'earnings',
+  earned: 'earnings',
+  earn: 'earnings',
+  income: 'earnings',
+  profit: 'earnings',
+  notification: 'notifications',
   ticket: 'request',
   services: 'service',
   plans: 'plan',
@@ -125,7 +147,8 @@ function period(text: string, today: string): { text: string; from?: string; to?
 
 // Letters of every script are kept: a dropped word could not stop a preset matching.
 const normalise = (message: string) =>
-  message.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\- ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  message.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\- ]+/gu, ' ').replace(/\s+/g, ' ')
+    .replace(/\bsub admin(s?)\b/g, 'sub-admin$1').trim();
 
 function matches(intent: Intent, question: Question): boolean {
   if (question.from && !intent.dates) return false;
@@ -164,6 +187,9 @@ const page = (name: Page, text: string): Intent['run'] => async (_question, clie
 const plural = (count: number, one: string, many = `${one}s`) =>
   `**${count}** ${count === 1 ? one : many}`;
 
+const dollars = (value: number) =>
+  `$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 const thereAre = (count: number, one: string) =>
   `There ${count === 1 ? 'is' : 'are'} ${plural(count, one)}`;
 
@@ -186,10 +212,21 @@ function kindOf(question: Question): string | undefined {
   return undefined;
 }
 
-const BOOKING_STATUS_WORDS = words('pending confirmed cancelled rejected expired');
+const BOOKING_STATUS_WORDS = words('pending confirmed completed cancelled rejected expired');
 
 const bookingStatus = (question: Question) =>
   BOOKING_STATUS_WORDS.find((word) => question.words.has(word))?.toUpperCase();
+
+/** The only one of [options] in the question; NotUnderstood when there are several. */
+function oneOf(question: Question, options: string[]): string | undefined {
+  const found = options.filter((word) => question.words.has(word));
+  if (found.length > 1) throw new NotUnderstood();
+  return found[0];
+}
+
+/** " from 2026-12-01 to 2026-12-23", or nothing without a period. */
+const inPeriod = (question: Question, verb = '') =>
+  question.from ? `${verb && ` ${verb}`} from ${question.from} to ${question.to}` : '';
 
 const HOW = words('how when');
 
@@ -199,9 +236,10 @@ const INTENTS: Intent[] = [
     need: [words('hi hello hey help')],
     allow: words('there help how'),
     run: fixed(
-      'I can look up accounts, approvals, documents, bookings, revenue, user reports, advertisements, ' +
-        'support requests, platform settings and policy pages, explain how the admin panel works, and open ' +
-        'the right page for you. I cannot change anything.',
+      'I can look up accounts, approvals, documents, bookings, earnings, transactions, refunds, ' +
+        'withdrawals, memberships, reviews, user reports, advertisements, support requests, ' +
+        'sub-admins, platform settings and policy pages, explain how the admin panel works, and ' +
+        'open the right page for you. I cannot change anything.',
     ),
   },
   {
@@ -244,6 +282,200 @@ const INTENTS: Intent[] = [
     need: [words('how'), words('handle review close dismiss resolve reopen'), words('report')],
     allow: words('to user'),
     run: guide('reports'),
+  },
+  {
+    need: [words('how'), words('approve accept reject process handle pay work'), words('withdrawal')],
+    allow: words('to request bodyguard company'),
+    run: guide('withdrawals'),
+  },
+  {
+    need: [words('how'), words('refund')],
+    allow: words('to work happen booking customer payment'),
+    run: guide('refunds'),
+  },
+  {
+    need: [words('how'), words('membership'), words('work upgrade renew')],
+    allow: words('to plan customer'),
+    run: guide('memberships'),
+  },
+  {
+    need: [words('how'), words('review rating'), words('work')],
+    allow: words('customer bodyguard company and'),
+    run: guide('reviews'),
+  },
+  {
+    need: [words('how'), words('add create invite remove delete deactivate edit change'),
+      words('subadmin role')],
+    allow: words('to admin new'),
+    run: guide('admin_team'),
+  },
+  {
+    need: [words('attention')],
+    allow: words('needs need requires require anything'),
+    dates: true,
+    run: (question, client) => {
+      // The counts are as of now, so only "today" fits.
+      if (question.from !== question.to) throw new NotUnderstood();
+      return lookup(client, 'get_attention_items', {}, (data) => {
+        const waiting = data.pending_approvals + data.resubmitted_documents + data.open_reports +
+          data.pending_withdrawals + data.open_support_requests + data.missing_refunds;
+        return waiting === 0
+          ? 'Nothing is waiting for you.'
+          : `${plural(waiting, 'item')} waiting for you.`;
+      });
+    },
+  },
+  {
+    need: [words('withdrawal')],
+    // "approved" is read as "active", see SYNONYMS.
+    allow: words(
+      'how many count number total any recent new request pending completed active rejected waiting',
+    ),
+    dates: true,
+    run: (question, client) => {
+      const word = oneOf(question, words('pending waiting completed active rejected'));
+      const status = word === 'waiting' ? 'pending' : word === 'active' ? 'completed' : word;
+      const args = { status, from: question.from, to: question.to };
+      return lookup(client, 'list_withdrawals', args, (data) => {
+        const name = status ? `${status} withdrawal request` : 'withdrawal request';
+        return data.total === 0
+          ? `There are no ${name}s${inPeriod(question)}.`
+          : `${thereAre(data.total, name)}${inPeriod(question)}.`;
+      });
+    },
+  },
+  {
+    need: [words('wallet')],
+    allow: words('balance total bodyguard company how much'),
+    run: (question, client) => {
+      // Bodyguards and companies are listed together, so a kind would be ignored.
+      if (kindOf(question)) throw new NotUnderstood();
+      return lookup(client, 'get_wallet_balances', {}, (data) =>
+        `Bodyguards and companies have **${dollars(data.total_balance)}** in their wallets.`);
+    },
+  },
+  {
+    need: [words('missing'), words('refund')],
+    allow: words('any booking how many'),
+    run: (_q, client) =>
+      lookup(client, 'list_missing_refunds', {}, (data) =>
+        data.total === 0
+          ? 'No refund is missing.'
+          : `${plural(data.total, 'booking')} should have been refunded but ` +
+            `${data.total === 1 ? 'was' : 'were'} not.`),
+  },
+  {
+    need: [words('refund')],
+    allow: words('recent how many count number total any booking'),
+    dates: true,
+    run: (question, client) => {
+      const args = { reason: 'booking_refund', from: question.from, to: question.to };
+      return lookup(client, 'list_transactions', args, (data) =>
+        data.total === 0
+          ? `There are no refunds${inPeriod(question)}.`
+          : `${thereAre(data.total, 'refund')}${inPeriod(question)}.`);
+    },
+  },
+  {
+    need: [words('transaction payment')],
+    allow: words('recent failed any'),
+    dates: true,
+    run: (question, client) => {
+      const status = oneOf(question, ['failed']);
+      const args = { status, from: question.from, to: question.to };
+      return lookup(client, 'list_transactions', args, (data) =>
+        data.total === 0
+          ? `There are no ${status ? `${status} ` : ''}transactions${inPeriod(question)}.`
+          : `${thereAre(data.total, `${status ? `${status} ` : ''}transaction`)}` +
+            `${inPeriod(question)}.`);
+    },
+  },
+  {
+    need: [words('transaction payment'), words('stats overview summary total many count number')],
+    allow: words('how'),
+    dates: true,
+    run: (question, client) =>
+      lookup(client, 'get_transaction_stats', { from: question.from, to: question.to }, (data) =>
+        `${thereAre(data.total_count, 'transaction')}${inPeriod(question)}.`),
+  },
+  {
+    need: [words('revenue earnings')],
+    allow: words('total platform admin how much summary stats overview did'),
+    dates: true,
+    run: (question, client) =>
+      lookup(client, 'get_revenue_summary', { from: question.from, to: question.to }, (data) =>
+        `The platform earned **${dollars(data.platform_earnings)}**${inPeriod(question)}.`),
+  },
+  {
+    need: [words('rated'), words('bodyguard company')],
+    allow: words('top best highest lowest worst'),
+    dates: true,
+    run: (question, client) => {
+      const kind = kindOf(question)!;
+      if (kind === 'COMPANY_GUARD') throw new NotUnderstood();
+      const order = oneOf(question, words('top best highest lowest worst')) ?? 'best';
+      const lowest = order === 'lowest' || order === 'worst';
+      const args = {
+        kind,
+        by: lowest ? 'LOWEST_RATING' : 'RATING',
+        from: question.from,
+        to: question.to,
+      };
+      return lookup(client, 'get_top_accounts', args, (data) =>
+        data.items.length === 0
+          ? 'There are no reviews for that yet.'
+          : `The ${lowest ? 'lowest' : 'highest'} rated ${KIND_NAMES[kind][1]}.`);
+    },
+  },
+  {
+    need: [words('review rating')],
+    allow: words(
+      'recent new any bad low negative customer how many count number total average stats overview summary',
+    ),
+    dates: true,
+    run: (question, client) => {
+      const range = { from: question.from, to: question.to };
+      const bad = ['bad', 'low', 'negative'].some((word) => question.words.has(word));
+      if (bad || question.words.has('recent') || question.words.has('new')) {
+        const args = { ...range, max_rating: bad ? 2 : undefined };
+        return lookup(client, 'list_reviews', args, (data) => {
+          const name = bad ? 'review with 1 or 2 stars' : 'review';
+          const names = bad ? 'reviews with 1 or 2 stars' : 'reviews';
+          return data.total === 0
+            ? `There are no ${names}${inPeriod(question)}.`
+            : `There ${data.total === 1 ? 'is' : 'are'} ${plural(data.total, name, names)}` +
+              `${inPeriod(question)}.`;
+        });
+      }
+      return lookup(client, 'get_review_stats', range, (data) =>
+        data.total === 0
+          ? `There are no reviews${inPeriod(question)}.`
+          : `${thereAre(data.total, 'review')}${inPeriod(question)}, **${data.average}/5** on average.`);
+    },
+  },
+  {
+    need: [words('membership'), words('expiring')],
+    allow: words('soon customer'),
+    run: (_q, client) =>
+      lookup(client, 'list_memberships', { state: 'EXPIRING' }, (data) =>
+        data.total === 0
+          ? 'No membership ends within 7 days.'
+          : `${plural(data.total, 'membership')} ending within 7 days.`),
+  },
+  {
+    need: [words('membership')],
+    allow: words('active how many count number total stats overview summary customer'),
+    run: (_q, client) =>
+      lookup(client, 'get_membership_stats', {}, (data) =>
+        `${thereAre(data.active, 'active membership')}.`),
+  },
+  {
+    need: [words('subadmin role')],
+    allow: words('admin how many count number all'),
+    run: (_q, client) =>
+      lookup(client, 'get_admin_team', {}, (data) =>
+        `${thereAre(data.sub_admins.length, 'sub-admin')} and ` +
+        `${plural(data.roles.length, 'admin role')}.`),
   },
   {
     need: [words('report')],
@@ -368,8 +600,8 @@ const INTENTS: Intent[] = [
       const args = { kind, from: question.from, to: question.to };
       return lookup(client, 'get_top_accounts', args, (data) =>
         data.items.length === 0
-          ? 'There are no confirmed bookings for that yet.'
-          : `Ranked by confirmed bookings: the top ${KIND_NAMES[kind][1]}.`);
+          ? 'There are no accepted bookings for that yet.'
+          : `Ranked by accepted bookings (confirmed or completed): the top ${KIND_NAMES[kind][1]}.`);
     },
   },
   {
@@ -460,6 +692,13 @@ const INTENTS: Intent[] = [
   },
   ...(
     [
+      ['sub_admins', 'subadmin', 'Sub Admins'],
+      ['admin_roles', 'role', 'Admin Roles'],
+      ['withdrawals', 'withdrawal', 'Withdrawals'],
+      ['transactions', 'transaction payment refund', 'Transactions'],
+      ['bookings', 'booking', 'Bookings'],
+      ['ads', 'ad', 'Advertisements'],
+      ['notifications', 'notifications', 'Notifications'],
       ['settings', 'setting', 'Settings'],
       ['services', 'service', 'Services'],
       ['reports', 'report', 'Reports'],
@@ -474,7 +713,7 @@ const INTENTS: Intent[] = [
     ] as [Page, string, string][]
   ).map(([name, keywords, title]): Intent => ({
     need: [words('where open go find'), words(keywords)],
-    allow: words('to page screen manage document membership policy'),
+    allow: words('to page screen manage document membership policy admin'),
     run: page(name, `You'll find it on the **${title}** page.`),
   })),
 ];
@@ -490,6 +729,15 @@ async function special(message: string, client: RpcClient): Promise<Reply | null
     return found.blocks.length > 0
       ? { text: 'Here is that booking.', blocks: found.blocks }
       : null;
+  }
+
+  const withdrawal = message.match(
+    /^\s*(?:show |find |open )?(?:withdrawal )?#?(wd\d{3,})\s*\??$/i,
+  );
+  if (withdrawal) {
+    const args = { request_number: withdrawal[1] };
+    const reply = await lookup(client, 'list_withdrawals', args, () => 'Here is that withdrawal.');
+    return reply.blocks.length > 0 ? reply : null;
   }
 
   // "find <name>" / "search <email>": a short search term only.

@@ -7,6 +7,7 @@ import '/features/reports/data/enums/user_report_status.enum.dart';
 import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/data/enums/verification_status.enum.dart';
+import '/features/withdrawals/data/enums/withdrawal_status.enum.dart';
 
 extension AssistantBadgeX on AssistantBadge {
   /// Label and color from the matching status enum, so a card reads like the
@@ -43,6 +44,11 @@ extension AssistantBadgeX on AssistantBadge {
         }
       case AssistantBadgeKind.transactionStatus:
         final status = TransactionStatus.fromApi(value);
+        if (status != null) {
+          return (label: status.label, color: status.color(context));
+        }
+      case AssistantBadgeKind.withdrawalStatus:
+        final status = WithdrawalStatus.fromApi(value);
         if (status != null) {
           return (label: status.label, color: status.color(context));
         }

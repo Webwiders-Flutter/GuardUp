@@ -1,6 +1,6 @@
 # Withdrawals
 
-Guards and companies withdraw their wallet balance to one of their bank accounts. The admin accepts or rejects each request. Migrations `20261222000003` (enum values) and `20261222000004` (table, functions, notifications).
+Guards and companies withdraw their wallet balance to one of their bank accounts. The admin accepts or rejects each request. Migrations `20261222000003` (enum values), `20261222000004` (table, functions, notifications), `20261222000005` (admin notification) and `20261222000006` (deduct on acceptance).
 
 ## Rules
 
@@ -26,13 +26,13 @@ The balance is **not** reduced while a request is pending (migration `2026122200
 
 `public.withdrawal_requests`: `request_number` (`WD000001`), `user_id`, `amount`, `status` (`pending` / `completed` / `rejected`), `rejection_reason` (required when rejected), `transaction_id`, a **copy** of the bank account chosen (`account_holder`, `bank_name`, `branch`, `ifsc_code`, `account_number`; the saved account can change or be deleted later), `processed_by`, `processed_at`.
 
-Row level security: a user reads their own requests. Nobody writes directly.
+Row level security: a user reads their own requests, and staff with `WITHDRAWALS/READ` read all of them (migration `20261223000001`; they already got the same rows from `list_withdrawal_requests`). Nobody writes directly.
 
 | Function | Who | What |
 |---|---|---|
 | `request_withdrawal(bank_account_id)` | the guard / company | checks the rules, creates the debit transaction and the request, returns the id |
 | `process_withdrawal(request_id, approve, reason)` | `WITHDRAWALS/UPDATE` | accept, or reject with a reason; only a pending request |
-| `list_withdrawal_requests(search, status, limit, offset)` | `WITHDRAWALS/READ` | `{ total, items }` with the user's details; search matches request number or id, name, email, phone |
+| `list_withdrawal_requests(search, status, from, to, limit, offset)` | `WITHDRAWALS/READ` | `{ total, items }` with the user's details; search matches request number or id, name, email, phone |
 
 Errors use `P0001` for the messages the apps show as written (the apps replace the text of `23505`). The pending-request message is: "You already have a pending withdrawal request. Please wait until your existing request is processed before submitting another withdrawal request."
 
@@ -58,6 +58,8 @@ Migration `20261222000005`: a new request notifies the super admin and every act
 
 ## Admin panel (`features/withdrawals`)
 
-Withdrawals page under Operations, gated by the `WITHDRAWALS` permission (READ opens it, UPDATE accepts and rejects). Status chips, search by user or request number/id. The bank account number is shown in full and copyable, because the admin pays it by hand.
+Withdrawals page (`/withdrawals`, `?status=pending` preselects a chip) under Operations, gated by the `WITHDRAWALS` permission (READ opens it, UPDATE accepts and rejects). Status chips, search by user or request number/id. The bank account number is shown in full and copyable, because the admin pays it by hand.
+
+The **Transactions** page has a **Rejected** filter chip and shows the rejection reason under the status. Ask GuardUp answers about withdrawals and wallet balances (`list_withdrawals`, `get_withdrawal_stats`, `get_wallet_balances`), without bank details. `assistant_wallets()` repeats the formula of `wallet_balance_for()`: change both together.
 
 The dashboard's **Transactions** card (`DashboardStatsRepository.getTransactionStats`) sums only `completed` transactions, for every reason. Pending and rejected withdrawals are not counted, so the card has no status filter.

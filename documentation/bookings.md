@@ -25,8 +25,8 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 |---|---|
 | `public.bookings` | `customer_id` → `users.id`, `bodyguard_ids UUID[]` → `bodyguards.id`, `company_id` → `companies.id` (null for independent guards), pricing columns, `address`, `rejection_reason`, `cancellation_reason` / `cancelled_by` / `cancelled_at`. |
 | `public.booking_slots` | One row per guard and booking: the stretch from `start_date`/`start_time` to `end_date`/`end_time`, the billed `hours` and how they were counted (`billing_windows`); optional `bodyguard_id`. Cascades with the booking. |
-| `public.booking_status` | `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`. There is no ongoing or completed status. |
-| `is_completed(bookings)` | Computed field: `CONFIRMED` and every slot has ended in the booking's `timezone`. Select it by name (`is_completed`). |
+| `public.booking_status` | `PAYMENT_PENDING`, `PENDING`, `CONFIRMED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`. See [Status and payment](#status-and-payment). |
+| `is_completed(bookings)` | Computed field: still `CONFIRMED` but every slot has ended in the booking's `timezone`, i.e. finished and waiting for the hourly job to set `COMPLETED`. Select it by name (`is_completed`). |
 | `customer_info(bookings)` | Computed field with the customer's `id`, `name`, `profile_image_url` for callers who cannot read `public.users` (guards, companies). |
 | `bodyguards_available_for_slots(p_slots)` | RPC returning `SETOF public.bodyguards` who can work every slot in `p_slots` (`date`, `start_time`, `end_time`; an end before the start is the next day): inside `listing_availabilities` and no overlapping `CONFIRMED` booking. |
 | `get_busy_periods(p_bodyguard_ids, p_start, p_end)` | RPC returning the `CONFIRMED` slot rows that overlap the range; used by the app before booking. |
@@ -37,6 +37,29 @@ Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_co
 Blocking an account rejects the pending bookings between the two: see [user_blocks.md](user_blocks.md).
 
 RLS: customers see their own bookings, guards see bookings that include them, companies see bookings with their `company_id` or their guards, admins (`is_admin()`) see all. The RLS policies still let admins update and delete bookings, but the admin panel does neither.
+
+## Status and payment
+
+| Status | Set when | Money |
+|---|---|---|
+| `PAYMENT_PENDING` | The customer creates the booking. The provider is not notified yet. | None. If the customer leaves checkout or the payment fails, the booking is deleted. |
+| `PENDING` | `stripe-webhook` receives `payment_intent.succeeded`. The provider is notified. | `booking_payment` debit for the customer. |
+| `CONFIRMED` | The guard or company accepts. | None. |
+| `COMPLETED` | The hourly job, once the last slot has ended. | Payout and commission, see [Pricing & Payouts](#pricing--payouts). |
+| `REJECTED` | The guard or company rejects, or another overlapping booking is confirmed. | Full refund. |
+| `CANCELLED` | The customer cancels a `PENDING` booking in the app. | Full refund. |
+| `EXPIRED` | The hourly job, when a `PENDING` booking reaches its start time without an answer. | Refunded automatically. |
+
+- **Payment:** `create-payment-intent` charges the booking's stored `total_amount`, only while it is `PAYMENT_PENDING`.
+- **Refund:** the trigger `trg_bookings_rejected_refund` runs when a `PENDING` booking becomes `REJECTED` or `EXPIRED`, and when a `PENDING` or `CONFIRMED` one becomes `CANCELLED`. It calls the `refund-booking` Edge Function, which refunds the whole Stripe payment and records a completed `booking_refund` credit. It runs once per booking.
+- **Expired bookings** are refunded since migration `20261223000000_refund_expired_bookings.sql`. Ones that expired before it are not refunded by themselves: the query in the migration header, or Ask GuardUp ("any missing refunds?"), lists them. Call `refund-booking` with `{ "booking_id": "<id>" }` as the super admin to refund one.
+- **Hourly job:** pg_cron `booking_expiry_hourly_check` runs `process_pending_booking_expiries()` (latest version: `20261210000027`).
+- **Cancelling a confirmed booking:** the database would refund it in full (`20261217000001`), but neither app offers it. There is no cancellation window or fee; the policy is waiting for the client.
+
+### Known issues
+
+- `20261210000027` replaced the job of `20261210000002` and went back to `Asia/Kolkata` for every booking. Outside India, bookings complete (and pay out) or expire at the wrong time.
+- Prices are computed on the device and `total_amount` is not checked by the database or `create-payment-intent`, so a modified client could pay less.
 
 ## Live location sharing
 
@@ -125,7 +148,7 @@ The booking detail screens label the zone so nobody reads the times as their own
 
 `bookings.timezone` holds the location's IANA name (e.g. `Europe/London`). `buildCreateBookingRequest` derives it from the booking coordinates (`lat_lng_to_timezone`, offline). Without a zone the database uses `Asia/Kolkata`, which also covers bookings made before this column. Unknown names are rejected, and only an admin can change the zone of an existing booking.
 
-Completion, pending booking expiry and expiry reminders all use this zone. Still fixed to `Asia/Kolkata`: guard "available now". Promotion dates use the company's zone (see `promotions.md`).
+`is_completed` uses this zone. Still fixed to `Asia/Kolkata`: guard "available now", and the hourly job that completes and expires bookings and sends expiry reminders (see [Known issues](#known-issues)). Promotion dates use the company's zone (see `promotions.md`).
 
 ## Mobile app booking flows (`guardup/lib/features/booking/`)
 
@@ -150,8 +173,8 @@ The admin only **views** bookings. The customer, guard or company creates, confi
 
 - `BookingRepository` extends `BaseSupabaseRepository<BookingModel>`. `getPaginated` takes `BookingFilters` (status, party, search on `booking_number` / `address` / guard name). Lists are ordered by `starts_at` (the earliest slot start, computed field from `20261215000003_booking_starts_at_computed_field.sql`), newest first. `getDetails` orders the slots and loads the assigned bodyguards from `bodyguard_ids`.
 - `BookingsManagementScreen` (`/bookings`) has one tab per status. Each listing is a `bookingControllerProvider(BookingListKey)` instance, where the key is `(status, party)`.
-- `BookingDetailsPanel` has no actions on the booking. It links to the customer, the company, each bodyguard (user details for a self-registered guard, the company-bodyguard panel otherwise) and, for a cancelled booking, the user who cancelled it.
-- A confirmed booking with `is_completed = true` is shown as **Completed** (`BookingStatusChip`).
+- `BookingDetailsScreen` has no actions on the booking. It links to the customer, the company, each bodyguard (user details for a self-registered guard, the company-bodyguard panel otherwise) and, for a cancelled booking, the user who cancelled it.
+- A `COMPLETED` booking, or a confirmed one with `is_completed = true`, is shown as **Completed** (`BookingStatusChip`).
 
 ### Dashboard booking stats
 

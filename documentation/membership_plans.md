@@ -4,14 +4,15 @@ Customer membership tiers (e.g. *Silver Shield*, *Gold Sentinel*, *Platinum Elit
 A customer buys a plan monthly (the admin panel no longer edits the yearly price) and gets a
 discount on every booking while the plan is active.
 
-This doc covers the plan catalogue that admins manage. Buying a plan, renewals
-and applying the discount at checkout are not built yet.
+This doc covers the plan catalogue that admins manage, buying and upgrading a plan,
+and expiry. A plan does not renew by itself: the customer buys it again. How the
+discount is applied to a booking is in [bookings.md](bookings.md#pricing--payouts).
 
 ---
 
 ## 1. The Table: `public.membership_plans`
 
-Migration: `supabase/migrations/20261118000005_create_membership_plans_table.sql`
+Migration: `supabase/migrations/20261118000008_create_membership_plans_table.sql`
 
 | Column | Type | Notes |
 |---|---|---|
@@ -133,11 +134,11 @@ A customer with a current membership can only buy a plan with a higher `price_pe
 
 **User details:** `UserMembershipSection` (`features/users/presentation/widgets/user_membership.section.dart`) shows the user's current membership (plan name and discount from `plan_snapshot`, amount paid, start and end dates). The current one is the row with `start_date <= today <= end_date` (UTC) that ends last; the section is hidden if there is none.
 
-**Mobile app:** `UserRepository.getProfile` embeds the user's current membership as `current_membership` (`user_memberships` rows with `end_date >= today` (UTC), latest end first, limit 1) into `UserModel.currentMembership` (`UserMembershipModel`). `AuthState.activeMembership` exposes it. On the Membership Plans screen the active plan's card shows a green `ACTIVE PLAN` badge (instead of `MOST POPULAR`) and `Valid till <date>`; every other card is dimmed (`AppOpacity.disabled`) and cannot be selected, and the bottom button is disabled.
+**Mobile app:** `UserRepository.getProfile` embeds the user's current membership as `current_membership` (`user_memberships` rows with `end_date >= today` (UTC), latest end first, limit 1) into `UserModel.currentMembership` (`UserMembershipModel`). `AuthState.activeMembership` exposes it. On the Membership Plans screen the active plan's card shows a green `ACTIVE PLAN` badge (instead of `MOST POPULAR`) and `Valid till <date>`; a card that is not an upgrade is dimmed (`AppOpacity.disabled`) and cannot be selected.
 
 **Deleting vs deactivating:** deactivating hides a plan from customers but keeps it.
-Once customer subscriptions exist and reference this table, prefer deactivating;
-deleting will need a rule for plans that have subscribers.
+Prefer deactivating. Deleting a plan customers have bought keeps their memberships:
+`user_memberships.plan_id` becomes `NULL` and `plan_snapshot` still holds the plan.
 
 ## Dates, not moments
 

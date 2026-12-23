@@ -54,16 +54,23 @@ export const GUIDE = {
     text:
       'Companies create advertisements in the app. On the Advertisements page you can **Suspend** one, with a ' +
       'reason, or **Restore** it. The company is notified. The advertisement fee per day is in ' +
-      'Settings → Fees & Taxes. Advertisement payments are not checked by a payment gateway yet.',
+      'Settings → Fees & Taxes; the company pays it by card in the app. **Add Ad** publishes one ' +
+      'for a company without payment.',
   },
   bookings: {
     title: 'Bookings',
     page: 'bookings',
     text:
       'The admin panel only **views** bookings. Customers, bodyguards and companies create, ' +
-      'confirm, reject and cancel them in the app. A confirmed booking whose times have all ' +
-      'ended shows as completed. Confirming one rejects other pending bookings that overlap ' +
-      'for the same bodyguard.',
+      'confirm, reject and cancel them in the app.\n' +
+      '- **Payment pending:** the customer has not paid; the provider does not see it\n' +
+      '- **Pending:** paid, waiting for the provider\n' +
+      '- **Confirmed:** accepted. Other pending bookings that overlap for the same bodyguard are ' +
+      'rejected\n' +
+      '- **Completed:** all its times have ended. The provider is paid into the wallet, and the ' +
+      'customer can write a review\n' +
+      '- **Rejected, Cancelled or Expired** (not answered before it starts): the customer is ' +
+      'refunded automatically',
   },
   reports: {
     title: 'User reports',
@@ -93,14 +100,69 @@ export const GUIDE = {
       'in **Policies & Content**, separately for customers, bodyguards and companies.',
   },
   transactions: {
-    title: 'Transactions, payouts & refunds',
+    title: 'Transactions and earnings',
     page: 'transactions',
     text:
-      'Customers pay via Stripe when creating a booking (held as PAYMENT_PENDING until payment ' +
-      'succeeds, then PENDING). If a PENDING booking is rejected or cancelled, Stripe automatically ' +
-      'refunds the customer and records a booking_refund credit. When a confirmed booking completes, ' +
-      'the guard or company is credited (booking_payout) and the platform receives its commission ' +
-      '(booking_commission). Guards and companies also pay a one-time registration_payment via Stripe.',
+      'Every payment is on the Transactions page, with its status and reason.\n' +
+      '- **Bookings:** the customer pays by card when booking. When the booking is completed, ' +
+      'the bodyguard or company gets its earnings in the wallet, and the platform gets the ' +
+      'commission, less any membership discount\n' +
+      '- **Fees:** registration, advertisement and membership payments go to the platform\n' +
+      '- **Total Earnings** counts completed transactions only',
+  },
+  refunds: {
+    title: 'Refunds',
+    page: 'transactions',
+    text:
+      'Refunds are automatic. When a paid booking is **rejected**, **cancelled** or **expires** ' +
+      'without an answer, the whole payment goes back to the customer\'s card and a Booking ' +
+      'Refund is recorded. There is no refund button in the admin panel. To check that none is ' +
+      'missing, ask me for missing refunds.',
+  },
+  withdrawals: {
+    title: 'Withdrawals',
+    page: 'withdrawals',
+    text:
+      'Bodyguards and companies ask to withdraw their **whole** wallet balance; one request can ' +
+      'be pending at a time. On the Withdrawals page:\n' +
+      '- **Accept:** pay the amount to the bank account shown yourself, then accept. The amount ' +
+      'is deducted from the wallet\n' +
+      '- **Reject:** a reason is required and shown to the user. The wallet does not change\n' +
+      'The minimum amount is in Settings → Withdrawals.',
+  },
+  registration_fee: {
+    title: 'Registration fee',
+    page: 'settings',
+    text:
+      'Bodyguards and companies pay a one-time fee by card at the end of their registration. ' +
+      'After the payment the application is **Pending Approval**. Change both amounts in ' +
+      'Settings → Fees & Taxes.',
+  },
+  memberships: {
+    title: 'Memberships',
+    page: 'membership_plans',
+    text:
+      'A customer buys a plan for one month and gets its discount on every booking in that time; ' +
+      'the platform pays for the discount. It does not renew by itself. A customer with a plan ' +
+      'can only buy a more expensive one, which replaces it at once.\n' +
+      'Add, edit and order plans in **Membership Plans**. Turning a plan off hides it but keeps ' +
+      'current memberships. A user\'s membership is in their details.',
+  },
+  reviews: {
+    title: 'Ratings and reviews',
+    text:
+      'A customer can review a completed booking once, with 1 to 5 stars and an optional text. ' +
+      'It counts for every bodyguard of the booking and for the company, and cannot be changed ' +
+      'by the customer. The admin panel has no reviews page: ask me for reviews or ratings.',
+  },
+  admin_team: {
+    title: 'Sub-admins and roles',
+    page: 'sub_admins',
+    text:
+      'First create a role in **Admin Roles** and choose what it may view, add, edit and ' +
+      'delete. Then add the person in **Sub Admins** with that role and a password; they get an ' +
+      'email. You can change the role, deactivate, reactivate or delete a sub-admin there. A ' +
+      'role in use cannot be deleted. Only the super admin can do this.',
   },
   location_sharing: {
     title: 'Live location sharing',

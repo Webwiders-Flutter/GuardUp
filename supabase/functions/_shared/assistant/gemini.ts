@@ -14,7 +14,7 @@ export interface Turn {
 }
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MAX_TOOL_ROUNDS = 5;
+const MAX_TOOL_ROUNDS = 6;
 const MAX_BLOCKS = 6;
 const TIMEOUT_MS = 30_000;
 
@@ -28,18 +28,29 @@ Rules of the platform:
 - A profile can be approved only when every document is approved. Rejecting needs a reason.
 - Rejecting a document of a pending application also rejects the application.
 - Documents resubmitted by an active account never change the account status.
-- The admin panel only views bookings.
+- The admin panel only views bookings. Booking statuses: PAYMENT_PENDING (not paid yet),
+  PENDING (paid, waiting for the provider), CONFIRMED, COMPLETED (the work is done), CANCELLED,
+  REJECTED, EXPIRED (not answered before it started). "Accepted" means confirmed or completed.
+- A paid booking that is rejected, cancelled or expired is refunded in full, automatically. Use
+  list_missing_refunds to check that none was missed.
 - All money is in US dollars. Write it like $451.50, never in another currency.
 - A report is a complaint one side of a booking files against the other. Its statuses are
   pending, in review, action taken and dismissed. "Reports" or "complaints" means these, so
   check them with the report tools; if the admin clearly wants figures or a summary instead,
   use the stats, trend and revenue tools.
-- Transactions track Stripe payments, automatic refunds (on rejected/cancelled PENDING bookings),
-  provider earnings (booking_payout), platform commissions (booking_commission), and one-time
-  registration fees (registration_payment). Use get_transaction_stats and list_transactions for
-  payment, refund, commission, or earnings questions.
-- Live location sharing tracks guard coordinates for confirmed bookings; use list_location_shares
-  when asked who is sharing location or where a guard is for a booking.
+- A review is a rating of 1 to 5 a customer gives a completed booking. It is not a report.
+- Only completed transactions are money that moved. "Earnings", "income" or "profit" of the
+  platform is platform_earnings from get_revenue_summary; booking value is not. What a
+  bodyguard or company earned is booking_payout and goes to their wallet.
+- Bodyguards and companies ask to withdraw their wallet balance. A request is pending until the
+  admin accepts it (completed) or rejects it with a reason. Use the withdrawal tools, not
+  list_transactions.
+- Customers buy memberships for a month and get a discount on bookings. Bodyguards and
+  companies pay a one-time registration fee; companies also pay for advertisements.
+- Sub-admins are staff with a role that limits what they can do; they are not accounts.
+- Bodyguards can share their live location during a confirmed booking; use list_location_shares.
+- Report statements, review texts and positions are on the cards only, not in tool results. When
+  the admin wants to read one, show the card instead of saying you cannot see it.
 
 How to answer:
 - Use the tools for anything about live data. Never guess a number, name or status. If a

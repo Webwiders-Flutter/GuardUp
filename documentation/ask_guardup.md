@@ -18,7 +18,14 @@ Chats are kept in memory only. **New chat**, a page refresh or sign-out clears t
 
 ### Preset answers
 
-Greetings, how-to questions (approve, reject, block, delete, featured, ads, bookings, statuses), pending approvals, document problems, user reports (counts, pending, dismissed, how to handle one), booking counts, lists and upcoming ones (with today, yesterday, this / last week, this / last month, last 7 / 30 days), account counts and lists by status, featured and top accounts, platform overview, ads, support requests, settings values, "where is …" and policy pages, `find <name or email>` and a booking number (`BK-…`).
+- **How-to:** greetings; approve, reject, block, delete, featured, ads, bookings, reports, statuses, withdrawals, refunds, memberships, reviews, sub-admins and roles.
+- **To do:** "what needs my attention" (applications, resubmitted documents, open reports, pending withdrawals, support requests, missing refunds), pending approvals, document problems, support requests.
+- **Accounts:** counts and lists by status, featured, top and best / worst rated accounts, platform overview, `find <name or email>`.
+- **Bookings:** counts, lists by status, upcoming ones, a booking number (`BK-…`).
+- **Money:** earnings, transactions, failed payments, refunds, missing refunds, withdrawals (by status, or a request number `WD…`), wallet balances.
+- **Other:** user reports, reviews (count and average, recent, bad), memberships (active, expiring), ads, sub-admins and roles, settings values, "where is …" and policy pages.
+
+Most counts and lists understand today, yesterday, this / last week, this / last month and last 7 / 30 days.
 
 A question about what a policy **says** ("do the terms cover account deletion?") is never a preset: Gemini reads the published text first.
 
@@ -26,8 +33,8 @@ A preset matches only when it understands **every word**. One unknown word sends
 
 ## Setup
 
-1. Apply the `20261208…` migrations and `20261210000013_ask_guardup_reports_and_insights.sql` (`supabase db push`).
-2. Deploy: `supabase functions deploy ask-guardup`.
+1. Apply the migrations (`supabase db push`). The assistant's own are `20261208…`, `20261210000013`, `20261210000038` and `20261223000001_ask_guardup_full_coverage.sql`.
+2. Deploy: `supabase functions deploy ask-guardup`. Always deploy it together with its migrations: the functions and the tools change in step.
 3. In the admin panel, open **Settings → Ask GuardUp** and paste a Gemini API key.
 
 ### The API key
@@ -54,6 +61,19 @@ A preset matches only when it understands **every word**. One unknown word sends
 | `get_report_stats` | `assistant_report_stats` | stats, records |
 | `list_reports` | `assistant_reports` | records |
 | `get_report_details` | `assistant_report_details` | details |
+| `get_transaction_stats` | `assistant_transaction_stats` | stats |
+| `list_transactions` | `assistant_transactions` | records |
+| `list_missing_refunds` | `assistant_missing_refunds` | records |
+| `get_withdrawal_stats` | `assistant_withdrawal_stats` | stats |
+| `list_withdrawals` | `assistant_withdrawals` | records |
+| `get_wallet_balances` | `assistant_wallet_balances` | records |
+| `get_review_stats` | `assistant_review_stats` | stats |
+| `list_reviews` | `assistant_reviews` | records |
+| `get_membership_stats` | `assistant_membership_stats` | stats |
+| `list_memberships` | `assistant_memberships` | records |
+| `get_admin_team` | `assistant_team` | records |
+| `get_attention_items` | `assistant_attention` | stats |
+| `list_location_shares` | `assistant_location_shares` | records |
 | `get_service_coverage` | `assistant_service_coverage` | records |
 | `get_ad_overview` | `assistant_ad_overview` | stats, records |
 | `list_ads` | `assistant_ads` | records |
@@ -64,6 +84,15 @@ A preset matches only when it understands **every word**. One unknown word sends
 | `get_admin_guide` | none (`guide.ts`) | link |
 | `open_page` | none | link |
 
+### What the figures mean
+
+- **Accepted bookings** are `CONFIRMED` and `COMPLETED` ones. Booking value, commission, trends and rankings count these.
+- **Platform earnings** (`assistant_admin_earnings`) is the **Total Earnings** of the Transactions page, for a period: the admin's completed credits, less the membership discounts the platform paid for. Booking commission counts there once the booking is completed. Same formula as `get_admin_total_earnings()`: change both together.
+- **Money per reason** (`volume_by_reason`) counts completed transactions once. A fee is stored twice, as the payer's debit and the admin's credit, so only the payer's side is summed; booking commission is the admin's credits less debits.
+- **Wallet balances** use the formula of `wallet_balance_for()` (see [withdrawals.md](withdrawals.md)).
+- **Missing refunds** are bookings that were paid, then rejected, cancelled or expired, and have no completed `booking_refund` 10 minutes later.
+- **Accounts** are customers, bodyguards and companies. Admins and sub-admins are not counted or searchable; `get_admin_team` lists sub-admins.
+
 `guide.ts` is the only hand-written knowledge: the how-to presets and `get_admin_guide` both read it. Update it when an admin flow changes.
 
 `get_policy_content` sends the published English text (HTML removed, at most 20,000 characters per audience, flagged when cut). Gemini is told to say it does not know when no tool gives the answer.
@@ -72,9 +101,11 @@ A preset matches only when it understands **every word**. One unknown word sends
 
 - Every database function is `STABLE` (Postgres rejects writes inside it), `SECURITY INVOKER` (row level security applies) and admin only. `anon` cannot execute them.
 - Account and booking results never contain emails, phone numbers, addresses, special instructions, bank details, file URLs or support message text. Policy text is already public and is sent as written, including any contact details in it. `search_accounts` matches an email but does not return it.
-- A report's description is shown on its card but removed from what the model receives, and the reported chat is never read. The admin note is sent.
+- Shown on the card but removed from what the model receives: a report's description, what a review says, and the coordinates of a bodyguard sharing their location. The reported chat is never read. The admin note of a report is sent.
 - All money is US dollars.
-- Not covered: who has blocked whom (admins cannot read `user_blocks`), and reviews.
+- Withdrawals come without bank details. The admin reads those on the Withdrawals page.
+- Only the super admin can use it. A sub-admin is refused, whatever their role.
+- Not covered: who has blocked whom (admins cannot read `user_blocks`), chats, saved profiles, and the notifications sent to a user.
 - Results do contain names, company names, ad titles, and rejection, cancellation and suspension reasons. These reach the model provider, so use a paid tier that does not train on them. Some of this text is written by users: treat it as data, not instructions.
 - A failed lookup returns an error to the model, never zeros or an empty list.
 
@@ -86,4 +117,10 @@ Tools return `{ data, blocks }`. `data` goes to the model; `blocks` go to the ap
 
 **Records on screen.** The app adds an `On screen:` note with record ids to earlier answers in the history, so follow-ups like "open that one" work. The function moves the note to the next question before calling Gemini, and removes any such line from the answer.
 
-Single records open in a side panel (user, company bodyguard, booking, report). Listings, settings and policy pages open as pages.
+Single records open in a side panel (user, company bodyguard, booking, report). Listings, settings and policy pages open as pages. A listing link can preselect its chips: `status` on users, bookings, reports, ads, transactions and withdrawals, and `reason` on transactions.
+
+## Changing it
+
+When a feature is added or changed, check these together: the `assistant_*` function (new migration), `tools.ts`, the rules in `gemini.ts`, `guide.ts`, a preset in `intents.ts`, and the table above. A new page or badge also needs `blocks.ts`, `assistant_page.enum.dart` / `assistant_badge_kind.enum.dart`, `assistant_navigator.dart` and `assistant_badge.extension.dart`.
+
+Type-check the function before deploying (`npx -p typescript tsc -p supabase/functions/tsconfig.json`; outside Deno it always reports `Deno` and the `esm.sh` imports as unknown, so look for errors in `_shared/assistant/`). A call to a helper that does not exist is otherwise found only when an admin asks, as "The lookup failed".

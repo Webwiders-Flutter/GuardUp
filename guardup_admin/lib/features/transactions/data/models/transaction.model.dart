@@ -34,6 +34,9 @@ abstract class TransactionModel with _$TransactionModel {
     TransactionReferenceType? referenceType,
     String? gateway,
     String? gatewayId,
+
+    /// Why a withdrawal was rejected; only set when [status] is rejected.
+    String? rejectionReason,
     DateTime? createdAt,
     DateTime? updatedAt,
     @JsonKey(includeFromJson: false, includeToJson: false) UserModel? user,

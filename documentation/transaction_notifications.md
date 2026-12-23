@@ -25,13 +25,13 @@ Amounts show as `$12.50` (`usd`) or `EUR 12.50`.
 | `withdrawal` | debit | requester | Withdrawal request submitted (pending), Withdrawal approved (completed), Withdrawal rejected (rejected; with the reason). See `withdrawals.md` |
 | anything else | credit / debit | owner | Amount credited / debited |
 
-A `pending` or `failed` transaction, whatever its reason, is reported as "Transaction pending" / "Transaction failed". When a pending one is later settled (`status` updated), the owner is notified again.
+A `pending` or `failed` transaction is reported, whatever its reason (except a pending withdrawal, see the table), as "Transaction pending" / "Transaction failed". When a pending one is later settled (`status` updated), the owner is notified again.
 
 A booking split therefore sends three: the customer's payment when they pay, then on completion the guard or company's earnings and the admin's commission (or the debit when the membership discount was more than the commission; nothing when it is exactly 0, because no transaction is written).
 
 ## Notification data
 
-`type = TRANSACTION`, and `data` carries `event` (`TRANSACTION_COMPLETED`, `_PENDING`, `_FAILED`), `transaction_id`, `transaction_type`, `reason`, `amount`, `currency`, `reference_type`, `reference_id` and, for bookings, `booking_id`.
+`type = TRANSACTION`, and `data` carries `event` (`TRANSACTION_` plus the status in capitals, e.g. `TRANSACTION_COMPLETED`, `TRANSACTION_REJECTED`), `transaction_id`, `transaction_type`, `reason`, `amount`, `currency`, `reference_type`, `reference_id` and, for bookings, `booking_id`.
 
 Tapping it: the mobile app opens the booking (`booking_id`) or the membership plans (`reference_type = membership`); the admin panel opens the booking panel or the transactions page. The category is Payment.
 

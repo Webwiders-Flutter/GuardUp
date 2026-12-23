@@ -37,7 +37,21 @@ class WithdrawalsManagementScreen extends ConsumerStatefulWidget {
   /// Route path of this screen.
   static const route = '/withdrawals';
 
-  const WithdrawalsManagementScreen({super.key});
+  /// Query parameter holding the status chip to preselect (`?status=pending`).
+  static const statusQueryParam = 'status';
+
+  /// Location of the listing with [status]'s filter chip selected.
+  static String location(WithdrawalStatus? status) => status == null
+      ? route
+      : Uri(
+          path: route,
+          queryParameters: {statusQueryParam: status.apiValue},
+        ).toString();
+
+  const WithdrawalsManagementScreen({super.key, this.initialStatus});
+
+  /// Status chip selected when the screen is opened (null = All).
+  final WithdrawalStatus? initialStatus;
 
   @override
   ConsumerState<WithdrawalsManagementScreen> createState() =>
@@ -56,7 +70,21 @@ class _WithdrawalsManagementScreenState
   void initState() {
     super.initState();
     _searchController = TextEditingController();
-    _listKeyNotifier = ValueNotifier<WithdrawalListKey>((status: null));
+    _listKeyNotifier = ValueNotifier<WithdrawalListKey>((
+      status: widget.initialStatus,
+    ));
+  }
+
+  /// The shell keeps this screen alive: a new navigation only changes
+  /// [WithdrawalsManagementScreen.initialStatus].
+  @override
+  void didUpdateWidget(covariant WithdrawalsManagementScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialStatus != widget.initialStatus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showList((status: widget.initialStatus));
+      });
+    }
   }
 
   @override

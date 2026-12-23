@@ -68,6 +68,9 @@ sealed class AssistantDestination with _$AssistantDestination {
 
     /// Database value to preselect: a listing's status, or the policy page.
     String? status,
+
+    /// Transaction reason to preselect on the transactions page.
+    String? reason,
   }) = _AssistantDestination;
 
   factory AssistantDestination.fromJson(Map<String, dynamic> json) =>

@@ -6,7 +6,7 @@ import '/core/utils/callback/async_callback.handler.dart';
 import '../../data/repositories/transaction.repository.dart';
 
 /// Loads and exposes the current user's wallet balance (computed by the
-/// database; money reserved by a pending withdrawal is already taken out).
+/// database; a withdrawal is deducted once the admin accepts it).
 class WalletBalanceCubit extends Cubit<ApiState<double>> {
   WalletBalanceCubit(this._repository, {required this.getUserId})
     : super(const ApiState.initial());

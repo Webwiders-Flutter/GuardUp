@@ -758,7 +758,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askGuardUpWelcomeSubtitle =>
-      'Ask about approvals, bookings, revenue, reports or where to find something in the admin panel.';
+      'Ask about approvals, bookings, earnings, withdrawals, reviews, reports or where to find something in the admin panel.';
 
   @override
   String get askGuardUpInputHint => 'Ask GuardUp anything…';
@@ -779,6 +779,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askGuardUpSuggestionOverview => 'Show me a platform overview';
+
+  @override
+  String get askGuardUpSuggestionAttention => 'What needs my attention?';
+
+  @override
+  String get askGuardUpSuggestionEarnings => 'How much did we earn this month?';
+
+  @override
+  String get askGuardUpSuggestionWithdrawals =>
+      'Are there any pending withdrawals?';
 
   @override
   String get askGuardUpSuggestionPending => 'Who is waiting for approval?';

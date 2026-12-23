@@ -17,8 +17,11 @@ import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/data/models/booking_filters.model.dart';
 import '/features/bookings/presentation/screens/bookings_management.screen.dart';
+import '/features/transactions/data/enums/transaction_reason.enum.dart';
+import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/transactions/data/models/transaction_filters.model.dart';
 import '/features/transactions/presentation/screens/transactions_management.screen.dart';
+import '/features/withdrawals/data/enums/withdrawal_status.enum.dart';
 import '/features/withdrawals/presentation/screens/withdrawals_management.screen.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
 import '/features/reports/data/enums/user_report_status.enum.dart';
@@ -184,6 +187,14 @@ final class AppRouter {
                       final TransactionScopeFilter filter => filter,
                       _ => null,
                     },
+                    initialStatus: TransactionStatus.fromApi(
+                      state.uri.queryParameters[TransactionsManagementScreen
+                          .statusQueryParam],
+                    ),
+                    initialReason: TransactionReason.fromApi(
+                      state.uri.queryParameters[TransactionsManagementScreen
+                          .reasonQueryParam],
+                    ),
                   ),
                 ),
               ],
@@ -194,8 +205,12 @@ final class AppRouter {
               routes: [
                 GoRoute(
                   path: WithdrawalsManagementScreen.route,
-                  builder: (context, state) =>
-                      const WithdrawalsManagementScreen(),
+                  builder: (context, state) => WithdrawalsManagementScreen(
+                    initialStatus: WithdrawalStatus.fromApi(
+                      state.uri.queryParameters[WithdrawalsManagementScreen
+                          .statusQueryParam],
+                    ),
+                  ),
                 ),
               ],
             ),

@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:guardup_admin/app/theme/app_theme.dart';
+import 'package:guardup_admin/core/extensions/assistant_badge.extension.dart';
 import 'package:guardup_admin/features/ask_guardup/data/models/assistant_block.model.dart';
 import 'package:guardup_admin/features/ask_guardup/presentation/assistant_navigator.dart';
 
@@ -53,10 +56,82 @@ void main() {
       location(AssistantPage.reports, 'PENDING'),
       '/reports?status=PENDING',
     );
+    expect(
+      location(AssistantPage.withdrawals, 'pending'),
+      '/withdrawals?status=pending',
+    );
+    expect(
+      location(AssistantPage.transactions, 'rejected'),
+      '/transactions?status=rejected',
+    );
     // Customers have no pending list, so the role's default list opens.
     expect(
       location(AssistantPage.customers, 'PENDING_APPROVAL'),
       '/users/customer',
     );
+  });
+
+  test('preselects the reason on the transactions page', () {
+    final destination = AssistantDestination.fromJson({
+      'page': 'transactions',
+      'reason': 'booking_refund',
+    });
+    expect(
+      AssistantNavigator.locationFor(destination),
+      '/transactions?reason=booking_refund',
+    );
+    expect(
+      AssistantNavigator.locationFor(
+        const AssistantDestination(page: AssistantPage.transactions),
+      ),
+      '/transactions',
+    );
+    // A reason this build does not know opens the whole list.
+    expect(
+      AssistantNavigator.locationFor(
+        const AssistantDestination(
+          page: AssistantPage.transactions,
+          reason: 'lottery',
+        ),
+      ),
+      '/transactions',
+    );
+  });
+
+  test('every page of the server opens something or is a record', () {
+    const records = {
+      AssistantPage.user,
+      AssistantPage.companyBodyguard,
+      AssistantPage.booking,
+      AssistantPage.report,
+      AssistantPage.unknown,
+    };
+    for (final page in AssistantPage.values) {
+      expect(
+        AssistantNavigator.locationFor(AssistantDestination(page: page)),
+        records.contains(page) ? isNull : isNotNull,
+        reason: page.name,
+      );
+    }
+  });
+
+  testWidgets('shows a badge for a withdrawal status', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Builder(
+          builder: (value) {
+            context = value;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    AssistantBadge badge(String value) =>
+        AssistantBadge(kind: AssistantBadgeKind.withdrawalStatus, value: value);
+    expect(badge('pending').display(context)?.label, 'Pending');
+    expect(badge('lost').display(context), isNull);
   });
 }

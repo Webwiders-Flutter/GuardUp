@@ -202,8 +202,8 @@ with the **same column names the apps used before the split** (`company_name`,
 - `security_invoker = true`: the caller's RLS applies (own row; everything for admins).
 - `hourly_rate`, `rating` and `experience_years` fall back to `0` like the old `users`
   defaults. `experience_years` is the bodyguard's or, for a company, the company's.
-- Realtime cannot watch a view. The mobile app listens to `users` plus the role's
-  profile table and re-reads the view on every change (`SupabaseUserRepository.watchUserData`).
+- **Neither app reads the view any more.** Both read `users` with the profile tables
+  embedded (section 6).
 - `company` / `bodyguard` columns hold the whole profile row as JSON (or `NULL`), for
   typed models (admin panel).
 - Write to the base tables, never the view.
@@ -216,12 +216,14 @@ with the **same column names the apps used before the split** (`company_name`,
 
 | Piece | Role |
 |---|---|
-| `UserRepository.getUserData` | reads `user_profiles`: same map as before, so `AuthState` getters are unchanged |
-| `UserRepository.updateProfileFields` | takes the same flat map as before; `ProfileFields.split` sends each column to `users`, `bodyguards` (GUARD) or `companies` (COMPANY). Role columns that do not belong to the account's role are ignored (logged) |
-| `BodyguardRepository` | company-managed bodyguards: list (paginated, search), get, create / update, delete, services (`set_bodyguard_services`) |
-| `CompanyBodyguardsCubit` | the company's bodyguard list (All Bodyguards screen, home roster; shimmer skeleton while loading) |
+| `UserRepository.getProfile` | reads `users` with the bodyguard / company row, availability, services, documents and current membership embedded, as a `UserModel` |
+| `UserRepository.watchProfile` | the same as a stream: realtime on the account and its related rows, re-read on every change |
+| `UserRepository.updateAccount` | writes account columns to `users` (`UserAccountRequest`) |
+| `BodyguardRepository.upsertForAccount` / `updateForOwner`, `CompanyRepository.upsertForAccount` | write the role's columns to `bodyguards` / `companies` |
+| `BodyguardRepository` | also company-managed bodyguards: list (paginated, search), get, create / update, delete, services (`set_bodyguard_services`) |
+| `CompanyBodyguardsBloc` | the company's bodyguard list (All Bodyguards screen, home roster; shimmer skeleton while loading) |
 | `BodyguardRepository.submitForReview` | `INCOMPLETE` / `REJECTED` → `PENDING_APPROVAL`, called when the company finishes the Documents step |
-| `DocumentSubmissionService` | `getBodyguardDocuments` / `uploadDocuments(bodyguardId:)` for company-managed bodyguards |
+| `UserDocumentsRepository` | `getFor(owner)` / `upload(owner:)`; the `RecordOwner` is the account or a company-managed bodyguard |
 
 Company flow: **All Bodyguards → Add / Edit** (`BodyGuardCompleteProfileScreen` with
 the bodyguard as `extra`) **→ Documents** (`BodyGuardUploadDocumentsScreen`) **→ back
@@ -316,21 +318,20 @@ Gender is not a filter: `bodyguards.gender` was dropped (`20261124000024`) and
 
 ### Admin panel (`guardup_admin`)
 
-- The users list and search read `user_profiles`, so searching by company name /
-  business email keeps working.
+- The users list and search read `users` with a small part of the company / bodyguard row
+  embedded. Search covers `users` columns only: name, email, phone and id.
 - Separate models: `UserModel` (account, every role) with `CompanyModel? company` and
   `BodyguardModel? bodyguard`. A customer has no profile table, so the account is the
-  customer. Display helpers (`fullName`, `services` …) are in
-  `core/extensions/user.extension.dart`.
+  customer.
 - User details read `users` with `company:companies!companies_user_id_fkey(*)` and
-  `bodyguard:bodyguards!bodyguards_user_id_fkey(*)`; the list reads the view's JSON
+  `bodyguard:bodyguards!bodyguards_user_id_fkey(*)`; the list embeds only a few
   columns. The FK hints are required: the child tables also link `users` to
   `bodyguards`, so PostgREST would otherwise report several relationships.
-- A company's details show **Company Bodyguards** (`BodyguardsRepository`,
+- A company's details show **Company Bodyguards** (`CompanyBodyguardsRepository`,
   `companyBodyguardsProvider`), awaiting review first. **Review** opens a side panel:
   profile, availability, documents (approve / reject each), then approve / reject the
-  bodyguard, or block / unblock an approved one (`BodyguardReviewController`).
-- Status changes on accounts (block / unblock / review) write `users` and re-read the view.
+  bodyguard, or block / unblock an approved one (`CompanyBodyguardReviewController`).
+- Status changes on accounts (block / unblock / review) write `users` and re-read the account.
 
 ---
 

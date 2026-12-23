@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '/features/admin_access/presentation/screens/admin_roles_management.screen.dart';
+import '/features/admin_access/presentation/screens/sub_admins_management.screen.dart';
 import '/features/auth/presentation/screens/profile.screen.dart';
 import '/features/bookings/data/enums/booking_status.enum.dart';
 import '/features/bookings/presentation/screens/booking_details.screen.dart';
@@ -13,6 +15,7 @@ import '/features/help-support/presentation/screens/help_support_management.scre
 import '/features/legal/data/enums/content_type.enum.dart';
 import '/features/legal/presentation/screens/content_management.screen.dart';
 import '/features/membership/presentation/screens/membership_plan_management.screen.dart';
+import '/features/notifications/presentation/screens/notification_management.screen.dart';
 import '/features/promotions/data/enums/promotion_status.enum.dart';
 import '/features/promotions/presentation/screens/promotions_management.screen.dart';
 import '/features/reports/data/enums/user_report_status.enum.dart';
@@ -21,11 +24,15 @@ import '/features/reports/presentation/screens/user_reports_management.screen.da
 import '/features/services/presentation/screens/services_management.screen.dart';
 import '/features/settings/presentation/models/settings_section.enum.dart';
 import '/features/settings/presentation/screens/admin_settings.screen.dart';
+import '/features/transactions/data/enums/transaction_reason.enum.dart';
+import '/features/transactions/data/enums/transaction_status.enum.dart';
 import '/features/transactions/presentation/screens/transactions_management.screen.dart';
 import '/features/users/data/enums/user_role.enum.dart';
 import '/features/users/data/enums/user_status.enum.dart';
 import '/features/users/presentation/screens/user_details.screen.dart';
 import '/features/users/presentation/screens/users_management.screen.dart';
+import '/features/withdrawals/data/enums/withdrawal_status.enum.dart';
+import '/features/withdrawals/presentation/screens/withdrawals_management.screen.dart';
 import '../data/models/assistant_block.model.dart';
 
 /// Turns an Ask GuardUp card destination into navigation. Single records open
@@ -84,12 +91,21 @@ final class AssistantNavigator {
       AssistantPage.reports => UserReportsManagementScreen.location(
         UserReportStatus.fromApi(status),
       ),
-      AssistantPage.transactions => TransactionsManagementScreen.route,
+      AssistantPage.transactions => TransactionsManagementScreen.location(
+        status: TransactionStatus.fromApi(status),
+        reason: TransactionReason.fromApi(destination.reason),
+      ),
+      AssistantPage.withdrawals => WithdrawalsManagementScreen.location(
+        WithdrawalStatus.fromApi(status),
+      ),
       AssistantPage.ads => PromotionsManagementScreen.location((
         status: PromotionStatus.fromApi(status),
         expired: status == _expiredAds,
       )),
       AssistantPage.helpSupport => HelpSupportManagementScreen.route,
+      AssistantPage.notifications => NotificationManagementScreen.route,
+      AssistantPage.adminRoles => AdminRolesManagementScreen.route,
+      AssistantPage.subAdmins => SubAdminsManagementScreen.route,
       AssistantPage.settings ||
       AssistantPage.assistantSettings => AdminSettingsScreen.route,
       AssistantPage.services => ServicesManagementScreen.route,

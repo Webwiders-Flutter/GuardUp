@@ -135,11 +135,10 @@ Files live in the `documents` and `avatars` buckets under a folder named after t
 ## 7. App Code
 
 **Mobile app (`guardup/`)**
-- `SupabaseAuthRepository.deleteAccount()` calls `delete_user`, then clears the local session.
+- `AuthRepository.deleteAccount()` calls `delete_user`, then clears the local session.
 - Profile → Delete Account confirms, calls `deleteAccount()`, then signs out.
-  On failure it shows `deleteAccountFailed`.
-- Approval screen: if the profile no longer exists, the application was rejected →
-  shows `applicationNotApproved` and signs out.
+  On failure it shows the server's message, or `failedToDeleteAccountPleaseTry`.
+- If the profile no longer exists (the account was deleted), `AuthBloc` signs the user out.
 
 **Admin panel (`guardup_admin/`)**
 - `UsersRepository.delete(id)` → `delete_user` with `p_user_id`.

@@ -27,10 +27,14 @@ enum AssistantPage {
   report,
   @JsonValue('transactions')
   transactions,
+  @JsonValue('withdrawals')
+  withdrawals,
   @JsonValue('ads')
   ads,
   @JsonValue('help_support')
   helpSupport,
+  @JsonValue('notifications')
+  notifications,
   @JsonValue('settings')
   settings,
   @JsonValue('services')
@@ -41,6 +45,10 @@ enum AssistantPage {
   membershipPlans,
   @JsonValue('content')
   content,
+  @JsonValue('admin_roles')
+  adminRoles,
+  @JsonValue('sub_admins')
+  subAdmins,
   @JsonValue('profile')
   profile,
   @JsonValue('assistant_settings')

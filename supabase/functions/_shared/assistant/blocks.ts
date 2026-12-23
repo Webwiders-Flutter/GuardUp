@@ -19,13 +19,17 @@ export type Page =
   | 'reports'
   | 'report'
   | 'transactions'
+  | 'withdrawals'
   | 'ads'
   | 'help_support'
+  | 'notifications'
   | 'settings'
   | 'services'
   | 'document_types'
   | 'membership_plans'
   | 'content'
+  | 'admin_roles'
+  | 'sub_admins'
   | 'profile'
   | 'assistant_settings';
 
@@ -35,6 +39,8 @@ export interface Destination {
   id?: string;
   /** Database value to preselect: a listing's status, or the policy page. */
   status?: string;
+  /** `transaction_reason` to preselect on the transactions page. */
+  reason?: string;
 }
 
 export interface Badge {
@@ -44,7 +50,8 @@ export interface Badge {
     | 'document_status'
     | 'support_status'
     | 'report_status'
-    | 'transaction_status';
+    | 'transaction_status'
+    | 'withdrawal_status';
   value: string;
 }
 

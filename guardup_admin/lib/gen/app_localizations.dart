@@ -1471,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @askGuardUpWelcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask about approvals, bookings, revenue, reports or where to find something in the admin panel.'**
+  /// **'Ask about approvals, bookings, earnings, withdrawals, reviews, reports or where to find something in the admin panel.'**
   String get askGuardUpWelcomeSubtitle;
 
   /// No description provided for @askGuardUpInputHint.
@@ -1509,6 +1509,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show me a platform overview'**
   String get askGuardUpSuggestionOverview;
+
+  /// No description provided for @askGuardUpSuggestionAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs my attention?'**
+  String get askGuardUpSuggestionAttention;
+
+  /// No description provided for @askGuardUpSuggestionEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'How much did we earn this month?'**
+  String get askGuardUpSuggestionEarnings;
+
+  /// No description provided for @askGuardUpSuggestionWithdrawals.
+  ///
+  /// In en, this message translates to:
+  /// **'Are there any pending withdrawals?'**
+  String get askGuardUpSuggestionWithdrawals;
 
   /// No description provided for @askGuardUpSuggestionPending.
   ///

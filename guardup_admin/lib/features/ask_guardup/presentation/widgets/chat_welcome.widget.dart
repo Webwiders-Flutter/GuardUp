@@ -16,9 +16,12 @@ class ChatWelcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final suggestions = [
-      l10n.askGuardUpSuggestionOverview,
+      l10n.askGuardUpSuggestionAttention,
       l10n.askGuardUpSuggestionPending,
+      l10n.askGuardUpSuggestionEarnings,
+      l10n.askGuardUpSuggestionWithdrawals,
       l10n.askGuardUpSuggestionReports,
+      l10n.askGuardUpSuggestionOverview,
       l10n.askGuardUpSuggestionCommission,
     ];
 

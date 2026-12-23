@@ -18,6 +18,7 @@ import '/shared/widgets/buttons/app_button.dart';
 import '/shared/widgets/dashboard/models/dashboard_stats_models.dart';
 import '/shared/widgets/dashboard/widgets/dashboard_dropdown_filter.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
+import '/shared/widgets/misc/app_show_more_text.dart';
 import '/shared/widgets/table/admin_table_builder.dart';
 import '/shared/widgets/table/table_models.dart';
 import '../../data/enums/transaction_reason.enum.dart';
@@ -36,6 +37,25 @@ import '../models/transaction.filter_chips.dart';
 /// dismissible active-filter chip.
 class TransactionsManagementScreen extends ConsumerStatefulWidget {
   static const route = '/transactions';
+
+  /// Query parameters holding the filter chips to preselect
+  /// (`?status=completed&reason=booking_refund`).
+  static const statusQueryParam = 'status';
+  static const reasonQueryParam = 'reason';
+
+  /// Location of the listing with the chips of [status] and [reason] selected.
+  static String location({
+    TransactionStatus? status,
+    TransactionReason? reason,
+  }) => status == null && reason == null
+      ? route
+      : Uri(
+          path: route,
+          queryParameters: {
+            statusQueryParam: ?status?.apiValue,
+            reasonQueryParam: ?reason?.apiValue,
+          },
+        ).toString();
 
   const TransactionsManagementScreen({
     super.key,
@@ -78,11 +98,16 @@ class _TransactionsManagementScreenState
     if (oldWidget.scopeFilter != widget.scopeFilter ||
         oldWidget.initialStatus != widget.initialStatus ||
         oldWidget.initialReason != widget.initialReason) {
+      // A new location decides the chips; a new scope alone keeps them.
+      final chipsChanged =
+          oldWidget.initialStatus != widget.initialStatus ||
+          oldWidget.initialReason != widget.initialReason;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        final current = _listKeyNotifier.value;
         _showList((
-          status: widget.initialStatus ?? _listKeyNotifier.value.status,
-          reason: widget.initialReason ?? _listKeyNotifier.value.reason,
+          status: chipsChanged ? widget.initialStatus : current.status,
+          reason: chipsChanged ? widget.initialReason : current.reason,
           scope: widget.scopeFilter,
         ));
       });
@@ -325,23 +350,38 @@ class _TransactionsManagementScreenState
       ),
       TableColumn<TransactionModel>(
         title: 'Status',
-        width: AppSpacing.xxxl * 3.5,
+        width: AppSpacing.xxxl * 4.5,
         alignment: Alignment.center,
-        cellBuilder: (item, index) => QuickContainer(
-          px: AppSpacing.sm,
-          py: AppSpacing.xs / 2,
-          radius: AppRadius.full,
-          color: item.status.color(context).withValues(alpha: 0.12),
-          border: Border.all(
-            color: item.status.color(context).withValues(alpha: 0.35),
-          ),
-          child: Text(
-            item.status.label,
-            style: context.textTheme.labelSmall?.semiBold().colour(
-              item.status.color(context),
-            ),
-          ),
-        ),
+        cellBuilder: (item, index) {
+          final reason = item.rejectionReason?.trim() ?? '';
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              QuickContainer(
+                px: AppSpacing.sm,
+                py: AppSpacing.xs / 2,
+                radius: AppRadius.full,
+                color: item.status.color(context).withValues(alpha: 0.12),
+                border: Border.all(
+                  color: item.status.color(context).withValues(alpha: 0.35),
+                ),
+                child: Text(
+                  item.status.label,
+                  style: context.textTheme.labelSmall?.semiBold().colour(
+                    item.status.color(context),
+                  ),
+                ),
+              ),
+              if (reason.isNotEmpty)
+                AppShowMoreText(
+                  text: reason,
+                  maxLines: 1,
+                  dialogTitle: 'Rejection reason',
+                  dialogSubtitle: item.title,
+                ),
+            ],
+          );
+        },
       ),
       TableColumn<TransactionModel>(
         title: 'Created Date',

@@ -44,6 +44,8 @@ Any signed-in user can read all reviews.
 | A company | `reviews?company_id=eq.<company_id>&order=created_at.desc` |
 | A booking | `reviews?booking_id=eq.<booking_id>` |
 
+The admin panel has no reviews page. The super admin asks Ask GuardUp instead (`get_review_stats`, `list_reviews`, and `get_top_accounts` by rating).
+
 ## Notification
 
 On insert, `notify_review_received()` (trigger `trg_reviews_notify`) notifies the guards on the booking who have a login and the company owner: type `REVIEW`, title "New review received", body "`<name> rated booking <number> <rating>/5.`". `data` has `event` (`REVIEW_RECEIVED`), `review_id`, `booking_id` and `rating`. Company-managed guards have no login, so only the company is told. A failure never blocks the review (logged as a warning).
@@ -70,6 +72,10 @@ On insert, `notify_review_received()` (trigger `trg_reviews_notify`) notifies th
 - A failed submit shows the message inside the popup and keeps the rating, so the customer can retry.
 - The notification type `REVIEW` opens the booking.
 
+## Admin panel
+
+Read-only, through `ReviewRepository` (`features/users`): a guard's, company's or customer's reviews open in a dialog from their details (`user_reviews_dialog.dart`), and a booking's details show its review.
+
 ## Where ratings and counts show
 
 Every rating and count comes from the profile row, never from a constant: `BodyGuardModel.rating` / `reviewCount` (`bodyguards`) and `CompanyModel.rating` / `reviewCount` (`companies`). Both are read-only in the app (`review_count` is not sent back). A guard or company with no reviews shows `0.0` and `0`.
@@ -89,5 +95,4 @@ The number on a screen is the one loaded with the profile, so a new review shows
 
 ## Not done yet
 
-- Admin panel: `REVIEW` notification type, a reviews page, and its own models (`review_count`).
-- Guard home **Earnings** and **Bookings** cards are still the constant `0`.
+- Admin panel: a page that lists all reviews, any way to edit or delete one (the admin policy already allows it), and the `REVIEW` notification type.

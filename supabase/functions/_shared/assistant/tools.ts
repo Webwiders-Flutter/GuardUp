@@ -46,7 +46,17 @@ const from = text('First day to include, YYYY-MM-DD. Omit for all time.');
 const to = text('Last day to include, YYYY-MM-DD. Omit for today.');
 const flag = (description: string) => ({ type: 'boolean', description });
 
-const BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'EXPIRED'];
+const integer = (description: string) => ({ type: 'integer', description });
+
+const BOOKING_STATUSES = [
+  'PAYMENT_PENDING',
+  'PENDING',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+  'REJECTED',
+  'EXPIRED',
+];
 const PENDING_KINDS = ['GUARD', 'COMPANY', 'COMPANY_GUARD'];
 const DOCUMENT_ISSUES = ['EXPIRED', 'EXPIRING', 'RESUBMITTED', 'REJECTED'];
 const ACCOUNT_KINDS = ['CUSTOMER', 'GUARD', 'COMPANY', 'COMPANY_GUARD'];
@@ -78,6 +88,36 @@ const AD_STATES: Record<string, string> = {
   EXPIRED: 'Expired',
 };
 
+const TRANSACTION_STATUSES = ['completed', 'pending', 'failed', 'refunded', 'rejected'];
+/** `transaction_reason` values, named as on the Transactions page. */
+const TRANSACTION_REASONS: Record<string, string> = {
+  booking_payment: 'Booking payments',
+  booking_refund: 'Booking refunds',
+  booking_payout: 'Booking earnings',
+  booking_commission: 'Booking commission',
+  promotion_payment: 'Advertisement fees',
+  promotion_refund: 'Advertisement refunds',
+  membership_payment: 'Memberships',
+  registration_payment: 'Registration fees',
+  withdrawal: 'Withdrawals',
+  other: 'Other',
+};
+const WITHDRAWAL_STATUSES = ['pending', 'completed', 'rejected'];
+const MEMBERSHIP_STATES: Record<string, string> = {
+  ACTIVE: 'Active',
+  EXPIRING: 'Expiring soon',
+  EXPIRED: 'Expired',
+  UPGRADED: 'Upgraded to a higher plan',
+  REFUNDED: 'Refunded',
+  SCHEDULED: 'Not started yet',
+};
+const RANKINGS: Record<string, string> = {
+  BOOKINGS: 'Most bookings',
+  VALUE: 'Highest booking value',
+  RATING: 'Highest rated',
+  LOWEST_RATING: 'Lowest rated',
+};
+
 /** Policy pages by `legal_content.content_type`. */
 export const POLICIES: Record<string, string> = {
   TERMS: 'Terms & Conditions',
@@ -99,14 +139,18 @@ const PAGES: Record<string, string> = {
   company_bodyguards: 'Company Bodyguards',
   bookings: 'Bookings',
   transactions: 'Transactions',
+  withdrawals: 'Withdrawals',
   reports: 'Reports',
   ads: 'Advertisements',
   help_support: 'Help & Support',
+  notifications: 'Notifications',
   settings: 'Settings',
   services: 'Services',
   document_types: 'Document Types',
   membership_plans: 'Membership Plans',
   content: 'Policies & Content',
+  admin_roles: 'Admin Roles',
+  sub_admins: 'Sub Admins',
   profile: 'My Account',
 };
 
@@ -127,7 +171,7 @@ const LIST_PAGES: Record<string, Page> = {
 };
 
 const label = (value: string) =>
-  value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ');
+  value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replaceAll('_', ' ');
 
 // US dollars, written like the rest of the panel: $43 or $451.50.
 const money = (value: unknown) => {
@@ -182,6 +226,10 @@ const bookingRecord = (row: any, date: string): RecordItem => ({
   badge: { kind: 'booking_status', value: row.status },
   destination: { page: 'booking', id: row.id },
 });
+
+const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+
+const stars = (rating: unknown) => `${Number(rating)}/5`;
 
 const countOf = (counts: { status: string; total: number }[], status: string) =>
   counts.find((c) => c.status === status)?.total ?? 0;
@@ -303,9 +351,11 @@ const tools: Record<string, Tool> = {
 
   get_account_summary: {
     description:
-      'One account: status, rejection reason, documents, missing required documents, ' +
-      'booking count, rating, hourly rate, services, featured and company. Use to explain ' +
-      'why someone cannot be approved yet.',
+      'One account: status, rejection reason, documents, missing required documents, bookings, ' +
+      'rating and reviews, hourly rate, services, featured, company, reports against it, and ' +
+      'its money: wallet balance, pending withdrawal and registration fee (bodyguards and ' +
+      'companies) or current membership (customers). Use to explain why someone cannot be ' +
+      'approved yet.',
     properties: { id: text('Account id from another tool.') },
     required: ['id'],
     async run(client, args) {
@@ -320,12 +370,46 @@ const tools: Record<string, Tool> = {
         { label: 'Bodyguards', value: String(data.bodyguard_count ?? '') },
         { label: 'Services', value: (data.services ?? []).join(', ') },
         { label: 'Hourly rate', value: data.hourly_rate ? money(data.hourly_rate) : '' },
-        { label: 'Rating', value: Number(data.rating) > 0 ? String(data.rating) : '' },
+        {
+          label: 'Rating',
+          value: Number(data.review_count) > 0
+            ? `${stars(data.rating)} (${data.review_count} reviews)`
+            : '',
+        },
         { label: 'Featured', value: data.is_featured ? 'Yes' : '' },
         { label: 'Documents approved', value: `${approved} of ${data.documents.length}` },
         { label: 'Missing documents', value: data.missing_documents.join(', ') },
         { label: 'Rejection reason', value: data.rejection_reason ?? '' },
-        { label: 'Bookings', value: String(data.booking_count) },
+        {
+          label: 'Bookings',
+          value: `${data.booking_count} (${data.completed_booking_count} completed)`,
+        },
+        {
+          label: 'Membership',
+          value: data.current_membership
+            ? `${data.current_membership.plan}, until ${data.current_membership.end_date}`
+            : '',
+        },
+        {
+          label: 'Wallet balance',
+          value: data.wallet_balance === null ? '' : money(data.wallet_balance),
+        },
+        {
+          label: 'Pending withdrawal',
+          value: data.pending_withdrawal
+            ? `${money(data.pending_withdrawal.amount)} (${data.pending_withdrawal.request_number})`
+            : '',
+        },
+        {
+          label: 'Registration fee paid',
+          value: data.registration_fee_paid === null ? '' : money(data.registration_fee_paid),
+        },
+        {
+          label: 'Reports against',
+          value: data.reports_against > 0
+            ? `${data.reports_against} (${data.open_reports_against} open)`
+            : '',
+        },
       ].filter((field) => field.value !== '');
 
       return {
@@ -345,7 +429,8 @@ const tools: Record<string, Tool> = {
 
   get_booking_stats: {
     description:
-      'Bookings by status, plus the value and platform commission of confirmed bookings. ' +
+      'Bookings by status, plus the value and platform commission of accepted bookings ' +
+      '(confirmed and completed). PAYMENT_PENDING ones were never paid. ' +
       'Dates filter by the day the booking was made.',
     properties: { from, to },
     async run(client, args) {
@@ -366,8 +451,8 @@ const tools: Record<string, Tool> = {
             title: 'Bookings',
             items: [
               ...items,
-              { label: 'Confirmed value', value: money(data.confirmed_amount) },
-              { label: 'Commission', value: money(data.confirmed_commission) },
+              { label: 'Accepted value', value: money(data.accepted_value) },
+              { label: 'Commission', value: money(data.accepted_commission) },
             ],
           },
         ],
@@ -436,7 +521,7 @@ const tools: Record<string, Tool> = {
       const reported = data.most_reported.map((row: any) =>
         accountRecord(
           row,
-          `${KINDS[row.kind]} · ${row.total} ${row.total === 1 ? 'report' : 'reports'}` +
+          `${KINDS[row.kind]} · ${counted(row.total, 'report')}` +
             (row.open > 0 ? ` · ${row.open} open` : ''),
         )
       );
@@ -544,8 +629,8 @@ const tools: Record<string, Tool> = {
 
   get_booking_trend: {
     description:
-      'Bookings made per day, week or month, with confirmed count, value and commission. Use ' +
-      'for trends and comparing periods. Periods without bookings are not listed (they are ' +
+      'Bookings made per day, week or month, with the count, value and commission of accepted ' +
+      'ones (confirmed and completed). Use for trends and comparing periods. Periods without bookings are not listed (they are ' +
       'zero). Without "from" it covers the last 6 months.',
     properties: {
       group: choice(['DAY', 'WEEK', 'MONTH'], 'Size of each period (default MONTH).'),
@@ -562,8 +647,8 @@ const tools: Record<string, Tool> = {
         title: args.group === 'DAY' || args.group === 'WEEK'
           ? `${args.group === 'WEEK' ? 'Week of ' : ''}${row.period}`
           : row.period.slice(0, 7),
-        subtitle: `${row.bookings} booked · ${row.confirmed} confirmed · ` +
-          `${money(row.confirmed_amount)} · ${money(row.commission)} commission`,
+        subtitle: `${row.bookings} booked · ${row.accepted} accepted · ` +
+          `${money(row.accepted_value)} · ${money(row.commission)} commission`,
       }));
       return { data, blocks: records('Booking trend', items, items.length) };
     },
@@ -571,9 +656,12 @@ const tools: Record<string, Tool> = {
 
   get_revenue_summary: {
     description:
-      'Money in a period: confirmed booking value, platform commission, tax, discounts and ' +
-      'advertisement fees. Advertisement fees are not verified by a payment gateway yet, and registration fees ' +
-      'and membership payments are not recorded.',
+      'Money in a period: value, commission, tax and discounts of accepted bookings (confirmed ' +
+      'and completed, by the day they were made), the fees received for advertisements, ' +
+      'memberships and registrations, and platform_earnings. platform_earnings is what the ' +
+      'platform really received, the same figure as Total Earnings on the Transactions page: ' +
+      'commission counts there once a booking is completed, less membership discounts. Use it ' +
+      'for "how much did we earn".',
     properties: { from, to },
     async run(client, args) {
       const data = await query(client, 'assistant_revenue', {
@@ -581,12 +669,15 @@ const tools: Record<string, Tool> = {
         p_to: args.to ?? null,
       });
       const items = [
-        { label: 'Confirmed bookings', value: String(data.confirmed_bookings) },
+        { label: 'Platform earnings', value: money(data.platform_earnings) },
+        { label: 'Accepted bookings', value: String(data.accepted_bookings) },
         { label: 'Booking value', value: money(data.booking_value) },
         { label: 'Commission', value: money(data.commission) },
         { label: 'Tax', value: money(data.tax) },
         { label: 'Discounts', value: money(data.discount) },
-        { label: `Advertisement fees (${data.ads})`, value: money(data.ad_fees) },
+        { label: 'Advertisement fees', value: money(data.advertisement_fees) },
+        { label: 'Membership fees', value: money(data.membership_fees) },
+        { label: 'Registration fees', value: money(data.registration_fees) },
       ];
       return {
         data: { currency: 'USD', ...data },
@@ -660,18 +751,26 @@ const tools: Record<string, Tool> = {
 
   get_platform_settings: {
     description:
-      'Current commission, tax, onboarding fees, booking hour and hourly rate limits, ' +
-      'advertisement pricing and maintenance mode.',
+      'Current platform settings: commission, tax, registration fees, hourly rate limits, ' +
+      'advertisement fee, booking limits, default shift, booking and document reminders, minimum ' +
+      'withdrawal, app versions, support contact and maintenance mode.',
     async run(client) {
       const data = await query(client, 'assistant_platform_settings');
       if (!data) return { data: { error: 'Settings have not been saved yet' }, blocks: [] };
       const fields = [
         { label: 'Platform commission', value: `${data.admin_commission_percentage}%` },
         { label: 'Tax', value: `${data.tax_percentage}%` },
-        { label: 'Bodyguard fee', value: money(data.bodyguard_fee) },
-        { label: 'Company fee', value: money(data.company_fee) },
-        { label: 'Minimum booking hours', value: String(data.minimum_booking_hours) },
+        { label: 'Bodyguard registration fee', value: money(data.bodyguard_fee) },
+        { label: 'Company registration fee', value: money(data.company_fee) },
         { label: 'Advertisement fee', value: `${money(data.ad_fee)} per day` },
+        {
+          label: 'Hourly rate',
+          value: `${money(data.minimum_hourly_rate)} to ${money(data.maximum_hourly_rate)}`,
+        },
+        { label: 'Minimum booking', value: `${data.minimum_booking_hours} hours` },
+        { label: 'Maximum booking', value: `${data.max_booking_days} days` },
+        { label: 'Minimum withdrawal', value: money(data.min_withdraw_amount) },
+        { label: 'Document expiry reminder', value: `${data.remind_expiry_before} days before` },
         { label: 'Maintenance mode', value: data.is_under_maintenance ? 'On' : 'Off' },
       ];
       return {
@@ -749,40 +848,57 @@ const tools: Record<string, Tool> = {
 
   get_top_accounts: {
     description:
-      'Companies, bodyguards or customers with the most confirmed bookings, optionally in a ' +
-      'period. Companies and customers also have the booking value.',
+      'Rank companies, bodyguards or customers, optionally in a period: by accepted bookings ' +
+      '(confirmed and completed), by their value, or by review rating. Use for "top companies", ' +
+      '"best rated bodyguards" and "who has bad reviews".',
     properties: {
       kind: choice(['CUSTOMER', 'GUARD', 'COMPANY'], 'Who to rank.'),
+      by: choice(
+        Object.keys(RANKINGS),
+        'Default BOOKINGS. VALUE is not for bodyguards, the ratings are not for customers.',
+      ),
       from,
       to,
       limit,
     },
     required: ['kind'],
     async run(client, args) {
+      const by = (args.by ?? 'BOOKINGS') as string;
+      if (
+        (by === 'VALUE' && args.kind === 'GUARD') ||
+        (by.endsWith('RATING') && args.kind === 'CUSTOMER')
+      ) {
+        return { data: { error: `${KINDS[args.kind as string]}s cannot be ranked by ${by}` }, blocks: [] };
+      }
       const data = await query(client, 'assistant_top_accounts', {
         p_kind: args.kind,
         p_from: args.from ?? null,
         p_to: args.to ?? null,
         p_limit: args.limit ?? 5,
+        p_by: by,
       });
       const items = data.items.map((row: any) =>
         accountRecord(
           row,
-          [
-            KINDS[row.kind],
-            `${row.bookings} confirmed ${row.bookings === 1 ? 'booking' : 'bookings'}`,
-            row.amount === null ? '' : money(row.amount),
-          ].filter(Boolean).join(' · '),
+          (by.endsWith('RATING')
+            ? [KINDS[row.kind], stars(row.rating), counted(row.reviews, 'review')]
+            : [
+              KINDS[row.kind],
+              counted(row.bookings, 'accepted booking'),
+              row.amount === null ? '' : money(row.amount),
+            ]).filter(Boolean).join(' · '),
         )
       );
-      return { data, blocks: records('Most bookings', items, items.length) };
+      return { data, blocks: records(RANKINGS[by], items, items.length) };
     },
   },
 
   get_booking_details: {
     description:
-      'Everything about one booking: parties, bodyguards, times, amounts and why it was ' +
-      'rejected or cancelled. Needs the full booking number.',
+      'Everything about one booking: parties, bodyguards, times, amounts, payment, refund, ' +
+      'provider earnings, review rating and why it was rejected or cancelled. ' +
+      'is_refund_missing means the customer paid and should have been refunded but was not. ' +
+      'What the review says is on the card only. Needs the full booking number.',
     properties: { booking_number: text('Full booking number.') },
     required: ['booking_number'],
     async run(client, args) {
@@ -790,6 +906,9 @@ const tools: Record<string, Tool> = {
         p_booking_number: args.booking_number,
       });
       if (!data) return { data: { error: 'Booking not found' }, blocks: [] };
+      // Free text about a person stays out of what the model provider receives.
+      const { review_text, ...shared } = data;
+      const amount = (value: unknown) => (Number(value) > 0 ? money(value) : '');
 
       const fields = [
         { label: 'Customer', value: data.customer ?? '' },
@@ -807,15 +926,21 @@ const tools: Record<string, Tool> = {
         },
         { label: 'Total', value: money(data.total_amount) },
         { label: 'Commission', value: money(data.platform_commission_amount) },
+        { label: 'Paid', value: amount(data.paid_amount) },
+        { label: 'Refunded', value: amount(data.refunded_amount) },
+        { label: 'Refund', value: data.is_refund_missing ? 'Missing' : '' },
+        { label: 'Provider earnings', value: amount(data.provider_earnings) },
         { label: 'Booked on', value: day(data.created_at) },
-        { label: 'Completed', value: data.is_completed ? 'Yes' : '' },
+        { label: 'Work finished', value: data.is_completed ? 'Yes' : '' },
+        { label: 'Rating', value: data.review_rating ? stars(data.review_rating) : '' },
+        { label: 'Review', value: review_text ?? '' },
         { label: 'Rejection reason', value: data.rejection_reason ?? '' },
         { label: 'Cancelled by', value: data.cancelled_by ?? '' },
         { label: 'Cancellation reason', value: data.cancellation_reason ?? '' },
       ].filter((field) => field.value !== '');
 
       return {
-        data,
+        data: { ...shared, has_review_text: Boolean(review_text) },
         blocks: [
           {
             type: 'details',
@@ -991,53 +1116,44 @@ const tools: Record<string, Tool> = {
 
   get_transaction_stats: {
     description:
-      'Platform transaction totals and admin earnings (commissions + registration fees) ' +
-      'grouped by status and reason, optionally within a date range.',
+      'Payments in a period: completed money per reason (customer payments, refunds, provider ' +
+      'earnings, commission, fees, memberships, withdrawals), number of transactions by status, ' +
+      'and admin_earnings (the same as platform_earnings of get_revenue_summary).',
     properties: { from, to },
     async run(client, args) {
-      const data = await rpc(client, 'assistant_transaction_stats', {
+      const data = await query(client, 'assistant_transaction_stats', {
         p_from: args.from ?? null,
         p_to: args.to ?? null,
       });
-      const volume = (data?.volume_by_reason ?? {}) as Record<string, unknown>;
-      const byStatus = (data?.by_status ?? {}) as Record<string, unknown>;
+      const page = 'transactions' as Page;
+      const volumes = Object.entries(TRANSACTION_REASONS)
+        .filter(([reason]) => reason in data.volume_by_reason)
+        .map(([reason, name]) => ({
+          label: name,
+          value: money(data.volume_by_reason[reason]),
+          destination: { page, reason },
+        }));
+      const statuses = TRANSACTION_STATUSES
+        .filter((status) => data.by_status[status])
+        .map((status) => ({
+          label: `${label(status)} transactions`,
+          value: String(data.by_status[status]),
+          destination: { page, status },
+        }));
       return {
-        data,
+        data: { currency: 'USD', ...data },
         blocks: [
           {
             type: 'stats',
-            title: 'Transaction statistics',
+            title: 'Transactions',
             items: [
               {
-                label: 'Admin earnings',
-                value: money(data?.admin_earnings),
-                destination: { page: 'transactions' },
+                label: 'Platform earnings',
+                value: money(data.admin_earnings),
+                destination: { page },
               },
-              {
-                label: 'Booking payments',
-                value: money(volume.booking_payment),
-                destination: { page: 'transactions' },
-              },
-              {
-                label: 'Booking refunds',
-                value: money(volume.booking_refund),
-                destination: { page: 'transactions' },
-              },
-              {
-                label: 'Provider earnings',
-                value: money(volume.booking_payout),
-                destination: { page: 'transactions' },
-              },
-              {
-                label: 'Registration fees',
-                value: money(volume.registration_payment),
-                destination: { page: 'transactions' },
-              },
-              {
-                label: 'Completed / Failed',
-                value: `${byStatus.completed ?? 0} / ${byStatus.failed ?? 0}`,
-                destination: { page: 'transactions' },
-              },
+              ...volumes,
+              ...statuses,
             ],
           },
         ],
@@ -1047,32 +1163,20 @@ const tools: Record<string, Tool> = {
 
   list_transactions: {
     description:
-      'List recent transactions, filtered by status, reason, user_id, booking_id, or date range.',
+      'Latest transactions, by status, reason, account, booking or date. A payment to the ' +
+      'platform is listed twice: the debit of the user and the credit of GuardUp (user_kind ' +
+      'ADMIN). For withdrawals use list_withdrawals.',
     properties: {
-      status: choice(['completed', 'pending', 'failed', 'refunded'], 'Transaction status.'),
-      reason: choice(
-        [
-          'booking_payment',
-          'booking_refund',
-          'booking_payout',
-          'booking_commission',
-          'promotion_payment',
-          'promotion_refund',
-          'membership_payment',
-          'registration_payment',
-          'withdrawal',
-          'other',
-        ],
-        'Transaction reason.',
-      ),
-      user_id: text('Filter by user UUID.'),
-      booking_id: text('Filter by booking UUID.'),
+      status: choice(TRANSACTION_STATUSES, 'rejected is only for withdrawals the admin rejected.'),
+      reason: choice(Object.keys(TRANSACTION_REASONS), 'booking_payout is what a provider earned.'),
+      user_id: text('Account id from search_accounts.'),
+      booking_id: text('Booking id from another tool, not the booking number.'),
       from,
       to,
       limit,
     },
     async run(client, args) {
-      const data = await rpc(client, 'assistant_transactions', {
+      const data = await query(client, 'assistant_transactions', {
         p_status: args.status ?? null,
         p_reason: args.reason ?? null,
         p_user_id: args.user_id ?? null,
@@ -1081,62 +1185,375 @@ const tools: Record<string, Tool> = {
         p_to: args.to ?? null,
         p_limit: args.limit ?? 5,
       });
-      const rows = (data?.items ?? []) as Record<string, unknown>[];
-      const items: RecordItem[] = rows.map((row) => {
-        const sign = row.type === 'credit' ? '+' : '-';
-        const refType = row.reference_type as string | undefined;
-        const refId = row.reference_id as string | undefined;
-        const dest: Destination =
-          refType === 'booking' && refId
-            ? { page: 'booking', id: refId }
-            : { page: 'user', id: String(refType === 'registration' && refId ? refId : row.user_id) };
+      const items = data.items.map((row: any): RecordItem => ({
+        title: `${row.type === 'credit' ? '+' : '-'}${money(row.amount)} · ${row.title}`,
+        subtitle: [row.user_name, day(row.created_at), row.rejection_reason]
+          .filter(Boolean)
+          .join(' · '),
+        badge: { kind: 'transaction_status', value: row.status },
+        destination: row.reference_type === 'booking' && row.reference_id
+          ? { page: 'booking', id: row.reference_id }
+          : row.user_kind === 'ADMIN'
+          ? undefined
+          : { page: 'user', id: row.user_id },
+      }));
+      // "See all" only when the listing page can show the same set.
+      const narrowed = args.user_id || args.booking_id || args.from || args.to;
+      return {
+        data,
+        blocks: records(
+          'Transactions',
+          items,
+          data.total,
+          narrowed ? undefined : {
+            page: 'transactions',
+            status: args.status as string | undefined,
+            reason: args.reason as string | undefined,
+          },
+        ),
+      };
+    },
+  },
+
+  get_withdrawal_stats: {
+    description:
+      'Withdrawal requests of bodyguards and companies: count and amount by status, and since ' +
+      'when the oldest pending one waits. Dates filter by the day of the request.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await query(client, 'assistant_withdrawal_stats', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      const items = WITHDRAWAL_STATUSES.map((status) => {
+        const row = data.counts.find((c: any) => c.status === status);
         return {
-          title: `${sign}${money(row.amount)} · ${row.title}`,
-          subtitle: `${row.user_name} · ${label(String(row.reason ?? 'other'))} · ${day(String(row.created_at))}`,
-          badge: { kind: 'transaction_status', value: String(row.status) },
-          destination: dest,
+          label: `${label(status)} (${row?.total ?? 0})`,
+          value: money(row?.amount),
+          destination: { page: 'withdrawals' as Page, status },
         };
       });
       return {
+        data: { currency: 'USD', ...data },
+        blocks: [{ type: 'stats', title: 'Withdrawals', items }],
+      };
+    },
+  },
+
+  list_withdrawals: {
+    description:
+      'Withdrawal requests, newest first: who asked, amount, status, rejection reason, when and ' +
+      'by whom it was processed. Use for "who wants to withdraw" and "why was WD000012 ' +
+      'rejected". Bank details are only on the Withdrawals page.',
+    properties: {
+      status: choice(WITHDRAWAL_STATUSES, 'Only requests with this status.'),
+      account_id: text('Bodyguard or company account id: only its requests.'),
+      request_number: text('Full or partial request number, for example WD000012.'),
+      from,
+      to,
+      limit,
+    },
+    async run(client, args) {
+      const data = await query(client, 'assistant_withdrawals', {
+        p_status: args.status ?? null,
+        p_account_id: args.account_id ?? null,
+        p_request_number: args.request_number ?? null,
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+        p_limit: args.limit ?? 5,
+      });
+      const items = data.items.map((row: any): RecordItem => ({
+        title: `${row.request_number} · ${money(row.amount)}`,
+        subtitle: [
+          row.account_name,
+          KINDS[row.account_kind],
+          `requested ${day(row.created_at)}`,
+          row.rejection_reason,
+        ].filter(Boolean).join(' · '),
+        badge: { kind: 'withdrawal_status', value: row.status },
+        destination: { page: 'user', id: row.account_id },
+      }));
+      const narrowed = args.account_id || args.request_number || args.from || args.to;
+      return {
         data,
-        blocks: records('Transactions', items, Number(data?.total ?? items.length), {
-          page: 'transactions',
+        blocks: records('Withdrawals', items, data.total, {
+          page: 'withdrawals',
+          status: narrowed ? undefined : args.status as string | undefined,
         }),
+      };
+    },
+  },
+
+  get_wallet_balances: {
+    description:
+      'What bodyguards and companies have in their wallets and can still withdraw: the total and ' +
+      'the highest balances. Use for "how much do we owe providers". For one account use ' +
+      'get_account_summary.',
+    properties: { limit },
+    async run(client, args) {
+      const data = await query(client, 'assistant_wallet_balances', { p_limit: args.limit ?? 5 });
+      const items = data.items.map((row: any) =>
+        accountRecord(row, `${KINDS[row.kind]} · ${money(row.balance)}`)
+      );
+      return {
+        data: { currency: 'USD', ...data },
+        blocks: records('Wallet balances', items, data.total),
+      };
+    },
+  },
+
+  list_missing_refunds: {
+    description:
+      'Bookings the customer paid for that were rejected, cancelled or expired but have no ' +
+      'refund. Normally empty: refunds are automatic. Use for "is any refund missing".',
+    properties: { limit },
+    async run(client, args) {
+      const data = await query(client, 'assistant_missing_refunds', { p_limit: args.limit ?? 5 });
+      const items = data.items.map((row: any) => bookingRecord(row, day(row.created_at)));
+      return {
+        data: { currency: 'USD', ...data },
+        blocks: records('Missing refunds', items, data.total),
+      };
+    },
+  },
+
+  get_review_stats: {
+    description:
+      'Customer reviews: how many, the average rating and how many of each rating (1 to 5). ' +
+      'Dates filter by the day the review was written.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await query(client, 'assistant_review_stats', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      return {
+        data,
+        blocks: [
+          {
+            type: 'stats',
+            title: 'Reviews',
+            items: [
+              { label: 'Reviews', value: String(data.total) },
+              { label: 'Average', value: data.average === null ? '–' : stars(data.average) },
+              ...data.by_rating.map((row: any) => ({
+                label: counted(row.rating, 'star'),
+                value: String(row.total),
+              })),
+            ],
+          },
+        ],
+      };
+    },
+  },
+
+  list_reviews: {
+    description:
+      'Reviews, newest first: rating, who wrote it, about whom and for which booking. Can be ' +
+      'limited by account, booking number, rating or date. What a review says is on the card ' +
+      'only, so show the card when the admin wants to read it. To rank accounts by rating use ' +
+      'get_top_accounts.',
+    properties: {
+      account_id: text('The customer who wrote it, or the bodyguard or company it is about.'),
+      booking_number: text('Full or partial booking number.'),
+      min_rating: integer('Lowest rating to include (1-5).'),
+      max_rating: integer('Highest rating to include (1-5). Use 2 for bad reviews.'),
+      from,
+      to,
+      limit,
+    },
+    async run(client, args) {
+      const data = await query(client, 'assistant_reviews', {
+        p_account_id: args.account_id ?? null,
+        p_booking_number: args.booking_number ?? null,
+        p_min_rating: args.min_rating ?? null,
+        p_max_rating: args.max_rating ?? null,
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+        p_limit: args.limit ?? 5,
+      });
+      const items = data.items.map((row: any): RecordItem => ({
+        title: `${stars(row.rating)} for ${row.company_name ?? row.bodyguards.join(', ')}`,
+        subtitle: [row.customer_name, row.booking_number, day(row.created_at), row.review_text]
+          .filter(Boolean)
+          .join(' · '),
+        destination: { page: 'booking', id: row.booking_id },
+      }));
+      return {
+        // Free text about a person stays out of what the model provider receives.
+        data: {
+          ...data,
+          items: data.items.map(({ review_text, ...row }: any) => ({
+            ...row,
+            has_text: Boolean(review_text),
+          })),
+        },
+        blocks: records('Reviews', items, data.total),
+      };
+    },
+  },
+
+  get_membership_stats: {
+    description:
+      'Customer memberships: how many are active now and per plan, how many end within 7 days, ' +
+      'and purchases (count and amount). Dates filter the purchases only. The plans and their ' +
+      'prices are in get_catalog.',
+    properties: { from, to },
+    async run(client, args) {
+      const data = await query(client, 'assistant_membership_stats', {
+        p_from: args.from ?? null,
+        p_to: args.to ?? null,
+      });
+      return {
+        data: { currency: 'USD', ...data },
+        blocks: [
+          {
+            type: 'stats',
+            title: 'Memberships',
+            items: [
+              { label: 'Active', value: String(data.active) },
+              ...data.by_plan.map((row: any) => ({ label: row.plan, value: String(row.total) })),
+              { label: 'Ending within 7 days', value: String(data.expiring_in_7_days) },
+              { label: `Purchases (${data.purchases})`, value: money(data.purchase_amount) },
+            ],
+          },
+        ],
+      };
+    },
+  },
+
+  list_memberships: {
+    description:
+      'Purchased memberships with the customer, plan, dates and amount. Use for "who has a gold ' +
+      'plan", "whose membership ends soon" and the memberships of one customer.',
+    properties: {
+      state: choice(
+        Object.keys(MEMBERSHIP_STATES),
+        'EXPIRING is active and ending within "days". UPGRADED was replaced by a higher plan.',
+      ),
+      account_id: text('Customer account id: only their memberships.'),
+      plan: text('Full or partial plan name.'),
+      days: integer('With EXPIRING: days ahead (default 7).'),
+      limit,
+    },
+    async run(client, args) {
+      const data = await query(client, 'assistant_memberships', {
+        p_state: args.state ?? null,
+        p_account_id: args.account_id ?? null,
+        p_plan: args.plan ?? null,
+        p_days: args.days ?? 7,
+        p_limit: args.limit ?? 5,
+      });
+      const items = data.items.map((row: any): RecordItem => ({
+        title: `${row.account_name} · ${row.plan}`,
+        subtitle: [
+          MEMBERSHIP_STATES[row.state],
+          `${row.start_date} to ${row.end_date}`,
+          money(row.amount),
+        ].join(' · '),
+        destination: { page: 'user', id: row.account_id },
+      }));
+      return { data, blocks: records('Memberships', items, data.total) };
+    },
+  },
+
+  get_admin_team: {
+    description:
+      'Sub-admins (name, role, status) and admin roles with their permissions. Use for "who has ' +
+      'access", "what can the Finance role do" and "how many sub-admins".',
+    async run(client) {
+      const data = await query(client, 'assistant_team');
+      const roles = data.roles.map((row: any): RecordItem => ({
+        title: row.name,
+        subtitle: `${counted(row.sub_admins, 'sub-admin')} · access to ` +
+          counted(Object.keys(row.permissions).length, 'area'),
+        destination: { page: 'admin_roles' },
+      }));
+      const members = data.sub_admins.map((row: any): RecordItem => ({
+        title: row.name,
+        subtitle: row.role ?? 'No role',
+        badge: { kind: 'user_status', value: row.status },
+        destination: { page: 'sub_admins' },
+      }));
+      return {
+        data,
+        blocks: [
+          ...records('Sub-admins', members.slice(0, 20), members.length, { page: 'sub_admins' }),
+          ...records('Admin roles', roles.slice(0, 20), roles.length, { page: 'admin_roles' }),
+        ],
+      };
+    },
+  },
+
+  get_attention_items: {
+    description:
+      'Everything waiting for the admin, as counts: applications, resubmitted documents, open ' +
+      'reports, pending withdrawals, open support requests and missing refunds. Use for "what ' +
+      'needs my attention" and "what should I do today".',
+    async run(client) {
+      const data = await query(client, 'assistant_attention');
+      const items = [
+        { label: 'Applications', value: data.pending_approvals },
+        { label: 'Resubmitted documents', value: data.resubmitted_documents },
+        { label: 'Open reports', value: data.open_reports, page: 'reports' },
+        {
+          label: 'Pending withdrawals',
+          value: data.pending_withdrawals,
+          page: 'withdrawals',
+          status: 'pending',
+        },
+        { label: 'Support requests', value: data.open_support_requests, page: 'help_support' },
+        { label: 'Missing refunds', value: data.missing_refunds },
+      ].map(({ label, value, page, status }) => ({
+        label,
+        value: String(value),
+        destination: page ? { page: page as Page, status } : undefined,
+      }));
+      return {
+        data: { currency: 'USD', ...data },
+        blocks: [{ type: 'stats', title: 'Needs attention', items }],
       };
     },
   },
 
   list_location_shares: {
     description:
-      'Check live location sharing status and latest guard coordinates for bookings.',
+      'Live location sharing of bookings: which bodyguard shares, the status and when the last ' +
+      'position came in. The position itself is on the card only, so show the card when the ' +
+      'admin asks where a bodyguard is.',
     properties: {
-      booking_id: text('Optional booking UUID.'),
-      active_only: flag('When true (default), only approved and unexpired location shares.'),
+      booking_id: text('Booking id from another tool, not the booking number.'),
+      active_only: flag('Only approved shares that have not ended (default true).'),
       limit,
     },
     async run(client, args) {
-      const data = await rpc(client, 'assistant_location_shares', {
+      const data = await query(client, 'assistant_location_shares', {
         p_booking_id: args.booking_id ?? null,
         p_active_only: args.active_only ?? true,
         p_limit: args.limit ?? 5,
       });
-      const rows = (data?.items ?? []) as Record<string, unknown>[];
-      const items: RecordItem[] = rows.map((row) => {
-        const coords =
-          row.lat != null && row.lng != null
-            ? `${Number(row.lat).toFixed(4)}, ${Number(row.lng).toFixed(4)}`
-            : 'No coordinates yet';
-        return {
-          title: `${row.guard_name} · ${row.booking_number}`,
-          subtitle: `${label(String(row.status))} · ${coords}`,
-          destination: { page: 'booking', id: String(row.booking_id) },
-        };
-      });
+      const items = data.items.map((row: any): RecordItem => ({
+        title: `${row.guard_name} · ${row.booking_number}`,
+        subtitle: [
+          label(row.status),
+          row.lat === null || row.lng === null
+            ? 'no position yet'
+            : `${Number(row.lat).toFixed(5)}, ${Number(row.lng).toFixed(5)}`,
+          row.position_updated_at &&
+          `${row.position_updated_at.slice(0, 16).replace('T', ' ')} UTC`,
+        ].filter(Boolean).join(' · '),
+        destination: { page: 'booking', id: row.booking_id },
+      }));
       return {
-        data,
-        blocks: records('Live location shares', items, Number(data?.total ?? items.length), {
-          page: 'bookings',
-        }),
+        // Where a person is stays out of what the model provider receives.
+        data: {
+          ...data,
+          items: data.items.map(({ lat, lng, ...row }: any) => ({
+            ...row,
+            has_position: lat !== null && lng !== null,
+          })),
+        },
+        blocks: records('Live location', items, data.total),
       };
     },
   },

@@ -18,10 +18,12 @@ Check constraints: `min >= 0`, `max >= min`, open requests `>= 1`.
 
 Admin panel → Settings → Withdrawals (and the Withdrawals card on the Overview).
 
-> Requests are built now: see [withdrawals.md](withdrawals.md). The amount is always the whole balance, so `max_withdraw_amount` and `max_pending_withdraw_requests` are not used (one pending request per user is fixed). The minimum is enforced in the app and in `request_withdrawal()`.
-
 ## Where it applies
 
-Both apps carry the values in `AdminSettingsModel` (`minWithdrawAmount`, `maxWithdrawAmount`, `maxPendingWithdrawRequests`).
+Both apps carry the values in `AdminSettingsModel` (`minWithdrawAmount`, `maxWithdrawAmount`, `maxPendingWithdrawRequests`). The flow itself is described in [withdrawals.md](withdrawals.md).
 
-The wallet's withdraw sheet is still a prototype and there is no withdrawal request table yet, so nothing enforces these limits today. When requests are built, validate the amount in the app and in the database function that creates the request, and count the user's open requests against `max_pending_withdraw_requests`.
+| Setting | Used? |
+|---|---|
+| `min_withdraw_amount` | Yes: checked in the app and again in `request_withdrawal()`. |
+| `max_withdraw_amount` | No: a request is always for the whole balance. |
+| `max_pending_withdraw_requests` | No: one pending request per user is fixed by the database. The field is hidden in the admin panel (`AppConstants.showMaxPendingWithdrawRequests`). |

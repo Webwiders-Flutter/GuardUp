@@ -44,7 +44,7 @@ lib/
   gen/            generated (l10n, assets)
 ```
 
-Prototype features with no database table yet (wallet / transactions in `payments`) have screens and `data/fixtures/` only: no repositories, no blocs. (`rating_and_reviews` is no longer one: see [reviews.md](reviews.md).)
+Every feature reads real data. `data/fixtures/` only holds the sample rows drawn behind loading skeletons, and the fallback legal text.
 
 ## 3. State: Bloc vs Cubit
 
@@ -61,8 +61,10 @@ Use **Cubit** only when all of these hold: a single value or tiny state, at most
 | `AdminSettingsCubit` | one settings value + realtime |
 | `AppGateCubit` | derived from settings |
 | `ServicesCatalogCubit` | cached read-only list |
+| `UnreadMessageCountCubit` | one `int` |
+| `WalletBalanceCubit` | one value |
 
-Any other Cubit is a review failure.
+Some later features also use a Cubit: booking (`BookingActionCubit`, `BookingDetailsCubit`, `BookingPeriodCubit`, `BookingTrackingCubit`, `SharedLocationCubit`, `LocationShareLinkCubit`, `LocationSharingResumeCubit`), chat (`ChatCubit`), blocking and reports (`BlockedUsersCubit`, `UserBlockCubit`, `ReportUserCubit`), location (`CurrentPlaceCubit`, `DeviceLocationCubit`), ads (`BookedAdDatesCubit`) and withdrawals (`WithdrawalRequestCubit`). Leave them as they are; use a Bloc for new work that does not meet the rule above.
 
 ### Bloc conventions
 

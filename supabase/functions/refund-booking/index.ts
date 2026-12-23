@@ -4,6 +4,9 @@ import { authorizeSystemOrAdmin } from "../_shared/auth.ts";
 import { corsHeaders, json } from "../_shared/http.ts";
 import { getStripe } from "../_shared/stripe.ts";
 
+/** Final states in which the customer gets the payment back. */
+const REFUNDABLE_STATUSES = ["REJECTED", "CANCELLED", "EXPIRED"];
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -35,8 +38,8 @@ Deno.serve(async (req) => {
 
   if (bookingError) return json({ error: bookingError.message }, 500);
   if (!booking) return json({ error: "Booking not found" }, 404);
-  if (booking.status !== "REJECTED" && booking.status !== "CANCELLED") {
-    return json({ skipped: "Booking is not REJECTED or CANCELLED" });
+  if (!REFUNDABLE_STATUSES.includes(booking.status)) {
+    return json({ skipped: `Booking is not ${REFUNDABLE_STATUSES.join(", ")}` });
   }
 
   // Idempotency: skip if a Stripe refund credit already exists for this booking.
