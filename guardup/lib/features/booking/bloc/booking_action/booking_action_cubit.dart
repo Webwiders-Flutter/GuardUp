@@ -73,9 +73,9 @@ class BookingActionCubit extends Cubit<ApiState<BookingModel>> {
           cancelledBy: cancelledBy,
         ),
       );
-      emit(ApiState.success(updated));
+      if (!isClosed) emit(ApiState.success(updated));
     } on ApiException catch (e) {
-      emit(ApiState.failure(e.message, error: e));
+      if (!isClosed) emit(ApiState.failure(e.message, error: e));
     }
   }
 

@@ -570,81 +570,113 @@ class AppPopup {
     String? validationMessage,
     IconData icon = Icons.edit_note_rounded,
     PopupVariant variant = PopupVariant.danger,
-  }) async {
-    final formKey = GlobalKey<FormState>();
-    final controller = TextEditingController();
-    final colors = context.colors;
+  }) {
+    return AppDialogs.showRaw<PopupResult<String>>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: context.colors.surfaceDim.withValues(alpha: 0.40),
+      blurBackground: true,
+      child: _ReasonInputPopup(
+        title: title,
+        message: message,
+        hintText: hintText,
+        confirmText: confirmText,
+        validationMessage: validationMessage,
+        icon: icon,
+        variant: variant,
+      ),
+    );
+  }
+}
 
-    try {
-      return await AppDialogs.showRaw<PopupResult<String>>(
-        context: context,
-        barrierDismissible: true,
-        barrierColor: colors.surfaceDim.withValues(alpha: 0.40),
-        blurBackground: true,
-        child: Builder(
-          builder: (dialogContext) => _AppPopupWidget(
-            title: title,
-            message: message,
-            icon: icon,
-            variant: variant,
-            showCloseButton: true,
-            onClose: () => _popResult(
-              dialogContext,
-              const PopupResult<String>(action: PopupAction.dismiss),
-            ),
-            extraContent: Form(
-              key: formKey,
-              child: AppTextField(
-                controller: controller,
-                maxLines: 3,
-                minLines: 3,
-                autofocus: true,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  alignLabelWithHint: true,
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return validationMessage ?? context.l10n.thisFieldRequired;
-                  }
-                  return null;
-                },
-              ),
-            ),
-            buttons: [
-              AppButton(
-                text: context.l10n.cancel,
-                type: ButtonType.secondaryOff,
-                border: BorderSide(color: colors.outline),
-                size: ButtonSize.normal,
-                onPressed: () => _popResult(
-                  dialogContext,
-                  const PopupResult<String>(action: PopupAction.cancel),
-                ),
-              ),
-              AppButton(
-                text: confirmText,
-                type: _getConfirmButtonType(variant),
-                size: ButtonSize.normal,
-                onPressed: () {
-                  if (!(formKey.currentState?.validate() ?? false)) return;
-                  _popResult(
-                    dialogContext,
-                    PopupResult<String>(
-                      action: PopupAction.confirm,
-                      data: controller.text.trim(),
-                    ),
-                  );
-                },
-              ),
-            ],
+/// Content of [AppPopup.showReasonInput]. It owns the text controller, because
+/// the field is still on screen while the popup animates out: disposing it when
+/// the dialog's future completes crashes the app.
+class _ReasonInputPopup extends StatefulWidget {
+  const _ReasonInputPopup({
+    required this.title,
+    required this.message,
+    required this.hintText,
+    required this.confirmText,
+    required this.validationMessage,
+    required this.icon,
+    required this.variant,
+  });
+
+  final String title;
+  final String? message;
+  final String hintText;
+  final String confirmText;
+  final String? validationMessage;
+  final IconData icon;
+  final PopupVariant variant;
+
+  @override
+  State<_ReasonInputPopup> createState() => _ReasonInputPopupState();
+}
+
+class _ReasonInputPopupState extends State<_ReasonInputPopup> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _close(PopupAction action, [String? reason]) => AppPopup._popResult(
+    context,
+    PopupResult<String>(action: action, data: reason),
+  );
+
+  void _confirm() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    _close(PopupAction.confirm, _controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AppPopupWidget(
+      title: widget.title,
+      message: widget.message,
+      icon: widget.icon,
+      variant: widget.variant,
+      showCloseButton: true,
+      onClose: () => _close(PopupAction.dismiss),
+      extraContent: Form(
+        key: _formKey,
+        child: AppTextField(
+          controller: _controller,
+          maxLines: 3,
+          minLines: 3,
+          autofocus: true,
+          textInputAction: TextInputAction.newline,
+          decoration: InputDecoration(
+            hintText: widget.hintText,
+            alignLabelWithHint: true,
           ),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? widget.validationMessage ?? context.l10n.thisFieldRequired
+              : null,
         ),
-      );
-    } finally {
-      controller.dispose();
-    }
+      ),
+      buttons: [
+        AppButton(
+          text: context.l10n.cancel,
+          type: ButtonType.secondaryOff,
+          border: BorderSide(color: context.colors.outline),
+          size: ButtonSize.normal,
+          onPressed: () => _close(PopupAction.cancel),
+        ),
+        AppButton(
+          text: widget.confirmText,
+          type: AppPopup._getConfirmButtonType(widget.variant),
+          size: ButtonSize.normal,
+          onPressed: _confirm,
+        ),
+      ],
+    );
   }
 }
 

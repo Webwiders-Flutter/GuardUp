@@ -89,6 +89,14 @@ final class DatabaseFunctions {
   /// (pass [JsonKeys.pBookingId], [JsonKeys.pBodyguardId]). Returns the token.
   static const String createLocationShareLink = 'create_location_share_link';
 
+  /// Customer: the link family can watch the booking's live location with
+  /// (pass [JsonKeys.pBookingId]). Returns its token, the same one until
+  /// [stopLocationViewLink].
+  static const String createLocationViewLink = 'create_location_view_link';
+
+  /// Customer: the family link stops working (pass [JsonKeys.pBookingId]).
+  static const String stopLocationViewLink = 'stop_location_view_link';
+
   /// Customer asks to track a booking's guards (rows become `pending`).
   static const String requestLocationShare = 'request_location_share';
 

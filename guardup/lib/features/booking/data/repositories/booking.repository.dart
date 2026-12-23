@@ -306,6 +306,22 @@ class BookingRepository extends BaseSupabaseRepository<BookingModel> {
     return token as String;
   }
 
+  /// Token of the link family can watch [bookingId] with (customer only). The
+  /// same one is returned until [stopLocationViewLink].
+  Future<String> createLocationViewLink(String bookingId) async {
+    final token = await client.rpc(
+      DatabaseFunctions.createLocationViewLink,
+      params: {JsonKeys.pBookingId: bookingId},
+    );
+    return token as String;
+  }
+
+  /// The family link of [bookingId] stops working (customer only).
+  Future<void> stopLocationViewLink(String bookingId) => client.rpc(
+    DatabaseFunctions.stopLocationViewLink,
+    params: {JsonKeys.pBookingId: bookingId},
+  );
+
   /// Live rows of `booking_location_shares` for [bookingId]: the current rows
   /// first, then every change. Cancel the subscription to stop it.
   Stream<List<BookingLocationShareModel>> watchLocationShares(

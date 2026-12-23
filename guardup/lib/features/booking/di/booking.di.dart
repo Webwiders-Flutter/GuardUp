@@ -13,6 +13,7 @@ import '../bloc/booking_count/booking_count_bloc.dart';
 import '../bloc/bookings/bookings_bloc.dart';
 import '../bloc/booking_tracking/booking_tracking_cubit.dart';
 import '../bloc/location_share_link/location_share_link_cubit.dart';
+import '../bloc/location_view_link/location_view_link_cubit.dart';
 import '../bloc/location_sharing_resume/location_sharing_resume_cubit.dart';
 import '../bloc/shared_location/shared_location_cubit.dart';
 import '../data/models/booking_filters.model.dart';
@@ -58,6 +59,12 @@ void registerBookingDependencies(GetIt sl) {
   );
   sl.registerFactory<LocationShareLinkCubit>(
     () => LocationShareLinkCubit(
+      sl<BookingRepository>(),
+      webBaseUrl: AppEnvironment.config.webBaseUrl,
+    ),
+  );
+  sl.registerFactory<LocationViewLinkCubit>(
+    () => LocationViewLinkCubit(
       sl<BookingRepository>(),
       webBaseUrl: AppEnvironment.config.webBaseUrl,
     ),

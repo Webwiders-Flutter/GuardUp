@@ -170,6 +170,7 @@ export const GUIDE = {
     text:
       'For confirmed bookings, customers can request live location sharing. Guards (or their ' +
       'company) can approve, pause or reject sharing; coordinates are stored per booking until ' +
-      'the last slot ends.',
+      'the last slot ends. Once approved, the customer can send family a link that shows the ' +
+      'guards on a map in any browser until the booking ends or the customer stops the link.',
   },
 } satisfies Record<string, GuideTopic>;

@@ -7,7 +7,9 @@ import '/core/constants/app_spacing.dart';
 import '/core/extensions/context.extension.dart';
 import '/core/extensions/datetime.extension.dart';
 import '/core/extensions/localization.extension.dart';
+import '/core/extensions/spacing.extension.dart';
 import '/core/extensions/textstyle.extension.dart';
+import '/gen/assets.gen.dart';
 import '/shared/widgets/sections/app_image.dart';
 import '../models/tracked_point.dart';
 
@@ -50,12 +52,15 @@ class TrackingMarker extends StatelessWidget {
             borderColor: border,
             borderWidth: selected ? 3 : 2,
             child: hasImage
-                ? AppImage.network(imageUrl: point.imageUrl!, fit: BoxFit.cover)
-                : Icon(
-                    Icons.person_rounded,
-                    size: AppSizes.iconLg,
-                    color: colors.onSurfaceVariant,
-                  ),
+                ? AppImage.network(
+                    imageUrl: point.imageUrl!,
+                    fit: BoxFit.cover,
+                    // Keeps the photo inside the border.
+                    shape: BoxShape.circle,
+                    placeholder: _DefaultPhoto(isCustomer: point.isCustomer),
+                    errorWidget: _DefaultPhoto(isCustomer: point.isCustomer),
+                  )
+                : _DefaultPhoto(isCustomer: point.isCustomer),
           ),
         ),
         if (selected)
@@ -66,6 +71,37 @@ class TrackingMarker extends StatelessWidget {
             child: Center(child: _InfoBubble(point: point)),
           ),
       ],
+    );
+  }
+}
+
+/// Shown without a photo, while it loads and when it cannot be loaded: a faded
+/// GuardUp shield for a guard, a person icon for the customer.
+class _DefaultPhoto extends StatelessWidget {
+  const _DefaultPhoto({required this.isCustomer});
+
+  static const double _logoOpacity = 0.7;
+
+  final bool isCustomer;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCustomer) {
+      return Icon(
+        Icons.person_rounded,
+        size: AppSizes.iconLg,
+        color: context.colors.onSurfaceVariant,
+      );
+    }
+    return Opacity(
+      opacity: _logoOpacity,
+      child: Padding(
+        padding: AppSpacing.sm.allPadding,
+        child: AppImage.asset(
+          assetPath: Assets.images.appLogoMark.path,
+          fit: BoxFit.contain,
+        ),
+      ),
     );
   }
 }

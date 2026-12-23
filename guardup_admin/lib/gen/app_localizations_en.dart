@@ -906,12 +906,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shareLocationIntro(String company, String booking) {
-    return '$company asked you to share your live location for booking $booking. It is only shared until the booking ends.';
+    return '$company asked you to share your live location for booking $booking. The customer can see it and can send it to their family. It is only shared until the booking ends.';
   }
 
   @override
   String shareLocationIntroNoCompany(String booking) {
-    return 'You were asked to share your live location for booking $booking. It is only shared until the booking ends.';
+    return 'You were asked to share your live location for booking $booking. The customer can see it and can send it to their family. It is only shared until the booking ends.';
   }
 
   @override
@@ -974,4 +974,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareLocationRetry => 'Try again';
+
+  @override
+  String get locationViewTitle => 'Live location';
+
+  @override
+  String get locationViewGuard => 'Bodyguard';
+
+  @override
+  String get locationViewShowAll => 'Center the map';
+
+  @override
+  String get locationViewWaiting => 'Waiting for the location…';
+
+  @override
+  String locationViewUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get locationViewOffline =>
+      'No connection. The location may be out of date. Trying again…';
+
+  @override
+  String get locationViewLoadFailed =>
+      'Couldn\'t open this link. Check your connection and try again.';
+
+  @override
+  String get locationViewPausedTitle => 'Sharing is paused';
+
+  @override
+  String get locationViewPausedMessage =>
+      'The live location is not being shared right now. This page shows it again as soon as sharing resumes.';
+
+  @override
+  String get locationViewEndedTitle => 'This booking has ended';
+
+  @override
+  String get locationViewEndedMessage =>
+      'The live location is no longer shared.';
+
+  @override
+  String get locationViewInvalidTitle => 'This link is no longer valid';
+
+  @override
+  String get locationViewInvalidMessage =>
+      'It was stopped, or the address is incomplete. Ask the person who sent it for a new one.';
 }

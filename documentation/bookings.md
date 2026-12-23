@@ -19,11 +19,12 @@ A booking is one continuous stretch: **start date + start time** to **end date +
 
 ## Schema
 
-Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`, `20261210000018_…` (superseded), `20261210000019_booking_location_notification_types.sql`, `20261210000022_booking_location_shares.sql`, `20261210000023_location_share_links.sql`, `20261214000002_daily_booking_windows.sql`.
+Migrations: `20261130000000_create_bookings_table.sql`, `…04_remove_ongoing_completed_booking_status.sql`, `…05_add_rejected_booking_status_and_reason.sql`, `…06_booking_customer_info_computed_field.sql`, `…07_booking_notifications_trigger.sql`, `20261202000001_bodyguards_available_for_slots.sql`, `20261210000001_add_timezone_to_bookings.sql`, `20261210000002_booking_expiry_in_booking_timezone.sql`, `20261210000018_…` (superseded), `20261210000019_booking_location_notification_types.sql`, `20261210000022_booking_location_shares.sql`, `20261210000023_location_share_links.sql`, `20261214000002_daily_booking_windows.sql`, `20261223000002_location_view_link.sql`, `20261223000003_location_view_guard_photo.sql`.
 
 | Object | Notes |
 |---|---|
 | `public.bookings` | `customer_id` → `users.id`, `bodyguard_ids UUID[]` → `bodyguards.id`, `company_id` → `companies.id` (null for independent guards), pricing columns, `address`, `rejection_reason`, `cancellation_reason` / `cancelled_by` / `cancelled_at`. |
+| `bookings.location_view_token` | Token of the customer's family tracking link, `NULL` when there is none. See [Family tracking link](#family-tracking-link). |
 | `public.booking_slots` | One row per guard and booking: the stretch from `start_date`/`start_time` to `end_date`/`end_time`, the billed `hours` and how they were counted (`billing_windows`); optional `bodyguard_id`. Cascades with the booking. |
 | `public.booking_status` | `PAYMENT_PENDING`, `PENDING`, `CONFIRMED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`. See [Status and payment](#status-and-payment). |
 | `is_completed(bookings)` | Computed field: still `CONFIRMED` but every slot has ended in the booking's `timezone`, i.e. finished and waiting for the hourly job to set `COMPLETED`. Select it by name (`is_completed`). |
@@ -97,7 +98,9 @@ A trigger makes a row **read-only once `expires_at` has passed**. The booking-le
 | `paused` | **Track Live Location**: tap sends the request (rows → `pending`) | nothing |
 | `pending` | Banner "Location request pending"; tapping Track repeats the "request sent" message | Banner "Live location requested" with **Reject location** / **Approve location** (reason required) |
 | `rejected` | Red banner with the reason; Track sends a new request | nothing |
-| `approved` | Tap opens the live map (**TODO**: map screen) | Banner "Sharing live location" with **Pause location sharing** |
+| `approved` | Tap opens the live map. Banner "Share with family" with **Share link**, and **Stop link** once a link exists | Banner "Sharing live location" with **Pause location sharing** |
+
+While a family link exists, the customer also sees **Stop link** in the other three states.
 
 The customer's **Track Live Location** button on the booking list card sends the same request. `SharedLocationScope` provides the cubit and handles results.
 
@@ -107,7 +110,7 @@ The customer's **Track Live Location** button on the booking list card sends the
 
 - `BookingTrackingCubit.start(bookingId)` loads the booking (names, photos) and then subscribes to `BookingRepository.watchLocationShares`, a realtime stream of that booking's `booking_location_shares` rows. Leaving the screen closes the cubit, which cancels the stream.
 - Migration `20261210000024_booking_location_shares_realtime.sql` adds the table to the `supabase_realtime` publication.
-- `TrackedPoint.collect` turns rows with a `lat`/`lng` into markers (guard photo), plus the customer's own device position from `DeviceLocationCubit`. Tapping a marker shows the name and "updated" time using the `timeAgo` extension.
+- `TrackedPoint.collect` turns rows with a `lat`/`lng` into markers (guard photo; a faded GuardUp shield without one, while it loads and when it cannot be loaded), plus the customer's own device position from `DeviceLocationCubit`. Tapping a marker shows the name and "updated" time using the `timeAgo` extension.
 - Public OSM tiles are for light use; move to a paid tile provider before heavy production traffic.
 
 ### Guard device
@@ -135,6 +138,33 @@ A company-managed guard has no account, so the company sends a link and the guar
 A token is deleted as soon as its row leaves `approved` (pause, reject), so approving again does not revive an old link. Anyone with a live link can send positions for that guard until then.
 
 **Limits of a web page.** It reports only while the tab is open and the browser is not suspended: a locked phone or a backgrounded tab (especially iOS Safari) stops it. The customer should read "last updated X ago" rather than assume the guard is live. iOS only opens `/download` in the app (`apple-app-site-association`), so share links always open in the browser.
+
+### Family tracking link
+
+Once sharing is `approved`, the customer can let family follow the guard in any browser, without the app or an account. It is a separate link from the one a company sends its guard: this one only reads.
+
+1. **Share link** (`BookingLocationBanner`, `LocationViewLinkCubit.share`) calls `create_location_view_link(booking)` and opens the system share sheet with `https://<web host>/track/<token>`. Sharing again gives the **same** link, so the ones already sent keep working.
+2. The visitor opens `LocationViewScreen` in `guardup_admin` (public route `/track/:token`): a full-page map with a marker per guard (their photo, or a faded GuardUp shield), their names and "Updated 1 minute ago". It reads `location_view_info(token)` every 8 s (`locationViewIntervalProvider`).
+3. **Stop link** (after a confirmation) calls `stop_location_view_link(booking)`: the link stops working at the visitor's next read. Sharing again makes a new link.
+
+| Object | Notes |
+|---|---|
+| `bookings.location_view_token` | One link per booking. `trg_bookings_protect_location_view_token` refuses a direct write from a client, because the parties may update their booking row |
+| `create_location_view_link(booking)` | The booking's customer only; booking `CONFIRMED` with an `approved`, unexpired share. Returns the token |
+| `stop_location_view_link(booking)` | The booking's customer only, at any time |
+| `location_view_info(token)` | `anon`. The state, and while `active` each sharing guard's name, photo, position and update time (`20261223000003_location_view_guard_photo.sql` added the photo). Never the address, phone numbers, prices or the customer |
+
+| State | When | Page shows |
+|---|---|---|
+| `active` | A share is `approved` and unexpired | The map; "Waiting for the location…" for a guard without a position yet |
+| `paused` | The booking is on, but nobody is sharing | "Sharing is paused"; the map returns by itself after a new approval |
+| `ended` | Booking not `CONFIRMED` any more, or all shares expired | "This booking has ended"; stops reading |
+| `invalid` | Unknown or stopped link | "This link is no longer valid"; stops reading |
+
+- **Anyone with the link can watch** until the booking ends or the customer stops it. The guard is told so before approving (`locationRequestedMessage` in the app, `shareLocationIntro` on the share-location page).
+- The page shows the **guards'** positions. The customer's own position is never stored, so family cannot see it.
+- Everyone who can read the booking row (its guards, company, admins) can also read the token.
+- **Release order:** migration, then the web app (the page), then the mobile app (the button).
 
 ### Notifications
 

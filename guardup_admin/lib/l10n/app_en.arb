@@ -397,11 +397,11 @@
     "placeholders": { "hint": { "type": "String" } }
   },
   "shareLocationTitle": "Share your live location",
-  "shareLocationIntro": "{company} asked you to share your live location for booking {booking}. It is only shared until the booking ends.",
+  "shareLocationIntro": "{company} asked you to share your live location for booking {booking}. The customer can see it and can send it to their family. It is only shared until the booking ends.",
   "@shareLocationIntro": {
     "placeholders": { "company": { "type": "String" }, "booking": { "type": "String" } }
   },
-  "shareLocationIntroNoCompany": "You were asked to share your live location for booking {booking}. It is only shared until the booking ends.",
+  "shareLocationIntroNoCompany": "You were asked to share your live location for booking {booking}. The customer can see it and can send it to their family. It is only shared until the booking ends.",
   "@shareLocationIntroNoCompany": {
     "placeholders": { "booking": { "type": "String" } }
   },
@@ -427,5 +427,21 @@
   "shareLocationPermissionDenied": "Location permission was blocked. Allow location for this site in your browser settings, then tap Start sharing again.",
   "shareLocationServiceDisabled": "Location is turned off. Turn on GPS, then tap Start sharing again.",
   "shareLocationLoadFailed": "Couldn't open this link. Check your connection and try again.",
-  "shareLocationRetry": "Try again"
+  "shareLocationRetry": "Try again",
+  "locationViewTitle": "Live location",
+  "locationViewGuard": "Bodyguard",
+  "locationViewShowAll": "Center the map",
+  "locationViewWaiting": "Waiting for the location…",
+  "locationViewUpdated": "Updated {time}",
+  "@locationViewUpdated": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "locationViewOffline": "No connection. The location may be out of date. Trying again…",
+  "locationViewLoadFailed": "Couldn't open this link. Check your connection and try again.",
+  "locationViewPausedTitle": "Sharing is paused",
+  "locationViewPausedMessage": "The live location is not being shared right now. This page shows it again as soon as sharing resumes.",
+  "locationViewEndedTitle": "This booking has ended",
+  "locationViewEndedMessage": "The live location is no longer shared.",
+  "locationViewInvalidTitle": "This link is no longer valid",
+  "locationViewInvalidMessage": "It was stopped, or the address is incomplete. Ask the person who sent it for a new one."
 }

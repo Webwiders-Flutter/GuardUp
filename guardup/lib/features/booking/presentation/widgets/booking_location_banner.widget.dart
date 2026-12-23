@@ -15,7 +15,9 @@ import '../../data/models/booking.model.dart';
 
 /// Compact live-location strip for a booking card or detail screen.
 ///
-/// Customer: a `pending` request or the last `rejected` one (with its reason).
+/// Customer: a `pending` request, the last `rejected` one (with its reason), or
+/// the family link once sharing is `approved` (share / stop). An existing link
+/// can still be stopped while sharing is paused.
 /// Provider: a `pending` request (approve / reject) or an `approved` share
 /// (pause). Each action names what it acts on, so it is not mistaken for the
 /// booking's own accept / reject.
@@ -27,6 +29,8 @@ class BookingLocationBanner extends StatelessWidget {
     this.onApprove,
     this.onReject,
     this.onPause,
+    this.onShareWithFamily,
+    this.onStopFamilyLink,
     this.isLoading = false,
   });
 
@@ -35,6 +39,8 @@ class BookingLocationBanner extends StatelessWidget {
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
   final VoidCallback? onPause;
+  final VoidCallback? onShareWithFamily;
+  final VoidCallback? onStopFamilyLink;
   final bool isLoading;
 
   /// Whether [booking] has anything to show to this side.
@@ -44,7 +50,7 @@ class BookingLocationBanner extends StatelessWidget {
     }
     final status = booking.sharedLocationStatus;
     return isCustomer
-        ? (status.isPending || status.isRejected)
+        ? (!status.isPaused || booking.locationViewToken != null)
         : (status.isPending || status.isApproved);
   }
 
@@ -57,12 +63,19 @@ class BookingLocationBanner extends StatelessWidget {
     final status = booking.sharedLocationStatus;
     final reason = booking.shareLocationReason;
     final isRejected = isCustomer && status.isRejected;
+    final hasFamilyLink = booking.locationViewToken != null;
     final color = isRejected ? context.colors.error : context.colors.primary;
 
     final String title;
     String? subtitle;
     final IconData icon;
-    if (isCustomer) {
+    if (isCustomer && (status.isApproved || status.isPaused)) {
+      title = l10n.familyLinkTitle;
+      subtitle = hasFamilyLink
+          ? l10n.familyLinkActiveMessage
+          : l10n.familyLinkMessage;
+      icon = Icons.family_restroom_rounded;
+    } else if (isCustomer) {
       title = isRejected
           ? l10n.locationRequestRejectedTitle
           : l10n.locationRequestPendingTitle;
@@ -81,6 +94,24 @@ class BookingLocationBanner extends StatelessWidget {
     }
 
     final actions = <Widget>[
+      if (isCustomer && hasFamilyLink)
+        AppButton(
+          text: l10n.familyLinkStop,
+          type: ButtonType.secondaryOff,
+          size: ButtonSize.small,
+          isFlexible: true,
+          isLoading: isLoading,
+          onPressed: onStopFamilyLink,
+        ),
+      if (isCustomer && status.isApproved)
+        AppButton(
+          text: l10n.familyLinkShare,
+          type: ButtonType.primary,
+          size: ButtonSize.small,
+          isFlexible: true,
+          isLoading: isLoading,
+          onPressed: onShareWithFamily,
+        ),
       if (!isCustomer && status.isPending) ...[
         AppButton(
           text: l10n.rejectLocation,
@@ -149,14 +180,14 @@ class BookingLocationBanner extends StatelessWidget {
           ),
           if (actions.isNotEmpty) ...[
             AppSpacing.sm.h,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) AppSpacing.sm.w,
-                  actions[i],
-                ],
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: actions,
+              ),
             ),
           ],
         ],

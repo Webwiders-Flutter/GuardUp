@@ -32,6 +32,10 @@ final class DatabaseFunctions {
   /// Returns how many shares are still active; 0 means stop.
   static const String pushLocationByToken = 'push_location_by_token';
 
+  /// Public: what a family tracking link shows (pass [JsonKeys.pToken]).
+  /// See documentation/bookings.md ("Family tracking link").
+  static const String locationViewInfo = 'location_view_info';
+
   /// Admin: total platform earnings across completed commissions and fees.
   static const String getAdminTotalEarnings = 'get_admin_total_earnings';
 

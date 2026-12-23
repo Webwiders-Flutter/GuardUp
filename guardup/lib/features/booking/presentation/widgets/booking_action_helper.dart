@@ -12,6 +12,7 @@ import '/features/rating_and_reviews/rating_and_reviews.dart';
 import '/shared/widgets/feedbacks/widgets/app_popup.dart';
 import '/shared/widgets/feedbacks/widgets/app_snackbar.dart';
 import '../../bloc/booking_action/booking_action_cubit.dart';
+import '../../bloc/location_view_link/location_view_link_cubit.dart';
 import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/enums/shared_location_status.enum.dart';
@@ -187,6 +188,26 @@ abstract final class BookingActionHelper {
       case SharedLocationStatus.approved:
         context.push(BookingTrackingScreen.routeFor(booking.id));
     }
+  }
+
+  /// Customer gets the booking's family link; the screen opens the share sheet.
+  static void shareWithFamily(BuildContext context, BookingModel booking) =>
+      context.read<LocationViewLinkCubit>().share(booking.id);
+
+  /// Customer stops the family link, after a confirmation.
+  static Future<void> stopFamilyLink(
+    BuildContext context,
+    BookingModel booking,
+  ) async {
+    final result = await AppPopup.show(
+      context: context,
+      title: context.l10n.familyLinkStopTitle,
+      message: context.l10n.familyLinkStopMessage,
+      icon: Icons.link_off_rounded,
+      variant: PopupVariant.warning,
+    );
+    if (result?.action != PopupAction.confirm || !context.mounted) return;
+    await context.read<LocationViewLinkCubit>().stop(booking.id);
   }
 
   /// Provider approves the customer's `pending` location request.

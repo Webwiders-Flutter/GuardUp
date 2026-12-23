@@ -1729,13 +1729,13 @@ abstract class AppLocalizations {
   /// No description provided for @shareLocationIntro.
   ///
   /// In en, this message translates to:
-  /// **'{company} asked you to share your live location for booking {booking}. It is only shared until the booking ends.'**
+  /// **'{company} asked you to share your live location for booking {booking}. The customer can see it and can send it to their family. It is only shared until the booking ends.'**
   String shareLocationIntro(String company, String booking);
 
   /// No description provided for @shareLocationIntroNoCompany.
   ///
   /// In en, this message translates to:
-  /// **'You were asked to share your live location for booking {booking}. It is only shared until the booking ends.'**
+  /// **'You were asked to share your live location for booking {booking}. The customer can see it and can send it to their family. It is only shared until the booking ends.'**
   String shareLocationIntroNoCompany(String booking);
 
   /// No description provided for @shareLocationGuardName.
@@ -1839,6 +1839,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get shareLocationRetry;
+
+  /// No description provided for @locationViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location'**
+  String get locationViewTitle;
+
+  /// No description provided for @locationViewGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyguard'**
+  String get locationViewGuard;
+
+  /// No description provided for @locationViewShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Center the map'**
+  String get locationViewShowAll;
+
+  /// No description provided for @locationViewWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the location…'**
+  String get locationViewWaiting;
+
+  /// No description provided for @locationViewUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String locationViewUpdated(String time);
+
+  /// No description provided for @locationViewOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The location may be out of date. Trying again…'**
+  String get locationViewOffline;
+
+  /// No description provided for @locationViewLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this link. Check your connection and try again.'**
+  String get locationViewLoadFailed;
+
+  /// No description provided for @locationViewPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is paused'**
+  String get locationViewPausedTitle;
+
+  /// No description provided for @locationViewPausedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The live location is not being shared right now. This page shows it again as soon as sharing resumes.'**
+  String get locationViewPausedMessage;
+
+  /// No description provided for @locationViewEndedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking has ended'**
+  String get locationViewEndedTitle;
+
+  /// No description provided for @locationViewEndedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The live location is no longer shared.'**
+  String get locationViewEndedMessage;
+
+  /// No description provided for @locationViewInvalidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is no longer valid'**
+  String get locationViewInvalidTitle;
+
+  /// No description provided for @locationViewInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It was stopped, or the address is incomplete. Ask the person who sent it for a new one.'**
+  String get locationViewInvalidMessage;
 }
 
 class _AppLocalizationsDelegate

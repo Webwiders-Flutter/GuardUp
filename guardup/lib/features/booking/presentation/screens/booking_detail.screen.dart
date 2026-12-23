@@ -34,6 +34,7 @@ import '/shared/widgets/state/app_state_view.dart';
 import '../../bloc/booking_action/booking_action_cubit.dart';
 import '../../bloc/booking_details/booking_details_cubit.dart';
 import '../../bloc/location_share_link/location_share_link_cubit.dart';
+import '../../bloc/location_view_link/location_view_link_cubit.dart';
 import '../../bloc/shared_location/shared_location_cubit.dart';
 import '../../data/enums/booking_status.enum.dart';
 import '../../data/fixtures/booking.fixtures.dart';
@@ -66,6 +67,7 @@ class BookingDetailScreen extends StatelessWidget {
         BlocProvider(create: (_) => sl<BookingDetailsCubit>()..load(bookingId)),
         BlocProvider(create: (_) => sl<BookingActionCubit>()),
         BlocProvider(create: (_) => sl<LocationShareLinkCubit>()),
+        BlocProvider(create: (_) => sl<LocationViewLinkCubit>()),
       ],
       child: _BookingDetailView(bookingId: bookingId),
     );
@@ -119,6 +121,37 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
                       ),
                     ),
                   );
+                } else if (linkState.isFailure) {
+                  AppSnackbar.error(
+                    context.apiErrorText(
+                      linkState.errorOrNull,
+                      fallback: linkState.errorMessageOrNull,
+                    ),
+                  );
+                }
+              },
+            ),
+            BlocListener<LocationViewLinkCubit, ApiState<LocationViewLink>>(
+              listener: (context, linkState) {
+                final link = linkState.dataOrNull;
+                if (linkState.isSuccess && link != null) {
+                  final details = context.read<BookingDetailsCubit>();
+                  final booking = details.state.dataOrNull;
+                  final url = link.url;
+                  if (url == null) {
+                    AppSnackbar.success(context.l10n.familyLinkStopped);
+                  } else {
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text: context.l10n.familyLinkShareMessage(url),
+                      ),
+                    );
+                  }
+                  // Only a new or a stopped link changes the booking.
+                  if (url == null || booking?.locationViewToken == null) {
+                    _didMutate = true;
+                    details.load(widget.bookingId);
+                  }
                 } else if (linkState.isFailure) {
                   AppSnackbar.error(
                     context.apiErrorText(
@@ -275,15 +308,23 @@ class _BookingDetailViewState extends State<_BookingDetailView> {
             BookingLocationBanner(
               booking: booking,
               isCustomer: isCustomer,
-              isLoading: context.select<SharedLocationCubit, bool>(
-                (cubit) => cubit.state.isLoading,
-              ),
+              isLoading:
+                  context.select<SharedLocationCubit, bool>(
+                    (cubit) => cubit.state.isLoading,
+                  ) ||
+                  context.select<LocationViewLinkCubit, bool>(
+                    (cubit) => cubit.state.isLoading,
+                  ),
               onApprove: () =>
                   BookingActionHelper.approveLocation(context, booking),
               onReject: () =>
                   BookingActionHelper.rejectLocation(context, booking),
               onPause: () =>
                   BookingActionHelper.pauseLocation(context, booking),
+              onShareWithFamily: () =>
+                  BookingActionHelper.shareWithFamily(context, booking),
+              onStopFamilyLink: () =>
+                  BookingActionHelper.stopFamilyLink(context, booking),
             ),
           ],
           if (booking.status == BookingStatus.cancelled &&

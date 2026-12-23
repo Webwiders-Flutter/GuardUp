@@ -55,6 +55,10 @@ abstract class BookingModel with _$BookingModel {
     String? cancellationReason,
     String? cancelledBy,
     DateTime? cancelledAt,
+
+    /// Token of the customer's family tracking link; `null` when there is none.
+    /// Written only by `create_location_view_link` / `stop_location_view_link`.
+    @JsonKey(includeToJson: false) String? locationViewToken,
     required DateTime createdAt,
     DateTime? updatedAt,
     @JsonKey(includeToJson: false) List<BookingSlotModel>? slots,
