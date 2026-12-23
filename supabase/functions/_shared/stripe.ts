@@ -13,3 +13,23 @@ export function getStripe(): Stripe {
   });
   return _stripe;
 }
+
+/**
+ * Refunds a whole payment and returns the refund id. Safe to repeat: a payment
+ * that was already refunded returns the refund it has.
+ */
+export async function refundPayment(paymentIntentId: string): Promise<string> {
+  const stripe = getStripe();
+  try {
+    const refund = await stripe.refunds.create(
+      { payment_intent: paymentIntentId },
+      { idempotencyKey: `refund_${paymentIntentId}` },
+    );
+    return refund.id;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "charge_already_refunded") throw err;
+    const existing = await stripe.refunds.list({ payment_intent: paymentIntentId, limit: 1 });
+    if (existing.data.length === 0) throw err;
+    return existing.data[0].id;
+  }
+}

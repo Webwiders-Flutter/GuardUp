@@ -16,11 +16,13 @@ class PromotionFormState extends Equatable {
 
   /// The user took the saved banner off.
   final bool isBannerRemoved;
-  final ApiState<PromotionModel> submitStatus;
+
+  /// Success without data: the ad is paid, but not published yet.
+  final ApiState<PromotionModel?> submitStatus;
 
   PromotionFormState copyWith({
     XFile? pickedImage,
-    ApiState<PromotionModel>? submitStatus,
+    ApiState<PromotionModel?>? submitStatus,
   }) => PromotionFormState(
     pickedImage: pickedImage ?? this.pickedImage,
     // Picking a new image replaces the removed one.

@@ -163,6 +163,26 @@ void main() {
       );
     });
 
+    test('the fee screen stays open for its receipt once the fee is paid', () {
+      AuthState guard(UserStatus status) => AuthState.authenticated(
+        userWith(role: UserRole.guard, status: status),
+      );
+      expect(
+        resolveRedirect(
+          authState: guard(UserStatus.pendingApproval),
+          location: RegistrationFeeScreen.route,
+        ),
+        isNull,
+      );
+      expect(
+        resolveRedirect(
+          authState: guard(UserStatus.rejected),
+          location: RegistrationFeeScreen.route,
+        ),
+        AdminApprovalScreen.route,
+      );
+    });
+
     test(
       'pending approval restricts user to approval/payment/legal routes',
       () {

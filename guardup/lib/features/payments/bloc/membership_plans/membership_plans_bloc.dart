@@ -6,9 +6,9 @@ import '/core/constants/app_durations.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
+import '/core/utils/callback/wait_for_record.dart';
 import '../../data/models/membership_plan.model.dart';
 import '../../data/models/membership_upgrade_quote.model.dart';
-import '../../data/models/user_membership.model.dart';
 import '../../data/repositories/membership_plan.repository.dart';
 import '../../data/repositories/user_membership.repository.dart';
 import '../../data/services/stripe_payment.service.dart';
@@ -105,7 +105,11 @@ class MembershipPlansBloc
       final intentId = payment.paymentIntentId;
       final membership = intentId == null
           ? null
-          : await _waitForMembership(intentId);
+          : await waitForRecord(
+              () => _userMembershipRepository.getByPaymentIntent(intentId),
+              attempts: pollAttempts,
+              interval: pollInterval,
+            );
 
       emit(
         state.copyWith(
@@ -120,19 +124,6 @@ class MembershipPlansBloc
         state.copyWith(purchaseStatus: ApiState.failure(e.message, error: e)),
       );
     }
-  }
-
-  /// The webhook creates the membership a moment after the payment, so look
-  /// for it a few times. `null` if it is not there yet.
-  Future<UserMembershipModel?> _waitForMembership(String intentId) async {
-    for (var attempt = 0; attempt < pollAttempts; attempt++) {
-      final membership = await asyncHandler(
-        () => _userMembershipRepository.getByPaymentIntent(intentId),
-      );
-      if (membership != null) return membership;
-      await Future<void>.delayed(pollInterval);
-    }
-    return null;
   }
 
   /// Without prices no plan can be upgraded to, but the screen still works.

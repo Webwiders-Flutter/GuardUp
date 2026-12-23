@@ -61,6 +61,8 @@ Deno.serve(async (req) => {
     user_id: user.id,
     reference_type: referenceType,
   };
+  // The ad being bought; stripe-webhook publishes it once it is paid.
+  let promotionOrder: Record<string, unknown> | null = null;
 
   if (referenceType === "registration") {
     const { data: dbUser, error: dbUserError } = await adminClient
@@ -73,6 +75,9 @@ Deno.serve(async (req) => {
     if (!dbUser) return json({ error: "User profile not found" }, 404);
     if (dbUser.role !== "GUARD" && dbUser.role !== "COMPANY") {
       return json({ error: "Registration fee is only for guards and companies" }, 400);
+    }
+    if (dbUser.status !== "INCOMPLETE") {
+      return json({ error: "Your registration was already submitted" }, 409);
     }
 
     const { data: settings, error: settingsError } = await adminClient
@@ -95,14 +100,23 @@ Deno.serve(async (req) => {
   } else if (referenceType === "promotion") {
     const { data: dbUser, error: dbUserError } = await adminClient
       .from("users")
-      .select("id, role")
+      .select("id, role, status")
       .eq("id", user.id)
       .maybeSingle();
 
     if (dbUserError) return json({ error: dbUserError.message }, 500);
     if (!dbUser) return json({ error: "User profile not found" }, 404);
-    if (dbUser.role !== "COMPANY") {
-      return json({ error: "Only companies can pay for promotions" }, 403);
+    if (dbUser.role !== "COMPANY" || dbUser.status !== "ACTIVE") {
+      return json({ error: "Only active companies can pay for promotions" }, 403);
+    }
+
+    const optionalText = (value: unknown) =>
+      typeof value === "string" && value.trim() ? value.trim() : null;
+    const title = optionalText(body?.title);
+    // Older app versions send no title and create the ad themselves, which the
+    // database refuses: stop them before charging.
+    if (!title) {
+      return json({ error: "Please update the app to publish an advertisement" }, 400);
     }
 
     // The same run dates the advertisement is then saved with; both inclusive.
@@ -157,8 +171,17 @@ Deno.serve(async (req) => {
     metadata = {
       ...metadata,
       reference_type: "promotion",
+      promotion_id: crypto.randomUUID(),
+    };
+    promotionOrder = {
+      id: metadata.promotion_id,
+      company_id: company.id,
+      title,
+      description: optionalText(body?.description),
+      banner_url: optionalText(body?.banner_url),
       start_date: body.start_date,
       end_date: body.end_date,
+      amount,
     };
   } else if (referenceType === "membership") {
     const planId = typeof body?.planId === "string" ? body.planId.trim() : "";
@@ -243,7 +266,7 @@ Deno.serve(async (req) => {
 
     const { data: booking, error: bookingError } = await adminClient
       .from("bookings")
-      .select("id, customer_id, status, total_amount, booking_number")
+      .select("id, customer_id, status, booking_number")
       .eq("id", bookingId)
       .maybeSingle();
 
@@ -254,7 +277,18 @@ Deno.serve(async (req) => {
       return json({ error: "Booking is not awaiting payment" }, 400);
     }
 
-    amount = Number(booking.total_amount);
+    // The database calculates the price again; the app's own is only compared.
+    const { data: total, error: priceError } = await adminClient.rpc("price_booking", {
+      p_booking_id: booking.id,
+    });
+    if (priceError) return json({ error: priceError.message }, 500);
+    if (total === null) {
+      return json({
+        error: "The price of this booking has changed. Please search again to see the new price.",
+      }, 409);
+    }
+
+    amount = Number(total);
     metadata = {
       ...metadata,
       booking_id: booking.id,
@@ -266,6 +300,13 @@ Deno.serve(async (req) => {
   const amountCents = Math.round(amount * 100);
   if (!Number.isFinite(amountCents) || amountCents <= 0) {
     return json({ error: "Invalid payment amount" }, 400);
+  }
+
+  if (promotionOrder) {
+    const { error: orderError } = await adminClient
+      .from("promotion_orders")
+      .insert(promotionOrder);
+    if (orderError) return json({ error: orderError.message }, 500);
   }
 
   const stripe = getStripe();
@@ -305,5 +346,7 @@ Deno.serve(async (req) => {
     customerId,
     amount,
     currency,
+    // Only for an ad: the id it will have once it is published.
+    promotionId: metadata.promotion_id,
   });
 });

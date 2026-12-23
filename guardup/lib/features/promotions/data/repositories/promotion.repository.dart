@@ -96,7 +96,18 @@ class PromotionRepository extends BaseSupabaseRepository<PromotionModel> {
         .toList();
   }
 
-  /// Creates an ad, or updates the one with [id].
+  /// The ad with [id], or `null` if the payment webhook has not published it.
+  Future<PromotionModel?> findById(String id) async {
+    final row = await client
+        .from(tableName)
+        .select(selectColumns)
+        .eq(JsonKeys.id, id)
+        .maybeSingle();
+    return row == null ? null : fromJson(row);
+  }
+
+  /// Creates an ad, or updates the one with [id]. Creating is only for a
+  /// company while ads are free: a paid ad is published by the payment webhook.
   Future<PromotionModel> createOrUpdate(
     PromotionRequest request, {
     String? id,

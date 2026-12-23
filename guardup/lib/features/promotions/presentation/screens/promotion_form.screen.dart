@@ -321,9 +321,14 @@ class _PromotionFormViewState extends State<_PromotionFormView> {
             _showPaymentSuccess(saved);
             return;
           }
-          AppSnackbar.success(
-            _isNew ? context.l10n.adPublished : context.l10n.adUpdated,
-          );
+          if (saved == null) {
+            // Paid, but the webhook has not published the ad yet.
+            AppSnackbar.info(context.l10n.adPaymentReceived);
+          } else {
+            AppSnackbar.success(
+              _isNew ? context.l10n.adPublished : context.l10n.adUpdated,
+            );
+          }
           context.pop(true);
         } else if (state.submitStatus.isFailure) {
           // The dates may have been taken meanwhile.

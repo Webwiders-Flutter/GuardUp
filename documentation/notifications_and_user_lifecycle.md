@@ -79,6 +79,9 @@ Notes:
   straight to their device tokens instead, and the email still goes out.
 - "By an admin" means the change was not made by the user themselves (`auth.uid()`).
 - Admin accounts never trigger these events.
+- `INCOMPLETE` → `PENDING_APPROVAL` is done by the server when the registration fee is
+  paid, or by `submit_free_registration()` when there is no fee; the app cannot set it
+  (see [payments.md](payments.md)).
 - A customer signing up does **not** trigger anything (customers start as `ACTIVE`).
 - If something fails (for example, the email service is down), the status change still
   succeeds. Problems are only written to the logs.

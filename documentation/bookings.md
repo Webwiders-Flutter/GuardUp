@@ -43,7 +43,7 @@ RLS: customers see their own bookings, guards see bookings that include them, co
 
 | Status | Set when | Money |
 |---|---|---|
-| `PAYMENT_PENDING` | The customer creates the booking. The provider is not notified yet. | None. If the customer leaves checkout or the payment fails, the booking is deleted. |
+| `PAYMENT_PENDING` | The customer creates the booking. The provider is not notified yet. | None. If the customer closes checkout, the booking is deleted; one that is never paid is deleted after 24 hours. A declined card changes nothing: the customer can try another one. |
 | `PENDING` | `stripe-webhook` receives `payment_intent.succeeded`. The provider is notified. | `booking_payment` debit for the customer. |
 | `CONFIRMED` | The guard or company accepts. | None. |
 | `COMPLETED` | The hourly job, once the last slot has ended. | Payout and commission, see [Pricing & Payouts](#pricing--payouts). |
@@ -51,7 +51,7 @@ RLS: customers see their own bookings, guards see bookings that include them, co
 | `CANCELLED` | The customer cancels a `PENDING` booking in the app. | Full refund. |
 | `EXPIRED` | The hourly job, when a `PENDING` booking reaches its start time without an answer. | Refunded automatically. |
 
-- **Payment:** `create-payment-intent` charges the booking's stored `total_amount`, only while it is `PAYMENT_PENDING`.
+- **Payment:** `create-payment-intent` calculates the price again (`price_booking()`) and charges it only when it is the total the app stored, and only while the booking is `PAYMENT_PENDING`. Only the server can mark a booking as paid, and the app cannot change its price after it is created; see [payments.md](payments.md).
 - **Refund:** the trigger `trg_bookings_rejected_refund` runs when a `PENDING` booking becomes `REJECTED` or `EXPIRED`, and when a `PENDING` or `CONFIRMED` one becomes `CANCELLED`. It calls the `refund-booking` Edge Function, which refunds the whole Stripe payment and records a completed `booking_refund` credit. It runs once per booking.
 - **Expired bookings** are refunded since migration `20261223000000_refund_expired_bookings.sql`. Ones that expired before it are not refunded by themselves: the query in the migration header, or Ask GuardUp ("any missing refunds?"), lists them. Call `refund-booking` with `{ "booking_id": "<id>" }` as the super admin to refund one.
 - **Hourly job:** pg_cron `booking_expiry_hourly_check` runs `process_pending_booking_expiries()` (latest version: `20261210000027`).
@@ -60,7 +60,6 @@ RLS: customers see their own bookings, guards see bookings that include them, co
 ### Known issues
 
 - `20261210000027` replaced the job of `20261210000002` and went back to `Asia/Kolkata` for every booking. Outside India, bookings complete (and pay out) or expire at the wrong time.
-- Prices are computed on the device and `total_amount` is not checked by the database or `create-payment-intent`, so a modified client could pay less.
 
 ## Live location sharing
 
@@ -233,7 +232,7 @@ The table shows the filter as a removable chip. Removing the chip shows all book
 - `platform_commission_amount = subtotal_amount × (platform_commission / 100)` (on the pre-discount subtotal: the platform absorbs the discount)
 - Provider payout (guard or company) `= subtotal_amount - platform_commission_amount` (`= total_amount - tax_amount + discount_amount - platform_commission_amount`). A discount never lowers the provider's payout; it only reduces the platform's take.
 
-**Membership discount:** when the customer has an active membership (`UserModel.currentMembership`), the booking screens set `discount_amount = UserMembershipX.discountFor(subtotal)`: the percentage (up to `discount_upto`) or flat amount of the plan **as bought** (`plan_snapshot`), never more than the subtotal. The booking summary shows it as a green "Membership discount" row with the plan's discount under it (`20% off, up to $500` or `$200 off`). tax is charged on the discounted amount. The platform absorbs it (see commission above), so the guard's payout is unchanged. The discount is computed on the device like tax and commission; it is not re-checked by the database.
+**Membership discount:** when the customer has an active membership (`UserModel.currentMembership`), the booking screens set `discount_amount = UserMembershipX.discountFor(subtotal)`: the percentage (up to `discount_upto`) or flat amount of the plan **as bought** (`plan_snapshot`), never more than the subtotal. The booking summary shows it as a green "Membership discount" row with the plan's discount under it (`20% off, up to $500` or `$200 off`). tax is charged on the discounted amount. The platform absorbs it (see commission above), so the guard's payout is unchanged. Like tax and commission, the server calculates it again before charging (see [payments.md](payments.md#price-of-a-booking)).
 
 Display per role:
 - **Customer** (checkout, `BookingCard`, `BookingDetailScreen`): sees Base Amount (`subtotal_amount`), Discount (if any), Tax, and Total Amount (`total_amount`).

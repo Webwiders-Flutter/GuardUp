@@ -1963,6 +1963,8 @@
   "@payAndPublishMessage": {"description": "Company ads", "placeholders": {"days": {"type": "int"}, "amount": {"type": "String"}}},
   "adPublished": "Your advertisement is published",
   "@adPublished": {"description": "Company ads"},
+  "adPaymentReceived": "Payment received. Your advertisement will show up in a moment.",
+  "@adPaymentReceived": {"description": "Paid, but the server has not published the ad yet"},
   "adUpdated": "Advertisement updated",
   "@adUpdated": {"description": "Company ads"},
   "promoteYourCompany": "Promote your company",

@@ -3,12 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '/core/constants/api/storage_buckets.dart';
+import '/core/constants/app_durations.dart';
 import '/core/error/api_exception.dart';
 import '/core/logger/app_logger.dart';
 import '/core/services/file_storage/file_storage.service.dart';
 import '/core/services/file_storage/models/file_upload_request.model.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
+import '/core/utils/callback/wait_for_record.dart';
 import '/features/payments/data/services/stripe_payment.service.dart';
 import '../../data/models/promotion.model.dart';
 import '../../data/models/promotion_request.model.dart';
@@ -20,7 +22,8 @@ export 'promotion_form_event.dart';
 export 'promotion_form_state.dart';
 
 /// Creates a new ad, or edits [promotion]: uploads the banner, then saves the
-/// row. A new ad can start from [repostOf], reusing its banner.
+/// row. While ads have a fee, a new one is paid for instead and the payment
+/// webhook publishes it. A new ad can start from [repostOf], reusing its banner.
 class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
   PromotionFormBloc({
     required this.repository,
@@ -31,6 +34,7 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
     required this.getAdFee,
     this.promotion,
     this.repostOf,
+    this.pollInterval = AppDurations.poll,
   }) : super(const PromotionFormState()) {
     on<PromotionFormImagePicked>(
       (event, emit) => emit(state.copyWith(pickedImage: event.image)),
@@ -58,6 +62,9 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
 
   /// The old ad a new one is copied from.
   final PromotionModel? repostOf;
+
+  /// Time between two looks for the ad the webhook publishes.
+  final Duration pollInterval;
 
   Future<void> _onSubmitted(
     PromotionFormSubmitted event,
@@ -88,31 +95,35 @@ class PromotionFormBloc extends Bloc<PromotionFormEvent, PromotionFormState> {
         uploadedUrl = await _upload(userId, image);
       }
       final isNew = promotion == null;
+      final request = PromotionRequest(
+        title: event.title,
+        description: event.description,
+        bannerUrl: uploadedUrl ?? currentUrl,
+        companyId: isNew ? companyId : null,
+        startDate: isNew ? event.startDate : null,
+        endDate: isNew ? event.endDate : null,
+      );
       if (isNew && getAdFee() > 0) {
         final paymentResult = await asyncHandler(
-          () => stripePaymentService.payForPromotion(
-            startDate: event.startDate!,
-            endDate: event.endDate!,
-          ),
+          () => stripePaymentService.payForPromotion(request),
         );
         if (paymentResult.cancelled) {
           if (uploadedUrl != null) await _discard(uploadedUrl);
           emit(state.copyWith(submitStatus: const ApiState.initial()));
           return;
         }
+        final promotionId = paymentResult.promotionId;
+        final published = promotionId == null
+            ? null
+            : await waitForRecord(
+                () => repository.findById(promotionId),
+                interval: pollInterval,
+              );
+        emit(state.copyWith(submitStatus: ApiState.success(published)));
+        return;
       }
       final saved = await asyncHandler(
-        () => repository.createOrUpdate(
-          PromotionRequest(
-            title: event.title,
-            description: event.description,
-            bannerUrl: uploadedUrl ?? currentUrl,
-            companyId: isNew ? companyId : null,
-            startDate: isNew ? event.startDate : null,
-            endDate: isNew ? event.endDate : null,
-          ),
-          id: promotion?.id,
-        ),
+        () => repository.createOrUpdate(request, id: promotion?.id),
       );
       final replacedUrl = promotion?.bannerUrl;
       final isReplaced = uploadedUrl != null || currentUrl == null;

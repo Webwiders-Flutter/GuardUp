@@ -22,8 +22,10 @@ void main() {
   late _MockAdminSettingsCubit adminSettingsCubit;
   late _MockUserRepository userRepository;
   late _MockStripePaymentService stripePaymentService;
+  late int callbackCount;
 
   setUp(() {
+    callbackCount = 0;
     adminSettingsCubit = _MockAdminSettingsCubit();
     userRepository = _MockUserRepository();
     stripePaymentService = _MockStripePaymentService();
@@ -46,6 +48,7 @@ void main() {
     role: role,
     getCurrentUserId: () => currentUserId,
     onPaymentRecorded: onPaymentRecorded,
+    pollInterval: Duration.zero,
   );
 
   group('RegistrationFeeBloc', () {
@@ -63,58 +66,91 @@ void main() {
       ],
     );
 
-    test('Submitted uses AdminSettingsCubit role fee, records payment, invokes callback, and returns TransactionModel', () async {
-      var callbackCount = 0;
-      when(() => adminSettingsCubit.getRegistrationFee(UserRole.company))
-          .thenReturn(199.0);
-      when(
-        () => userRepository.recordRegistrationPayment(
-          userId: 'user-1',
-          paymentId: any(named: 'paymentId'),
-          referenceId: any(named: 'referenceId'),
-          amount: 199.0,
-          paidAt: any(named: 'paidAt'),
-        ),
-      ).thenAnswer((_) async {});
-
-      final bloc = buildBloc(
-        role: UserRole.company,
-        onPaymentRecorded: () => callbackCount++,
-      );
-
-      bloc.add(const RegistrationFeeSubmitted());
-
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          predicate<RegistrationFeeState>((s) => s.paymentStatus.isSuccess),
-        ),
-      );
-
-      final tx = bloc.state.paymentStatus.dataOrNull!;
-      expect(tx.amount, 199.0);
-      expect(tx.type, TransactionType.debit);
-      expect(tx.referenceType, TransactionReferenceType.registration);
-      expect(tx.referenceId, 'user-1');
-      expect(callbackCount, 1);
-
-      await bloc.close();
-    });
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'after the payment waits for the server and returns the receipt',
+      build: () {
+        when(() => adminSettingsCubit.getRegistrationFee(UserRole.company))
+            .thenReturn(199.0);
+        var looks = 0;
+        when(() => userRepository.isSubmittedForReview('user-1'))
+            .thenAnswer((_) async => ++looks == 3);
+        return buildBloc(
+          role: UserRole.company,
+          onPaymentRecorded: () => callbackCount++,
+        );
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) {
+        final tx = bloc.state.paymentStatus.dataOrNull!;
+        expect(tx.id, 'pi_test_1');
+        expect(tx.amount, 199.0);
+        expect(tx.type, TransactionType.debit);
+        expect(tx.referenceType, TransactionReferenceType.registration);
+        expect(tx.referenceId, 'user-1');
+        expect(callbackCount, 1);
+        verify(() => userRepository.isSubmittedForReview('user-1')).called(3);
+        verifyNever(() => userRepository.submitFreeRegistration());
+      },
+    );
 
     blocTest<RegistrationFeeBloc, RegistrationFeeState>(
-      'Submitted emits failure carrying ApiException when repository throws',
+      'a paid fee is never reported as failed when the server is slow',
       build: () {
         when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
             .thenReturn(49.0);
-        when(
-          () => userRepository.recordRegistrationPayment(
-            userId: 'user-1',
-            paymentId: any(named: 'paymentId'),
-            referenceId: any(named: 'referenceId'),
-            amount: 49.0,
-            paidAt: any(named: 'paidAt'),
-          ),
-        ).thenThrow(ApiException('Payment write failed'));
+        when(() => userRepository.isSubmittedForReview('user-1'))
+            .thenThrow(ApiException('offline'));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) => expect(bloc.state.paymentStatus.isSuccess, isTrue),
+    );
+
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'a closed checkout goes back to the start',
+      build: () {
+        when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
+            .thenReturn(49.0);
+        when(() => stripePaymentService.payForRegistration()).thenAnswer(
+          (_) async =>
+              const StripePaymentResult(succeeded: false, cancelled: true),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
+      expect: () => const [
+        RegistrationFeeState(paymentStatus: ApiState.loading()),
+        RegistrationFeeState(),
+      ],
+      verify: (_) => verifyZeroInteractions(userRepository),
+    );
+
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'without a fee submits the account and takes no payment',
+      build: () {
+        when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
+            .thenReturn(0);
+        when(() => userRepository.submitFreeRegistration())
+            .thenAnswer((_) async {});
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
+      verify: (bloc) {
+        expect(bloc.state.paymentStatus.isSuccess, isTrue);
+        verify(() => userRepository.submitFreeRegistration()).called(1);
+        verifyNever(() => stripePaymentService.payForRegistration());
+      },
+    );
+
+    blocTest<RegistrationFeeBloc, RegistrationFeeState>(
+      'emits failure carrying ApiException when the free submit is refused',
+      build: () {
+        when(() => adminSettingsCubit.getRegistrationFee(UserRole.guard))
+            .thenReturn(0);
+        when(() => userRepository.submitFreeRegistration())
+            .thenThrow(ApiException('Fee is due'));
         return buildBloc();
       },
       act: (bloc) => bloc.add(const RegistrationFeeSubmitted()),
@@ -124,7 +160,7 @@ void main() {
           (s) =>
               s.paymentStatus.isFailure &&
               (s.paymentStatus.errorOrNull as ApiException?)?.message ==
-                  'Payment write failed',
+                  'Fee is due',
         ),
       ],
     );

@@ -165,6 +165,7 @@ void main() {
       getAdFee: () => adFee,
       promotion: promotion,
       repostOf: repostOf,
+      pollInterval: Duration.zero,
     );
 
     void stubSave() =>
@@ -298,6 +299,100 @@ void main() {
       verify: (bloc) {
         expect(bloc.state.submitStatus.isFailure, isTrue);
         verify(() => storage.deleteFileFromUrl('new-url')).called(1);
+      },
+    );
+  });
+
+  group('PromotionFormBloc with a fee', () {
+    late MockStripePaymentService stripe;
+
+    PromotionFormBloc build(StripePaymentResult result) {
+      stripe = MockStripePaymentService();
+      when(() => stripe.payForPromotion(any())).thenAnswer((_) async => result);
+      return PromotionFormBloc(
+        repository: repository,
+        fileStorageService: storage,
+        stripePaymentService: stripe,
+        companyId: 'c1',
+        getCurrentUserId: () => 'u1',
+        getAdFee: () => 10,
+        pollInterval: Duration.zero,
+      );
+    }
+
+    void pickAndSubmit(PromotionFormBloc bloc) => bloc
+      ..add(PromotionFormImagePicked(XFile('banner.png')))
+      ..add(
+        PromotionFormSubmitted(
+          title: 'Ad',
+          startDate: DateTime(2026, 12, 20),
+          endDate: DateTime(2026, 12, 22),
+        ),
+      );
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
+      'pays with the whole ad and waits until the server published it',
+      build: () {
+        var looks = 0;
+        when(() => repository.findById('p1'))
+            .thenAnswer((_) async => ++looks == 2 ? _promotion() : null);
+        return build(
+          const StripePaymentResult(succeeded: true, promotionId: 'p1'),
+        );
+      },
+      act: pickAndSubmit,
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) {
+        final paid =
+            verify(() => stripe.payForPromotion(captureAny())).captured.single
+                as PromotionRequest;
+        expect(paid.toJson(), {
+          JsonKeys.title: 'Ad',
+          JsonKeys.bannerUrl: 'new-url',
+          JsonKeys.description: null,
+          JsonKeys.companyId: 'c1',
+          JsonKeys.startDate: '2026-12-20',
+          JsonKeys.endDate: '2026-12-22',
+        });
+        expect(bloc.state.submitStatus.dataOrNull?.id, 'p1');
+        verifyNever(
+          () => repository.createOrUpdate(any(), id: any(named: 'id')),
+        );
+      },
+    );
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
+      'a paid ad that is not published yet is a success and keeps its banner',
+      build: () {
+        when(() => repository.findById('p1')).thenAnswer((_) async => null);
+        return build(
+          const StripePaymentResult(succeeded: true, promotionId: 'p1'),
+        );
+      },
+      act: pickAndSubmit,
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) {
+        expect(bloc.state.submitStatus.isSuccess, isTrue);
+        expect(bloc.state.submitStatus.dataOrNull, isNull);
+        verifyNever(() => storage.deleteFileFromUrl(any()));
+      },
+    );
+
+    blocTest<PromotionFormBloc, PromotionFormState>(
+      'a closed checkout removes the uploaded banner and creates nothing',
+      build: () =>
+          build(const StripePaymentResult(succeeded: false, cancelled: true)),
+      act: pickAndSubmit,
+      verify: (bloc) {
+        expect(
+          bloc.state.submitStatus,
+          const ApiState<PromotionModel?>.initial(),
+        );
+        verify(() => storage.deleteFileFromUrl('new-url')).called(1);
+        verifyNever(() => repository.findById(any()));
+        verifyNever(
+          () => repository.createOrUpdate(any(), id: any(named: 'id')),
+        );
       },
     );
   });

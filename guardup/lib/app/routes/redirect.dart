@@ -119,6 +119,9 @@ String? resolveRedirect({
       final isAllowedPending =
           location == AdminApprovalScreen.route ||
           location == PaymentSuccessScreen.route ||
+          // The fee was just paid; this screen opens the receipt next.
+          (authState.isPendingApproval &&
+              location == RegistrationFeeScreen.route) ||
           location == ContactUsScreen.route ||
           location == LegalContentScreen.privacyPolicyRoute ||
           location == LegalContentScreen.termsRoute ||

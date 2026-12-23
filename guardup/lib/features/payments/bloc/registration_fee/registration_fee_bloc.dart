@@ -1,9 +1,11 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '/core/constants/app_durations.dart';
 import '/core/error/api_exception.dart';
 import '/core/state/api_state.dart';
 import '/core/utils/callback/async_callback.handler.dart';
+import '/core/utils/callback/wait_for_record.dart';
 import '/features/auth/data/enums/user_role.enum.dart';
 import '/features/auth/data/repositories/user.repository.dart';
 import '/features/settings/bloc/admin_settings_cubit.dart';
@@ -18,8 +20,9 @@ import 'registration_fee_state.dart';
 export 'registration_fee_event.dart';
 export 'registration_fee_state.dart';
 
-/// Handles the one-time registration fee payment flow using the configured
-/// role fee from [AdminSettingsCubit], Stripe PaymentSheet, and [UserRepository].
+/// Handles the one-time registration fee: takes the payment, then waits until
+/// the payment webhook has submitted the account for review. Without a fee the
+/// account is submitted directly.
 class RegistrationFeeBloc
     extends Bloc<RegistrationFeeEvent, RegistrationFeeState> {
   RegistrationFeeBloc({
@@ -29,6 +32,7 @@ class RegistrationFeeBloc
     required this.role,
     required this.getCurrentUserId,
     this.onPaymentRecorded,
+    this.pollInterval = AppDurations.poll,
   }) : super(const RegistrationFeeState()) {
     on<RegistrationFeeSubmitted>(_onSubmitted, transformer: droppable());
   }
@@ -39,6 +43,9 @@ class RegistrationFeeBloc
   final UserRole role;
   final String? Function() getCurrentUserId;
   final void Function()? onPaymentRecorded;
+
+  /// Time between two looks for what the webhook writes.
+  final Duration pollInterval;
 
   double get currentFee => adminSettingsCubit.getRegistrationFee(role);
 
@@ -74,17 +81,14 @@ class RegistrationFeeBloc
           return;
         }
         paymentId = result.paymentIntentId ?? paymentId;
+        await waitForRecord(
+          () async =>
+              await userRepository.isSubmittedForReview(userId) ? true : null,
+          interval: pollInterval,
+        );
+      } else {
+        await asyncHandler(userRepository.submitFreeRegistration);
       }
-
-      await asyncHandler(
-        () => userRepository.recordRegistrationPayment(
-          userId: userId,
-          paymentId: paymentId,
-          referenceId: paymentId,
-          amount: feeAmount,
-          paidAt: now,
-        ),
-      );
 
       onPaymentRecorded?.call();
 

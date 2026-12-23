@@ -2,7 +2,7 @@
 
 A security company pays a per-day fee to show a banner advertisement between a start and an end date it picks.
 
-Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. The company pays the fee by card (Stripe) in the app before the ad is created.
+Built: the admin settings, the database, the ad slider on the customer home screen, the company's screens to create, edit and switch ads, and the admin's ad list with free publishing for a company. The company pays the fee by card (Stripe) in the app, and the server publishes the ad once it is paid (see [payments.md](payments.md)).
 
 ## Settings
 
@@ -36,14 +36,15 @@ An ad is **live** when `status = ACTIVE` and today **on the company's clock** (`
 
 ## Rules enforced by the database
 
-- When a company creates an ad, `amount` is `ad_fee` × the number of days (both ends count) and `status` is `ACTIVE`, whatever the app sends. `start_date` defaults to today and cannot be in the past; `end_date` cannot be before it, and the run is at most 90 days (migration `20261214000006`).
+- While `ad_fee` is above 0, a company cannot insert an ad. `create-payment-intent` saves it in `promotion_orders` (server only) with `amount` = `ad_fee` × the number of days (both ends count), and it becomes an `ACTIVE` row here once it is paid (migration `20261223000004`).
+- While `ad_fee` is 0, the company inserts it directly; `amount` is 0 and `status` is `ACTIVE`, whatever the app sends. `start_date` defaults to today and cannot be in the past; `end_date` cannot be before it, and the run is at most 90 days (migration `20261214000006`).
 - A company cannot change an ad's company, price or dates afterwards, set `BLOCKED`, or edit a blocked ad.
 - Admins and the service role can pass their own values.
 
 | Who | Can |
 |---|---|
 | Any signed-in user | Read live ads of active companies. |
-| Company | Read its own ads; create one while its account is active; edit title, description, banner and `ACTIVE` / `DEACTIVE` on ads that are not blocked. |
+| Company | Read its own ads; create one (paid while there is a fee) while its account is active; edit title, description, banner and `ACTIVE` / `DEACTIVE` on ads that are not blocked. |
 | Admin | Everything. |
 
 ## Customer home slider
@@ -56,11 +57,11 @@ The app (`guardup/lib/features/promotions/`) asks for 5 when the home screen ope
 
 Company home or profile → "Promote your company" → the list of its ads (paginated), in three tabs: **Active** (live and scheduled), **Off** (switched off or blocked) and **Expired**.
 
-- **Create:** optional banner image, title, optional description, start date and end date. The screen shows the fee per day, the duration and the total; `create-payment-intent` prices the same dates on the server. The user confirms payment, then the image (if any) is uploaded and the row is created. A paid ad then shows the shared payment success screen with the title, run dates and duration, and **OK** returns to the ad list.
+- **Create:** optional banner image, title, optional description, start date and end date. The screen shows the fee per day, the duration and the total; `create-payment-intent` prices the same dates on the server. The user confirms payment, the image (if any) is uploaded, and the Stripe sheet opens. The app then waits until the server has published the ad. A paid ad then shows the shared payment success screen with the title, run dates and duration, and **OK** returns to the ad list.
 - **Edit:** image, title and description only, free of charge.
 - **Turn off / on:** sets `DEACTIVE` / `ACTIVE`. The end date does not move.
 - **Repost** (expired ads): opens a new ad prefilled with the old title, description and banner. It is paid like any new ad.
-- **No shared days:** a company can have several ads, but no two may run on the same day, whatever their status (migration `20261214000007_no_overlapping_company_promotions.sql`). The date pickers block taken days, `create-payment-intent` refuses them before charging, and a database trigger refuses them for everyone.
+- **No shared days:** a company can have several ads, but no two may run on the same day, whatever their status (migration `20261214000007_no_overlapping_company_promotions.sql`). The date pickers block taken days, `create-payment-intent` refuses them before charging, and a database trigger refuses them for everyone. If another ad takes the days while the company pays, the payment is refunded.
 - Expired and blocked ads cannot be changed in the app.
 
 ## Banner shape
@@ -86,10 +87,6 @@ Operations → **Ads** (`guardup_admin/lib/features/promotions/`), or **See Ads*
 When an admin creates an ad, a database trigger (`handle_admin_promotion_created`, migration `20261214000001`) sends the company an in-app and push notification (`PROMOTION_CREATED`) with the title and run dates. Tapping it opens the company's ads. Ads a company buys itself send nothing.
 
 A database trigger (`handle_promotion_notifications`) sends the company an in-app and push notification when an ad becomes `BLOCKED` (`PROMOTION_SUSPENDED`, with the reason) or stops being `BLOCKED` (`PROMOTION_RESTORED`). `data.promotion_id` names the ad. A suspended ad is listed under the company's **Off** tab; tapping its "Suspended by admin" tag shows the reason.
-
-## Limits
-
-- The database does not check the payment: an active company that calls the API directly gets a live ad without paying.
 
 ## Company time zone
 

@@ -29,6 +29,10 @@ A `pending` or `failed` transaction is reported, whatever its reason (except a p
 
 A booking split therefore sends three: the customer's payment when they pay, then on completion the guard or company's earnings and the admin's commission (or the debit when the membership discount was more than the commission; nothing when it is exactly 0, because no transaction is written).
 
+A payment that could not be applied and was refunded (see [payments.md](payments.md)) sends two: the charge and the refund. The refund of a registration fee or membership has the reason `other`, so it reads "Amount credited".
+
+An advertisement payment refers to the ad (`reference_id` = `promotions.id`); before migration `20261223000004` it referred to the paying user.
+
 ## Notification data
 
 `type = TRANSACTION`, and `data` carries `event` (`TRANSACTION_` plus the status in capitals, e.g. `TRANSACTION_COMPLETED`, `TRANSACTION_REJECTED`), `transaction_id`, `transaction_type`, `reason`, `amount`, `currency`, `reference_type`, `reference_id` and, for bookings, `booking_id`.

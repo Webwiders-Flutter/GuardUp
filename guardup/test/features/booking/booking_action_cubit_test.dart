@@ -27,9 +27,10 @@ void main() {
     calculatedDuration: 2.0,
     subtotalAmount: 120.0,
     totalAmount: 120.0,
-    status: BookingStatus.pending,
+    status: BookingStatus.paymentPending,
     createdAt: DateTime(2026, 11, 30),
   );
+  final paidBooking = sampleBooking.copyWith(status: BookingStatus.pending);
 
   final sampleRequest = CreateBookingRequest(
     customerId: 'cust_1',
@@ -58,17 +59,24 @@ void main() {
   setUp(() {
     repository = _MockBookingRepository();
     stripePaymentService = _MockStripePaymentService();
-    cubit = BookingActionCubit(repository, stripePaymentService);
+    cubit = BookingActionCubit(
+      repository,
+      stripePaymentService,
+      pollInterval: Duration.zero,
+    );
   });
 
   tearDown(() async => cubit.close());
 
   group('BookingActionCubit', () {
-    test('createBooking emits loading then success', () async {
+    test('createBooking waits until the server marked it as paid', () async {
       when(() => repository.createBooking(any()))
           .thenAnswer((_) async => sampleBooking);
       when(() => stripePaymentService.payForBooking(any()))
           .thenAnswer((_) async => const StripePaymentResult(succeeded: true));
+      var looks = 0;
+      when(() => repository.getDetails('bk_1'))
+          .thenAnswer((_) async => ++looks == 2 ? paidBooking : sampleBooking);
 
       final states = <ApiState<BookingModel>>[];
       final sub = cubit.stream.listen(states.add);
@@ -79,8 +87,44 @@ void main() {
 
       expect(states, [
         const ApiState<BookingModel>.loading(),
-        ApiState<BookingModel>.success(sampleBooking),
+        ApiState<BookingModel>.success(paidBooking),
       ]);
+      verifyNever(() => repository.deletePaymentPendingBooking(any()));
+    });
+
+    test(
+      'createBooking keeps a paid booking when the server is slow',
+      () async {
+        when(() => repository.createBooking(any()))
+            .thenAnswer((_) async => sampleBooking);
+        when(
+          () => stripePaymentService.payForBooking(any()),
+        ).thenAnswer((_) async => const StripePaymentResult(succeeded: true));
+        when(() => repository.getDetails('bk_1'))
+            .thenThrow(ApiException('offline'));
+
+        await cubit.createBooking(sampleRequest);
+
+        expect(cubit.state, ApiState<BookingModel>.success(sampleBooking));
+        verifyNever(() => repository.deletePaymentPendingBooking(any()));
+      },
+    );
+
+    test('createBooking removes the booking when checkout is closed', () async {
+      when(() => repository.createBooking(any()))
+          .thenAnswer((_) async => sampleBooking);
+      when(() => stripePaymentService.payForBooking(any())).thenAnswer(
+        (_) async =>
+            const StripePaymentResult(succeeded: false, cancelled: true),
+      );
+      when(() => repository.deletePaymentPendingBooking('bk_1'))
+          .thenAnswer((_) async {});
+
+      await cubit.createBooking(sampleRequest);
+
+      expect(cubit.state, const ApiState<BookingModel>.initial());
+      verify(() => repository.deletePaymentPendingBooking('bk_1')).called(1);
+      verifyNever(() => repository.getDetails(any()));
     });
 
     test(

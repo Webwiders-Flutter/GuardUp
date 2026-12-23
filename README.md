@@ -77,6 +77,8 @@ For ratings and reviews (table, rules, how rating and review count are kept up t
 
 For customer membership plans (pricing, booking discount rules, admin management), see [membership_plans.md](documentation/membership_plans.md).
 
+For how payments work (Stripe, who confirms them, refunds, unpaid checkouts), see [payments.md](documentation/payments.md).
+
 For the notification every transaction sends to its party (customer, guard / company, admin), see [transaction_notifications.md](documentation/transaction_notifications.md).
 
 For the customer company and bodyguard listings (filters, solo vs company-managed guards, the `account_status` / `listing_*` computed fields), see [user_profiles.md → Listings and filters](documentation/user_profiles.md#listings-and-filters-mobile-app).

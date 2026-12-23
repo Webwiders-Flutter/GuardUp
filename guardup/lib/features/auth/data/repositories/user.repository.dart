@@ -272,7 +272,10 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
     return updated;
   }
 
-  /// Moves a user account's status to `PENDING_APPROVAL` for admin review.
+  /// Sends a rejected account back to admin review (`PENDING_APPROVAL`).
+  ///
+  /// Does nothing for an `INCOMPLETE` one: that is submitted by its registration
+  /// fee (see [isSubmittedForReview]) or by [submitFreeRegistration].
   Future<void> submitForReview(String userId) async {
     await client
         .from(DatabaseTables.users)
@@ -280,34 +283,26 @@ class UserRepository extends BaseSupabaseRepository<UserModel> {
           JsonKeys.status: UserStatus.pendingApproval.apiValue,
           JsonKeys.updatedAt: DateTime.now().toIso8601String(),
         })
-        .eq(JsonKeys.id, userId);
+        .eq(JsonKeys.id, userId)
+        .eq(JsonKeys.status, UserStatus.rejected.apiValue);
   }
 
-  /// Records registration payment details and moves the account to `PENDING_APPROVAL`.
-  Future<void> recordRegistrationPayment({
-    required String userId,
-    required String paymentId,
-    required String referenceId,
-    required double amount,
-    String currency = 'USD',
-    DateTime? paidAt,
-  }) async {
-    final now = paidAt ?? DateTime.now();
-    await client
+  /// Submits the signed-in guard / company for review without a payment. The
+  /// database refuses it while there is a registration fee.
+  Future<void> submitFreeRegistration() async {
+    await client.rpc(DatabaseFunctions.submitFreeRegistration);
+  }
+
+  /// Whether the account is past onboarding: the payment webhook moves it on
+  /// once the registration fee is paid.
+  Future<bool> isSubmittedForReview(String userId) async {
+    final row = await client
         .from(DatabaseTables.users)
-        .update({
-          JsonKeys.status: UserStatus.pendingApproval.apiValue,
-          JsonKeys.updatedAt: now.toIso8601String(),
-          JsonKeys.metadata: {
-            'payment_status': 'PAID',
-            'payment_id': paymentId,
-            'payment_reference': referenceId,
-            'payment_amount': amount,
-            'payment_currency': currency,
-            'payment_date': now.toIso8601String(),
-          },
-        })
-        .eq(JsonKeys.id, userId);
+        .select(JsonKeys.id)
+        .eq(JsonKeys.id, userId)
+        .neq(JsonKeys.status, UserStatus.incomplete.apiValue)
+        .maybeSingle();
+    return row != null;
   }
 
   /// Checks whether an active (non-deleted) account already owns [email] or [phone].

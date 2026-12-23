@@ -30,6 +30,10 @@ final class DatabaseFunctions {
   /// Replaces the services of a login account (guard / company) atomically.
   static const String setUserServices = 'set_user_services';
 
+  /// Submits the caller's guard / company account for review when there is no
+  /// registration fee to pay.
+  static const String submitFreeRegistration = 'submit_free_registration';
+
   /// Soft-deletes the caller's own account (`p_user_id`).
   static const String deleteUser = 'delete_user';
 
