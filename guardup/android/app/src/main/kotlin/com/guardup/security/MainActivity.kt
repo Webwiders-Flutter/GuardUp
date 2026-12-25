@@ -1,4 +1,4 @@
-package com.guardup.app
+package com.guardup.security
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

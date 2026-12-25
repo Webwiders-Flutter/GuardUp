@@ -3,7 +3,7 @@
     "apps": [],
     "details": [
       {
-        "appIDs": ["AQTCP9Z9S7.com.webwiders.guardup"],
+        "appIDs": ["RRM53TWCCZ.com.guardup.security"],
         "components": [
           {
             "/": "/download",
@@ -14,6 +14,6 @@
     ]
   },
   "webcredentials": {
-    "apps": ["AQTCP9Z9S7.com.webwiders.guardup"]
+    "apps": ["RRM53TWCCZ.com.guardup.security"]
   }
 }
