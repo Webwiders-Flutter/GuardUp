@@ -217,10 +217,12 @@ class ProfileScreen extends StatelessWidget {
                           context.push(CompanyDocumentsScreen.route);
                         },
                       ),
-                      _ProfileMenuCard(
-                        title: context.l10n.promoteYourCompany.toUpperCase(),
-                        icon: Icons.campaign_outlined,
-                        onTap: () => context.push(PromotionsScreen.route),
+                      CompanyAdsGate(
+                        child: _ProfileMenuCard(
+                          title: context.l10n.promoteYourCompany.toUpperCase(),
+                          icon: Icons.campaign_outlined,
+                          onTap: () => context.push(PromotionsScreen.route),
+                        ),
                       ),
                     ],
 

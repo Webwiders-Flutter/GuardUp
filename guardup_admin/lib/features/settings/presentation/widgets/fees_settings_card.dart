@@ -14,6 +14,7 @@ class FeesSettingsCard extends StatelessWidget {
   final TextEditingController bodyguardFeeController;
   final TextEditingController companyFeeController;
   final TextEditingController adFeeController;
+  final ValueNotifier<bool> showCompanyAdNotifier;
   final TextEditingController minimumHourlyRateController;
   final TextEditingController maximumHourlyRateController;
   final TextEditingController adminCommissionPercentageController;
@@ -26,6 +27,7 @@ class FeesSettingsCard extends StatelessWidget {
     required this.bodyguardFeeController,
     required this.companyFeeController,
     required this.adFeeController,
+    required this.showCompanyAdNotifier,
     required this.minimumHourlyRateController,
     required this.maximumHourlyRateController,
     required this.adminCommissionPercentageController,
@@ -97,9 +99,20 @@ class FeesSettingsCard extends StatelessWidget {
           SettingsPanel(
             icon: Icons.campaign_outlined,
             title: 'Advertisements & Promotions',
-            tooltip:
-                'Used when a security company applies for an advertisement.',
-            description: 'Price of one day of an advertisement.',
+            tooltip: 'Mobile app: while off, customers and companies see nothing about advertisements, including their payments. The admin panel is not affected.',
+            description:
+                'Show company advertisements in the mobile app, and the price '
+                'of one day.',
+            trailing: ValueListenableBuilder<bool>(
+              valueListenable: showCompanyAdNotifier,
+              builder: (context, showCompanyAd, _) => Switch.adaptive(
+                value: showCompanyAd,
+                onChanged: (value) {
+                  showCompanyAdNotifier.value = value;
+                  onChanged();
+                },
+              ),
+            ),
             child: SettingsFieldGrid(
               children: [
                 SettingsField(

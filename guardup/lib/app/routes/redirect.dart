@@ -3,7 +3,9 @@ import '/features/body_guard/body_guard.dart';
 import '/features/company/company.dart';
 import '/features/customer/customer.dart';
 import '/features/legal/legal.dart';
+import '/features/notifications/presentation/screens/notifications.screen.dart';
 import '/features/payments/payments.dart';
+import '/features/promotions/promotions.dart';
 
 /// Pure route redirect resolution based on [authState] and current [location].
 ///
@@ -11,6 +13,7 @@ import '/features/payments/payments.dart';
 String? resolveRedirect({
   required AuthState authState,
   required String location,
+  bool showCompanyAd = true,
 }) {
   final isSplash = location == SplashScreen.route;
 
@@ -173,6 +176,13 @@ String? resolveRedirect({
                     location == BodyGuardUploadDocumentsScreen.route)) ||
             location == CompanyCompleteProfileScreen.route)) {
       return CustomerHomeScreen.route;
+    }
+
+    // F. The admin hides ads: an older ad notification cannot open them either.
+    if (!showCompanyAd &&
+        (location == PromotionsScreen.route ||
+            location == PromotionFormScreen.route)) {
+      return NotificationsScreen.route;
     }
   }
 

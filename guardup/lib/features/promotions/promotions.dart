@@ -22,5 +22,6 @@ export 'presentation/screens/promotion_form.screen.dart';
 export 'presentation/screens/promotions.screen.dart';
 
 // Widgets
+export 'presentation/widgets/company_ads_gate.widget.dart';
 export 'presentation/widgets/promo_banner.widget.dart';
 export 'presentation/widgets/promo_slider.widget.dart';

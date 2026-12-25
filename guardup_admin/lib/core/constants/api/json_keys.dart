@@ -127,6 +127,7 @@ final class JsonKeys {
   static const String maximumHourlyRate = 'maximum_hourly_rate';
   static const String adFee = 'ad_fee';
   static const String adDurationDays = 'ad_duration_days';
+  static const String showCompanyAd = 'show_company_ad';
   static const String minimumBookingHours = 'minimum_booking_hours';
   static const String maxBookingDays = 'max_booking_days';
   static const String minWithdrawAmount = 'min_withdraw_amount';

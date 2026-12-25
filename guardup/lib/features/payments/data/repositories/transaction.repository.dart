@@ -47,7 +47,8 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
     return filters.join(',');
   }
 
-  /// Fetches paginated transactions for [userId], newest first.
+  /// Fetches paginated transactions for [userId], newest first. Without
+  /// [includeAds] the ones for advertisements are left out, also of the total.
   Future<({List<TransactionModel> data, int total})> getForUser({
     required String userId,
     int page = 1,
@@ -58,6 +59,7 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
     DateTime? fromDate,
     DateTime? toDate,
     String? search,
+    bool includeAds = true,
   }) {
     return getPaginated(
       page: page,
@@ -73,6 +75,14 @@ class TransactionRepository extends BaseSupabaseRepository<TransactionModel> {
         }
         if (referenceType != null) {
           filtered = filtered.eq('reference_type', referenceType.name);
+        }
+        if (!includeAds) {
+          // `neq` alone would also leave out rows without a reference type.
+          filtered = filtered.or(
+            '${JsonKeys.referenceType}.is.null,'
+            '${JsonKeys.referenceType}.neq.'
+            '${TransactionReferenceType.promotion.apiValue}',
+          );
         }
         if (fromDate != null) {
           filtered = filtered.gte(

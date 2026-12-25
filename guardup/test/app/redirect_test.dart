@@ -6,7 +6,9 @@ import 'package:guardup/features/body_guard/body_guard.dart';
 import 'package:guardup/features/company/company.dart';
 import 'package:guardup/features/customer/customer.dart';
 import 'package:guardup/features/legal/legal.dart';
+import 'package:guardup/features/notifications/presentation/screens/notifications.screen.dart';
 import 'package:guardup/features/payments/payments.dart';
+import 'package:guardup/features/promotions/promotions.dart';
 
 void main() {
   UserModel userWith({
@@ -343,6 +345,21 @@ void main() {
         ),
         CustomerHomeScreen.route,
       );
+    });
+
+    test('the ad screens cannot be opened while ads are hidden', () {
+      final state = AuthState.authenticated(userWith(role: UserRole.company));
+      for (final route in [PromotionsScreen.route, PromotionFormScreen.route]) {
+        expect(resolveRedirect(authState: state, location: route), isNull);
+        expect(
+          resolveRedirect(
+            authState: state,
+            location: route,
+            showCompanyAd: false,
+          ),
+          NotificationsScreen.route,
+        );
+      }
     });
   });
 }

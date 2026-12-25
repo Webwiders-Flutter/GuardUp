@@ -46,7 +46,10 @@ void main() {
 
     test('loadCount emits unread count from repository', () async {
       when(() => mockRepo.getUnreadCount('user-1')).thenAnswer((_) async => 5);
-      final cubit = UnreadNotificationCountCubit(repository: mockRepo);
+      final cubit = UnreadNotificationCountCubit(
+        repository: mockRepo,
+        getShowAds: () => true,
+      );
 
       await cubit.loadCount('user-1');
       expect(cubit.state, 5);
@@ -73,7 +76,10 @@ void main() {
 
     setUp(() {
       mockRepo = MockNotificationRepository();
-      unreadCubit = UnreadNotificationCountCubit(repository: mockRepo);
+      unreadCubit = UnreadNotificationCountCubit(
+        repository: mockRepo,
+        getShowAds: () => true,
+      );
     });
 
     tearDown(() async {
@@ -84,6 +90,7 @@ void main() {
       'emits empty success when userId is empty without calling repository',
       build: () => NotificationsBloc(
         repository: mockRepo,
+        getShowAds: () => true,
         getUserId: () => '',
         unreadCountCubit: unreadCubit,
       ),
@@ -124,6 +131,7 @@ void main() {
         ).thenAnswer((_) async => (data: [item], total: 1));
         return NotificationsBloc(
           repository: mockRepo,
+          getShowAds: () => true,
           getUserId: () => 'user-1',
           unreadCountCubit: unreadCubit,
         );
@@ -161,6 +169,7 @@ void main() {
         ).thenThrow(ApiException('Server down', type: ApiErrorType.server));
         return NotificationsBloc(
           repository: mockRepo,
+          getShowAds: () => true,
           getUserId: () => 'user-1',
         );
       },
@@ -202,6 +211,7 @@ void main() {
         });
         return NotificationsBloc(
           repository: mockRepo,
+          getShowAds: () => true,
           getUserId: () => 'user-1',
         );
       },
@@ -237,6 +247,7 @@ void main() {
             .thenThrow(ApiException('Delete failed'));
         return NotificationsBloc(
           repository: mockRepo,
+          getShowAds: () => true,
           getUserId: () => 'user-1',
           unreadCountCubit: unreadCubit,
         );

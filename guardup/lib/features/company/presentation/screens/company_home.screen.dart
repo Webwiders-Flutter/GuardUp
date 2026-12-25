@@ -335,21 +335,24 @@ class _CompanyHomeViewState extends State<_CompanyHomeView> {
                   // 1. Upper Overview Cards (Bodyguard & Bookings) in WrapperCard
                   // ---------------------------------------------------------------
                   _buildUpperOverviewCards(context),
-                  AppSpacing.md.h,
-                  Padding(
-                    padding: context.horizontalEdgeInsets,
-                    child: WrapperCard(
-                      iconData: Icons.campaign_outlined,
-                      title: context.l10n.promoteYourCompany,
-                      action: Icon(
-                        Icons.chevron_right_rounded,
-                        color: context.colors.primary,
+                  CompanyAdsGate(
+                    child: Padding(
+                      padding: context.horizontalEdgeInsets.copyWith(
+                        top: AppSpacing.md,
                       ),
-                      onTap: () => context.push(PromotionsScreen.route),
-                      child: Text(
-                        context.l10n.promoteYourCompanyHint,
-                        style: context.textTheme.bodySmall?.colour(
-                          context.colors.onSurfaceVariant,
+                      child: WrapperCard(
+                        iconData: Icons.campaign_outlined,
+                        title: context.l10n.promoteYourCompany,
+                        action: Icon(
+                          Icons.chevron_right_rounded,
+                          color: context.colors.primary,
+                        ),
+                        onTap: () => context.push(PromotionsScreen.route),
+                        child: Text(
+                          context.l10n.promoteYourCompanyHint,
+                          style: context.textTheme.bodySmall?.colour(
+                            context.colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),

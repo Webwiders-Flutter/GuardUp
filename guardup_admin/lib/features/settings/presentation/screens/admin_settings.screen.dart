@@ -89,6 +89,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   final TextEditingController _bodyguardFeeController = TextEditingController();
   final TextEditingController _companyFeeController = TextEditingController();
   final TextEditingController _adFeeController = TextEditingController();
+  final ValueNotifier<bool> _showCompanyAdNotifier = ValueNotifier(true);
   final TextEditingController _adDurationDaysController =
       TextEditingController();
   final TextEditingController _adminCommissionPercentageController =
@@ -198,6 +199,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _companyFeeController.dispose();
     _adFeeController.dispose();
     _adDurationDaysController.dispose();
+    _showCompanyAdNotifier.dispose();
     _adminCommissionPercentageController.dispose();
     _taxPercentageController.dispose();
     _minimumHourlyRateController.dispose();
@@ -243,6 +245,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     _companyFeeController.text = model.companyFee.toStringAsFixed(2);
     _adFeeController.text = model.adFee.toStringAsFixed(2);
     _adDurationDaysController.text = model.adDurationDays.toString();
+    _showCompanyAdNotifier.value = model.showCompanyAd;
     _adminCommissionPercentageController.text = model.adminCommissionPercentage
         .toStringAsFixed(2);
     _taxPercentageController.text = model.taxPercentage.toStringAsFixed(2);
@@ -524,6 +527,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         'company_fee':
             double.tryParse(_companyFeeController.text.trim()) ?? 0.0,
         JsonKeys.adFee: double.tryParse(_adFeeController.text.trim()) ?? 0.0,
+        JsonKeys.showCompanyAd: _showCompanyAdNotifier.value,
         JsonKeys.adDurationDays:
             int.tryParse(_adDurationDaysController.text.trim()) ?? 7,
         JsonKeys.adminCommissionPercentage:
@@ -732,6 +736,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                                         _bodyguardFeeController,
                                     companyFeeController: _companyFeeController,
                                     adFeeController: _adFeeController,
+                                    showCompanyAdNotifier:
+                                        _showCompanyAdNotifier,
                                     minimumHourlyRateController:
                                         _minimumHourlyRateController,
                                     maximumHourlyRateController:

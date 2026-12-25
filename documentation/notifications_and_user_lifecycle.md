@@ -299,6 +299,7 @@ the in-app list, the foreground banner and a tapped push behave the same.
 | company bodyguard removed (`data.event = BODYGUARD_DELETED`) | the company's bodyguards list |
 | own account `ACCOUNT_APPROVED` / `REJECTED` / `BLOCKED` / `UNBLOCKED` / `DELETED` | the screen for the account's current status (router redirect from the splash route: home, approval / rejection, blocked, or login) |
 | `PROMOTION_CREATED` / `PROMOTION_SUSPENDED` / `PROMOTION_RESTORED` | the company's ads (a suspension opens the Off tab) |
+| the same, or an ad payment, while ads are hidden | not listed, counted or pushed (see [promotions.md](promotions.md#hiding-ads-in-the-app)) |
 | `NEW_USER_REGISTRATION`, `SYSTEM` | nothing from the list; a push opens the notifications list |
 
 - A tapped push is marked read (`notification_id`) and the unread badge refreshed.

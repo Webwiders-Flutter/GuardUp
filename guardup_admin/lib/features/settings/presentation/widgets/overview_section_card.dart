@@ -497,6 +497,12 @@ class OverviewSectionCard extends StatelessWidget {
         ),
         _buildFeeMetricCard(
           context,
+          label: 'Company Ads in App',
+          value: settings.showCompanyAd ? 'Shown' : 'Hidden',
+          valueColor: settings.showCompanyAd ? colors.success : colors.warning,
+        ),
+        _buildFeeMetricCard(
+          context,
           label: 'Advertisement Fee (per day)',
           value: settings.adFee.toUsdAmount,
           valueColor: colors.primary,

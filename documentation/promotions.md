@@ -11,9 +11,25 @@ Built: the admin settings, the database, the ad slider on the customer home scre
 | Column | Type | Meaning |
 |---|---|---|
 | `ad_fee` | `NUMERIC(10,2)`, default `0` | Fee for one day of an advertisement. |
+| `show_company_ad` | `BOOLEAN`, default `true` | Off hides everything about ads in the mobile app, see [Hiding ads in the app](#hiding-ads-in-the-app) (migration `20261225000001`). |
 | `ad_duration_days` | `INTEGER`, default `7`, at least `1` | Hidden in the admin panel. Used only when an older app sends no end date. |
 
 Set in the admin panel → Settings → Fees & Taxes → Ads & Promotions.
+
+## Hiding ads in the app
+
+The switch on the **Advertisements & Promotions** panel sets `show_company_ad`. While it is off, the mobile app shows nothing about ads. Open apps follow a change at once (`AdminSettingsCubit.showCompanyAdChanges`).
+
+| Where | While off |
+|---|---|
+| Customer home | No ad slider; no ads are requested. |
+| Company home and profile | No "Promote your company" card (`CompanyAdsGate`). |
+| Ad screens | Cannot be opened: `resolveRedirect` sends an older ad notification to the notifications list. |
+| Transactions | Those with `reference_type = 'promotion'` are left out by the query, so pages and totals stay correct. |
+| Notifications list and unread badge | `PROMOTION_*` and ad payments are left out by the query. |
+| Push | Not sent to app users (`handle_notification_inserted()`). Admins and staff still get theirs. |
+
+It only hides: ads, transactions and notifications stay in the database and show again when it is switched on. Running ads keep using up their days. The admin panel works as before. App versions from before this setting keep showing ads. New screens about ads go inside `CompanyAdsGate`.
 
 ## Table
 

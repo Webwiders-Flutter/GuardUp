@@ -77,6 +77,12 @@ enum NotificationType {
 
   const NotificationType(this.apiValue);
 
+  /// About a company's advertisement.
+  bool get isPromotion => switch (this) {
+    promotionCreated || promotionSuspended || promotionRestored => true,
+    _ => false,
+  };
+
   /// The SVG icon corresponding to this notification type.
   SvgGenImage get svgIcon {
     switch (this) {

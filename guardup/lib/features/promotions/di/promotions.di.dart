@@ -21,7 +21,9 @@ void registerPromotionsDependencies(GetIt sl) {
   sl.registerFactory<FeaturedPromotionsBloc>(
     () => FeaturedPromotionsBloc(
       sl<PromotionRepository>(),
+      getShowAds: () => sl<AdminSettingsCubit>().settings.showCompanyAd,
       blockChanges: sl<UserBlockRepository>().changes,
+      showAdsChanges: sl<AdminSettingsCubit>().showCompanyAdChanges,
     ),
   );
   sl.registerFactoryParam<BookedAdDatesCubit, String, void>(

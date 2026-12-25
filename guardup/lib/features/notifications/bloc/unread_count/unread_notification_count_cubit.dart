@@ -15,14 +15,21 @@ import '../../data/repositories/notification.repository.dart';
 /// a new push notification arrives in the foreground.
 class UnreadNotificationCountCubit extends Cubit<int> {
   final NotificationRepository _repository;
+  final bool Function() getShowAds;
   StreamSubscription? _pushSubscription;
+  StreamSubscription<bool>? _showAdsSubscription;
   String? _currentUserId;
 
-  UnreadNotificationCountCubit({required NotificationRepository repository})
+  UnreadNotificationCountCubit({
+    required NotificationRepository repository,
+    required this.getShowAds,
+    Stream<bool>? showAdsChanges,
+  })
     // ignore: prefer_initializing_formals
     : _repository = repository,
-      super(0) {
+       super(0) {
     _initPushListener();
+    _showAdsSubscription = showAdsChanges?.listen((_) => refreshCount());
   }
 
   void _initPushListener() {
@@ -48,7 +55,7 @@ class UnreadNotificationCountCubit extends Cubit<int> {
     _currentUserId = userId;
     try {
       final count = await asyncHandler(
-        () => _repository.getUnreadCount(userId),
+        () => _repository.getUnreadCount(userId, includeAds: getShowAds()),
       );
       emit(count);
     } on ApiException catch (e) {
@@ -98,7 +105,9 @@ class UnreadNotificationCountCubit extends Cubit<int> {
       return;
     }
     try {
-      final count = await asyncHandler(() => _repository.getUnreadCount(uid));
+      final count = await asyncHandler(
+        () => _repository.getUnreadCount(uid, includeAds: getShowAds()),
+      );
       emit(count);
     } on ApiException catch (e) {
       AppLogger.w(
@@ -111,6 +120,7 @@ class UnreadNotificationCountCubit extends Cubit<int> {
   @override
   Future<void> close() {
     _pushSubscription?.cancel();
+    _showAdsSubscription?.cancel();
     return super.close();
   }
 }

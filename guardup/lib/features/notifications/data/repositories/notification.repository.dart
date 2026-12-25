@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '/core/constants/api/database_tables.dart';
 import '/core/constants/api/json_keys.dart';
 import '/core/repositories/base.repository.dart';
+import '/features/payments/data/enums/transaction_reference_type.enum.dart';
 import '../enums/notification_type.enum.dart';
 import '../models/notification.model.dart';
 import '../models/notification_filters.model.dart';
@@ -70,6 +71,10 @@ class NotificationRepository extends BaseSupabaseRepository<NotificationModel> {
           query = query.eq(JsonKeys.userId, filters.userId!);
         }
 
+        if (filters?.includeAds == false) {
+          query = _withoutAds(query);
+        }
+
         if (customQuery != null) {
           query = customQuery(query);
         }
@@ -78,14 +83,33 @@ class NotificationRepository extends BaseSupabaseRepository<NotificationModel> {
     );
   }
 
-  /// Returns total count of unread notifications for [userId].
-  Future<int> getUnreadCount(String userId) async {
-    final response = await client
+  /// Leaves out notifications about ads and about payments for them.
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> _withoutAds(
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> query,
+  ) {
+    final adTypes = NotificationType.values
+        .where((t) => t.isPromotion)
+        .map((t) => t.apiValue)
+        .join(',');
+    const reference = '${JsonKeys.data}->>${JsonKeys.referenceType}';
+    final promotion = TransactionReferenceType.promotion.apiValue;
+    return query
+        .not(JsonKeys.type, 'in', '($adTypes)')
+        // `neq` alone would also leave out rows without a reference type.
+        .or('$reference.is.null,$reference.neq.$promotion');
+  }
+
+  /// Returns total count of unread notifications for [userId]. Without
+  /// [includeAds] the ones about ads are not counted.
+  Future<int> getUnreadCount(String userId, {bool includeAds = true}) async {
+    final unread = client
         .from(tableName)
         .select(JsonKeys.id)
         .eq(JsonKeys.userId, userId)
-        .eq(JsonKeys.isRead, false)
-        .count(CountOption.exact);
+        .eq(JsonKeys.isRead, false);
+    final response = await (includeAds ? unread : _withoutAds(unread)).count(
+      CountOption.exact,
+    );
 
     return response.count;
   }

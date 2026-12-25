@@ -19,6 +19,16 @@ class AdminSettingsCubit extends Cubit<ApiState<AdminSettingsModel>> {
   AdminSettingsModel get settings =>
       state.dataOrNull ?? AdminSettingsModel.initial();
 
+  /// Emits when the admin shows or hides company ads.
+  Stream<bool> get showCompanyAdChanges {
+    var last = settings.showCompanyAd;
+    return stream.map((_) => settings.showCompanyAd).where((current) {
+      if (current == last) return false;
+      last = current;
+      return true;
+    });
+  }
+
   /// Initializes the cubit by fetching initial settings and listening to Realtime updates.
   Future<void> init() async {
     try {

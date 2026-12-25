@@ -25,10 +25,14 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   final NotificationRepository _repository;
   final UnreadNotificationCountCubit? _unreadCountCubit;
   final String Function() _getUserId;
+  final bool Function() getShowAds;
+  StreamSubscription<bool>? _showAdsSubscription;
 
   NotificationsBloc({
     required NotificationRepository repository,
     required String Function() getUserId,
+    required this.getShowAds,
+    Stream<bool>? showAdsChanges,
     UnreadNotificationCountCubit? unreadCountCubit,
   }) : _repository = repository,
        _getUserId = getUserId,
@@ -50,6 +54,15 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     on<NotificationsMarkAllAsReadRequested>(_onMarkAllAsReadRequested);
     on<NotificationDeleteRequested>(_onDeleteRequested);
     on<NotificationsDeleteManyRequested>(_onDeleteManyRequested);
+    _showAdsSubscription = showAdsChanges?.listen(
+      (_) => add(const NotificationsFetchRequested(refresh: true)),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _showAdsSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onFetchRequested(
@@ -89,7 +102,11 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
         () => _repository.getPaginated(
           page: 1,
           pageSize: AppConstants.paginationLimit,
-          filters: NotificationFilters(userId: userId, category: category),
+          filters: NotificationFilters(
+            userId: userId,
+            category: category,
+            includeAds: getShowAds(),
+          ),
         ),
       );
 
@@ -142,6 +159,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
           filters: NotificationFilters(
             userId: userId,
             category: state.activeCategory,
+            includeAds: getShowAds(),
           ),
         ),
       );

@@ -9,11 +9,15 @@ class NotificationFilters {
   final bool? isRead;
   final String? userId;
 
+  /// Without it, notifications about ads and their payments are left out.
+  final bool includeAds;
+
   const NotificationFilters({
     this.category,
     this.type,
     this.isRead,
     this.userId,
+    this.includeAds = true,
   });
 
   static const NotificationFilters empty = NotificationFilters();
@@ -37,6 +41,7 @@ class NotificationFilters {
     Object? type = _sentinel,
     Object? isRead = _sentinel,
     Object? userId = _sentinel,
+    bool? includeAds,
   }) {
     return NotificationFilters(
       category: identical(category, _sentinel)
@@ -45,6 +50,7 @@ class NotificationFilters {
       type: identical(type, _sentinel) ? this.type : type as NotificationType?,
       isRead: identical(isRead, _sentinel) ? this.isRead : isRead as bool?,
       userId: identical(userId, _sentinel) ? this.userId : userId as String?,
+      includeAds: includeAds ?? this.includeAds,
     );
   }
 
@@ -56,12 +62,13 @@ class NotificationFilters {
           category == other.category &&
           type == other.type &&
           isRead == other.isRead &&
-          userId == other.userId;
+          userId == other.userId &&
+          includeAds == other.includeAds;
 
   @override
-  int get hashCode => Object.hash(category, type, isRead, userId);
+  int get hashCode => Object.hash(category, type, isRead, userId, includeAds);
 
   @override
   String toString() =>
-      'NotificationFilters(category: $category, type: $type, isRead: $isRead, userId: $userId)';
+      'NotificationFilters(category: $category, type: $type, isRead: $isRead, userId: $userId, includeAds: $includeAds)';
 }

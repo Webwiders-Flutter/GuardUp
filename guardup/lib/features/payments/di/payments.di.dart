@@ -61,6 +61,8 @@ void registerPaymentsDependencies(GetIt sl) {
     () => TransactionsBloc(
       sl<TransactionRepository>(),
       getUserId: () => sl<AuthRepository>().currentUserId,
+      getShowAds: () => sl<AdminSettingsCubit>().settings.showCompanyAd,
+      showAdsChanges: sl<AdminSettingsCubit>().showCompanyAdChanges,
     ),
   );
   sl.registerFactory<WalletBalanceCubit>(

@@ -18,6 +18,7 @@ import '/features/customer/customer.dart';
 import '/features/legal/legal.dart';
 import '/features/notifications/notifications.dart';
 import '/features/payments/payments.dart';
+import '/features/settings/settings.dart';
 import '/core/utils/json_converters/enum.jsonconverter.dart';
 
 /// [GuardDetailScreen] is opened with [GuardDetailsArgs], a [BodyGuardModel]
@@ -52,6 +53,7 @@ final class AppRouter {
     redirect: (context, state) async => resolveRedirect(
       authState: sl<AuthBloc>().state,
       location: state.matchedLocation,
+      showCompanyAd: sl<AdminSettingsCubit>().settings.showCompanyAd,
     ),
 
     routes: [
