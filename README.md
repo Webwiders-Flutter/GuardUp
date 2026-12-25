@@ -91,5 +91,7 @@ For device location in the mobile app (GPS and permission checks, always-on perm
 
 For how the mobile app is structured (layers, Bloc vs Cubit, DI, routing, errors, how to add a feature), see [app_architecture.md](documentation/app_architecture.md).
 
+For building, signing and uploading the iOS app with GitHub Actions (secrets, signing files, common errors), see [ios_deployment.md](documentation/ios_deployment.md).
+
 Coding rules for both apps are in [rules.md](rules.md); the reusable tokens, extensions and shared widgets are listed in [ui_toolkit.md](documentation/ui_toolkit.md). Agents start with [AGENTS.md](AGENTS.md).
 

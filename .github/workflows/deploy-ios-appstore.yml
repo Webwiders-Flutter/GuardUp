@@ -28,6 +28,8 @@ jobs:
     name: Build & Sign IPA
     runs-on: xcode-27
     timeout-minutes: 90
+    env:
+      BUNDLE_ID: com.guardup.security
     defaults:
       run:
         working-directory: guardup
@@ -120,11 +122,61 @@ jobs:
           cp $PROFILE_PATH ~/Library/MobileDevice/Provisioning\ Profiles/${PROFILE_UUID}.mobileprovision
           echo "Installed Profile UUID: $PROFILE_UUID"
 
+          # Later steps read the signing values from the profile itself, so they
+          # can never disagree with it.
+          PROFILE_PLIST=$RUNNER_TEMP/profile.plist
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_PLIST")
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" "$PROFILE_PLIST")
+          APP_ID=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$PROFILE_PLIST")
+          if [ "${APP_ID#*.}" != "$BUNDLE_ID" ]; then
+            echo "::error::The provisioning profile is for ${APP_ID#*.}, expected $BUNDLE_ID."
+            exit 1
+          fi
+          {
+            echo "PROVISIONING_PROFILE_NAME=$PROFILE_NAME"
+            echo "APPLE_TEAM_ID=$TEAM_ID"
+          } >> "$GITHUB_ENV"
+
+      # The project signs automatically for local development, which needs an
+      # Apple account in Xcode. The runner has none, so switch only the app's
+      # Release-prod configuration to manual signing, only in this checkout.
+      - name: Use Manual Signing for Release-prod
+        run: |
+          python3 - <<'PY'
+          import os, re
+          path = "ios/Runner.xcodeproj/project.pbxproj"
+          text = open(path).read()
+          pattern = re.compile(
+              r"/\* Release-prod \*/ = \{\s*isa = XCBuildConfiguration;.*?\n\t\t\};", re.S)
+          values = {
+              "CODE_SIGN_IDENTITY": '"Apple Distribution"',
+              '"CODE_SIGN_IDENTITY[sdk=iphoneos*]"': '"Apple Distribution"',
+              "CODE_SIGN_STYLE": "Manual",
+              "DEVELOPMENT_TEAM": os.environ["APPLE_TEAM_ID"],
+              "PROVISIONING_PROFILE_SPECIFIER": '"%s"' % os.environ["PROVISIONING_PROFILE_NAME"],
+          }
+          bundle = "PRODUCT_BUNDLE_IDENTIFIER = %s;" % os.environ["BUNDLE_ID"]
+          changed = 0
+
+          def patch(match):
+              global changed
+              block = match.group(0)
+              if bundle not in block:
+                  return block
+              changed += 1
+              for key in values:
+                  block = re.sub(r"\n\t+" + re.escape(key) + r" = [^\n]*;", "", block)
+              lines = "".join("\n\t\t\t\t%s = %s;" % kv for kv in values.items())
+              return block.replace("buildSettings = {", "buildSettings = {" + lines, 1)
+
+          text = pattern.sub(patch, text)
+          if changed != 1:
+              raise SystemExit("::error::Expected 1 Release-prod app configuration, found %d." % changed)
+          open(path, "w").write(text)
+          PY
+
       - name: Generate ExportOptions.plist
-        env:
-          BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
-          PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           cat > ios/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -179,7 +231,7 @@ jobs:
         if: always()
         run: |
           security delete-keychain $RUNNER_TEMP/app-signing.keychain-db || true
-          rm -rf $RUNNER_TEMP/*.p12 $RUNNER_TEMP/*.mobileprovision || true
+          rm -rf $RUNNER_TEMP/*.p12 $RUNNER_TEMP/*.mobileprovision $RUNNER_TEMP/profile.plist || true
           rm -f ios/ExportOptions.plist || true
           rm -f .env || true
 
@@ -202,13 +254,34 @@ jobs:
       - name: Verify Downloaded IPA
         run: ls -lah release-ipa/
 
-      - name: Configure API Key & Upload to App Store Connect
+      # Uses the API key when its secrets are set. Otherwise falls back to an
+      # Apple ID with an app-specific password, which can only upload.
+      - name: Upload to App Store Connect
         env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           TESTFLIGHT_EXTERNAL_GROUP: ${{ secrets.TESTFLIGHT_EXTERNAL_GROUP || vars.TESTFLIGHT_EXTERNAL_GROUP }}
         run: |
+          IPA_PATH=$(find release-ipa -name "*.ipa" | head -n 1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "::error::No IPA found in release-ipa/"
+            exit 1
+          fi
+
+          if [ -z "$API_KEY_ID" ] || [ -z "$API_ISSUER_ID" ] || [ -z "$API_KEY_BASE64" ]; then
+            if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ]; then
+              echo "::error::Set the APP_STORE_CONNECT_* secrets, or APPLE_ID and APPLE_APP_SPECIFIC_PASSWORD."
+              exit 1
+            fi
+            echo "No API key set; uploading with the Apple ID."
+            xcrun altool --upload-app -t ios -f "$IPA_PATH" \
+              -u "$APPLE_ID" -p @env:APPLE_APP_SPECIFIC_PASSWORD
+            exit 0
+          fi
+
           KEY_PATH="$RUNNER_TEMP/AuthKey_${API_KEY_ID}.p8"
           API_KEY_JSON="$RUNNER_TEMP/asc_api_key.json"
           echo -n "$API_KEY_BASE64" | base64 --decode > "$KEY_PATH"
@@ -221,12 +294,6 @@ jobs:
             --rawfile key "$KEY_PATH" \
             '{key_id: $key_id, issuer_id: $issuer_id, key: $key, in_house: false}' \
             > "$API_KEY_JSON"
-
-          IPA_PATH=$(find release-ipa -name "*.ipa" | head -n 1)
-          if [ -z "$IPA_PATH" ]; then
-            echo "ERROR: No IPA found in release-ipa/"
-            exit 1
-          fi
 
           if [ -n "$TESTFLIGHT_EXTERNAL_GROUP" ]; then
             echo "Uploading $IPA_PATH and distributing to external group '$TESTFLIGHT_EXTERNAL_GROUP'..."
