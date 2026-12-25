@@ -37,6 +37,10 @@ The app calculates the price to show it and stores it with the booking. Before c
 - **Paid, but it cannot be applied:** refunded in full, automatically. This happens when the booking was deleted or already paid, the registration fee was already paid, another ad took the dates meanwhile, or the membership plan was deleted. The payer gets two transactions, the charge and the refund, both without a `reference_id`. The admin gets none.
 - **Any error in the webhook:** it answers 500 and Stripe sends the event again later.
 
+## Amounts of 0
+
+A transaction of 0 is never saved. The trigger `trg_transactions_skip_zero` (migration `20261225000000_skip_zero_transactions.sql`) leaves the row out without an error, for every kind of payment, payout, commission and refund, and no notification is sent. What it belongs to is still saved. A negative amount is an error.
+
 ## What the database refuses from the app
 
 | Table | Refused |
